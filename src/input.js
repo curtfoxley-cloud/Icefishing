@@ -59,7 +59,7 @@ export class Input {
 
   nav(d) {
     const box = [...document.querySelectorAll('[data-menu]')].filter(x => !x.hidden).at(-1); if (!box) return;
-    const items = [...box.querySelectorAll('button,input,select')].filter(x => !x.disabled && x.offsetParent); const i = items.indexOf(document.activeElement);
+    const items = [...box.querySelectorAll('button,input,select,li[tabindex]')].filter(x => !x.disabled && x.offsetParent); const i = items.indexOf(document.activeElement);
     items[(i + d + items.length + (i < 0 && d < 0 ? 1 : 0)) % items.length]?.focus({ focusVisible: true });
   }
   adjust(d) {

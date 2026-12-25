@@ -1,6 +1,12 @@
+import { emptyEntry, stars } from './progress.js';
+import { SPECIES } from './data/species.js';
 const KEY = 'icebound.v1';
-const base = { settings: { assist: true, difficulty: 'normal', text: 1, haptics: 1, look: 1, master: 0.8, ambient: 0.8, motion: true }, bests: {}, landed: 0, time: 'morning' };
+const base = { settings: { assist: true, difficulty: 'normal', text: 1, look: 1, haptics: 1, master: 0.8, ambient: 0.8, motion: true }, journal: {}, points: 0, landed: 0, time: 'morning', spot: 'reef' };
 export function load() {
-  try { const s = JSON.parse(localStorage.getItem(KEY)) ?? {}; return { ...base, ...s, settings: { ...base.settings, ...s.settings }, bests: { ...s.bests } }; } catch { return structuredClone(base); }
+  let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* first visit, or storage is off */ }
+  const out = { ...structuredClone(base), ...s, settings: { ...base.settings, ...s.settings }, journal: { ...s.journal } };
+  // Saves from the first prototype held only a best fish per species.
+  if (!s.journal && s.bests) for (const [id, b] of Object.entries(s.bests)) if (SPECIES[id]) { const e = out.journal[id] = emptyEntry(), n = stars(id, b.length); e.count = 1; e.sizes[n - 1] = true; e.best = { length: b.length, weight: b.weight, time: b.time }; out.points += 100; }
+  delete out.bests; return out;
 }
 export function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage is off: play on without it */ } }

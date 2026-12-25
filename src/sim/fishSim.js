@@ -1,4 +1,4 @@
-import { SPECIES, weightFor } from '../data/species.js';
+import { SPECIES, weightFor, population } from '../data/species.js';
 import { clamp, lerp } from './rng.js';
 
 const SIGHT = 16;       // ft
@@ -43,14 +43,13 @@ export class FishSim {
 
   spawnGroup() {
     const { rng, zone, time } = this;
-    const ids = Object.keys(zone.population);
-    const w = ids.map(id => zone.population[id] * SPECIES[id].rate * SPECIES[id].activity[time]);
+    const odds = population(zone, time), ids = Object.keys(odds), w = ids.map(id => odds[id]);
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     const id = ids[i], sp = SPECIES[id];
     const n = rng.int(...sp.school);
     const dir = rng.range(0, Math.PI * 2), off = rng.range(-7, 7);
-    const above = rng.range(...sp.band);
+    const above = Math.min(rng.range(...sp.band), zone.depth * 0.6);
     for (let k = 0; k < n; k++) {
       this.fish.push({
         id: nextId++, species: id, sp, ...this.sizeFor(id),

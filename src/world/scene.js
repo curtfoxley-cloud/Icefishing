@@ -60,7 +60,7 @@ export class World {
     if (this.fish) this.fish.visible = false;
     if (!id) { this.fish = null; return; }
     const f = this.fish = (this.fishes[id] ??= (() => { const m = makeFish(id); this.scene.add(m); return m; })());
-    this.fishLen = inches * 0.0254 * 1.06; f.scale.setScalar(this.fishLen); f.visible = false; f.userData.tint('#ffffff'); this.phase = 0;
+    this.fishLen = inches * 0.0254 * 1.06; f.scale.setScalar(this.fishLen); this.swam = false; this.from = null; f.visible = false; f.userData.tint('#ffffff'); this.phase = 0;
   }
   // g: snapshot of the game this frame
   update(dt, g) {
@@ -82,37 +82,21 @@ export class World {
     const fov = (this.portrait ? 66 : 55) + (g.focus ? -5 * g.focus : 0); this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     this.sky.position.copy(cam.position); cam.updateMatrixWorld();
 
-    // Rod, line and lure
-    this.rod.group.visible = g.rod;
-    if (g.rod) {
-      const ex = V(Math.cos(g.side) * g.pull * (HOLE_R - 0.02), -0.05, HOLE_Z + Math.sin(g.side) * g.pull * (HOLE_R - 0.02));
-      this.rod.update(dt, { lift: g.lift, load: g.load, spring: g.spring, slack: g.slack, reel: g.reelSpin, exit: ex });
-      const up = g.lureDepth < 0.25 && !g.fishOn; this.lure.visible = up || (g.lureDepth < 3 && !g.fishOn);
-      const hang = 0.36 + Math.sin(t * 1.6) * 0.004; this.lure.position.set(this.rod.tip.x, up ? this.rod.tip.y - hang : -0.05 - (g.lureDepth - 0.25) * 0.32, up ? this.rod.tip.z : HOLE_Z);
-      this.lure.rotation.set(Math.sin(t * 2.1) * 0.1, t * 1.1, Math.sin(t * 1.7) * 0.1);
-      if (up) this.rod.end.copy(this.lure.position).add(V(0, 0.026, 0));
-    } else this.lure.visible = false;
-
     this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm * 34, dt, g.rpm);
+    this.rod.group.visible = g.rod; if (g.rod) this.rod.update(dt, { lift: g.lift, load: g.load, spring: g.spring, slack: g.slack, reel: g.reelSpin });
+    const fill = this.poseFish(dt, g), mouth = this.fish?.visible ? this.mouth() : null;
 
-    // The fish: a shape under the ice, then out through the hole, then in hand
-    const f = this.fish; this.hands.forEach(m => (m.visible = false));
-    let fill = 0;
-    if (f) f.visible = false;
-    if (f && g.fishPose && g.fishPose.mode !== 'deep') {
-      const u = f.userData.uni, P = g.fishPose; this.phase += dt * P.beat; u.uPhase.value = this.phase; u.uBend.value = P.bend; u.uCurl.value = P.curl ?? 0; f.visible = true;
-      if (P.mode === 'under') {
-        const y = -0.2 - P.down * 0.05 - this.fishLen * 0.05, a = g.side, rr = P.reach; f.position.set(Math.cos(a) * rr, Math.max(-1.0, y), HOLE_Z - 0.16 + Math.sin(a) * rr * 0.75);
-        const hd = a + Math.PI / 2 * P.spin; f.quaternion.setFromAxisAngle(V(0, 1, 0), -hd); f.visible = y > -1.0; f.userData.tint('#c4e4e2');
-      } else {
-        f.userData.tint('#ffffff'); const len = this.fishLen, d = Math.max(0.5, 0.33 + len * (this.portrait ? 1.9 : 1.0));
-        const hold = V(this.portrait ? 0 : -0.17 * d, (this.portrait ? 0.14 : 0.0) * d, -d).applyMatrix4(cam.matrixWorld);
-        const qh = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1 + Math.sin(t * 0.7) * 0.05, Math.PI + 0.18 + Math.sin(t * 0.55) * 0.16 + (P.turn ?? 0), -0.04)));
-        const rise = clamp(P.k / 0.45), carry = clamp((P.k - 0.4) / 0.6), e = carry * carry * (3 - 2 * carry);
-        const p0 = V(0, lerp(-len * 0.75, len * 0.55 + 0.08, rise * (2 - rise)), HOLE_Z), q0 = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2);
-        f.position.lerpVectors(p0, hold, e); f.quaternion.slerpQuaternions(q0, qh, e); fill = e;
-        if (e > 0.75) { const two = len > 0.34, h = len * 0.1 + (two ? 0.018 : 0.045), y = (this.portrait ? 0.14 : 0) * d - h + (1 - (e - 0.75) * 4) * -0.25, x0 = this.portrait ? 0 : -0.17 * d; this.hands.forEach((m, i) => { m.visible = two || i === 1; m.position.set(x0 + (two ? (i ? 1 : -1) * len * 0.19 : 0.01), y, -d + 0.02); m.rotation.set(0.95, (two ? (i ? 1 : -1) : 0.6) * 0.45, 0); }); }
-      }
+    // The lure hangs under the tip, then sinks through the hole at true scale.
+    const tip = this.rod.tip, l = this.lure.position;
+    if (mouth) { l.copy(mouth); l.y -= 0.03; this.lure.visible = fill > 0 || g.fishPose.mode === 'out'; this.lure.rotation.set(0, t * 0.4, Math.sin(t * 2) * 0.12); }
+    else if (g.rod) {
+      const k = clamp(g.lureDepth * 1.5), wet = clamp((0.1 - l.y) * 4);
+      l.set(lerp(tip.x, 0, wet), lerp(tip.y, 0.5, k) - 0.36 - g.lureDepth * 0.3048, lerp(tip.z, HOLE_Z, wet));
+      this.lure.visible = !g.fishOn && l.y > -1; this.lure.rotation.set(Math.sin(t * 2.1) * 0.1, t * 1.1, Math.sin(t * 1.7) * 0.1);
+    } else this.lure.visible = false;
+    if (g.rod) {
+      const to = this.to ??= V(0, 0, 0); if (mouth) to.copy(mouth); else if (g.fishOn) to.set(Math.cos(g.side) * g.pull * 0.5, -1, HOLE_Z + Math.sin(g.side) * g.pull * 0.5); else { to.copy(l); to.y = Math.max(-1, to.y + 0.026); }
+      this.rod.string(to, HOLE_R, this.ground.iceLen);
     }
     this.fill.intensity = fill * { morning: 2.1, day: 1.1, night: 1.0 }[this.time];
     if (this.time === 'night') this.head.intensity = 9 * (1 - fill * 0.72);
@@ -120,5 +104,37 @@ export class World {
   faceHole() { this.look.x = this.look.y = this.aim.x = this.aim.y = 0; }
   // Radians per pixel. At speed 1 the scene moves a little faster than the finger.
   lookScale(speed) { const v = this.cam.fov * Math.PI / 180, h = 2 * Math.atan(Math.tan(v / 2) * this.cam.aspect); return { x: h / innerWidth * 1.25 * speed, y: v / innerHeight * 1.25 * speed }; }
+  // The point of the jaw, following the same bend the shader applies.
+  mouth() {
+    const f = this.fish, u = f.userData.uni; f.updateMatrixWorld();
+    return V(0.488, -0.008, u.uBend.value * 0.12 * Math.sin(u.uPhase.value) + u.uCurl.value * 0.17).applyMatrix4(f.matrixWorld);
+  }
+  // Returns how far the fish has come into the angler's hands, 0 to 1.
+  poseFish(dt, g) {
+    const f = this.fish, t = this.clock, cam = this.cam, P = g.fishPose; this.hands.forEach(m => (m.visible = false));
+    if (!f) return 0; f.visible = false; if (!P || P.mode === 'deep') { this.swam = false; return 0; }
+    const u = f.userData.uni, len = this.fishLen; this.phase += dt * P.beat; u.uPhase.value = this.phase; u.uBend.value += (P.bend - u.uBend.value) * Math.min(1, dt * 8); u.uCurl.value = P.curl ?? 0; f.visible = true;
+    const S = this.swim ??= { a: 0, turn: 0, r: 0, y: 0, tilt: 0 };
+    if (P.mode === 'under') {
+      // The head always points up the line, swung to one side when the fish runs.
+      const e = this.swam ? 1 - Math.exp(-dt * 4) : 1, top = -this.ground.iceLen - 0.03; this.swam = true;
+      S.r += (P.reach - S.r) * e; S.y += (Math.max(-0.95, top - P.down * 0.045 - len * 0.03) - S.y) * e; S.turn += (P.swing - S.turn) * e; S.tilt += (P.tilt - S.tilt) * e;
+      const a = g.side, hx = Math.cos(a) * S.r, hz = Math.sin(a) * S.r, yaw = Math.atan2(Math.sin(a), -Math.cos(a)) + S.turn;     // yaw that faces the hole
+      f.quaternion.setFromAxisAngle(V(0, 1, 0), yaw).multiply(new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), S.tilt));
+      const head = V(0.488 * len, 0, 0).applyQuaternion(f.quaternion); f.position.set(hx - head.x, S.y - head.y, HOLE_Z + hz - head.z);
+      f.userData.tint(new THREE.Color('#12303a').lerp(new THREE.Color(1.9, 2.3, 2.3), clamp(1.1 - P.down / 8))); this.from = { p: f.position.clone(), q: f.quaternion.clone() };
+      return 0;
+    }
+    f.userData.tint('#ffffff');
+    const d = Math.max(0.5, 0.33 + len * (this.portrait ? 1.9 : 1.0)), hx = this.portrait ? 0 : -0.17 * d, hy = (this.portrait ? 0.14 : 0) * d;
+    const hold = V(hx, hy, -d).applyMatrix4(cam.matrixWorld), qh = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1 + Math.sin(t * 0.7) * 0.05, Math.PI + 0.18 + Math.sin(t * 0.55) * 0.16 + (P.turn ?? 0), -0.04)));
+    const ease = x => x * x * (3 - 2 * x), line = ease(clamp(P.k / 0.16)), rise = ease(clamp((P.k - 0.08) / 0.42)), e = ease(clamp((P.k - 0.45) / 0.55));
+    const q0 = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2), p0 = V(0, lerp(-len * 0.62, len * 0.52 + 0.05, rise), HOLE_Z), from = this.from ?? { p: p0, q: q0 };
+    f.position.lerpVectors(from.p, p0, line).lerp(hold, e); f.quaternion.slerpQuaternions(from.q, q0, line).slerp(qh, e);
+    if (e > 0.75) { const two = len > 0.34, h = len * 0.1 + (two ? 0.018 : 0.045), y = hy - h + (1 - (e - 0.75) * 4) * -0.25; this.hands.forEach((m, i) => { m.visible = two || i === 1; m.position.set(hx + (two ? (i ? 1 : -1) * len * 0.19 : 0.01), y, -d + 0.02); m.rotation.set(0.95, (two ? (i ? 1 : -1) : 0.6) * 0.45, 0); }); }
+    return e;
+  }
+  // Turn the far scenery so each spot has its own view of the lake.
+  setSpot(spot) { this.scenery.far.rotation.y = spot.view; }
   render() { this.r.shadowMap.needsUpdate = (this.odd ^= 1) === 1; this.r.render(this.scene, this.cam); }
 }

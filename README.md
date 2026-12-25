@@ -2,7 +2,7 @@
 
 A first-person ice fishing game set in northern Minnesota, for Android and Steam Deck.
 
-This is Phase 1, the playable fishing prototype: one spot on Lake of the Woods, one rod, five kinds of fish, and morning, day and night.
+This is Phase 1, the playable fishing prototype: five spots on Lake of the Woods, one rod, six kinds of fish, and morning, day and night.
 
 ## Run it
 
@@ -27,6 +27,7 @@ npm run build      # writes dist/icebound.html
 
 ## Layout
 
+- `src/progress.js` holds catch ratings, points and angler ranks.
 - `src/data` holds species, lakes and lighting. Tune the game here first.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.

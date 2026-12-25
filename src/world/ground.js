@@ -167,7 +167,14 @@ export function makeGround() {
   const setFloat = k => { fb.forEach((b, i) => { const on = i / F < k ? 1 : 0; M.compose(new THREE.Vector3(b.x, -0.045, b.z - 1.62), Q.setFromEuler(E.set(b.r, b.r * 2, 0)), new THREE.Vector3(b.s * on, b.s * 0.55 * on, b.s * on)); float.setMatrixAt(i, M); }); float.instanceMatrix.needsUpdate = true; };
   float.frustumCulled = false; setFloat(0); group.add(float);
 
+  let iceLen = 0.24;
   return {
+    get iceLen() { return iceLen; },
+    // Thin ice is dark and clear. Thick ice goes milky, and the hole gets deeper.
+    setIce(inches) {
+      iceLen = 0.05 + inches * 0.0088; wall.scale.y = iceLen / 0.24; wall.position.y = -iceLen / 2;
+      const k = Math.min(1, Math.max(0, (inches - 9) / 25)); ice.color.setRGB(0.62 + 0.75 * k, 0.72 + 0.62 * k, 0.8 + 0.5 * k); ice.opacity = 0.86 + 0.14 * k;
+    },
     group, uDrift, uSparkle, uAmb, setSlush, setFloat,
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },

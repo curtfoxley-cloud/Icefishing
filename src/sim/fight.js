@@ -14,7 +14,7 @@ export class Fight {
     this.line = depth; this.depth = depth;
     this.tension = this.power * 0.6;
     this.state = 'run'; this.stateT = 0.9;
-    this.strain = 0; this.slackT = 0; this.t = 0;
+    this.strain = 0; this.worst = 0; this.slackT = 0; this.t = 0;
     this.side = rng.range(0, Math.PI * 2); this.spin = rng.range(-1, 1);
     this.reach = 0;                   // how far off centre the fish is, ft
     this.slip = 0; this.atHole = false; this.lastLift = 0;
@@ -72,6 +72,7 @@ export class Fight {
     // Too tight for too long parts the line. A loose line lets the hook fall out.
     const over = this.tension / LINE_TEST;
     this.strain = clamp(this.strain + dt * (over > 0.8 ? Math.min(0.55, 0.25 + (over - 0.8) * 2.2) : -0.7), 0, 1);
+    this.worst = Math.max(this.worst, this.strain);
     if (this.strain >= 1) return this.end('broke');
     this.slackT = this.tension < 0.3 ? this.slackT + dt : Math.max(0, this.slackT - dt * 2);
     if (this.slackT > 1.6 && rng.chance(dt * 0.6)) return this.end('spit');
@@ -81,7 +82,7 @@ export class Fight {
     this.reach += ((running ? 2.2 : 0.7) + far - this.reach) * Math.min(1, dt * 1.5);
 
     const was = this.atHole;
-    this.atHole = this.line < 2.2;
+    this.atHole = this.line < (was ? 3.4 : 2.2);
     if (this.atHole && !was) this.events.push({ type: 'surface' });
     if (this.atHole && running && this.stamina > this.maxStamina * 0.3) this.line += f.runSpeed * dt * 0.8;
   }

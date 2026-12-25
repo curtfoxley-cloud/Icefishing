@@ -90,7 +90,8 @@ function fold(g) {
 }
 
 export function makeScenery() {
-  const group = new THREE.Group(), rng = makeRng(31), glowTex = glowTexture();
+  const root = new THREE.Group(), group = new THREE.Group(); root.add(group);
+  const rng = makeRng(31), glowTex = glowTexture();
   const uWin = { value: 0 }, glows = [], smokes = [];
 
   // Far shore: a thin dark line all the way round, broken where the big lake opens up.
@@ -178,7 +179,7 @@ export function makeScenery() {
   group.add(cone, capI);
 
   // The angler's own gear on the ice.
-  const near = new THREE.Group(); near.position.z = -0.4; group.add(near);
+  const near = new THREE.Group(); near.position.z = -0.4; root.add(near);
   const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = near) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
   const bucket = new THREE.Group(); bucket.position.set(-0.98, 0.05, -1.5); near.add(bucket);
@@ -205,10 +206,10 @@ export function makeScenery() {
   // Boot tracks from the ice road to the hole
   const tr = new THREE.InstancedMesh(new THREE.CircleGeometry(0.1, 14).rotateX(-Math.PI / 2), atmo(new THREE.MeshStandardMaterial({ color: '#93a9c6', roughness: 0.9, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), 44);
   for (let i = 0; i < 44; i++) { const d = 1.5 + i * 0.36, x = d * 0.8 + 0.5, z = -1.6 - d * 0.62 + (i % 2 ? 0.12 : -0.12); M.compose(V(x, snowHeight(x, z) + 0.012, z), Q.setFromEuler(E.set(0, 0.9, 0)), V(0.75, 1, 1.45)); tr.setMatrixAt(i, M); }
-  group.add(tr);
+  root.add(tr);
   const smokeCol = new THREE.Color();
   return {
-    group, lamp, houseLamp,
+    group: root, far: group, lamp, houseLamp,
     apply(T) {
       uTree.value.set(T.tree); uWin.value = T.windows;
       winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#33414e').multiplyScalar(T.windows > 1 ? 1.25 : 1);

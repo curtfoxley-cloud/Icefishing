@@ -18,7 +18,7 @@ class Tube {
   set(pts, rad) {
     for (let i = 0; i <= this.n; i++) {
       this.t.subVectors(pts[Math.min(this.n, i + 1)], pts[Math.max(0, i - 1)]).normalize();
-      this.u.set(0.13, 0.2, 1).cross(this.t).normalize(); this.w.crossVectors(this.t, this.u);
+      this.u.set(1, 0, 0).cross(this.t).normalize(); this.w.crossVectors(this.t, this.u);
       const r = typeof rad === 'function' ? rad(i / this.n) : rad;
       for (let j = 0; j < this.k; j++) {
         const a = j / this.k * Math.PI * 2, c = Math.cos(a), s = Math.sin(a), o = (i * this.k + j) * 3;
@@ -52,6 +52,7 @@ export class Rod {
     this.blank = new Tube(18, 7, std('#1c2b33', { roughness: 0.28, metalness: 0.2 })); this.group.add(this.blank.mesh);
     this.wire = new Tube(8, 5, std('#dfe5e8', { roughness: 0.3, metalness: 0.6 })); this.group.add(this.wire.mesh);
     this.lineMat = new THREE.MeshBasicMaterial({ color: '#2a3238', transparent: true, opacity: 0.8 });
+    this.wet = new Tube(6, 4, new THREE.MeshBasicMaterial({ color: '#d5e6ea', transparent: true, opacity: 0.85 })); this.wet.mesh.castShadow = false; this.group.add(this.wet.mesh); this.qp = Array.from({ length: 7 }, () => V()); this.spun = 0; this.sag = 0; this.hang = 0.27;
     this.line = new Tube(12, 4, this.lineMat); this.line.mesh.castShadow = false; this.group.add(this.line.mesh);
     this.bead = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 16, 12), std('#ff4d12', { roughness: 0.4, emissive: '#ff3d00', emissiveIntensity: 0.35 })); this.bead.castShadow = true; this.group.add(this.bead);
     this.guides = Array.from({ length: 5 }, (_, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.0085 - i * 0.001, 0.0011, 6, 16), std('#b9c2c8', { metalness: 0.7, roughness: 0.3 })); this.group.add(m); return m; });
@@ -70,12 +71,13 @@ export class Rod {
     this.tip = V(); this.dir = V(); this.end = V(0, -0.05, holeZ); this.crank = 0;
   }
   // load: pounds on the line. wiggle: signed push on the spring bobber.
-  update(dt, { lift, load, spring, exit, slack, reel }) {
+  update(dt, { lift, load, spring, slack, reel }) {
     const st = Math.min(dt, 0.033);
     this.vel += ((lift - this.lift) * 190 - this.vel * 19) * st; this.lift = clamp(this.lift + this.vel * st, -0.25, 1.3);
+    this.hang += (spring.still - this.hang) * Math.min(1, st * 11); const push = this.hang + spring.tug;
     const wantB = clamp(load / 8.5, 0, 1);
     this.bendV += ((wantB - this.bend) * 260 - this.bendV * 17) * st; this.bend += this.bendV * st;
-    for (let i = 0; i < 2; i++) { this.springV += ((spring - this.spring) * 620 - this.springV * 12.5) * st / 2; this.spring += this.springV * st / 2; }
+    for (let i = 0; i < 2; i++) { this.springV += ((push - this.spring) * 620 - this.springV * 12.5) * st / 2; this.spring += this.springV * st / 2; }
     this.spring = clamp(this.spring, -0.35, 1.6);
     const up = -0.13 + this.lift * 0.66;
     const aim = V(0 - this.base.x, 0, this.holeZ + 0.05 - this.base.z).normalize();
@@ -83,7 +85,7 @@ export class Rod {
     this.base.y = 0.62 + this.lift * 0.05;
     const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), this.dir);
     this.handle.position.copy(this.base).addScaledVector(this.dir, -0.12); this.handle.quaternion.copy(q);
-    this.crank += (reel || 0) * dt; this.reel.rotation.x = this.crank;
+    this.spun += ((reel || 0) - this.spun) * Math.min(1, dt * 9); this.crank += this.spun * dt; this.reel.rotation.x = this.crank;
     // The blank bends toward the hole, mostly near the tip.
     const seg = this.len / 18; let ang = 0; const d = this.dir.clone(), down = V(0, -1, 0), axis = V().crossVectors(this.dir, down).normalize();
     this.pts[0].copy(this.base).addScaledVector(this.dir, -0.05);
@@ -99,9 +101,22 @@ export class Rod {
     for (let i = 1; i <= 8; i++) { const rem = Math.acos(clamp(w.dot(down), -1, 1)); w.applyAxisAngle(axis, Math.min(droop * i / 36, Math.max(-1, rem - 0.03))); this.wp[i].copy(this.wp[i - 1]).addScaledVector(w, 0.016); }
     this.wire.set(this.wp, 0.0013);
     this.tip.copy(this.wp[8]); this.bead.position.copy(this.tip);
-    if (exit) this.end.lerp(exit, Math.min(1, dt * 7));
-    const sag = clamp(slack, 0, 1.2) * 0.05;
-    for (let i = 0; i <= 12; i++) { const t = i / 12; this.lp[i].lerpVectors(this.tip, this.end, t); const b = Math.sin(t * Math.PI) * sag; this.lp[i].x += b; this.lp[i].z += b * 0.6 * Math.sin(t * 9); }
+    this.sag += (clamp(slack, 0, 1.2) * 0.05 - this.sag) * Math.min(1, dt * 6);
+  }
+  // Run the line from the tip to `to`: the lure or a fish's mouth. Below the ice
+  // it has to pass through the hole, so it bends at the water.
+  string(to, holeR, iceLen) {
+    const wet = to.y < -0.06;
+    if (wet) {
+      const k = clamp((this.tip.y + 0.05) / (this.tip.y - to.y), 0, 1); this.end.lerpVectors(this.tip, to, k); this.end.y = -0.05;
+      const dx = this.end.x, dz = this.end.z - this.holeZ, d = Math.hypot(dx, dz), lim = holeR - 0.012; if (d > lim) { this.end.x = dx / d * lim; this.end.z = this.holeZ + dz / d * lim; }
+      // Under the water it runs down the hole, around the bottom lip, and out to the fish.
+      const lip = this.lip ??= V(); lip.set(to.x, Math.max(-iceLen - 0.004, to.y), to.z); const lx = lip.x, lz = lip.z - this.holeZ, m = Math.hypot(lx, lz); if (m > lim) { lip.x = lx / m * lim; lip.z = this.holeZ + lz / m * lim; }
+      for (let i = 0; i <= 6; i++) i < 3 ? this.qp[i].lerpVectors(this.end, lip, i / 3) : this.qp[i].lerpVectors(lip, to, (i - 3) / 3);
+      this.wet.set(this.qp, 0.0011);
+    } else this.end.copy(to);
+    this.wet.mesh.visible = wet;
+    for (let i = 0; i <= 12; i++) { const t = i / 12; this.lp[i].lerpVectors(this.tip, this.end, t); this.lp[i].x += Math.sin(t * Math.PI) * this.sag; }
     this.line.set(this.lp, 0.00115);
   }
 }

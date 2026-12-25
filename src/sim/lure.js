@@ -2,7 +2,7 @@ import { clamp } from './rng.js';
 
 export const LIFT_FT = 2.6;      // how far a full rod lift moves the lure
 const SINK = 3.1;                // ft/s, flutter fall on a slack line
-const DROP = 6.2;                // ft/s, open bail
+const DROP = 7.5;                // ft/s, open bail
 const REEL = 3.4;                // ft/s
 
 // The lure hangs from the rod tip. It is dragged up by a tight line and

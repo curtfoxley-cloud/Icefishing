@@ -6,7 +6,7 @@ import { Lure } from '../src/sim/lure.js';
 import { Fight } from '../src/sim/fight.js';
 import { makeRng } from '../src/sim/rng.js';
 
-const zone = LAKES.lotw.zones.zippel, dt = 1 / 60;
+const spots = LAKES.lotw.spots, dt = 1 / 60;
 const jigs = {
   // two lifts, then a pause
   good: t => { const c = t % 6; return c < 2.4 ? Math.max(0, Math.sin(c / 1.2 * Math.PI * 2)) * 0.6 : 0; },
@@ -15,6 +15,7 @@ const jigs = {
   clumsy: t => Math.max(0, Math.sin(t * 1.3) * Math.sin(t * 0.37)) * 0.7,
   idle: () => 0
 };
+let zone = spots[2];
 function fight(fish, rng, bot) {
   const f = new Fight({ fish, depth: zone.depth, rng, difficulty: DIFFICULTY.normal });
   let t = 0;
@@ -51,6 +52,11 @@ function run(jig, time, minutes, seed, height = 1.2, react = 0.45, bot = 'good')
   return out;
 }
 const N = 24, M = 20;
+for (const time of ['morning', 'day', 'night']) for (const s of spots) {
+  zone = s; const by = {}; let n = 0; for (let i = 0; i < 14; i++) { const o = run('good', time, M, 300 + i); n += o.landed; for (const k in o.by) by[k] = (by[k] ?? 0) + o.by[k]; }
+  const all = Object.values(by).reduce((a, b) => a + b, 0); console.log(time.padEnd(8), s.name.padEnd(11), `${String(s.depth).padStart(2)} ft  landed ${(n / 14).toFixed(1)}  `, Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v / all * 100)}%`).join(', '));
+}
+zone = spots[2];
 for (const time of ['morning', 'day', 'night']) for (const jig of ['good', 'clumsy', 'frantic', 'idle']) {
   const all = Array.from({ length: N }, (_, i) => run(jig, time, M, 100 + i));
   const s = k => (all.reduce((a, o) => a + o[k], 0) / N).toFixed(1);

@@ -29,6 +29,11 @@ const SHAPES = {
     top: [[0, .0], [.04, .026], [.1, .043], [.2, .058], [.34, .06], [.5, .05], [.68, .034], [.82, .022], [.91, .016]],
     bot: [[0, -.012], [.04, -.03], [.1, -.05], [.2, -.074], [.34, -.08], [.5, -.058], [.68, -.037], [.82, -.022], [.91, -.016]], width: .82,
     back: '#4a3b22', side: '#7f6a3c', belly: '#d9cda6', eye: [.075, .022, .0105, '#8f8a5c']
+  },
+  whitefish: {
+    top: [[0, -.012], [.03, .01], [.09, .036], [.18, .074], [.32, .102], [.46, .098], [.62, .068], [.76, .036], [.85, .029]],
+    bot: [[0, -.02], [.03, -.034], [.09, -.054], [.18, -.08], [.32, -.1], [.46, -.096], [.62, -.064], [.76, -.035], [.85, -.029]], width: .54,
+    back: '#56645a', side: '#aebbbc', belly: '#f4f5f0', eye: [.066, .002, .0135, '#d8d6b8']
   }
 };
 const W = 1024, H = 512, X = x => x * W, Y = y => (0.25 - y) * W;     // canvas maps y in [-.25, .25]
@@ -79,6 +84,9 @@ function paint(id, seed = 4) {
   } else if (id === 'pike') {
     soft(.7, .82, .088, '#6b6a30', 1, 15); soft(.72, .82, .08, '#8c6a34', -1, 13); tail(.875, .027, .108, .075, '#75683a'); paired(.5, bot(.5) + .01, .075, .045, '#a98146'); paired(.215, bot(.21) + .014, .075, .04, '#b08d50');
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(30,26,12,.55)'; for (let i = 0; i < 90; i++) { const x = rng.range(.69, 1), y = rng.range(-.14, .15); g.beginPath(); g.ellipse(X(x), Y(y), rng.range(4, 11), rng.range(3, 6), rng.range(0, 3), 0, 7); g.fill(); } g.restore();
+  } else if (id === 'whitefish') {
+    soft(.42, .52, .092, '#7d8782', 1, 11, .02); soft(.64, .74, .056, '#a9aca2', -1, 10); soft(.725, .75, .02, '#87908a', 1, 2, .022);
+    tail(.85, .029, .108, .085, '#6f7a78'); paired(.47, bot(.47) + .01, .07, .042, '#b9bbb0'); paired(.2, bot(.2) + .018, .085, .034, '#b5b5a4');
   } else {
     soft(.33, .4, .036, '#5e4c2b', 1, 8, .012); soft(.42, .9, .036, '#5a4828', 1, 60, .008); soft(.5, .9, .034, '#77653c', -1, 50, .008); tail(.905, .016, .052, 0, '#5a4828', true); paired(.17, bot(.17) + .02, .05, .036, '#8d7748');
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(28,20,8,.45)'; for (let i = 0; i < 120; i++) { g.beginPath(); g.ellipse(X(rng.range(.3, 1)), Y(rng.range(-.12, .12)), rng.range(5, 15), rng.range(3, 8), rng.range(0, 3), 0, 7); g.fill(); } g.restore();
@@ -98,7 +106,7 @@ function paint(id, seed = 4) {
   g.filter = 'none';
   if (id === 'pike') { g.filter = 'blur(1px)'; for (let r = 0; r < 8; r++) for (let i = 0; i < 24; i++) { const x = .2 + i * .028 + (r % 2) * .014 + rng.range(-.005, .005), t = top(x), b = bot(x), y = t * .84 + (b - t) * r * .098; blot(x, y, rng.range(8, 13), rng.range(3.2, 5), rng.range(-.15, .15), 'rgba(232,226,160,.74)'); } g.filter = 'none'; }
   else if (id !== 'eelpout') {                  // scales
-    for (let ix = .17; ix < end; ix += .0098) for (let k = 0, y = bot(ix); y < top(ix); y += .0078, k++) { const x = ix + (k % 2) * .0049; g.strokeStyle = 'rgba(20,18,8,.2)'; g.lineWidth = 1; g.beginPath(); g.arc(X(x), Y(y), 5, -1.2, 1.2); g.stroke(); if (rng.chance(id === 'walleye' ? .5 : .3) && y > bot(ix) * .55) { g.fillStyle = id === 'walleye' ? 'rgba(246,208,92,.4)' : 'rgba(255,240,190,.2)'; g.fillRect(X(x) - 2, Y(y) - 1.5, 4, 3); } }
+    for (let ix = .17; ix < end; ix += .0098) for (let k = 0, y = bot(ix); y < top(ix); y += .0078, k++) { const x = ix + (k % 2) * .0049; g.strokeStyle = 'rgba(20,18,8,.2)'; g.lineWidth = 1; g.beginPath(); g.arc(X(x), Y(y), 5, -1.2, 1.2); g.stroke(); if (rng.chance(id === 'walleye' ? .5 : .3) && y > bot(ix) * .55) { g.fillStyle = id === 'whitefish' ? 'rgba(255,255,255,.5)' : id === 'walleye' ? 'rgba(246,208,92,.4)' : 'rgba(255,240,190,.2)'; g.fillRect(X(x) - 2, Y(y) - 1.5, 4, 3); } }
   }
   g.strokeStyle = 'rgba(30,26,12,.4)'; g.lineWidth = 2; g.beginPath(); for (let x = .2; x < end; x += .01) { const y = top(x) * .34 + bot(x) * .02; x === .2 ? g.moveTo(X(x), Y(y)) : g.lineTo(X(x), Y(y)); } g.stroke();
   // head: gill plate, mouth
@@ -106,7 +114,7 @@ function paint(id, seed = 4) {
   g.strokeStyle = 'rgba(24,20,8,.6)'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(gx - .035), Y(top(gx) * .72)); g.quadraticCurveTo(X(gx + .025), Y(top(gx) * .1), X(gx - .028), Y(bot(gx) * .82)); g.stroke();
   g.strokeStyle = 'rgba(255,240,200,.22)'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(gx - .044), Y(top(gx) * .66)); g.quadraticCurveTo(X(gx + .014), Y(top(gx) * .1), X(gx - .037), Y(bot(gx) * .76)); g.stroke();
   g.strokeStyle = 'rgba(24,20,8,.28)'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(gx - .06), Y(top(gx) * .4)); g.quadraticCurveTo(X(gx - .035), Y(0), X(gx - .062), Y(bot(gx) * .6)); g.stroke();
-  const mx = id === 'pike' ? .105 : id === 'perch' ? .062 : .09;
+  const mx = id === 'whitefish' ? .034 : id === 'pike' ? .105 : id === 'perch' ? .062 : .09;
   g.strokeStyle = 'rgba(18,14,8,.85)'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(0), Y(top(0) - .006)); g.quadraticCurveTo(X(mx * .6), Y(-.006), X(mx), Y(id === 'pike' ? -.012 : -.026)); g.stroke();
   const [ex, ey, er, ec] = S.eye; blot(ex, ey, er * W * 1.18, er * W * 1.18, 0, 'rgba(22,18,8,.55)'); blot(ex, ey, er * W, er * W, 0, ec); const q = g.createRadialGradient(X(ex), Y(ey), 1, X(ex), Y(ey), er * W); q.addColorStop(0, id === 'walleye' || id === 'sauger' ? '#8fb0a4' : '#0a0a08'); q.addColorStop(.5, id === 'walleye' || id === 'sauger' ? '#aebfae' : '#14120a'); q.addColorStop(.62, ec); q.addColorStop(1, ec); g.fillStyle = q; g.beginPath(); g.arc(X(ex), Y(ey), er * W, 0, 7); g.fill(); blot(ex - er * .3, ey + er * .35, 3.4, 3.4, 0, '#fff');
   g.restore();
