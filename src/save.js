@@ -1,7 +1,7 @@
 import { emptyEntry, stars } from './progress.js';
 import { SPECIES } from './data/species.js';
 const KEY = 'icebound.v1';
-const base = { settings: { assist: true, difficulty: 'normal', text: 1, look: 1, haptics: 1, master: 0.8, ambient: 0.8, motion: true }, journal: {}, points: 0, landed: 0, time: 'morning', mode: 'jig', spot: 'reef' };
+const base = { settings: { assist: true, difficulty: 'normal', text: 1, look: 1, fps: 'auto', haptics: 1, master: 0.8, ambient: 0.8, motion: true }, journal: {}, points: 0, landed: 0, time: 'morning', mode: 'jig', spot: 'reef' };
 export function load() {
   let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* first visit, or storage is off */ }
   const out = { ...structuredClone(base), ...s, settings: { ...base.settings, ...s.settings }, journal: { ...s.journal } };

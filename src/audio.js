@@ -9,7 +9,7 @@ export class Audio {
     const b = this.noise = c.createBuffer(1, c.sampleRate * 3, c.sampleRate), d = b.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     // Long, soft tail for sounds that cross the lake.
     const ir = c.createBuffer(2, c.sampleRate * 3.2, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < q.length; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.22; q[i] = lp * Math.pow(1 - i / q.length, 2.6); } }
-    this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = c.createGain(); vg.gain.value = 0.9; this.verb.connect(vg).connect(this.out);
+    this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = this.vg = c.createGain(); vg.gain.value = 0.9; vg.connect(this.out);
     this.wind = [this.windLayer(260, 0.7), this.windLayer(720, 2.2)];
     this.auger = this.makeAuger(); this.setVolumes(this.vol);
   }
@@ -17,24 +17,29 @@ export class Audio {
   suspend(on) { if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
   src(loop) { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = loop; return s; }
   windLayer(f, q) { const c = this.ctx, s = this.src(true), bp = c.createBiquadFilter(), g = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; g.gain.value = 0; s.connect(bp).connect(g).connect(this.amb); s.start(0, Math.random() * 3); return { bp, g, f }; }
-  makeAuger() {
+  makeAuger() { return { o: null }; }
+  spinUp(a) {
     const c = this.ctx, g = c.createGain(), lp = c.createBiquadFilter(), o = c.createOscillator(), o2 = c.createOscillator(), n = this.src(true), nb = c.createBiquadFilter(), ng = c.createGain(), og = c.createGain(), sh = c.createWaveShaper();
     g.gain.value = 0; lp.type = 'lowpass'; lp.frequency.value = 900; o.type = 'sawtooth'; o2.type = 'square'; og.gain.value = 0.34; sh.curve = Float32Array.from({ length: 256 }, (_, i) => Math.tanh((i / 128 - 1) * 2.4));
     o.connect(og); o2.connect(og); og.connect(sh).connect(lp).connect(g); nb.type = 'bandpass'; nb.frequency.value = 1900; nb.Q.value = 0.7; ng.gain.value = 0; n.connect(nb).connect(ng).connect(g); g.connect(this.out); o.start(); o2.start(); n.start();
-    return { g, lp, o, o2, ng, nb };
+    Object.assign(a, { g, lp, o, o2, n, ng, nb });
   }
+  spinDown(a) { const { g, o, o2, n } = a; a.o = null; g.gain.setTargetAtTime(0, this.ctx.currentTime, 0.06); for (const x of [o, o2, n]) x.stop(this.ctx.currentTime + 0.5); setTimeout(() => g.disconnect(), 700); }
+  // The auger and the echo cost work even in silence, so they are unplugged until needed.
+  plug(node, to, on) { if (!!node.plugged === on) return; node.plugged = on; on ? node.connect(to) : node.disconnect(to); }
+  echo() { if (!this.verb) return; this.plug(this.verb, this.vg, true); this.echoUntil = this.ctx.currentTime + 18; }
   setAuger(rpm, bite) {                     // rpm 0..1, bite 0..1
-    if (!this.ctx) return; const t = this.ctx.currentTime, a = this.auger, f = 34 + rpm * 62 - bite * 14;
+    if (!this.ctx) return; const t = this.ctx.currentTime, a = this.auger; if (rpm > 0.02 && !a.o) this.spinUp(a); if (!a.o) return; const f = 34 + rpm * 62 - bite * 14;
     a.o.frequency.setTargetAtTime(f, t, 0.05); a.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); a.lp.frequency.setTargetAtTime(320 + rpm * 1100, t, 0.06);
-    a.g.gain.setTargetAtTime(rpm > 0.02 ? 0.12 + rpm * 0.2 : 0, t, 0.07); a.ng.gain.setTargetAtTime(bite * 0.75, t, 0.05); a.nb.frequency.setTargetAtTime(1300 + rpm * 900 + Math.random() * 300, t, 0.05);
+    a.g.gain.setTargetAtTime(rpm > 0.02 ? 0.12 + rpm * 0.2 : 0, t, 0.07); a.ng.gain.setTargetAtTime(bite * 0.75, t, 0.05); a.nb.frequency.setTargetAtTime(1300 + rpm * 900 + Math.random() * 300, t, 0.05); if (rpm <= 0.02) this.spinDown(a);
   }
   hiss({ f = 1000, f2 = f, q = 1, dur = 0.1, gain = 0.3, type = 'bandpass', at = 0, attack = 0.003, wet = 0, amb = false }) {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime + at, s = this.src(true), b = c.createBiquadFilter(), g = c.createGain(); b.type = type; b.Q.value = q; b.frequency.setValueAtTime(f, t); b.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + attack); s.connect(b).connect(g).connect(amb ? this.amb : this.out); if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w).connect(this.verb); } s.start(t, Math.random() * 2.5); s.stop(t + dur + attack + 0.05);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + attack); s.connect(b).connect(g).connect(amb ? this.amb : this.out); if (wet) { this.echo(); const w = c.createGain(); w.gain.value = wet; g.connect(w).connect(this.verb); } s.start(t, Math.random() * 2.5); s.stop(t + dur + attack + 0.05);
   }
   tone({ f = 440, f2 = f, dur = 0.2, gain = 0.2, type = 'sine', at = 0, attack = 0.005, wet = 0, amb = false }) {
     if (!this.ctx) return; const c = this.ctx, t = c.currentTime + at, o = c.createOscillator(), g = c.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f2, t + dur);
-    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(amb ? this.amb : this.out); if (wet) { const w = c.createGain(); w.gain.value = wet; g.connect(w).connect(this.verb); } o.start(t); o.stop(t + dur + 0.05);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain, t + attack); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(amb ? this.amb : this.out); if (wet) { this.echo(); const w = c.createGain(); w.gain.value = wet; g.connect(w).connect(this.verb); } o.start(t); o.stop(t + dur + 0.05);
   }
   crunch(at = 0, g = 0.3) { for (let i = 0; i < 7; i++) this.hiss({ f: 1500 + Math.random() * 2600, q: 2.5, dur: 0.025 + Math.random() * 0.03, gain: g * (0.4 + Math.random() * 0.6), at: at + i * 0.021 + Math.random() * 0.012 }); this.hiss({ f: 260, q: 0.8, dur: 0.12, gain: g * 0.7, at }); }
   clickReel(g = 0.07) { this.hiss({ f: 3300, q: 5, dur: 0.012, gain: g * 2.4 }); }
@@ -58,10 +63,10 @@ export class Audio {
   chickadee() { const f = 3750 + Math.random() * 250; this.tone({ f, dur: 0.36, gain: 0.014, attack: 0.04, wet: 0.7, amb: true }); this.tone({ f: f * 0.85, dur: 0.38, gain: 0.013, attack: 0.04, at: 0.42, wet: 0.7, amb: true }); }
   raven() { const n = 2 + Math.random() * 2 | 0; for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) this.hiss({ f: 900 + 170 * Math.sin(k * 0.7), q: 7, dur: 0.02, gain: 0.05, at: i * 0.46 + k * 0.024, wet: 1, amb: true }); }
   owl() { [0, 0.34, 0.52, 1.0, 1.5].forEach((t, i) => this.tone({ f: 330, f2: 300, dur: i > 2 ? 0.42 : 0.2, gain: 0.028, attack: 0.05, at: t, wet: 1, amb: true })); }
-  sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); g.connect(this.verb); o.start(); o.stop(t + 13.1); }
+  sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); this.echo(); g.connect(this.verb); o.start(); o.stop(t + 13.1); }
   // Ambient life for each period of the day.
   update(time, clock) {
-    if (!this.ctx || this.ctx.state !== 'running') return; const c = this.ctx, lvl = { morning: 0.6, day: 1, night: 0.4 }[time] ?? 0.5;
+    if (!this.ctx || this.ctx.state !== 'running') return; if (this.verb.plugged && this.ctx.currentTime > this.echoUntil) this.plug(this.verb, this.vg, false); const c = this.ctx, lvl = { morning: 0.6, day: 1, night: 0.4 }[time] ?? 0.5;
     this.wind.forEach((w, i) => { const gust = 0.5 + 0.35 * Math.sin(clock * 0.23 + i * 2) + 0.25 * Math.sin(clock * 0.61 + i); w.g.gain.setTargetAtTime(Math.max(0.05, gust) * lvl * (i ? 0.05 : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
     on('ice', 22, 70, this.iceSong); on('sled', 90, 240, this.sled);

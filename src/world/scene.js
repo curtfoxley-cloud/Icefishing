@@ -15,15 +15,14 @@ const V = (x, y, z) => new THREE.Vector3(x, y, z), rad = THREE.MathUtils.degToRa
 
 export class World {
   constructor(canvas) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
     r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    const phone = matchMedia('(pointer: coarse)').matches; this.scale = Math.min(devicePixelRatio || 1, phone ? 1.5 : 1.75); this.frames = []; r.shadowMap.autoUpdate = false; this.odd = 0;
+    const phone = this.phone = matchMedia('(pointer: coarse)').matches; this.scale = Math.min(devicePixelRatio || 1, phone ? 1.3 : 1.75); this.frames = []; r.shadowMap.autoUpdate = false; this.odd = 0;
     const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(56, 1, 0.05, 2200); this.cam.rotation.order = 'YXZ'; s.add(this.cam);
     this.sky = makeSky(); s.add(this.sky); this.ground = makeGround(); s.add(this.ground.group); this.scenery = makeScenery(); s.add(this.scenery.group);
     this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(phone ? 1024 : 1536, phone ? 1024 : 1536); const c = this.sun.shadow.camera; c.left = c.bottom = -7; c.right = c.top = 7; c.near = 1; c.far = 60; this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.012; this.sun.target.position.set(0, 0, -2.6); s.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight('#fff', '#fff', 1); s.add(this.hemi);
     this.head = new THREE.SpotLight('#dfeaff', 0, 26, 0.55, 0.75, 1.3); this.head.position.set(0, 0.12, 0); this.cam.add(this.head, this.head.target); this.head.target.position.set(0, -0.32, -1.5);
-    this.fill = new THREE.PointLight('#fff0dc', 0, 5, 1.2); this.fill.position.set(-0.25, 0.35, 0.1); this.cam.add(this.fill);
     this.rod = new Rod(HOLE_Z); s.add(this.rod.group); this.rod.group.visible = false;
     this.auger = new Auger(HOLE_Z); s.add(this.auger.group); this.auger.group.visible = false;
     this.lure = makeLure(); s.add(this.lure); this.lure.visible = false;
@@ -32,19 +31,18 @@ export class World {
     this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
     this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
     this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
-    this.resize(); addEventListener('resize', () => this.resize());
+    this.resize(); addEventListener('resize', () => { this.resize(); this.dirty = true; });
   }
   resize() {
     const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.scale); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.portrait = h > w; this.cam.updateProjectionMatrix();
     const px = this.r.domElement.height / 800; this.snow.userData.uPx.value = px * 1.0; this.bits.uPx.value = px; if (this.brown) this.brown.uPx.value = px;
   }
-  // Trade sharpness for frame rate. Looks at half a second of frames, steps down
-  // quickly, and never steps back up, so the picture does not pump.
-  tune(dt, live) {
-    if (!live || dt > 0.25) { this.frames.length = 0; return; }
-    this.frames.push(dt); if (this.frames.length < 30) return;
-    const mid = this.frames.sort((a, b) => a - b)[15]; this.frames = [];
-    if (mid > 0.0195 && this.scale > 0.65) { this.scale = Math.max(0.65, this.scale * (mid > 0.03 ? 0.72 : 0.86)); this.resize(); }
+  // Trade sharpness for frame rate, then frame rate for heat. `late` says the last
+  // frame missed its slot. Steps only go down, so the picture does not pump.
+  tune(late) {
+    this.frames.push(late); if (this.frames.length < 40) return;
+    const bad = this.frames.filter(Boolean).length; this.frames = [];
+    if (bad > 16) { if (this.scale > 0.75) { this.scale = Math.max(0.75, this.scale * 0.85); this.resize(); } else this.tired = true; }
   }
   setTime(id) {
     const T = this.T = TIMES[id], u = sky; this.time = id;
@@ -109,7 +107,7 @@ export class World {
       const to = this.to ??= V(0, 0, 0); if (mouth) to.copy(mouth); else if (g.fishOn) to.set(Math.cos(g.side) * g.pull * 0.5, -1, HOLE_Z + Math.sin(g.side) * g.pull * 0.5); else { to.copy(l); to.y = Math.max(-1, to.y + 0.026); }
       this.rod.string(to, HOLE_R, this.ground.iceLen);
     }
-    this.fill.intensity = fill * { morning: 2.1, day: 1.1, night: 1.0 }[this.time];
+    if (this.fish) for (const m of this.fish.userData.mats) m.emissiveIntensity = fill * { morning: 0.34, day: 0.2, night: 0.2 }[this.time];
     if (this.time === 'night') this.head.intensity = 9 * (1 - fill * 0.72);
   }
   faceHole() { this.look.x = this.look.y = this.aim.x = this.aim.y = 0; }
@@ -152,6 +150,7 @@ export class World {
     if (this.blockView !== this.scenery.far.rotation.y) { const a = this.blockView = this.scenery.far.rotation.y, c = Math.cos(a), s = Math.sin(a); this.blocks = [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ x: t.x * c + t.z * s, z: -t.x * s + t.z * c, r: 0.95 }))]; }
     return this.blocks;
   }
+  turning() { return Math.abs(this.aim.x - this.look.x) + Math.abs(this.aim.y - this.look.y) > 0.0015; }
   halfWidth() { return Math.atan(Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect); }
   // Lay out the flag-up yard around the tip-up in play, or put the jigging spot back.
   openYard(on, tips, k) {
@@ -163,5 +162,5 @@ export class World {
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
   setSpot(spot) { this.scenery.far.rotation.y = spot.view; }
-  render() { this.r.shadowMap.needsUpdate = (this.odd ^= 1) === 1; this.r.render(this.scene, this.cam); }
+  render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); }
 }

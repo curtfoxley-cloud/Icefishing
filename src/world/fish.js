@@ -144,9 +144,9 @@ export function makeFish(id) {
   }
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); bg.setIndex(idx); bg.computeVertexNormals();
   const grp = new THREE.Group();
-  const body = new THREE.Mesh(bg, flex(new THREE.MeshPhysicalMaterial({ map: tex, roughness: .34, clearcoat: .7, clearcoatRoughness: .25, side: THREE.DoubleSide })));
+  const body = new THREE.Mesh(bg, flex(new THREE.MeshPhysicalMaterial({ map: tex, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 0, roughness: .34, clearcoat: .7, clearcoatRoughness: .25, side: THREE.DoubleSide })));
   const fg = new THREE.PlaneGeometry(1, .5, 24, 1), fuv = fg.attributes.uv; for (let i = 0; i < fuv.count; i++) fuv.setX(i, 1 - fuv.getX(i));
-  const fins = new THREE.Mesh(fg, flex(new THREE.MeshStandardMaterial({ map: tex, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, transparent: false })));
+  const fins = new THREE.Mesh(fg, flex(new THREE.MeshStandardMaterial({ map: tex, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 0, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, transparent: false })));
   grp.add(body, fins); grp.userData = { uni, mats: [body.material, fins.material], tint: c => { body.material.color.set(c); fins.material.color.set(c); } };
   for (const m of [body, fins]) { m.frustumCulled = false; }
   return grp;                                   // head points +x, one unit long

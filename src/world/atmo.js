@@ -23,28 +23,30 @@ vec3 skyBase(vec3 d){
   col=mix(col,mix(uMid,uZenith,.35),away*.45*(1.-smoothstep(0.,.4,h))*uGlowPower);
   return col;
 }
-vec3 haze(vec3 col,vec3 wp){
+vec4 hazeAt(vec3 wp){
   vec3 v=wp-cameraPosition; float dist=length(v); vec3 d=v/dist;
   float f=1.-exp(-dist*uFog);
   f=max(f,uMist*(1.-exp(-dist*.012))*exp(-max(wp.y,0.)*.16)*.85);
-  return mix(col,skyBase(normalize(vec3(d.x,max(d.y,.012),d.z))),clamp(f,0.,1.));
-}`;
+  return vec4(skyBase(normalize(vec3(d.x,max(d.y,.012),d.z))),clamp(f,0.,1.));
+}
+vec3 haze(vec3 col,vec3 wp){vec4 h=hazeAt(wp);return mix(col,h.rgb,h.a);}`;
 
-// Patch a built-in material so its haze comes from the sky function.
+// Patch a built-in material so its haze comes from the sky function. The haze is
+// worked out per vertex: it changes slowly, and per pixel it cost more than the snow.
 export function atmo(mat, extra) {
   mat.onBeforeCompile = sh => {
     Object.assign(sh.uniforms, sky);
     sh.vertexShader = sh.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWp;')
+      .replace('#include <common>', `#include <common>\nvarying vec3 vWp;varying vec4 vHz;\n${SKY_GLSL}`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 wpA=vec4(transformed,1.);
         #ifdef USE_INSTANCING
         wpA=instanceMatrix*wpA;
         #endif
-        vWp=(modelMatrix*wpA).xyz;`);
+        vWp=(modelMatrix*wpA).xyz; vHz=hazeAt(vWp);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('#include <common>', `#include <common>\nvarying vec3 vWp;\n${SKY_GLSL}`)
-      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=haze(gl_FragColor.rgb,vWp);');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWp;varying vec4 vHz;uniform float uTime;')
+      .replace('#include <opaque_fragment>', '#include <opaque_fragment>\ngl_FragColor.rgb=mix(gl_FragColor.rgb,vHz.rgb,vHz.a);');
     extra?.(sh);
   };
   mat.customProgramCacheKey = () => (extra ? extra.toString() : 'atmo');

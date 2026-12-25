@@ -105,19 +105,19 @@ export function makeGround() {
       .replace('#include <normal_fragment_maps>', `
         float gd=length(vWp-cameraPosition);
         vec2 p=vWp.xz+uOff; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
-        vec4 n1=texture2D(uNoise,p*.55),n2b=texture2D(uNoise,sas*.13),n3=texture2D(uNoise,sas*.021+.3);
+        vec4 n1=vec4(.502,.502,.5,0.); if(gd<30.) n1=texture2D(uNoise,p*.55); vec4 n2b=texture2D(uNoise,sas*.13),n3=texture2D(uNoise,sas*.021+.3);
         vec2 sl=(n1.rg-.502)*.42*exp(-gd*.07)+(n2b.rg-.502)*.34*exp(-gd*.02)+(n3.rg-.502)*.3;
         normal=normalize(normal+(viewMatrix*vec4(-sl.x,0.,-sl.y,0.)).xyz);
         diffuseColor.rgb*=.9+.13*n2b.b+.07*n1.b;`)
       .replace('#include <opaque_fragment>', `
-        vec2 cell=floor(p*230.); float hs=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
+        if(gd<7.){ vec2 cell=floor(p*230.); float hs=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
         vec3 vv=normalize(vWp-cameraPosition);
         float tw=fract(hs*91.7+dot(vv,vec3(37.,19.,53.)));
         float sp=step(.988,hs)*smoothstep(.86,1.,tw)*smoothstep(7.,1.,gd);
+                outgoingLight+=sp*uSparkle*reflectedLight.directDiffuse*3.2; }
         outgoingLight+=diffuseColor.rgb*uAmb;
-        outgoingLight+=sp*uSparkle*reflectedLight.directDiffuse*3.2;
         if(uDrift>.1&&gd>3.){
-          float dr=texture2D(uNoise,vec2(p.x*.035-uTime*.19,p.y*.16)).b*texture2D(uNoise,vec2(p.x*.09-uTime*.33,p.y*.3)).b;
+          float dr=texture2D(uNoise,vec2(p.x*.035-uTime*.19,p.y*.16)).b*(.35+.4*n2b.b);
           outgoingLight=mix(outgoingLight,outgoingLight*1.16+.03,uDrift*smoothstep(.2,.42,dr)*smoothstep(3.,20.,gd));
         }
         #include <opaque_fragment>`);

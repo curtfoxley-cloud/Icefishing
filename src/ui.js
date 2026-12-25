@@ -21,11 +21,11 @@ export class UI {
   update(dt) { if (this.sayT > 0 && (this.sayT -= dt) <= 0) $('say').classList.remove('in'); }
   // Last nine seconds of the lure's travel, so the player can see their own cadence.
   depth(dt, lure) {
-    this.acc = (this.acc ?? 0) + dt; if (this.acc < 0.033) return; this.acc = 0; this.hist.push(lure.depth); if (this.hist.length > 270) this.hist.shift();
+    this.acc = (this.acc ?? 0) + dt; if (this.acc < 0.066) return; this.acc = 0; this.hist.push(lure.depth); if (this.hist.length > 135) this.hist.shift();
     const { g } = this, c = this.trace, w = c.width, h = c.height, d = w / (c.clientWidth || w), y = v => (0.05 + 0.86 * v / lure.bottom) * h, n = this.hist.length;
     g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(214,190,150,.34)'; g.fillRect(0, y(lure.bottom), w, h); g.fillStyle = 'rgba(226,240,250,.75)'; g.fillRect(0, y(0) - 2 * d, w, 2 * d);
     g.strokeStyle = 'rgba(226,240,250,.16)'; g.lineWidth = d; for (let f = 6; f < lure.bottom; f += 6) { g.beginPath(); g.moveTo(0, y(f)); g.lineTo(w, y(f)); g.stroke(); }
-    g.beginPath(); this.hist.forEach((v, i) => { const x = (270 - n + i) / 270 * (w - 9 * d); i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.6 * d; g.stroke();
+    g.beginPath(); this.hist.forEach((v, i) => { const x = (135 - n + i) / 135 * (w - 9 * d); i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.6 * d; g.stroke();
     g.fillStyle = '#ff6a2b'; g.beginPath(); g.arc(w - 7 * d, y(lure.depth), 4.5 * d, 0, 7); g.fill();
   }
   tension(ten, drag, strain, test) {

@@ -34,10 +34,16 @@ class Game {
     $('c-go').addEventListener('click', () => this.release()); document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => this.open(b.dataset.open, b))); document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => this.close()));
     $('m-go').addEventListener('click', () => { this.setSpot(this.next ?? this.spot.id); this.close(); this.pause(false); this.begin(); });
     for (const e of document.querySelectorAll('[data-set]')) { const k = e.dataset.set, S = this.set; if (e.type === 'checkbox') e.checked = S[k]; else e.value = S[k]; e.addEventListener('input', () => { S[k] = e.type === 'checkbox' ? e.checked : e.type === 'range' ? +e.value : e.value; this.applySettings(); save(this.store); }); }
-    document.addEventListener('visibilitychange', () => { if (document.hidden && !['menu', 'catch'].includes(this.state)) this.pause(true); this.audio.suspend(document.hidden); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden && !['menu', 'catch'].includes(this.state)) this.pause(true); this.audio.suspend(document.hidden || this.paused); });
+  }
+  still() { return this.paused || document.hidden; }
+  wantFps(now) {
+    const mode = this.set.fps, w = this.world; if (mode === 'cool' || w.tired) return 30; if (mode === 'smooth') return 60;
+    const busy = ['fight', 'run', 'kneel', 'land'].includes(this.state) || this.input.active() || w.turning() || this.nib > 0 || this.sim?.striker || (this.state === 'drill' && this.rpm > 0.05) || this.fading > 0 || (this.state === 'fish' && this.dropping);
+    if (busy) this.busyAt = now; return now - (this.busyAt ?? -1e4) < 350 ? 60 : 30;
   }
   applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); if (this.sim) this.sim.diff = DIFFICULTY[S.difficulty]; }
-  setTime(id) { this.time = id; this.store.time = id; save(this.store); this.world.setTime(id); document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); $('air').textContent = `${TIMES[id].clock}, ${TIMES[id].air}`; this.drawSpots(); if (this.sim) { this.sim.time = id; this.sim.fish = this.sim.fish.filter(f => f.state !== 'roam'); } document.body.dataset.time = id; }
+  setTime(id) { this.time = id; this.store.time = id; save(this.store); this.world.setTime(id); this.world.dirty = true; document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); $('air').textContent = `${TIMES[id].clock}, ${TIMES[id].air}`; this.drawSpots(); if (this.sim) { this.sim.time = id; this.sim.fish = this.sim.fish.filter(f => f.state !== 'roam'); } document.body.dataset.time = id; }
   setMode(m) { this.mode = m; this.store.mode = m; save(this.store); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('m-go').textContent = m === 'flag' ? 'Set flags here' : 'Drill here'; }
   setSpot(id) { this.spot = lake.spots.find(s => s.id === id); this.store.spot = id; save(this.store); this.world.setSpot(this.spot); this.drawSpots(); }
   drawSpots() { this.ui.spots($('spots'), lake, this.spot.id, this.time, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), lake, this.next ?? this.spot.id, this.time, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
@@ -50,7 +56,7 @@ class Game {
     document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.world.openYard(false); this.go('drill');
   }
   toMenu() { this.pause(false); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.ui.journal(this.store, lake); $('menu').hidden = false; this.go('menu'); $('go').focus(); }
-  pause(on) { if (on && (this.state === 'menu')) return; this.paused = on; $('pause').hidden = !on; if (on) { this.audio.setAuger(0, 0); $('resume').focus(); } else { this.close(); document.activeElement?.blur(); if (!$('card').hidden) $('c-go').focus(); } }
+  pause(on) { if (on && (this.state === 'menu')) return; this.paused = on; this.audio.suspend(on); $('pause').hidden = !on; if (on) { this.audio.setAuger(0, 0); $('resume').focus(); } else { this.close(); document.activeElement?.blur(); if (!$('card').hidden) $('c-go').focus(); } }
   // What the action button does right now
   prompt() {
     const up = this.flags?.tips.some(t => t.up), L = { sit: up ? 'Run' : 'Sip', run: 'Run', kneel: 'Set hook', drill: 'Drill', skim: 'Skim', ready: 'Drop', fish: this.dropping ? 'Stop' : 'Set hook', fight: 'Land' }[this.state], d = this.input?.device ?? 'touch';
@@ -179,6 +185,16 @@ const R = record(this.store, f, { time: this.time, spot: this.spot.id, depth: th
 
 Object.assign(Game.prototype, FlagUp);
 const game = window.__game = new Game();
-let last = performance.now();
-function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); game.world.tune((now - last) / 1000, game.state !== 'menu' || now > 3000); last = now; game.update(dt); game.world.render(); if (!game.manual) requestAnimationFrame(frame); }
-requestAnimationFrame(t => { last = t; document.body.classList.add('ready'); frame(t); });
+
+// Phones get hot when a game draws as fast as the screen allows. This one draws 60
+// frames a second while something needs it, 30 while you wait, and none when paused.
+let last = performance.now(), slot = 1e3, drawn = false;
+function frame(now) {
+  if (!game.manual) requestAnimationFrame(frame);
+  const gap = now - last; slot = Math.min(slot * 1.002, Math.max(4, now - (frame.at ?? now - 16))); frame.at = now;
+  if (game.still() && drawn) { if (gap > 30) { last = now; game.update(Math.min(0.05, gap / 1000)); if (game.world.dirty) { game.world.dirty = false; game.world.render(); } } return; }
+  const fps = game.wantFps(now); if (gap < 1000 / fps - 2.5) return;
+  const due = Math.ceil((1000 / fps - 2.5) / slot) * slot; if (gap < 250) game.world.tune(gap > due * 1.3);
+  last = now; game.update(Math.min(0.05, gap / 1000)); game.world.render(); drawn = true;
+}
+requestAnimationFrame(t => { last = t - 40; document.body.classList.add('ready'); frame(t); });

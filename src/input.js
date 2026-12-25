@@ -31,7 +31,7 @@ export class Input {
     el.addEventListener('contextmenu', e => e.preventDefault());
   }
   down(e, s) {
-    e.preventDefault(); this.onHit(); this.set(e.pointerType === 'mouse' ? 'keys' : 'touch');
+    e.preventDefault(); this.movedAt = performance.now(); this.onHit(); this.set(e.pointerType === 'mouse' ? 'keys' : 'touch');
     try { s.setPointerCapture(e.pointerId); } catch {}
     // Until the rod is in hand the whole screen looks around.
     const rod = this.rodInHand() && e.button !== 2 && e.clientX > innerWidth * (e.pointerType === 'mouse' ? 0 : 0.4) && ![...this.pointers.values()].some(p => p.rod);
@@ -40,7 +40,7 @@ export class Input {
     if (rod) this.touchLift = this.lift;
   }
   move(e) {
-    const p = this.pointers.get(e.pointerId); if (!p) return;
+    const p = this.pointers.get(e.pointerId); if (!p) return; this.movedAt = performance.now();
     // A sideways drag on the rod side means the player wants to look, not jig.
     if (p.rod && !p.set) {
       const dx = Math.abs(e.clientX - p.x0), dy = Math.abs(e.clientY - p.ys);
@@ -100,6 +100,12 @@ export class Input {
     out.looking = [...this.pointers.values()].some(p => !p.rod);
     out.hits = this.hits; this.hits = new Set(); out.look = { ...this.look }; this.look.x = this.look.y = 0; out.dragging = this.touchLift != null;
     return out;
+  }
+  // True while the player is moving something, and for a moment after.
+  active() {
+    const K = this.keys, a = this.gp?.axes, now = performance.now();
+    if (K.up || K.down || K.left || K.right || K.reel || K.out || this.held.reel || this.held.out || Math.abs(this.glide.x) + Math.abs(this.glide.y) > 0.02 || (a && a.slice(0, 4).some(v => Math.abs(v) > 0.14)) || (this.gp?.buttons.some(b => b.value > 0.3))) return true;
+    return now - (this.movedAt ?? -1e4) < 200;
   }
   buzz(ms, strong = 0.5, scale = 1) {
     if (scale <= 0) return;
