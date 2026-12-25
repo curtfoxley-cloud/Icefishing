@@ -8,7 +8,8 @@ export class Input {
   constructor(surface, root) {
     this.root = root; this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
     this.keys = {}; this.held = {}; this.hits = new Set(); this.prevPad = [];
-    this.lift = REST; this.touchLift = null; this.look = { x: 0, y: 0 }; this.pads = 0; this.padLift = 0;
+    this.lift = REST; this.touchLift = null; this.look = { x: 0, y: 0 }; this.glide = { x: 0, y: 0 };
+    this.rodInHand = () => false; this.lookScale = () => ({ x: 0.0025, y: 0.0025 }); this.pads = 0; this.padLift = 0;
     this.pointers = new Map(); this.navT = 0; this.onDevice = () => {}; this.menuOpen = () => false; this.onHit = () => {};
     surface.addEventListener('pointerdown', e => this.down(e, surface)); surface.addEventListener('pointermove', e => this.move(e));
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) surface.addEventListener(n, e => this.up(e));
@@ -32,19 +33,29 @@ export class Input {
   down(e, s) {
     e.preventDefault(); this.onHit(); this.set(e.pointerType === 'mouse' ? 'keys' : 'touch');
     try { s.setPointerCapture(e.pointerId); } catch {}
-    const rod = e.button !== 2 && e.clientX > innerWidth * (e.pointerType === 'mouse' ? 0 : 0.4) && ![...this.pointers.values()].some(p => p.rod);
-    this.pointers.set(e.pointerId, { rod, x: e.clientX, y: e.clientY, y0: e.clientY, l0: this.lift });
+    // Until the rod is in hand the whole screen looks around.
+    const rod = this.rodInHand() && e.button !== 2 && e.clientX > innerWidth * (e.pointerType === 'mouse' ? 0 : 0.4) && ![...this.pointers.values()].some(p => p.rod);
+    this.pointers.set(e.pointerId, { rod, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, ys: e.clientY, l0: this.lift, vx: 0, vy: 0, t: e.timeStamp });
+    this.glide.x = this.glide.y = 0;
     if (rod) this.touchLift = this.lift;
   }
   move(e) {
     const p = this.pointers.get(e.pointerId); if (!p) return;
+    // A sideways drag on the rod side means the player wants to look, not jig.
+    if (p.rod && !p.set) {
+      const dx = Math.abs(e.clientX - p.x0), dy = Math.abs(e.clientY - p.ys);
+      if (Math.hypot(dx, dy) > 12) { p.set = true; if (dx > dy * 1.4) { p.rod = false; this.touchLift = null; } }
+    }
     if (p.rod) this.touchLift = clamp(p.l0 + (p.y0 - e.clientY) / (Math.min(innerHeight, innerWidth) * 0.42), 0, 1);
-    else { this.look.x += (e.clientX - p.x) * 0.0045; this.look.y += (e.clientY - p.y) * 0.004; }
+    else {
+      const k = this.lookScale(), dx = (e.clientX - p.x) * k.x, dy = (e.clientY - p.y) * k.y, dt = Math.max(1, e.timeStamp - p.t) / 1000, a = Math.min(1, dt * 25);
+      this.look.x += dx; this.look.y += dy; p.vx += (dx / dt - p.vx) * a; p.vy += (dy / dt - p.vy) * a; p.t = e.timeStamp;
+    }
     p.x = e.clientX; p.y = e.clientY;
     // Moving past either end should not leave dead travel to undo.
     if (p.rod && (this.touchLift === 0 || this.touchLift === 1)) { p.y0 = e.clientY; p.l0 = this.touchLift; }
   }
-  up(e) { const p = this.pointers.get(e.pointerId); if (!p) return; this.pointers.delete(e.pointerId); if (p.rod) this.touchLift = null; }
+  up(e) { const p = this.pointers.get(e.pointerId); if (!p) return; this.pointers.delete(e.pointerId); if (p.rod) this.touchLift = null; else if (e.type === 'pointerup' && e.timeStamp - p.t < 60) { this.glide.x = clamp(p.vx, -4, 4); this.glide.y = clamp(p.vy, -3, 3); } }
 
   nav(d) {
     const box = [...document.querySelectorAll('[data-menu]')].filter(x => !x.hidden).at(-1); if (!box) return;
@@ -83,6 +94,9 @@ export class Input {
     const want = this.touchLift ?? (K.up ? 1 : K.down ? 0 : stick ?? REST);
     const rate = this.touchLift != null || stick != null ? 40 : K.up ? 8 : 9;
     const was = this.lift; this.lift += (want - this.lift) * Math.min(1, dt * rate); out.lift = this.lift; out.liftVel = (this.lift - was) / Math.max(dt, 1e-3);
+    // A flick keeps turning for a moment after the finger lifts.
+    this.look.x += this.glide.x * dt; this.look.y += this.glide.y * dt; const q = Math.exp(-dt * 8); this.glide.x *= q; this.glide.y *= q;
+    out.looking = [...this.pointers.values()].some(p => !p.rod);
     out.hits = this.hits; this.hits = new Set(); out.look = { ...this.look }; this.look.x = this.look.y = 0; out.dragging = this.touchLift != null;
     return out;
   }

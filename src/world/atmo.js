@@ -106,6 +106,6 @@ void main(){
   #include <colorspace_fragment>
 }` });
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 48, 32), mat);
-  m.frustumCulled = false; m.renderOrder = -10;
+  m.frustumCulled = false; m.renderOrder = 50;         // last of the solids, so hidden sky is never shaded
   return m;
 }

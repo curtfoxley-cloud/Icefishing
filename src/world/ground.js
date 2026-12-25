@@ -25,7 +25,7 @@ function noiseTexture(size = 256) {
   }
   const t = new THREE.DataTexture(d, size, size);
   t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 8;
+  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2;
   t.needsUpdate = true;
   return t;
 }
@@ -90,11 +90,11 @@ export function makeGround() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const uNoise = { value: noise }, uDrift = { value: 0 }, uSparkle = { value: 1 };
-  const snow = atmo(new THREE.MeshStandardMaterial({ color: '#f3f6fa', roughness: 0.86 }), sh => {
-    Object.assign(sh.uniforms, { uNoise, uDrift, uSparkle });
+  const uNoise = { value: noise }, uDrift = { value: 0 }, uSparkle = { value: 1 }, uAmb = { value: new THREE.Color() };
+  const snow = atmo(new THREE.MeshLambertMaterial({ color: '#f3f6fa' })   /* covers most of the screen: keep it cheap */, sh => {
+    Object.assign(sh.uniforms, { uNoise, uDrift, uSparkle, uAmb });
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uSparkle;\nvoid main() {')
+      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uSparkle;uniform vec3 uAmb;\nvoid main() {')
       .replace('#include <normal_fragment_maps>', `
         float gd=length(vWp-cameraPosition);
         vec2 p=vWp.xz; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
@@ -107,9 +107,12 @@ export function makeGround() {
         vec3 vv=normalize(vWp-cameraPosition);
         float tw=fract(hs*91.7+dot(vv,vec3(37.,19.,53.)));
         float sp=step(.988,hs)*smoothstep(.86,1.,tw)*smoothstep(7.,1.,gd);
+        outgoingLight+=diffuseColor.rgb*uAmb;
         outgoingLight+=sp*uSparkle*reflectedLight.directDiffuse*3.2;
-        float dr=texture2D(uNoise,vec2(p.x*.035-uTime*.19,p.y*.16)).b*texture2D(uNoise,vec2(p.x*.09-uTime*.33,p.y*.3)).b;
-        outgoingLight=mix(outgoingLight,outgoingLight*1.16+.03,uDrift*smoothstep(.2,.42,dr)*smoothstep(3.,20.,gd));
+        if(uDrift>.1&&gd>3.){
+          float dr=texture2D(uNoise,vec2(p.x*.035-uTime*.19,p.y*.16)).b*texture2D(uNoise,vec2(p.x*.09-uTime*.33,p.y*.3)).b;
+          outgoingLight=mix(outgoingLight,outgoingLight*1.16+.03,uDrift*smoothstep(.2,.42,dr)*smoothstep(3.,20.,gd));
+        }
         #include <opaque_fragment>`);
   });
   const mesh = new THREE.Mesh(geo, snow); mesh.receiveShadow = true; group.add(mesh);
@@ -165,7 +168,7 @@ export function makeGround() {
   float.frustumCulled = false; setFloat(0); group.add(float);
 
   return {
-    group, uDrift, uSparkle, setSlush, setFloat,
+    group, uDrift, uSparkle, uAmb, setSlush, setFloat,
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },
     ripple(a) { uRip.value = Math.max(uRip.value, a); },

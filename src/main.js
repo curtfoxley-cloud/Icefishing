@@ -19,7 +19,7 @@ class Game {
     this.world = new World($('view')); this.audio = new Audio(); this.ui = new UI(); this.input = new Input($('view'), document.body);
     this.lure = new Lure(zone.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
     this.side = 0; this.pull = 0; this.click = 0; this.quiet = 0; this.time = this.store.time;
-    this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden; this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
+    this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight'; this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
     document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.ui.tally(this.store.bests);
   }
   wire() {
@@ -36,10 +36,10 @@ class Game {
   go(s) { this.state = s; this.t = 0; this.prompt(); }
   begin() {
     this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.sim = new FishSim({ zone, time: this.time, rng: this.rng, difficulty: this.set.difficulty });
-    this.lure.reset(); this.count = 0; this.depthMemo = null; this.cut = 0; this.rpm = 0; this.scoops = 0; this.ui.hist.length = 0; this.world.look.x = this.world.look.y = 0; this.fight = null; this.world.setFish(null);
+    this.lure.reset(); this.count = 0; this.depthMemo = null; this.cut = 0; this.rpm = 0; this.scoops = 0; this.ui.hist.length = 0; this.world.faceHole(); this.fight = null; this.world.setFish(null);
     document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.go('drill');
   }
-  toMenu() { this.pause(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.look.x = this.world.look.y = 0; this.audio.setAuger(0, 0); this.ui.hush(); this.ui.tally(this.store.bests); $('menu').hidden = false; this.go('menu'); $('go').focus(); }
+  toMenu() { this.pause(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.ui.tally(this.store.bests); $('menu').hidden = false; this.go('menu'); $('go').focus(); }
   pause(on) { if (on && (this.state === 'menu')) return; this.paused = on; $('pause').hidden = !on; if (on) { this.audio.setAuger(0, 0); $('resume').focus(); } else { $('settings').hidden = true; document.activeElement?.blur(); if (!$('card').hidden) $('c-go').focus(); } }
   panel(on) { $('settings').hidden = !on; if (on) $('settings').querySelector('input,select,button').focus(); else (this.state === 'menu' ? $('go') : $('resume')).focus(); }
 
@@ -58,8 +58,9 @@ class Game {
     if (h.has('pause')) { if (!$('settings').hidden) this.panel(false); else this.pause(!this.paused); }
     if (h.has('back')) { if (!$('settings').hidden) this.panel(false); else if (this.paused) this.pause(false); else if (this.state === 'catch') this.release(); }
     if (this.paused) { inp.look.x = inp.look.y = 0; return; }
+    this.lookIdle = inp.looking || Math.abs(inp.look.x) + Math.abs(inp.look.y) > 0.0005 ? 0 : (this.lookIdle ?? 0) + dt;
     A.update(this.time, W.clock); this.ui.update(dt);
-    const g = { look: inp.look, menu: this.state === 'menu', standing: this.state === 'drill' || this.state === 'skim', motion: this.set.motion, rumble: 0, rod: false, lift: inp.lift, load: 0, spring: 0, slack: 0, reelSpin: 0, side: this.side, pull: this.pull, lureDepth: this.lure.depth, fishOn: false, auger: null, rpm: 0, fishPose: null, focus: 0, recenter: inp.dragging || this.state === 'fight' || this.state === 'land' };
+    const g = { look: inp.look, menu: this.state === 'menu', standing: this.state === 'drill' || this.state === 'skim', motion: this.set.motion, rumble: 0, rod: false, lift: inp.lift, load: 0, spring: 0, slack: 0, reelSpin: 0, side: this.side, pull: this.pull, lureDepth: this.lure.depth, fishOn: false, auger: null, rpm: 0, fishPose: null, focus: 0, recenter: this.lookIdle > 2 && (inp.dragging || this.state === 'fight') || this.state === 'land' };
     if (g.menu) { g.look = { x: 0, y: 0 }; }
     const act = h.has('act'); this[`on_${this.state}`]?.(dt, inp, act, g);
     if (['fish', 'fight'].includes(this.state)) {
@@ -169,5 +170,5 @@ class Game {
 
 const game = window.__game = new Game();
 let last = performance.now();
-function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); game.world.tune((now - last) / 1000); last = now; game.update(dt); game.world.render(); if (!game.manual) requestAnimationFrame(frame); }
+function frame(now) { const dt = Math.min(0.05, (now - last) / 1000); game.world.tune((now - last) / 1000, game.state !== 'menu' || now > 3000); last = now; game.update(dt); game.world.render(); if (!game.manual) requestAnimationFrame(frame); }
 requestAnimationFrame(t => { last = t; document.body.classList.add('ready'); frame(t); });

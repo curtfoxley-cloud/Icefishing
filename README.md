@@ -22,7 +22,7 @@ npm run build      # writes dist/icebound.html
 | Reel | Hold Reel | X | R |
 | Let line out | Hold Let out | LB | F |
 | Drag looser, tighter | − and + | LT, RT | Q, E |
-| Look around | Drag on the left side | Left stick | Right-drag, or A and D |
+| Look around | Drag sideways anywhere, or any way on the left side | Left stick | Right-drag, or A and D |
 | Pause | Pause button | Menu | Esc |
 
 ## Layout

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { atmo, sky, SKY_GLSL } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 import { snowHeight } from './ground.js';
@@ -78,6 +79,16 @@ export function glowTexture() {
   g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
 }
 
+// Fold a group's solid meshes into one mesh per material. Fewer draws, same picture.
+function fold(g) {
+  g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map();
+  g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
+  for (const [mat, list] of by) {
+    const m = new THREE.Mesh(mergeGeometries(list.map(o => { const q = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone(); q.clearGroups(); return q.applyMatrix4(inv.clone().multiply(o.matrixWorld)); })), mat);
+    m.castShadow = list.some(o => o.castShadow); m.receiveShadow = list.some(o => o.receiveShadow); list.forEach(o => o.removeFromParent()); g.add(m);
+  }
+}
+
 export function makeScenery() {
   const group = new THREE.Group(), rng = makeRng(31), glowTex = glowTexture();
   const uWin = { value: 0 }, glows = [], smokes = [];
@@ -138,6 +149,7 @@ export function makeScenery() {
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff9c45', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); halo.scale.setScalar(6.5); halo.position.y = 1.5; h.add(halo);
     glows.push({ pool, halo });
     h.position.set(x, snowHeight(x, z) - 0.14, z); h.rotation.y = rot; h.scale.setScalar(scale); group.add(h);
+    fold(h); if (seed > 1) h.traverse(o => { o.castShadow = false; });
     for (let i = 0; i < 7; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0 }));
       h.updateMatrixWorld(); const o = h.localToWorld(V(0.55, H + 1.7, -0.9)); group.add(s); smokes.push({ s, o, k: i / 7 + rng.next() * 0.1, sc: scale });
@@ -188,6 +200,7 @@ export function makeScenery() {
   const globe = new THREE.Mesh(new THREE.CylinderGeometry(0.046, 0.046, 0.115, 20), new THREE.MeshBasicMaterial({ color: '#8fa3b0', transparent: true, opacity: 0.6 })); globe.position.y = 0.127; lan.add(globe);
   const lamp = new THREE.PointLight('#ffa552', 0, 14, 1.7); lamp.position.set(0.72, 0.42, -1.26); near.add(lamp);
   const lanGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff9f4a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); lanGlow.position.set(0.78, 0.2, -1.28); lanGlow.scale.setScalar(0.85); near.add(lanGlow);
+  fold(near);
   const houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6); houseLamp.position.set(-5.1, 1.5, -11.2); group.add(houseLamp);
   // Boot tracks from the ice road to the hole
   const tr = new THREE.InstancedMesh(new THREE.CircleGeometry(0.1, 14).rotateX(-Math.PI / 2), atmo(new THREE.MeshStandardMaterial({ color: '#93a9c6', roughness: 0.9, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), 44);
