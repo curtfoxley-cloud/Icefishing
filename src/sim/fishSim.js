@@ -1,0 +1,212 @@
+import { SPECIES, weightFor } from '../data/species.js';
+import { clamp, lerp } from './rng.js';
+
+const SIGHT = 16;       // ft
+let nextId = 1;
+
+export const DIFFICULTY = {
+  easy: { window: 1.5, rate: 1.25, wary: 0.7, fight: 0.8 },
+  normal: { window: 1.0, rate: 1.0, wary: 1.0, fight: 1.0 },
+  hard: { window: 0.72, rate: 0.8, wary: 1.35, fight: 1.2 }
+};
+
+// Fish swim past the hole. Each one decides for itself whether to notice the
+// lure, come over, nose it, or eat it. Nothing here is on a catch timer.
+export class FishSim {
+  constructor({ zone, time, rng, difficulty = 'normal' }) {
+    this.zone = zone; this.time = time; this.rng = rng;
+    this.diff = DIFFICULTY[difficulty];
+    this.fish = [];
+    this.events = [];
+    this.clock = 0;
+    this.quiet = 0;
+    this.phase = rng.range(0, 100);
+    this.tug = 0;            // load the fish adds to the spring bobber, signed
+    this.striker = null;
+    this.pulse = [];
+    this.spawnAt = rng.range(4, 10);
+  }
+
+  // Slow swell between quiet water and a hot bite. Two periods that never line up.
+  get activity() {
+    const t = this.clock + this.phase;
+    return clamp(0.8 + 0.42 * Math.sin(t / 37) + 0.3 * Math.sin(t / 91 + 1.3), 0.25, 1.5);
+  }
+
+  sizeFor(id) {
+    const s = SPECIES[id].size;
+    let len = s.median * Math.exp(this.rng.normal() * s.spread);
+    if (len > s.max || len < s.min) len = this.rng.range(s.min, s.median);
+    const weight = weightFor(id, len) * this.rng.range(0.9, 1.12);
+    return { length: len, weight, trophy: len >= s.trophy };
+  }
+
+  spawnGroup() {
+    const { rng, zone, time } = this;
+    const ids = Object.keys(zone.population);
+    const w = ids.map(id => zone.population[id] * SPECIES[id].rate * SPECIES[id].activity[time]);
+    let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
+    while ((r -= w[i]) > 0 && i < w.length - 1) i++;
+    const id = ids[i], sp = SPECIES[id];
+    const n = rng.int(...sp.school);
+    const dir = rng.range(0, Math.PI * 2), off = rng.range(-7, 7);
+    const above = rng.range(...sp.band);
+    for (let k = 0; k < n; k++) {
+      this.fish.push({
+        id: nextId++, species: id, sp, ...this.sizeFor(id),
+        x: Math.cos(dir) * SIGHT - Math.sin(dir) * off + rng.range(-2, 2),
+        z: Math.sin(dir) * SIGHT + Math.cos(dir) * off + rng.range(-2, 2),
+        dir: dir + Math.PI + rng.range(-0.15, 0.15), speed: rng.range(0.9, 1.7),
+        depth: clamp(zone.depth - above + rng.range(-0.4, 0.4), 1, zone.depth),
+        state: 'roam', interest: 0, mood: rng.range(0.55, 1.25), left: 0, t: 0
+      });
+    }
+  }
+
+  update(dt, lure) {
+    const { rng } = this;
+    this.clock += dt;
+    this.quiet += dt;
+    this.spawnAt -= dt * this.activity * this.diff.rate * (1 + clamp((this.quiet - 45) / 60, 0, 1.2));
+    if (this.spawnAt <= 0) {
+      if (this.fish.length < 9) this.spawnGroup();
+      this.spawnAt = -Math.log(1 - rng.next()) * 40 + 10;
+    }
+    for (const f of this.fish) this.think(f, dt, lure);
+    this.fish = this.fish.filter(f => f.state !== 'gone');
+    this.updateTug(dt);
+  }
+
+  think(f, dt, lure) {
+    const { rng, sp } = { rng: this.rng, sp: f.sp };
+    f.t += dt;
+    const r = Math.hypot(f.x, f.z), dz = lure.depth - f.depth;
+    if (f.state === 'roam' || f.state === 'leave') {
+      f.x += Math.cos(f.dir) * f.speed * dt;
+      f.z += Math.sin(f.dir) * f.speed * dt;
+      f.left -= dt;
+      if (r > SIGHT + 5) { f.state = 'gone'; return; }
+      if (f.left > 0 || lure.depth < 2) return;
+      const range = 6 + lure.flash * 5;
+      const see = clamp(1 - Math.hypot(r, dz * 1.5) / range);
+      const p = see * (0.12 + Math.min(lure.flash, 2.2) * 0.75) * f.mood * (this.striker ? 0.3 : 1);
+      if (rng.chance(p * dt * 1.15)) { f.state = 'approach'; f.interest = 0.25 + 0.2 * rng.next(); f.t = 0; }
+      return;
+    }
+    // Swim toward the lure. The far edge of a school hangs back.
+    const goal = f.state === 'approach' ? 0.5 : 0.25;
+    if (r > goal) {
+      const s = Math.min(r - goal, (sp.fight.runSpeed * 0.5 + 1) * dt);
+      f.x -= f.x / r * s; f.z -= f.z / r * s;
+    }
+    f.depth += clamp(dz, -2.2 * dt, 2.2 * dt);
+    const near = r < 1 && Math.abs(dz) < 1.6;
+
+    if (f.state === 'strike') {
+      f.window -= dt;
+      if (f.window <= 0) {
+        this.striker = null;
+        this.events.push({ type: 'dropped', fish: f });
+        if (rng.chance(0.55)) { f.state = 'inspect'; f.interest = 0.5; } else this.leave(f, 8);
+      }
+      return;
+    }
+
+    if (Math.abs(dz) > 7) { this.leave(f, 5); return; }
+    const [lo, hi] = sp.energy, e = lure.energy;
+    let gain;
+    if (e > hi) gain = -0.35 * Math.min(3, (e - hi) / hi) * (0.5 + sp.wary) * this.diff.wary;
+    else if (e >= lo) gain = 0.3;
+    else gain = lerp(-0.09 * (0.6 + sp.wary), 0.3, e / lo);
+    // Going still after good movement is what turns a looker into an eater.
+    const [pa, pb] = sp.pause;
+    const paused = lure.still >= pa && lure.still <= pb && lure.flash > lo * 0.3;
+    if (paused && near) gain = 0.34;
+    f.interest += gain * f.mood * dt;
+    if (f.interest <= 0) { this.leave(f, 10); return; }
+    if (!near) return;
+    if (f.state === 'approach') { f.state = 'inspect'; f.t = 0; }
+    if (this.striker) return;
+
+    if (f.interest > 0.45 && rng.chance(sp.nibbleRate * dt * f.interest)) {
+      f.lastNibble = this.clock;
+      this.events.push({ type: 'nibble', fish: f });
+      this.nibblePulse(sp);
+      this.quiet = Math.min(this.quiet, 20);
+    }
+    if (f.interest > 0.8 && paused && rng.chance(dt * 1.5 * f.interest)) this.strike(f);
+    else if (f.interest > 0.8 && pa < 0.1 && e > lo && rng.chance(dt * 1.1)) this.strike(f);
+    if (f.t > 26) this.leave(f, 12);
+  }
+
+  leave(f, secs) {
+    f.state = 'leave'; f.left = secs;
+    f.dir = this.rng.range(0, Math.PI * 2);
+    if (this.striker === f) this.striker = null;
+  }
+
+  strike(f) {
+    f.state = 'strike';
+    f.window = f.sp.strike.window * this.diff.window;
+    f.strikeT = 0;
+    this.striker = f;
+    this.quiet = 0;
+    this.events.push({ type: 'strike', fish: f });
+  }
+
+  nibblePulse(sp) {
+    const { rng } = this, k = sp.strike.kind;
+    const taps = k === 'taps' ? rng.int(2, 4) : k === 'rap' ? 2 : 1;
+    for (let i = 0; i < taps; i++)
+      this.pulse.push({ at: i * rng.range(0.1, 0.17), dur: k === 'load' ? 0.7 : 0.13, amp: (k === 'load' ? 0.25 : 0.34) * rng.range(0.7, 1.2) * (rng.chance(0.25) ? -0.7 : 1) });
+  }
+
+  updateTug(dt) {
+    let t = 0;
+    for (const p of this.pulse) {
+      p.at -= dt;
+      if (p.at <= 0 && p.at > -p.dur) t += p.amp * Math.sin(Math.PI * -p.at / p.dur);
+    }
+    this.pulse = this.pulse.filter(p => p.at > -p.dur);
+    const f = this.striker;
+    if (f) {
+      f.strikeT += dt;
+      const s = f.strikeT, big = clamp(0.6 + f.weight * 0.16, 0.6, 1.7);
+      switch (f.sp.strike.kind) {
+        case 'thump': t += big * (s < 0.12 ? s / 0.12 * 1.25 : 0.72 + 0.12 * Math.sin(s * 9)); break;
+        case 'rap': t += big * (0.65 + 0.4 * Math.max(0, Math.sin(s * 17)) * Math.exp(-s)); break;
+        case 'taps': t += big * (0.55 + 0.35 * Math.sin(s * 26)); break;
+        case 'slam': t += 1.7 * Math.min(1, s / 0.08); break;
+        case 'load': t += big * Math.min(1, s / 0.9); break;
+      }
+    }
+    this.tug = t;
+  }
+
+  // Returns the hooked fish, or null with a reason.
+  setHook() {
+    const { rng } = this;
+    const f = this.striker;
+    if (f) {
+      this.striker = null;
+      if (rng.chance(0.94)) { this.take(f); return { fish: f }; }
+      this.leave(f, 6);
+      return { fish: null, reason: 'missed' };
+    }
+    const nosing = this.fish.filter(x => x.state === 'inspect' && x.interest > 0.45 && this.clock - (x.lastNibble ?? -9) < 0.7);
+    if (nosing.length) {
+      if (rng.chance(0.2)) { this.take(nosing[0]); return { fish: nosing[0] }; }
+      if (rng.chance(0.5)) this.leave(nosing[0], 9); else nosing[0].interest = 0.3;
+      return { fish: null, reason: 'early' };
+    }
+    return { fish: null, reason: 'nothing' };
+  }
+
+  take(f) {
+    f.state = 'gone';
+    this.fish = this.fish.filter(x => x !== f);
+    for (const o of this.fish) if (o.species !== f.species || this.rng.chance(0.6)) this.leave(o, 14);
+    this.pulse.length = 0; this.tug = 0; this.quiet = 0;
+  }
+  drain() { const e = this.events; this.events = []; return e; }
+}

@@ -1,0 +1,15 @@
+{
+  "name": "north-country-icebound",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "balance": "node test/balance.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/national-park": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}

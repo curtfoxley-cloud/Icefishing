@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>North Country: Icebound</title>
+<meta name="claude:search" content="A first-person ice fishing game set on Lake of the Woods in northern Minnesota. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<meta name="theme-color" content="#0c1826">
+<style>/*CSS*/</style>
+</head>
+<body data-state="menu">
+<canvas id="view" aria-label="The frozen lake, seen from beside your fishing hole"></canvas>
+
+<main id="menu" data-menu>
+  <header><h1>North Country<br>Icebound</h1><p>Lake of the Woods, off Zippel Bay</p></header>
+  <section>
+    <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
+    <p id="air"></p>
+    <div class="row"><button id="go" class="main">Walk out and fish</button><button data-open>Settings</button></div>
+    <ul id="tally" aria-label="Your best fish"></ul>
+  </section>
+</main>
+
+<div id="hud" hidden>
+  <div id="depth"><div><b id="ft">0</b><span>ft down</span></div><canvas id="trace" aria-hidden="true"></canvas><span id="count">0 landed</span></div>
+  <button id="b-pause" aria-label="Pause"><i></i><i></i></button>
+  <p id="say" role="status"></p>
+  <div id="tens" hidden><div class="bar"><div id="tfill"></div><i id="tdrag"></i></div><p><span>Line tension</span><b id="tword">Good</b></p></div>
+  <div id="left"><button id="b-out">Let out<kbd class="p">LB</kbd><kbd class="k">F</kbd></button><button id="b-reel">Reel<kbd class="p">X</kbd><kbd class="k">R</kbd></button></div>
+  <div id="right">
+    <div id="dragbox"><button id="b-loose" aria-label="Loosen drag">−<kbd class="p">LT</kbd><kbd class="k">Q</kbd></button><p>Drag<b id="dragv">4 lb</b></p><button id="b-tight" aria-label="Tighten drag">+<kbd class="p">RT</kbd><kbd class="k">E</kbd></button></div>
+    <button id="b-act"><span id="act-l">Drill</span><kbd class="p">A</kbd><kbd class="k">Space</kbd></button>
+  </div>
+</div>
+
+<aside id="card" data-menu hidden>
+  <p id="c-tag"></p><h2 id="c-name"></h2>
+  <p class="big"><b id="c-len"></b><b id="c-wt"></b></p>
+  <p id="c-info"></p><p id="c-note"></p>
+  <button id="c-go" class="main">Let it go</button>
+</aside>
+
+<div id="pause" class="sheet" data-menu hidden><div>
+  <h2>Taking a break</h2>
+  <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
+  <button id="resume" class="main">Back to fishing</button><button data-open>Settings</button><button id="leave">Walk back in</button>
+</div></div>
+
+<div id="settings" class="sheet" data-menu hidden><div>
+  <h2>Settings</h2>
+  <label>Bite help<input type="checkbox" data-set="assist" id="s-a"></label>
+  <label>Difficulty<select data-set="difficulty" id="s-d"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+  <label>Text size<input type="range" min="0.9" max="1.5" step="0.1" data-set="text" id="s-t"></label>
+  <label>Vibration<input type="range" min="0" max="1" step="0.1" data-set="haptics" id="s-h"></label>
+  <label>Volume<input type="range" min="0" max="1" step="0.05" data-set="master" id="s-v"></label>
+  <label>Wind and wildlife<input type="range" min="0" max="1" step="0.05" data-set="ambient" id="s-w"></label>
+  <label>Camera sway<input type="checkbox" data-set="motion" id="s-m"></label>
+  <dl>
+    <div class="t"><dt>Jig</dt><dd>Drag on the right side</dd><dt>Set the hook</dt><dd>Swipe up fast</dd><dt>Look around</dt><dd>Drag on the left side</dd></div>
+    <div class="p"><dt>Jig</dt><dd>Right stick</dd><dt>Look around</dt><dd>Left stick</dd><dt>Set hook, land</dt><dd>A</dd><dt>Reel, let out</dt><dd>X, LB</dd><dt>Drag</dt><dd>LT, RT</dd></div>
+    <div class="k"><dt>Jig</dt><dd>Drag the mouse, or W</dd><dt>Look around</dt><dd>Right-drag, or A and D</dd><dt>Set hook, land</dt><dd>Space</dd><dt>Reel, let out</dt><dd>R, F</dd><dt>Drag</dt><dd>Q, E</dd></div>
+  </dl>
+  <button id="s-close" class="main">Done</button>
+</div></div>
+<script>/*JS*/</script>
+</body>
+</html>

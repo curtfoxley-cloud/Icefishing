@@ -1,0 +1,145 @@
+import * as THREE from 'three';
+import { makeRng } from '../sim/rng.js';
+
+// Each species is a side profile plus a paint routine. The same painting wraps
+// the solid body and cuts out the fins. Coordinates: x runs snout 0 to tail 1,
+// y is up, both in body lengths.
+const SHAPES = {
+  walleye: {
+    top: [[0, .0], [.03, .022], [.1, .05], [.2, .083], [.34, .102], [.5, .092], [.66, .062], [.78, .037], [.86, .032]],
+    bot: [[0, -.006], [.03, -.024], [.1, -.05], [.2, -.078], [.34, -.098], [.5, -.09], [.66, -.056], [.78, -.034], [.86, -.032]], width: .58,
+    back: '#4a4a22', side: '#a8892f', belly: '#efe8d2', eye: [.088, .02, .0185, '#d9dccb']
+  },
+  sauger: {
+    top: [[0, 0], [.03, .018], [.1, .042], [.2, .07], [.34, .085], [.5, .077], [.66, .054], [.78, .033], [.86, .028]],
+    bot: [[0, -.006], [.03, -.02], [.1, -.042], [.2, -.066], [.34, -.08], [.5, -.075], [.66, -.049], [.78, -.03], [.86, -.028]], width: .62,
+    back: '#4b4538', side: '#8d7f5f', belly: '#eeeade', eye: [.086, .016, .0175, '#cfd4c8']
+  },
+  perch: {
+    top: [[0, -.004], [.04, .028], [.11, .062], [.2, .108], [.32, .134], [.46, .122], [.62, .08], [.76, .044], [.85, .036]],
+    bot: [[0, -.012], [.04, -.036], [.11, -.066], [.2, -.1], [.32, -.122], [.46, -.115], [.62, -.07], [.76, -.04], [.85, -.036]], width: .5,
+    back: '#4d5522', side: '#c9a93a', belly: '#f3ecd4', eye: [.088, .018, .0165, '#d8b545']
+  },
+  pike: {
+    top: [[0, .004], [.05, .012], [.12, .022], [.18, .04], [.28, .062], [.45, .07], [.62, .066], [.74, .05], [.82, .03], [.88, .027]],
+    bot: [[0, -.012], [.05, -.021], [.12, -.032], [.18, -.046], [.28, -.062], [.45, -.07], [.62, -.062], [.74, -.045], [.82, -.028], [.88, -.027]], width: .68,
+    back: '#2c3d1e', side: '#647a35', belly: '#ede9d0', eye: [.128, .016, .0125, '#d9b84a']
+  },
+  eelpout: {
+    top: [[0, .0], [.04, .026], [.1, .043], [.2, .058], [.34, .06], [.5, .05], [.68, .034], [.82, .022], [.91, .016]],
+    bot: [[0, -.012], [.04, -.03], [.1, -.05], [.2, -.074], [.34, -.08], [.5, -.058], [.68, -.037], [.82, -.022], [.91, -.016]], width: .82,
+    back: '#4a3b22', side: '#7f6a3c', belly: '#d9cda6', eye: [.075, .022, .0105, '#8f8a5c']
+  }
+};
+const W = 1024, H = 512, X = x => x * W, Y = y => (0.25 - y) * W;     // canvas maps y in [-.25, .25]
+
+function sample(pts, x) {
+  if (x <= pts[0][0]) return pts[0][1];
+  for (let i = 1; i < pts.length; i++) if (x <= pts[i][0]) {
+    const a = pts[Math.max(0, i - 2)], b = pts[i - 1], c = pts[i], d = pts[Math.min(pts.length - 1, i + 1)], t = (x - b[0]) / (c[0] - b[0]);
+    const m1 = (c[1] - a[1]) / (c[0] - a[0] || 1) * (c[0] - b[0]), m2 = (d[1] - b[1]) / (d[0] - b[0] || 1) * (c[0] - b[0]);
+    const t2 = t * t, t3 = t2 * t; return (2 * t3 - 3 * t2 + 1) * b[1] + (t3 - 2 * t2 + t) * m1 + (3 * t2 - 2 * t3) * c[1] + (t3 - t2) * m2;
+  }
+  return pts.at(-1)[1];
+}
+
+function paint(id, seed = 4) {
+  const S = SHAPES[id], cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const g = cv.getContext('2d'), rng = makeRng(seed), top = x => sample(S.top, x), bot = x => sample(S.bot, x);
+  // fins ------------------------------------------------------------------
+  const fin = (pts, fill, rays, rayCol = 'rgba(30,24,12,.38)', from) => {
+    g.save(); g.beginPath(); pts.forEach(([x, y], i) => i ? g.lineTo(X(x), Y(y)) : g.moveTo(X(x), Y(y))); g.closePath(); g.fillStyle = fill; g.fill(); g.clip();
+    g.strokeStyle = rayCol; g.lineWidth = 2.2;
+    for (let i = 0; i <= rays; i++) { const t = i / rays; g.beginPath(); g.moveTo(X(from[0] + (from[2] - from[0]) * t), Y(from[1] + (from[3] - from[1]) * t)); g.lineTo(X(from[4] + (from[6] - from[4]) * t), Y(from[5] + (from[7] - from[5]) * t)); g.stroke(); }
+    g.restore();
+  };
+  const spiny = (a, b, h, fill, n) => {        // raised spiny dorsal with scalloped edge
+    const p = [[a, top(a) - .02]]; for (let i = 0; i <= n; i++) { const t = i / n, x = a + (b - a) * t, y = top(x) + h * Math.pow(Math.sin(Math.PI * Math.min(1, t * .86 + .16)), .7); p.push([x + .012, y]); if (i < n) p.push([x + (b - a) / n * .55 + .012, y - h * .13]); } p.push([b, top(b) - .02]);
+    fin(p, fill, n, 'rgba(40,32,16,.55)', [a, top(a), b, top(b), a + .012, top(a) + h, b + .012, top(b) + h * .6]);
+  };
+  const soft = (a, b, h, fill, side = 1, rays = 14, sweep = .035) => { const f = side > 0 ? top : bot; fin([[a, f(a) - side * .02], [a + sweep * .7, f(a) + side * h], [b + sweep, f(b) + side * h * .55], [b + .006, f(b) - side * .015]], fill, rays, undefined, [a, f(a), b, f(b), a + sweep, f(a) + side * h * 1.1, b + sweep, f(b) + side * h * .7]); };
+  const tail = (x0, half, h, fork, fill, round) => {
+    const e = round ? [[x0, half], [x0 + .04, h * .85], [.975, h * .8], [1, 0], [.975, -h * .8], [x0 + .04, -h * .85], [x0, -half]] : [[x0 - .01, half], [x0 + .05, h * .72], [.995, h], [.985, h * .72], [1 - fork, 0], [.985, -h * .72], [.995, -h], [x0 + .05, -h * .72], [x0 - .01, -half]];
+    fin(e, fill, 22, undefined, [x0, half, x0, -half, 1, h, 1, -h]);
+  };
+  const paired = (x, y, len, drop, fill) => fin([[x, y], [x + len * .45, y - drop], [x + len, y - drop * .75], [x + len * .5, y - .002]], fill, 8, undefined, [x, y, x + len * .35, y, x + len * .4, y - drop, x + len, y - drop * .7]);
+  const grad = (y0, y1, a, b) => { const q = g.createLinearGradient(0, Y(y0), 0, Y(y1)); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+  if (id === 'walleye' || id === 'sauger') {
+    const wal = id === 'walleye', k = wal ? 1 : .86;
+    spiny(.27, .5, .088 * k, wal ? grad(.2, .08, '#7d7038', '#a08d4c') : grad(.18, .07, '#9b8f6c', '#b5a883'), 13);
+    if (wal) { g.fillStyle = 'rgba(22,20,12,.85)'; g.beginPath(); g.ellipse(X(.487), Y(top(.48) + .03), 24, 27, .2, 0, 7); g.fill(); }
+    else { g.fillStyle = 'rgba(28,24,16,.8)'; for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) { const x = .285 + i * .0175; g.beginPath(); g.arc(X(x), Y(top(x) + .018 + r * .02), 4.2, 0, 7); g.fill(); } }
+    soft(.55, .73, .075 * k, wal ? '#8f7f42' : '#a4966f'); soft(.6, .71, .062 * k, wal ? '#c9b36a' : '#cfc4a0', -1, 11);
+    tail(.855, .032 * k, .105 * k, .055, wal ? '#8c7a3c' : '#968866');
+    if (wal) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#f6f3e6'; g.beginPath(); g.ellipse(X(.985), Y(-.092), 34, 22, .5, 0, 7); g.fill(); g.restore(); }
+    paired(.3, bot(.3) + .012, .095, .06, wal ? '#d9c27a' : '#dcd0ab');
+  } else if (id === 'perch') {
+    spiny(.25, .53, .1, grad(.24, .1, '#6b6a34', '#8f8641'), 13); soft(.56, .71, .078, '#8b8440');
+    soft(.58, .7, .066, '#e0762a', -1, 9); tail(.845, .036, .1, .05, '#8b7c3a'); paired(.285, bot(.28) + .012, .105, .072, '#e5701f');
+  } else if (id === 'pike') {
+    soft(.7, .82, .088, '#6b6a30', 1, 15); soft(.72, .82, .08, '#8c6a34', -1, 13); tail(.875, .027, .108, .075, '#75683a'); paired(.5, bot(.5) + .01, .075, .045, '#a98146'); paired(.215, bot(.21) + .014, .075, .04, '#b08d50');
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(30,26,12,.55)'; for (let i = 0; i < 90; i++) { const x = rng.range(.69, 1), y = rng.range(-.14, .15); g.beginPath(); g.ellipse(X(x), Y(y), rng.range(4, 11), rng.range(3, 6), rng.range(0, 3), 0, 7); g.fill(); } g.restore();
+  } else {
+    soft(.33, .4, .036, '#5e4c2b', 1, 8, .012); soft(.42, .9, .036, '#5a4828', 1, 60, .008); soft(.5, .9, .034, '#77653c', -1, 50, .008); tail(.905, .016, .052, 0, '#5a4828', true); paired(.17, bot(.17) + .02, .05, .036, '#8d7748');
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(28,20,8,.45)'; for (let i = 0; i < 120; i++) { g.beginPath(); g.ellipse(X(rng.range(.3, 1)), Y(rng.range(-.12, .12)), rng.range(5, 15), rng.range(3, 8), rng.range(0, 3), 0, 7); g.fill(); } g.restore();
+    g.strokeStyle = '#8d7748'; g.lineWidth = 4; g.lineCap = 'round'; g.beginPath(); g.moveTo(X(.05), Y(-.03)); g.quadraticCurveTo(X(.052), Y(-.06), X(.064), Y(-.072)); g.stroke();
+  }
+  // body ------------------------------------------------------------------
+  g.save(); g.beginPath(); g.moveTo(X(0), Y(top(0)));
+  const end = S.top.at(-1)[0];
+  for (let x = 0; x <= end; x += .006) g.lineTo(X(x), Y(top(x) + .004)); for (let x = end; x >= 0; x -= .006) g.lineTo(X(x), Y(bot(x) - .004)); g.closePath(); g.clip();
+  for (let px = 0; px < end * W + 4; px += 4) { const x = px / W, q = g.createLinearGradient(0, Y(top(x)), 0, Y(bot(x))); q.addColorStop(0, S.back); q.addColorStop(.3, S.back + 'dd'); q.addColorStop(.52, S.side); q.addColorStop(.78, S.belly); q.addColorStop(1, S.belly); g.fillStyle = S.side; g.fillRect(px, 0, 5, H); g.fillStyle = q; g.fillRect(px, 0, 5, H); }
+  const blot = (x, y, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(X(x), Y(y), a, b, r, 0, 7); g.fill(); };
+  g.filter = 'blur(5px)';
+  if (id === 'walleye') for (let i = 0; i < 7; i++) { const x = .22 + i * .095; blot(x, top(x) * .72, 26, 40, .15, 'rgba(32,30,12,.4)'); }
+  if (id === 'sauger') for (const x of [.24, .43, .62, .77]) { blot(x, top(x) * .55, 40, 46, .2, 'rgba(28,22,12,.72)'); blot(x + .04, top(x) * .1, 30, 20, -.4, 'rgba(28,22,12,.5)'); }
+  if (id === 'perch') for (let i = 0; i < 7; i++) { const x = .2 + i * .096, t = top(x), b = bot(x); g.fillStyle = 'rgba(34,38,12,.78)'; g.beginPath(); g.moveTo(X(x - .024), Y(t)); g.lineTo(X(x + .026), Y(t)); g.quadraticCurveTo(X(x + .014), Y(0), X(x + .001), Y(b * .72)); g.quadraticCurveTo(X(x - .012), Y(0), X(x - .024), Y(t)); g.fill(); }
+  if (id === 'eelpout') for (let i = 0; i < 230; i++) { const x = rng.range(.02, .9); blot(x, rng.range(bot(x) * .6, top(x)), rng.range(6, 24), rng.range(4, 11), rng.range(-.6, .6), rng.chance(.62) ? 'rgba(34,25,10,.46)' : 'rgba(176,150,84,.34)'); }
+  g.filter = 'none';
+  if (id === 'pike') { g.filter = 'blur(1px)'; for (let r = 0; r < 8; r++) for (let i = 0; i < 24; i++) { const x = .2 + i * .028 + (r % 2) * .014 + rng.range(-.005, .005), t = top(x), b = bot(x), y = t * .84 + (b - t) * r * .098; blot(x, y, rng.range(8, 13), rng.range(3.2, 5), rng.range(-.15, .15), 'rgba(232,226,160,.74)'); } g.filter = 'none'; }
+  else if (id !== 'eelpout') {                  // scales
+    for (let ix = .17; ix < end; ix += .0098) for (let k = 0, y = bot(ix); y < top(ix); y += .0078, k++) { const x = ix + (k % 2) * .0049; g.strokeStyle = 'rgba(20,18,8,.2)'; g.lineWidth = 1; g.beginPath(); g.arc(X(x), Y(y), 5, -1.2, 1.2); g.stroke(); if (rng.chance(id === 'walleye' ? .5 : .3) && y > bot(ix) * .55) { g.fillStyle = id === 'walleye' ? 'rgba(246,208,92,.4)' : 'rgba(255,240,190,.2)'; g.fillRect(X(x) - 2, Y(y) - 1.5, 4, 3); } }
+  }
+  g.strokeStyle = 'rgba(30,26,12,.4)'; g.lineWidth = 2; g.beginPath(); for (let x = .2; x < end; x += .01) { const y = top(x) * .34 + bot(x) * .02; x === .2 ? g.moveTo(X(x), Y(y)) : g.lineTo(X(x), Y(y)); } g.stroke();
+  // head: gill plate, mouth
+  const gx = id === 'pike' ? .205 : id === 'eelpout' ? .17 : .2;
+  g.strokeStyle = 'rgba(24,20,8,.6)'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(gx - .035), Y(top(gx) * .72)); g.quadraticCurveTo(X(gx + .025), Y(top(gx) * .1), X(gx - .028), Y(bot(gx) * .82)); g.stroke();
+  g.strokeStyle = 'rgba(255,240,200,.22)'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(gx - .044), Y(top(gx) * .66)); g.quadraticCurveTo(X(gx + .014), Y(top(gx) * .1), X(gx - .037), Y(bot(gx) * .76)); g.stroke();
+  g.strokeStyle = 'rgba(24,20,8,.28)'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(gx - .06), Y(top(gx) * .4)); g.quadraticCurveTo(X(gx - .035), Y(0), X(gx - .062), Y(bot(gx) * .6)); g.stroke();
+  const mx = id === 'pike' ? .105 : id === 'perch' ? .062 : .09;
+  g.strokeStyle = 'rgba(18,14,8,.85)'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(0), Y(top(0) - .006)); g.quadraticCurveTo(X(mx * .6), Y(-.006), X(mx), Y(id === 'pike' ? -.012 : -.026)); g.stroke();
+  const [ex, ey, er, ec] = S.eye; blot(ex, ey, er * W * 1.18, er * W * 1.18, 0, 'rgba(22,18,8,.55)'); blot(ex, ey, er * W, er * W, 0, ec); const q = g.createRadialGradient(X(ex), Y(ey), 1, X(ex), Y(ey), er * W); q.addColorStop(0, id === 'walleye' || id === 'sauger' ? '#8fb0a4' : '#0a0a08'); q.addColorStop(.5, id === 'walleye' || id === 'sauger' ? '#aebfae' : '#14120a'); q.addColorStop(.62, ec); q.addColorStop(1, ec); g.fillStyle = q; g.beginPath(); g.arc(X(ex), Y(ey), er * W, 0, 7); g.fill(); blot(ex - er * .3, ey + er * .35, 3.4, 3.4, 0, '#fff');
+  g.restore();
+  // Bleed body colour past the outline so edges of the solid never show empty pixels.
+  return cv;
+}
+
+const cache = {};
+export function fishCanvas(id) { return (cache[id] ??= paint(id)); }
+
+export function makeFish(id) {
+  const S = SHAPES[id], tex = new THREE.CanvasTexture(fishCanvas(id)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
+  const uni = { uBend: { value: 0.1 }, uPhase: { value: 0 }, uCurl: { value: 0 } };
+  const flex = m => {
+    m.onBeforeCompile = sh => {
+      Object.assign(sh.uniforms, uni);
+      sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBend,uPhase,uCurl;')
+        .replace('#include <begin_vertex>', `vec3 transformed=position; float bx=.5-position.x;
+          transformed.z+=uBend*(.12+bx*bx)*sin(uPhase-bx*4.2)+uCurl*(position.x*position.x-.08); transformed.y-=abs(uCurl)*.0;`);
+    }; return m;
+  };
+  const N = 48, A = 18, pos = [], uv = [], idx = [], end = S.top.at(-1)[0];
+  for (let i = 0; i <= N; i++) {
+    const x = Math.pow(i / N, 1.15) * end, t = sample(S.top, x), b = sample(S.bot, x), c = (t + b) / 2, h = (t - b) / 2;
+    const w = h * S.width * (x < .12 && id === 'pike' ? 1.5 : 1);
+    for (let j = 0; j <= A; j++) { const a = j / A * Math.PI * 2, y = c + Math.cos(a) * h * .985; pos.push(.5 - x, y, Math.sin(a) * w); uv.push(x, y / .5 + .5); if (i < N && j < A) { const p = i * (A + 1) + j; idx.push(p, p + 1, p + A + 1, p + 1, p + A + 2, p + A + 1); } }
+  }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); bg.setIndex(idx); bg.computeVertexNormals();
+  const grp = new THREE.Group();
+  const body = new THREE.Mesh(bg, flex(new THREE.MeshPhysicalMaterial({ map: tex, roughness: .34, clearcoat: .7, clearcoatRoughness: .25, side: THREE.DoubleSide })));
+  const fg = new THREE.PlaneGeometry(1, .5, 24, 1), fuv = fg.attributes.uv; for (let i = 0; i < fuv.count; i++) fuv.setX(i, 1 - fuv.getX(i));
+  const fins = new THREE.Mesh(fg, flex(new THREE.MeshStandardMaterial({ map: tex, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, transparent: false })));
+  grp.add(body, fins); grp.userData = { uni, mats: [body.material, fins.material], tint: c => { body.material.color.set(c); fins.material.color.set(c); } };
+  for (const m of [body, fins]) { m.frustumCulled = false; }
+  return grp;                                   // head points +x, one unit long
+}
