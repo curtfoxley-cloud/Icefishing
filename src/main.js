@@ -47,11 +47,14 @@ class Game {
   }
   applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); if (this.sim) this.sim.diff = DIFFICULTY[S.difficulty]; }
   setTime(id) { this.time = id; this.store.time = id; save(this.store); this.world.setTime(id); this.world.dirty = true; document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); $('air').textContent = `${TIMES[id].clock}, ${TIMES[id].air}`; this.drawSpots(); if (this.sim) { this.sim.time = id; this.sim.fish = this.sim.fish.filter(f => f.state !== 'roam'); } document.body.dataset.time = id; }
-  setMode(m) { this.mode = m; this.store.mode = m; save(this.store); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('m-go').textContent = m === 'flag' ? 'Set flags here' : 'Drill here'; document.body.dataset.mode = m; this.goInside(m === 'house'); }
+  setMode(m) { this.mode = m; this.store.mode = m; save(this.store); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); document.body.dataset.mode = m; this.goInside(m === 'house'); this.checkIn(); }
+  // A resort house comes with its holes drilled. The menu shows that, and says it on the button.
+  rented() { return this.mode === 'house' && !!this.lake.rental; }
+  checkIn() { $('m-go').textContent = this.mode === 'flag' ? 'Set flags here' : this.rented() ? 'Fish here' : 'Drill here'; if (this.state === 'menu' || !this.state) this.world.ground.setDrilled(this.rented()); }
   setCoffee(id) { this.store.coffee = COFFEE[id] ? id : 'dark'; save(this.store); document.querySelectorAll('[data-coffee]').forEach(b => b.setAttribute('aria-pressed', b.dataset.coffee === this.store.coffee)); if (this.flags) { this.drunk = 0; this.world.yard.brew(COFFEE[this.store.coffee].color); this.ui.say(COFFEE[this.store.coffee].hint, 4); } }
   // The heaviest fish in the journal hangs on the wall.
   goInside(on) { this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); this.world.goInside(on); this.audio.setInside(on); }
-  setLake(id) { this.lake = LAKES[id]; this.store.lake = id; this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); }
+  setLake(id) { this.lake = LAKES[id]; this.store.lake = id; this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); this.checkIn(); }
   setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.drawSpots(); }
   drawSpots() { this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
   open(id, from) { this.sheet = id; this.from = from; if (id === 'journal') this.ui.journal(this.store); if (id === 'map') this.showPin(this.lake.id); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
@@ -61,16 +64,18 @@ class Game {
   begin() {
     this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.set.difficulty });
     this.count ??= 0; this.broke = 0; this.dropping = false; this.depthMemo = null; this.cut = 0; this.rpm = 0; this.scoops = 0; this.ui.hist.length = 0; this.world.faceHole(); this.fight = null; this.world.setFish(null);
-    document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.goInside(this.mode === 'house'); this.world.openYard(false); this.go('drill');
+    document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.goInside(this.mode === 'house'); this.world.openYard(false);
+    if (!this.rented()) return this.go('drill');
+    const G = this.world.ground; G.setDrilled(true); G.setFloat(1); G.setSlush(0.25); this.go('skim');
   }
-  toMenu() { this.pause(false); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.journal(this.store); $('menu').hidden = false; this.go('menu'); $('go').focus(); }
+  toMenu() { this.pause(false); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.journal(this.store); $('menu').hidden = false; this.go('menu'); this.checkIn(); $('go').focus(); }
   pause(on) { if (on && (this.state === 'menu')) return; this.paused = on; this.audio.suspend(on); $('pause').hidden = !on; if (on) { this.audio.setAuger(0, 0); $('resume').focus(); } else { this.close(); document.activeElement?.blur(); if (!$('card').hidden) $('c-go').focus(); } }
   // What the action button does right now
   prompt() {
     const up = this.flags?.tips.some(t => t.up), L = { sit: up ? 'Run' : 'Sip', run: 'Run', kneel: 'Set hook', drill: 'Drill', skim: 'Skim', ready: 'Drop', fish: this.dropping ? 'Stop' : 'Set hook', fight: 'Land' }[this.state], d = this.input?.device ?? 'touch';
     this.ui.text('act-l', L ?? ''); this.ui.text('reel-l', this.flags ? 'Pull' : 'Reel'); $('b-act').hidden = !L || (this.state === 'fight' && !this.fight?.atHole); document.body.dataset.state = this.state;
     const act = this.ui.name(d, 'act');
-    const m = { drill: d === 'touch' ? 'Hold Drill' : d === 'pad' ? 'Hold A to drill' : 'Hold Space to drill', skim: `${act} to skim the slush`, ready: `${act} to drop the jig` }[this.state];
+    const m = { drill: d === 'touch' ? 'Hold Drill' : d === 'pad' ? 'Hold A to drill' : 'Hold Space to drill', skim: this.rented() && !this.scoops ? `The resort drilled your holes. ${act} to skim the slush` : `${act} to skim the slush`, ready: `${act} to drop the jig` }[this.state];
     if (m) this.ui.say(m, 99);
   }
   // Say something Minnesotan about the one that got away. Lines come from a shuffled

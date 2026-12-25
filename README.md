@@ -4,7 +4,7 @@ A first-person ice fishing game set in northern Minnesota, for Android and Steam
 
 This is an early build. It has four lakes, eleven kinds of fish, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth and Lake Minnetonka each have five spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
 
-There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
+There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. On Lake of the Woods it is a resort rental, and the holes are drilled before you get there. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
 
 ## Run it
 

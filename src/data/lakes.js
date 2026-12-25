@@ -5,6 +5,7 @@
 // fish    the species in the lake. Each entry can override `water` or `habitat` from
 //         species.js, and `rate` says how common the fish is here (1 is usual)
 // look    what the world builds around you. See world/scenery.js
+// rental  the fish house here belongs to a resort, which drills the holes before you come
 // spots   shallowest to deepest. `ice` is the range of thickness in inches; every new
 //         hole draws its own. `view` turns the horizon, in radians
 export const LAKES = {
@@ -13,6 +14,7 @@ export const LAKES = {
     about: 'Big water on the Canadian border. Walleye country.',
     fish: { walleye: {}, sauger: {}, perch: {}, pike: {}, eelpout: {}, whitefish: {} },
     look: { shore: 'pines', ridge: 1, road: true, houses: 'village', bare: 0 },
+    rental: true,
     spots: [
       { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over standing weeds', ice: [24, 34], view: 2.5 },
       { id: 'break', name: 'Sand break', depth: 16, bottom: 'sand', ground: 'on a sand break', ice: [20, 30], view: 1.1 },

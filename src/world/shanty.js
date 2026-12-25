@@ -29,9 +29,10 @@ function frostPane() {
 export function makeShanty() {
   const root = new THREE.Group(), R = ROOM; root.visible = false;
   const mat = (color, o = {}) => new THREE.MeshLambertMaterial({ color, ...o });
-  const pine = mat('#ffffff', { map: boards('#b9854c', 'rgba(60,32,12,.6)', 8, 3) }), ply = mat('#ffffff', { map: boards('#8b6a47', 'rgba(40,24,12,.75)', 6, 5, true) }), lid = mat('#ffffff', { map: boards('#a67a4a', 'rgba(60,32,12,.6)', 8, 6) });
+  const knotty = boards('#b9854c', 'rgba(60,32,12,.6)', 8, 3), panel = boards('#cfc3a6', 'rgba(90,76,50,.55)', 5, 11);
+  const pine = mat('#ffffff', { map: knotty }), ply = mat('#ffffff', { map: boards('#8b6a47', 'rgba(40,24,12,.75)', 6, 5, true) }), lid = mat('#ffffff', { map: boards('#a67a4a', 'rgba(60,32,12,.6)', 8, 6) });
   const trim = mat('#e9dfc9'), dark = mat('#25282c'), steel = mat('#98a2a8'), red = mat('#9c3428'), blaze = mat('#ff5a1a', { emissive: '#ff4a00', emissiveIntensity: 0.12 }), blue = mat('#2f5d8a');
-  const parts = new Map(), put = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = geo.index ? geo.toNonIndexed() : geo; q.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1))); if (!parts.has(m)) parts.set(m, []); parts.get(m).push(q); };
+  let parts = new Map(); const put = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const q = geo.index ? geo.toNonIndexed() : geo; q.applyMatrix4(new THREE.Matrix4().compose(V(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), V(1, 1, 1))); if (!parts.has(m)) parts.set(m, []); parts.get(m).push(q); };
   const box = (w, h, d) => new THREE.BoxGeometry(w, h, d), cyl = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n);
 
   // A wall with window holes, extruded so the frames have depth. (u, v) runs along the wall and up.
@@ -73,7 +74,24 @@ export function makeShanty() {
   put(box(0.24, 0.17, 0.42), mat('#2a5242'), -1.24, R.floor + 0.085, -0.95); put(box(0.25, 0.05, 0.43), mat('#1d3a30'), -1.24, R.floor + 0.185, -0.95);
   put(cyl(0.13, 0.115, 0.27, 26), mat('#d9b23a'), 1.18, R.floor + 0.135, -1.45); put(cyl(0.137, 0.137, 0.03, 26), dark, 1.18, R.floor + 0.285, -1.45); put(new THREE.TorusGeometry(0.1, 0.005, 6, 20, Math.PI), steel, 1.18, R.floor + 0.3, -1.45, 0, 0.6);
 
-  for (const [m, list] of parts) { for (const g of list) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = m === pine || m === lid || m === trim; o.receiveShadow = true; o.renderOrder = -20; root.add(o); }
+  const rent = new THREE.Group(); root.add(rent);
+  const bake = to => { for (const [m, list] of parts) { for (const g of list) for (const k of Object.keys(g.attributes)) if (!['position', 'normal', 'uv'].includes(k)) g.deleteAttribute(k); const o = new THREE.Mesh(mergeGeometries(list), m); o.castShadow = m === pine || m === lid || m === trim; o.receiveShadow = true; o.renderOrder = -20; to.add(o); } parts = new Map(); };
+  bake(root);
+
+  // What a resort adds: capped spare holes, a second bench, a rack of jig sticks,
+  // and the tracked rig that brought you out, parked past the front window.
+  const cap = mat('#d8d4c8'), foam = mat('#4a7f9c');
+  for (const [x, z] of [[0.84, -2.3], [0.8, -0.8], [-0.8, -0.8]]) { put(cyl(0.175, 0.175, 0.02, 30), dark, x, R.floor + 0.01, z); put(cyl(0.15, 0.155, 0.035, 30), cap, x, R.floor + 0.032, z); put(new THREE.TorusGeometry(0.04, 0.008, 6, 16, Math.PI), steel, x, R.floor + 0.048, z, 0, 0.5); }
+  put(box(0.42, 0.05, 1.3), pine, R.x0 + 0.21, R.floor + 0.42, 0.2); put(box(0.42, 0.07, 1.2), mat('#6d2f33'), R.x0 + 0.21, R.floor + 0.48, 0.2); for (const z of [-0.4, 0.78]) put(box(0.36, 0.4, 0.05), pine, R.x0 + 0.2, R.floor + 0.2, z);
+  for (const y of [1.12, 1.5]) put(box(0.04, 0.05, 0.72), trim, R.x0 + 0.02, y, -0.45);
+  [red, foam, dark, blaze].forEach((m, i) => { const z = -0.72 + i * 0.18; put(cyl(0.013, 0.015, 0.2, 10), mat('#c79a63'), R.x0 + 0.06, 1.12, z); put(cyl(0.003, 0.005, 0.52, 6), dark, R.x0 + 0.06, 1.48, z); put(cyl(0.035, 0.035, 0.022, 16), m, R.x0 + 0.09, 1.18, z, 0, 0, Math.PI / 2); });
+  bake(rent);
+  const rig = new THREE.Group(); { const body = mat('#c98a1e'), sash = mat('#1c2733'), s = new THREE.Shape(); s.moveTo(-2.1, 0.55); s.lineTo(-2.1, 1.0); s.quadraticCurveTo(-1.9, 1.25, -1.25, 1.32); s.quadraticCurveTo(-0.95, 1.95, -0.3, 2.0); s.lineTo(1.3, 1.95); s.quadraticCurveTo(2.1, 1.8, 2.15, 0.55); s.closePath();
+    put(new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.12, bevelSegments: 3, curveSegments: 10 }), body, 0, 0, -0.75);
+    for (const x of [-0.55, 0.05, 0.65, 1.25]) for (const z of [-0.88, 0.88]) put(cyl(0.19, 0.19, 0.03, 22), sash, x, 1.55, z, Math.PI / 2);
+    for (const z of [-0.95, 0.95]) { put(box(2.5, 0.3, 0.32), dark, 0.75, 0.38, z); for (const x of [-0.5, 2.0]) put(cyl(0.26, 0.26, 0.32, 20), dark, x, 0.3, z, Math.PI / 2); for (const x of [-0.15, 0.35, 0.85, 1.35]) put(cyl(0.17, 0.17, 0.35, 16), steel, x, 0.24, z, Math.PI / 2); put(box(1.1, 0.05, 0.22), steel, -1.65, 0.06, z); put(box(0.08, 0.5, 0.08), dark, -1.6, 0.3, z); put(cyl(0.1, 0.1, 0.06, 16), cap, -2.0, 1.05, z * 0.6, 0, 0, Math.PI / 2); }
+    bake(rig); rig.traverse(o => { o.renderOrder = 0; o.castShadow = false; }); rig.position.set(-3.1, 0, -19); rig.rotation.y = 0.35; rent.add(rig); }
+
 
   // The trophy board: the best fish in your journal hangs over the window.
   const plaque = new THREE.Mesh(box(0.72, 0.2, 0.025), mat('#5b3820')); plaque.position.set(0.1, 1.945, R.z0 + 0.02); plaque.renderOrder = -19; root.add(plaque);
@@ -87,6 +105,8 @@ export function makeShanty() {
   let warm = 1, best = null;
   return {
     root,
+    // Resort houses have painted panel walls. Other houses keep the bare pine.
+    setRental(on) { rent.visible = on; pine.map = on ? panel : knotty; },
     apply(T, id) { warm = { morning: 1.5, day: 1.0, night: 2.6 }[id]; glass.color.set(id === 'night' ? '#3d5470' : id === 'morning' ? '#ffd9c0' : '#ffffff'); glass.opacity = id === 'night' ? 0.5 : 0.85; },
     hang(id) { if (id === best) return; best = id; mount.visible = plaque.visible = !!id; if (!id) return; mount.material.map?.dispose(); const t = new THREE.CanvasTexture(fishCanvas(id)); t.colorSpace = THREE.SRGBColorSpace; mount.material.map = t; mount.material.needsUpdate = true; },
     update(t) { const f = 0.9 + 0.06 * Math.sin(t * 7.3) * Math.sin(t * 2.1) + 0.04 * Math.sin(t * 17); heat.intensity = 1.05 * f; tiles.material.color.setScalar(0.85 + 0.5 * f); halo.material.opacity = 0.34 * f; lamp.intensity = warm * (0.98 + 0.02 * Math.sin(t * 3)); }
