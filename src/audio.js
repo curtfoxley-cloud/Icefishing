@@ -77,8 +77,8 @@ export class Audio {
   iceSong() { const k = Math.random(); if (k < 0.55) { this.tone({ f: 1500 + Math.random() * 700, f2: 85, dur: 0.75, gain: 0.05, wet: 1.3, amb: true }); this.tone({ f: 900, f2: 60, dur: 1.1, gain: 0.05, at: 0.05, wet: 1.3, amb: true }); } else { this.tone({ f: 72, f2: 34, dur: 1.8, gain: 0.2, attack: 0.05, wet: 1.6, amb: true }); this.hiss({ f: 190, f2: 70, q: 1, dur: 1.2, gain: 0.12, attack: 0.03, wet: 1.2, amb: true }); } }
   chickadee() { const f = 3750 + Math.random() * 250; this.tone({ f, dur: 0.36, gain: 0.014, attack: 0.04, wet: 0.7, amb: true }); this.tone({ f: f * 0.85, dur: 0.38, gain: 0.013, attack: 0.04, at: 0.42, wet: 0.7, amb: true }); }
   raven() { const n = 2 + Math.random() * 2 | 0; for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) this.hiss({ f: 900 + 170 * Math.sin(k * 0.7), q: 7, dur: 0.02, gain: 0.05, at: i * 0.46 + k * 0.024, wet: 1, amb: true }); }
-  // One loon far off, and sometimes a second that answers from farther still. A
-  // recording saved as src/voice/loon-1.mp3 (or -2, -3) takes its place.
+  // A loon far off, and sometimes one that answers from farther still. Plays the
+  // recordings in src/voice named loon-*. With none there, it makes up a wail.
   async loon() {
     if (!this.ctx) return; const c = this.ctx, real = Object.keys(CLIPS).filter(k => k.startsWith('loon')); let buf;
     if (real.length) buf = await this.clip(real[Math.random() * real.length | 0]);
@@ -89,7 +89,7 @@ export class Audio {
       const d = c.createDelay(2), dg = c.createGain(), df = c.createBiquadFilter(); d.delayTime.value = 0.85; dg.gain.value = 0.3; df.type = 'lowpass'; df.frequency.value = 1100; g.connect(d).connect(df).connect(dg).connect(this.amb); dg.connect(this.verb);      // back off the far shore
       s.start(t); s.onended = () => setTimeout(() => dg.disconnect(), 1500);
     };
-    this.echo(); sing(0, 0.045, 2600); if (Math.random() < 0.45) sing(5 + Math.random() * 1.5, 0.02, 1500);
+    this.echo(); const k = real.length ? 2 : 1; sing(0, 0.045 * k, real.length ? 5000 : 2600); if (Math.random() < 0.45) sing(5 + Math.random() * 1.5, 0.02 * k, 1500);
   }
   owl() { [0, 0.34, 0.52, 1.0, 1.5].forEach((t, i) => this.tone({ f: 330, f2: 300, dur: i > 2 ? 0.42 : 0.2, gain: 0.028, attack: 0.05, at: t, wet: 1, amb: true })); }
   sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); this.echo(); g.connect(this.verb); o.start(); o.stop(t + 13.1); }

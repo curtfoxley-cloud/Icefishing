@@ -6,4 +6,6 @@ Put recordings here. Name each file after the phrase id in `src/data/phrases.js`
 
 Run `npm run build`. The clips are packed into the game. A phrase with no clip still shows on screen.
 
-A real loon goes here too. Name it `loon-1.mp3`. It replaces the generated call.
+## Loons
+
+`loon-1.mp3`, `loon-2.mp3` and `loon-3.mp3` are cut from [Loons.ogg](https://commons.wikimedia.org/wiki/File:Loons.ogg) on Wikimedia Commons. The recording is by the U.S. Fish and Wildlife Service and is in the public domain. The cuts are mono, with low rumble removed and the level raised. Any file here named `loon-*` joins the mix.
