@@ -6,6 +6,8 @@ import { makeScenery } from './scenery.js';
 import { Rod, Auger, makeLure, makeMitt } from './tackle.js';
 import { makeSnowfall, Bits, Breath } from './particles.js';
 import { makeFish } from './fish.js';
+import { makeYard } from './yard.js';
+import { snowHeight } from './ground.js';
 import { clamp, lerp } from '../sim/rng.js';
 
 export const HOLE_Z = -1.62;
@@ -27,13 +29,14 @@ export class World {
     this.lure = makeLure(); s.add(this.lure); this.lure.visible = false;
     this.snow = makeSnowfall(); s.add(this.snow); this.bits = new Bits(); s.add(this.bits.mesh); this.breath = new Breath(this.cam);
     this.hands = [makeMitt(-1), makeMitt(1)]; for (const m of this.hands) { m.visible = false; this.cam.add(m); }
+    this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
     this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
     this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
     this.resize(); addEventListener('resize', () => this.resize());
   }
   resize() {
     const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.scale); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.portrait = h > w; this.cam.updateProjectionMatrix();
-    const px = this.r.domElement.height / 800; this.snow.userData.uPx.value = px * 1.0; this.bits.uPx.value = px;
+    const px = this.r.domElement.height / 800; this.snow.userData.uPx.value = px * 1.0; this.bits.uPx.value = px; if (this.brown) this.brown.uPx.value = px;
   }
   // Trade sharpness for frame rate. Looks at half a second of frames, steps down
   // quickly, and never steps back up, so the picture does not pump.
@@ -48,7 +51,7 @@ export class World {
     u.uZenith.value.set(T.zenith); u.uMid.value.set(T.mid); u.uHorizon.value.set(T.horizon); u.uGlow.value.set(T.glow); u.uGlowPower.value = T.glowPower; u.uDisc.value = T.disc; u.uHalo.value = T.halo; u.uCloud.value = T.cloud; u.uCloudColor.value.set(T.cloudColor); u.uStars.value = T.stars; u.uAurora.value = T.aurora; u.uFog.value = T.fog; u.uMist.value = T.mist;
     const a = rad(T.sun.az), e = rad(T.sun.el), d = u.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     // The light sits a little above the drawn sun so low light still reaches the ice.
-    const le = Math.max(e, rad(13)); this.sun.position.set(Math.sin(a) * Math.cos(le), Math.sin(le), -Math.cos(a) * Math.cos(le)).multiplyScalar(28).add(this.sun.target.position);
+    const le = Math.max(e, rad(13)); this.sun.position.set(Math.sin(a) * Math.cos(le), Math.sin(le), -Math.cos(a) * Math.cos(le)).multiplyScalar(28); this.sunDir.copy(this.sun.position); this.sun.position.add(this.sun.target.position);
     this.sun.color.set(T.sun.color); this.sun.intensity = T.sun.power; this.hemi.color.set(T.hemi.sky); this.hemi.groundColor.set(T.hemi.ground); this.hemi.intensity = T.hemi.power;
     this.r.toneMappingExposure = T.exposure; this.scenery.apply(T); this.ground.uDrift.value = T.drift; this.ground.uAmb.value.set(T.mid).lerp(new THREE.Color(T.zenith), 0.45).multiplyScalar(0.42); this.ground.uSparkle.value = id === 'night' ? 0.5 : 1;
     this.ground.light(id === 'night' ? 0.4 : id === 'morning' ? 0.75 : 1, new THREE.Color(T.mid).lerp(new THREE.Color(T.zenith), 0.4));
@@ -66,20 +69,28 @@ export class World {
   update(dt, g) {
     this.clock += dt; sky.uTime.value = this.clock; const t = this.clock, cam = this.cam;
     this.scenery.update(dt, t); this.ground.update(dt, t); this.bits.update(dt); this.breath.update(dt); this.snow.userData.uT.value = t;
-    const k = 1 - Math.exp(-dt * 2.6); this.stand += ((g.standing ? 1 : 0) - this.stand) * k;
+    const k = 1 - Math.exp(-dt * 2.6); this.stand += ((g.standing || g.running ? 1 : 0) - this.stand) * k;
     // Camera: seated on the bucket or standing over the auger
     // `aim` is where the finger asks for. `look` closes on it fast enough to feel
     // attached, and slowly enough to hide uneven touch events.
     const L = this.look, A = this.aim; A.x += g.look.x; A.y = clamp(A.y + g.look.y, -0.75, 0.95);
-    if (g.recenter) { const turn = Math.round(A.x / (2 * Math.PI)) * 2 * Math.PI; A.x -= turn; L.x -= turn; const q = Math.exp(-dt * 2.2); A.x *= q; A.y *= q; }
+    if (g.recenter || g.face) { const turn = Math.round(A.x / (2 * Math.PI)) * 2 * Math.PI; A.x -= turn; L.x -= turn; const q = Math.exp(-dt * (g.face ? 7 : 2.2)); A.x *= q; A.y *= q; }
     const near = 1 - Math.exp(-dt * 38); L.x += (A.x - L.x) * near; L.y += (A.y - L.y) * near;
     const sw = g.motion ? 1 : 0; this.shake *= Math.exp(-dt * 5);
     const j = (g.rumble * 0.0022 + this.shake * 0.012) * sw;
     cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand));
-    const base = g.menu ? 0.02 : lerp(this.portrait ? -0.36 : -0.3, -0.56, this.stand);
+    const P = g.player; if (P) {
+      const st = (g.stride ?? 0) * Math.PI, sp = clamp((g.speed ?? 0) / 6) * sw; cam.position.x += P.x; cam.position.z += P.z; const h = Math.hypot(P.x, P.z) > 0.01 ? snowHeight(P.x, P.z) : 0; this.floor = (this.floor ?? h) + (h - (this.floor ?? h)) * Math.min(1, dt * 9); cam.position.y += this.floor + Math.abs(Math.sin(st)) * 0.075 * sp;
+      cam.position.x += Math.cos(cam.rotation.y) * Math.sin(st) * 0.03 * sp; cam.position.z -= Math.sin(cam.rotation.y) * Math.sin(st) * 0.03 * sp;
+      this.sun.target.position.set(P.x, 0, P.z - 2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position);
+    }
+    this.roll += (((g.running ? Math.sin((g.stride ?? 0) * Math.PI) * 0.008 + clamp((g.slide ?? 0) * 0.12, -0.09, 0.09) : 0) * sw) - this.roll) * Math.min(1, dt * 7);
+    const base = g.menu ? 0.02 : g.far ? -0.13 : lerp(this.portrait ? -0.36 : -0.3, -0.56, this.stand);
     this.pitch = (this.pitch ?? base) + (base - (this.pitch ?? base)) * k;
-    cam.rotation.set(this.pitch + L.y, (g.menu ? -0.06 + Math.sin(t * 0.05) * 0.05 * sw : 0) + L.x, 0);
-    const fov = (this.portrait ? 66 : 55) + (g.focus ? -5 * g.focus : 0); this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    cam.rotation.set(this.pitch + L.y, (g.menu ? -0.06 + Math.sin(t * 0.05) * 0.05 * sw : 0) + L.x, this.roll);
+    if (this.yard.root.visible && this.yard.update(dt, t, g.flags, this.T.lantern, g.cup) === 'landed') this.brown.burst(this.yard.loose.position.x, 0.05, this.yard.loose.position.z, 24, 0.5, 0.9, 0.013, 0.1); this.brown.update(dt); if (!g.cup) this.yard.held.visible = false;
+    this.rod.setHand(!!g.hand);
+    const fov = (this.portrait ? 66 : 55) + (g.running ? 5 * clamp((g.speed ?? 0) / 6) * sw : 0) + (g.focus ? -5 * g.focus : 0); this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     this.sky.position.copy(cam.position); cam.updateMatrixWorld();
 
     this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm * 34, dt, g.rpm);
@@ -135,6 +146,22 @@ export class World {
     return e;
   }
   // Turn the far scenery so each spot has its own view of the lake.
+  houseSpots() { this.scenery.far.updateMatrixWorld(); const o = this.yard.origin; return this.scenery.homes.map(h => { const p = h.getWorldPosition(V(0, 0, 0)); return { x: p.x + o.x, z: p.z + o.z }; }); }
+  // Things a runner has to go around, in lake coordinates. The scenery only turns when the spot changes.
+  obstacles() {
+    if (this.blockView !== this.scenery.far.rotation.y) { const a = this.blockView = this.scenery.far.rotation.y, c = Math.cos(a), s = Math.sin(a); this.blocks = [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ x: t.x * c + t.z * s, z: -t.x * s + t.z * c, r: 0.95 }))]; }
+    return this.blocks;
+  }
+  halfWidth() { return Math.atan(Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect); }
+  // Lay out the flag-up yard around the tip-up in play, or put the jigging spot back.
+  openYard(on, tips, k) {
+    const Y = this.yard, S = this.scenery; Y.root.visible = on; S.tracks.visible = !on; if (on) Y.place(tips, k); else { Y.origin.x = Y.origin.z = 0; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); Y.held.visible = false; }
+    const { x, z } = Y.origin; S.far.position.set(-x, 0, -z); S.near.position.set(-x, on ? snowHeight(-x, -z) - 0.05 : 0, -0.4 - z); this.ground.uOff.value.set(x, z);
+  }
+  tossMug(P) {
+    const c = this.cam, at = V(0.17, -0.12, -0.45).applyMatrix4(c.matrixWorld), v = V(-0.5 + Math.random() * 0.5, 3.0, -4.6).applyQuaternion(c.quaternion); this.yard.spill(at, v);
+    this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
+  }
   setSpot(spot) { this.scenery.far.rotation.y = spot.view; }
   render() { this.r.shadowMap.needsUpdate = (this.odd ^= 1) === 1; this.r.render(this.scene, this.cam); }
 }

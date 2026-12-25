@@ -4,6 +4,8 @@ A first-person ice fishing game set in northern Minnesota, for Android and Steam
 
 This is Phase 1, the playable fishing prototype: five spots on Lake of the Woods, one rod, six kinds of fish, and morning, day and night.
 
+There are two ways to fish. **Jig a hole** is one rod and one hole. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run.
+
 ## Run it
 
 ```
@@ -23,6 +25,7 @@ npm run build      # writes dist/icebound.html
 | Let line out | Hold Let out | LB | F |
 | Drag looser, tighter | − and + | LT, RT | Q, E |
 | Look around | Drag sideways anywhere, or any way on the left side | Left stick | Right-drag, or A and D |
+| Run (flag up) | Hold Run, drag to steer | Hold A or left stick, right stick to steer | Hold Space or W, A and D to steer |
 | Pause | Pause button | Menu | Esc |
 
 ## Layout

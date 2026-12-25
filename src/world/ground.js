@@ -39,6 +39,13 @@ export function snowHeight(x, z) {
   return (d + 0.05) * k + lip + 0.012;
 }
 
+let iceTex; const paneTexture = () => (iceTex ??= iceTexture());
+// The same ice with edges that fade to nothing, for patches laid over snow.
+export function iceDecal() {
+  const src = paneTexture().image, S = 512, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'); g.drawImage(src, 180, 180, 664, 664, 0, 0, S, S);
+  g.globalCompositeOperation = 'destination-in'; const q = g.createRadialGradient(256, 256, 120, 256, 256, 254); q.addColorStop(0, 'rgba(0,0,0,1)'); q.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = q; g.fillRect(0, 0, S, S);
+  const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t;
+}
 function iceTexture() {
   const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
   const g = cv.getContext('2d'), rng = makeRng(5);
@@ -90,14 +97,14 @@ export function makeGround() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const uNoise = { value: noise }, uDrift = { value: 0 }, uSparkle = { value: 1 }, uAmb = { value: new THREE.Color() };
+  const uNoise = { value: noise }, uDrift = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() };
   const snow = atmo(new THREE.MeshLambertMaterial({ color: '#f3f6fa' })   /* covers most of the screen: keep it cheap */, sh => {
-    Object.assign(sh.uniforms, { uNoise, uDrift, uSparkle, uAmb });
+    Object.assign(sh.uniforms, { uNoise, uDrift, uSparkle, uAmb, uOff });
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uSparkle;uniform vec3 uAmb;\nvoid main() {')
+      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uSparkle;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
       .replace('#include <normal_fragment_maps>', `
         float gd=length(vWp-cameraPosition);
-        vec2 p=vWp.xz; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
+        vec2 p=vWp.xz+uOff; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
         vec4 n1=texture2D(uNoise,p*.55),n2b=texture2D(uNoise,sas*.13),n3=texture2D(uNoise,sas*.021+.3);
         vec2 sl=(n1.rg-.502)*.42*exp(-gd*.07)+(n2b.rg-.502)*.34*exp(-gd*.02)+(n3.rg-.502)*.3;
         normal=normalize(normal+(viewMatrix*vec4(-sl.x,0.,-sl.y,0.)).xyz);
@@ -118,7 +125,7 @@ export function makeGround() {
   const mesh = new THREE.Mesh(geo, snow); mesh.receiveShadow = true; group.add(mesh);
 
   // Clear ice you can see down through.
-  const ice = atmo(new THREE.MeshStandardMaterial({ map: iceTexture(), transparent: true, roughness: 0.16, metalness: 0, envMapIntensity: 1 }));
+  const ice = atmo(new THREE.MeshStandardMaterial({ map: paneTexture(), transparent: true, roughness: 0.16, metalness: 0, envMapIntensity: 1 }));
   const flat = (ri, ro) => { const g = new THREE.RingGeometry(ri, ro, 72, 1); g.rotateX(-Math.PI / 2); const uv = g.attributes.uv, p = g.attributes.position; for (let i = 0; i < uv.count; i++) uv.setXY(i, 0.5 + p.getX(i) / WINDOW_R / 2, 0.5 - p.getZ(i) / WINDOW_R / 2); return g; };
   const pane = new THREE.Mesh(flat(HOLE_R, WINDOW_R), ice); pane.position.set(0, 0.004, -1.62); pane.receiveShadow = true; pane.renderOrder = 3; group.add(pane);
   const plug = new THREE.Mesh(flat(0.0001, HOLE_R + 0.001), ice); plug.position.copy(pane.position); plug.receiveShadow = true; plug.renderOrder = 3; group.add(plug);
@@ -175,7 +182,7 @@ export function makeGround() {
       iceLen = 0.05 + inches * 0.0088; wall.scale.y = iceLen / 0.24; wall.position.y = -iceLen / 2;
       const k = Math.min(1, Math.max(0, (inches - 9) / 25)); ice.color.setRGB(0.62 + 0.75 * k, 0.72 + 0.62 * k, 0.8 + 0.5 * k); ice.opacity = 0.86 + 0.14 * k;
     },
-    group, uDrift, uSparkle, uAmb, setSlush, setFloat,
+    group, uDrift, uSparkle, uAmb, uOff, setSlush, setFloat,
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },
     ripple(a) { uRip.value = Math.max(uRip.value, a); },

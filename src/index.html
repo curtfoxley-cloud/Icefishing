@@ -14,6 +14,7 @@
 <main id="menu" data-menu>
   <header><h1>North Country<br>Icebound</h1><p>Lake of the Woods, Minnesota</p></header>
   <section>
+    <div class="seg" role="group" aria-label="How to fish"><button data-mode="jig">Jig a hole</button><button data-mode="flag">Flag up</button></div>
     <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
     <p id="air"></p>
     <button id="go" class="main">Walk out and fish</button>
@@ -22,12 +23,14 @@
   <div class="spots" id="spots" role="group" aria-label="Where to fish"></div>
 </main>
 
+<div id="fade"></div>
 <div id="hud" hidden>
   <div id="depth"><div><b id="ft">0</b><span>ft down</span></div><canvas id="trace" aria-hidden="true"></canvas><span id="count">0 landed</span></div>
   <button id="b-pause" aria-label="Pause"><i></i><i></i></button>
   <p id="say" role="status"></p>
   <div id="tens" hidden><div class="bar"><div id="tfill"></div><i id="tdrag"></i></div><p><span>Line tension</span><b id="tword">Good</b></p></div>
-  <div id="left"><button id="b-out">Let out<kbd class="p">LB</kbd><kbd class="k">F</kbd></button><button id="b-reel">Reel<kbd class="p">X</kbd><kbd class="k">R</kbd></button></div>
+  <p id="mark" hidden></p>
+  <div id="left"><button id="b-out">Let out<kbd class="p">LB</kbd><kbd class="k">F</kbd></button><button id="b-reel"><span id="reel-l">Reel</span><kbd class="p">X</kbd><kbd class="k">R</kbd></button></div>
   <div id="right">
     <div id="dragbox"><button id="b-loose" aria-label="Loosen drag">−<kbd class="p">LT</kbd><kbd class="k">Q</kbd></button><p>Drag<b id="dragv">4 lb</b></p><button id="b-tight" aria-label="Tighten drag">+<kbd class="p">RT</kbd><kbd class="k">E</kbd></button></div>
     <button id="b-act"><span id="act-l">Drill</span><kbd class="p">A</kbd><kbd class="k">Space</kbd></button>

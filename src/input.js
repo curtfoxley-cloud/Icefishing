@@ -9,7 +9,7 @@ export class Input {
     this.root = root; this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
     this.keys = {}; this.held = {}; this.hits = new Set(); this.prevPad = [];
     this.lift = REST; this.touchLift = null; this.look = { x: 0, y: 0 }; this.glide = { x: 0, y: 0 };
-    this.rodInHand = () => false; this.lookScale = () => ({ x: 0.0025, y: 0.0025 }); this.pads = 0; this.padLift = 0;
+    this.rodInHand = () => false; this.running = () => false; this.lookScale = () => ({ x: 0.0025, y: 0.0025 }); this.pads = 0; this.padLift = 0;
     this.pointers = new Map(); this.navT = 0; this.onDevice = () => {}; this.menuOpen = () => false; this.onHit = () => {};
     surface.addEventListener('pointerdown', e => this.down(e, surface)); surface.addEventListener('pointermove', e => this.move(e));
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) surface.addEventListener(n, e => this.up(e));
@@ -59,7 +59,7 @@ export class Input {
 
   nav(d) {
     const box = [...document.querySelectorAll('[data-menu]')].filter(x => !x.hidden).at(-1); if (!box) return;
-    const items = [...box.querySelectorAll('button,input,select,li[tabindex]')].filter(x => !x.disabled && x.offsetParent); const i = items.indexOf(document.activeElement);
+    const items = [...box.querySelectorAll('button,input,select,li[tabindex]')].filter(x => !x.disabled && x.offsetParent); const i = items.indexOf(document.activeElement); const main = box.querySelector('#go'); if (i < 0 && main) return main.focus({ focusVisible: true });
     items[(i + d + items.length + (i < 0 && d < 0 ? 1 : 0)) % items.length]?.focus({ focusVisible: true });
   }
   adjust(d) {
@@ -68,7 +68,7 @@ export class Input {
     if (a.type === 'range') { a.value = +a.value + d * (+a.step || 1); a.dispatchEvent(new Event('input', { bubbles: true })); } else this.nav(d);
   }
   poll(dt) {
-    const gp = [...(navigator.getGamepads?.() ?? [])].find(Boolean), out = { reel: 0, out: 0, act: false, looser: 0, tighter: 0 }; let stick = null;
+    const gp = [...(navigator.getGamepads?.() ?? [])].find(Boolean), out = { fwd: 0, reel: 0, out: 0, act: false, looser: 0, tighter: 0 }; let stick = null;
     if (gp) {
       const b = i => gp.buttons[i]?.value ?? 0, ax = i => { const v = gp.axes[i] ?? 0; return Math.abs(v) < 0.14 ? 0 : (v - Math.sign(v) * 0.14) / 0.86; };
       const edge = i => b(i) > 0.5 && !(this.prevPad[i] > 0.5);
@@ -80,7 +80,7 @@ export class Input {
         this.navT -= dt; if (!v && !h) this.navT = 0; else if (this.navT <= 0) { v ? this.nav(v) : this.adjust(h); this.navT = 0.22; }
         if (edge(0)) (document.activeElement?.matches('button,input') ? document.activeElement : null)?.click(); if (edge(1)) this.hits.add('back');
       } else {
-        this.look.x -= ax(0) * dt * 1.7; this.look.y -= ax(1) * dt * 1.2; this.look.x -= ax(2) * dt * 0.9;
+        this.look.x -= ax(0) * dt * 1.7; if (this.running()) out.fwd = Math.max(0, -ax(1)); else this.look.y -= ax(1) * dt * 1.2; if (this.running()) this.look.x -= ax(2) * dt * 1.2; this.look.x -= ax(2) * dt * 0.9;
         if (this.device === 'pad') stick = clamp(REST - ax(3) * (ax(3) < 0 ? 0.88 : 0.12), 0, 1);
         out.reel = Math.max(b(2), b(12)); out.out = Math.max(b(4), b(13)); out.act = b(0) > 0.5; out.looser = b(6); out.tighter = b(7);
         if (edge(0)) this.hits.add('act'); if (edge(1)) this.hits.add('back'); if (edge(2)) this.hits.add('reel');
@@ -91,6 +91,7 @@ export class Input {
     if (K.left) this.look.x += dt * 1.4; if (K.right) this.look.x -= dt * 1.4;
     out.reel = Math.max(out.reel, K.reel || H.reel ? 1 : 0); out.out = Math.max(out.out, K.out || H.out ? 1 : 0); out.act ||= !!(K.act || H.act);
     out.looser = Math.max(out.looser, K.looser || H.looser ? 1 : 0); out.tighter = Math.max(out.tighter, K.tighter || H.tighter ? 1 : 0);
+    if (K.up) out.fwd = 1;
     const want = this.touchLift ?? (K.up ? 1 : K.down ? 0 : stick ?? REST);
     const rate = this.touchLift != null || stick != null ? 40 : K.up ? 8 : 9;
     const was = this.lift; this.lift += (want - this.lift) * Math.min(1, dt * rate); out.lift = this.lift; out.liftVel = (this.lift - was) / Math.max(dt, 1e-3);

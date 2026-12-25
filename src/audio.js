@@ -49,6 +49,10 @@ export class Audio {
   snap() { this.hiss({ f: 5200, q: 1, dur: 0.03, gain: 0.7 }); this.tone({ f: 900, f2: 190, dur: 0.12, gain: 0.25, type: 'triangle' }); }
   flop(g = 0.3) { this.hiss({ f: 700, q: 0.8, dur: 0.05, gain: g }); this.tone({ f: 150, f2: 70, dur: 0.07, gain: g * 0.7 }); }
   landed(trophy) { const n = trophy ? [392, 494, 587, 784] : [392, 587]; n.forEach((f, i) => { this.tone({ f, dur: 1.5, gain: 0.07, type: 'triangle', at: 0.15 + i * 0.13, wet: 0.5 }); this.tone({ f: f * 2, dur: 0.7, gain: 0.02, at: 0.15 + i * 0.13 }); }); }
+  flag() { this.tone({ f: 620, f2: 1480, dur: 0.11, gain: 0.22, type: 'triangle' }); this.hiss({ f: 2600, q: 2, dur: 0.05, gain: 0.4 }); [0.12, 0.3, 0.48].forEach((t, i) => this.tone({ f: 1318 + i * 2, dur: 0.5, gain: 0.13, type: 'triangle', at: t, wet: 0.5 })); }
+  mug() { this.splash(0.6); [0.55, 0.68].forEach(t => this.tone({ f: 1900, f2: 1500, dur: 0.12, gain: 0.08, type: 'triangle', at: t })); }
+  sip() { this.hiss({ f: 1300, f2: 2600, q: 3, dur: 0.42, gain: 0.09, attack: 0.12 }); }
+  pour() { this.hiss({ f: 700, f2: 1500, q: 2, dur: 1.1, gain: 0.12, attack: 0.15 }); }
   // Lake ice sings: high notes arrive first, so every crack sounds like a falling "pew".
   iceSong() { const k = Math.random(); if (k < 0.55) { this.tone({ f: 1500 + Math.random() * 700, f2: 85, dur: 0.75, gain: 0.05, wet: 1.3, amb: true }); this.tone({ f: 900, f2: 60, dur: 1.1, gain: 0.05, at: 0.05, wet: 1.3, amb: true }); } else { this.tone({ f: 72, f2: 34, dur: 1.8, gain: 0.2, attack: 0.05, wet: 1.6, amb: true }); this.hiss({ f: 190, f2: 70, q: 1, dur: 1.2, gain: 0.12, attack: 0.03, wet: 1.2, amb: true }); } }
   chickadee() { const f = 3750 + Math.random() * 250; this.tone({ f, dur: 0.36, gain: 0.014, attack: 0.04, wet: 0.7, amb: true }); this.tone({ f: f * 0.85, dur: 0.38, gain: 0.013, attack: 0.04, at: 0.42, wet: 0.7, amb: true }); }

@@ -18,12 +18,13 @@ export const collected = j => Object.values(j).reduce((a, e) => a + e.sizes.filt
 export const TOTAL = Object.keys(SPECIES).length * CLASSES.length;
 
 // Writes the catch in the journal and says what it was worth.
-export function record(store, fish, where, clean) {
+export function record(store, fish, where, clean, extra) {
   const id = fish.species, e = (store.journal[id] ??= emptyEntry()), n = stars(id, fish.length), rows = [[`${CLASSES[n - 1]} size`, [10, 20, 35, 70, 200][n - 1]]];
   const first = !e.count, fresh = !e.sizes[n - 1], best = !e.best || fish.weight > e.best.weight, before = rank(store.points);
   if (first) rows.push(['New species', 100]); else if (fresh) rows.push(['New size for the journal', 50]);
   if (best && !first) rows.push(['Personal best', 30]);
   if (clean) rows.push(['Clean fight', 15]);
+  if (extra) rows.push(extra);
   e.count++; e.sizes[n - 1] = true; if (best) e.best = { length: fish.length, weight: fish.weight, ...where };
   e.shallow = Math.min(e.shallow ?? 99, where.depth); e.deep = Math.max(e.deep ?? 0, where.depth);
   const total = rows.reduce((a, r) => a + r[1], 0); store.points += total; store.landed++;

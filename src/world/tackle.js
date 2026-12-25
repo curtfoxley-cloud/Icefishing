@@ -68,7 +68,16 @@ export class Rod {
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.042, 0.02), blk); foot.position.set(0, -0.027, -0.012); h.add(foot);
     this.mitt = makeMitt(1); this.mitt.position.set(0.004, 0.0, 0.1); this.mitt.rotation.set(0.1, 0.15, 0.1); h.add(this.mitt);
     this.pts = Array.from({ length: 19 }, () => V()); this.wp = Array.from({ length: 9 }, () => V()); this.lp = Array.from({ length: 13 }, () => V());
+    this.rodParts = [...this.group.children]; this.hands = [makeMitt(1), makeMitt(-1)]; for (const m of this.hands) { m.visible = false; this.group.add(m); } this.byHand = false; this.haul = 0;
     this.tip = V(); this.dir = V(); this.end = V(0, -0.05, holeZ); this.crank = 0;
+  }
+  // Tip-up fish come in hand over hand, with no rod.
+  setHand(on) { if (on === this.byHand) return; this.byHand = on; for (const o of this.rodParts) if (o !== this.line.mesh && o !== this.wet.mesh) o.visible = !on; for (const m of this.hands) m.visible = on; }
+  hand(dt, { lift, load }) {
+    this.haul += this.spun * dt * 0.42; const strain = clamp(load / 9, 0, 1), w = Math.sin(this.haul * 2) * 0.012;
+    this.tip.set(0.03 + w, 0.66 + this.lift * 0.16 - strain * 0.07, -0.98 + strain * 0.05);
+    const dir = this.tmp ??= V(); dir.subVectors(this.end, this.tip).normalize();
+    this.hands.forEach((m, i) => { const u = (((this.haul / 6.283 + i * 0.5) % 1) + 1) % 1, s = u < 0.62 ? 1 - u / 0.62 : (u - 0.62) / 0.38, off = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI) * 0.06; m.position.copy(this.tip).addScaledVector(dir, 0.02 + s * 0.27); m.position.x += (i ? -1 : 1) * (0.012 + off); m.rotation.set(0.55, (i ? -1 : 1) * 0.62, 0); });
   }
   // load: pounds on the line. wiggle: signed push on the spring bobber.
   update(dt, { lift, load, spring, slack, reel }) {
@@ -100,7 +109,7 @@ export class Rod {
     const w = d.clone(), droop = clamp(0.18 + this.spring * 1.05, -0.35, 1.5); this.wp[0].copy(this.pts[18]);
     for (let i = 1; i <= 8; i++) { const rem = Math.acos(clamp(w.dot(down), -1, 1)); w.applyAxisAngle(axis, Math.min(droop * i / 36, Math.max(-1, rem - 0.03))); this.wp[i].copy(this.wp[i - 1]).addScaledVector(w, 0.016); }
     this.wire.set(this.wp, 0.0013);
-    this.tip.copy(this.wp[8]); this.bead.position.copy(this.tip);
+    if (this.byHand) this.hand(dt, { lift, load }); else this.tip.copy(this.wp[8]); this.bead.position.copy(this.tip);
     this.sag += (clamp(slack, 0, 1.2) * 0.05 - this.sag) * Math.min(1, dt * 6);
   }
   // Run the line from the tip to `to`: the lure or a fish's mouth. Below the ice

@@ -149,7 +149,7 @@ export function makeScenery() {
     pool.position.y = 0.2; h.add(pool);
     const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff9c45', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); halo.scale.setScalar(6.5); halo.position.y = 1.5; h.add(halo);
     glows.push({ pool, halo });
-    h.position.set(x, snowHeight(x, z) - 0.14, z); h.rotation.y = rot; h.scale.setScalar(scale); group.add(h);
+    h.position.set(x, snowHeight(x, z) - 0.14, z); h.rotation.y = rot; h.scale.setScalar(scale); h.userData.house = true; group.add(h);
     fold(h); if (seed > 1) h.traverse(o => { o.castShadow = false; });
     for (let i = 0; i < 7; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0 }));
@@ -177,6 +177,7 @@ export function makeScenery() {
     M.compose(V(x + lean * k, 0.62 + k * 0.33, z), Q, V(s * 0.8, 0.9, s * 0.8)); capI.setMatrixAt(i * 4 + k, M);
   }
   group.add(cone, capI);
+  const trees = Array.from({ length: 14 }, (_, i) => ({ x: roadX(6 - i * 9) - 3.2, z: 6 - i * 9 }));
 
   // The angler's own gear on the ice.
   const near = new THREE.Group(); near.position.z = -0.4; root.add(near);
@@ -207,9 +208,10 @@ export function makeScenery() {
   const tr = new THREE.InstancedMesh(new THREE.CircleGeometry(0.1, 14).rotateX(-Math.PI / 2), atmo(new THREE.MeshStandardMaterial({ color: '#93a9c6', roughness: 0.9, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), 44);
   for (let i = 0; i < 44; i++) { const d = 1.5 + i * 0.36, x = d * 0.8 + 0.5, z = -1.6 - d * 0.62 + (i % 2 ? 0.12 : -0.12); M.compose(V(x, snowHeight(x, z) + 0.012, z), Q.setFromEuler(E.set(0, 0.9, 0)), V(0.75, 1, 1.45)); tr.setMatrixAt(i, M); }
   root.add(tr);
+  const homes = group.children.filter(o => o.userData.house);
   const smokeCol = new THREE.Color();
   return {
-    group: root, far: group, lamp, houseLamp,
+    group: root, far: group, near, tracks: tr, homes, trees, lamp, houseLamp,
     apply(T) {
       uTree.value.set(T.tree); uWin.value = T.windows;
       winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#33414e').multiplyScalar(T.windows > 1 ? 1.25 : 1);

@@ -30,11 +30,11 @@ export class Bits {
       fragmentShader: 'uniform vec3 uCol;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uCol,smoothstep(1.,.5,r)*.92);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}'
     })); this.mesh.frustumCulled = false; this.mesh.renderOrder = 7;
   }
-  burst(x, y, z, count, speed, up, size, spread = 0.1) {
+  burst(x, y, z, count, speed, up, size, spread = 0.1, push = null) {
     for (let k = 0; k < count; k++) {
       const i = this.i = (this.i + 1) % this.n, a = Math.random() * 7, s = speed * (0.3 + Math.random());
       this.pos.set([x + Math.cos(a) * spread * Math.random(), y, z + Math.sin(a) * spread * Math.random()], i * 3);
-      this.v.set([Math.cos(a) * s, up * (0.4 + Math.random()), Math.sin(a) * s], i * 3); this.life[i] = 1.6; this.sz[i] = size * (0.5 + Math.random());
+      const q = 0.55 + Math.random() * 0.6; this.v.set([Math.cos(a) * s + (push ? push.x * q : 0), up * (0.4 + Math.random()) + (push ? push.y * q : 0), Math.sin(a) * s + (push ? push.z * q : 0)], i * 3); this.life[i] = 1.6; this.sz[i] = size * (0.5 + Math.random());
     }
   }
   update(dt) {

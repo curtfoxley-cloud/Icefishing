@@ -41,6 +41,8 @@ export class FishSim {
     return { length: len, weight, trophy: len >= s.trophy };
   }
 
+  makeFish(id) { return { id: nextId++, species: id, sp: SPECIES[id], ...this.sizeFor(id) }; }
+
   spawnGroup() {
     const { rng, zone, time } = this;
     const odds = population(zone, time), ids = Object.keys(odds), w = ids.map(id => odds[id]);
