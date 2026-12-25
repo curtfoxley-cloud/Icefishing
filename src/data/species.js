@@ -34,7 +34,7 @@ export const SPECIES = {
   perch: {
     water: [7, 24], habitat: { mud: 1.2, sand: 1.2, weeds: 1.2 },
     clue: 'Striped, and never alone. Try the shallower spots.',
-    name: 'Yellow Perch', size: { median: 8.6, spread: 0.18, min: 5, max: 14.5, trophy: 12.5 },
+    name: 'Yellow Perch', deep: true, size: { median: 8.6, spread: 0.18, min: 5, max: 14.5, trophy: 12.5 },
     weight: { a: -3.506, b: 3.230 }, band: [0.2, 3.5], school: [3, 6], rate: 0.75,
     activity: { morning: 0.9, day: 1.35, night: 0.08 },
     energy: [0.2, 1.2], pause: [0.25, 3], wary: 0.25, nibbleRate: 1.5,
@@ -74,17 +74,72 @@ export const SPECIES = {
     strike: { kind: 'rap', window: 1.4, selfHook: 0.04 },
     fight: { strength: 1.0, stamina: 1.1, runSpeed: 4.6, runEvery: [2, 4.5], runFor: [0.6, 1.4], shake: 0.5, shakeHz: 3.8, style: 'runner' },
     note: 'Small flutters, then a short pause.'
+  },
+  laketrout: {
+    water: [52, 200], habitat: { reef: 1.3 },
+    clue: 'A gray ghost with pale spots. It lives far down in Superior.',
+    name: 'Lake Trout', size: { median: 22, spread: 0.23, min: 13, max: 42, trophy: 34 },
+    weight: { a: -3.778, b: 3.246 }, band: [0.5, 14], school: [1, 2], rate: 1.0,
+    activity: { morning: 1.25, day: 1.0, night: 0.25 },
+    energy: [0.9, 3.8], pause: [0.3, 3], wary: 0.3, nibbleRate: 0.15,
+    strike: { kind: 'slam', window: 1.6, selfHook: 0.2 },
+    fight: { strength: 1.1, stamina: 1.4, runSpeed: 6, runEvery: [2.4, 5], runFor: [0.9, 2.2], shake: 1.0, shakeHz: 2.6, style: 'bulldog' },
+    note: 'Lift hard and let it fall. They chase.'
+  },
+  coho: {
+    water: [22, 75], habitat: { sand: 1.2 },
+    clue: 'A silver salmon. It cruises well above the bottom of Superior.',
+    name: 'Coho Salmon', size: { median: 17.5, spread: 0.16, min: 12, max: 28, trophy: 24 },
+    weight: { a: -3.465, b: 3.0 }, band: [5, 20], school: [2, 4], rate: 0.8,
+    activity: { morning: 1.35, day: 0.9, night: 0.1 },
+    energy: [0.8, 3.6], pause: [0.2, 2.2], wary: 0.35, nibbleRate: 0.2,
+    strike: { kind: 'slam', window: 1.4, selfHook: 0.25 },
+    fight: { strength: 1.05, stamina: 1.2, runSpeed: 7, runEvery: [1.6, 3.6], runFor: [0.7, 1.6], shake: 0.8, shakeHz: 4.2, style: 'runner' },
+    note: 'Fish 5 to 20 feet off the bottom and keep it moving.'
+  },
+  crappie: {
+    water: [13, 40], habitat: { mud: 1.3, sand: 1.1 },
+    clue: 'Paper mouth, black specks. It hangs above deep mud at dusk.',
+    name: 'Crappie', deep: true, size: { median: 9.6, spread: 0.17, min: 5.5, max: 16.5, trophy: 14 },
+    weight: { a: -3.576, b: 3.345 }, band: [2, 10], school: [3, 6], rate: 0.85,
+    activity: { morning: 1.0, day: 0.6, night: 1.2 },
+    energy: [0.15, 0.95], pause: [0.6, 5], wary: 0.45, nibbleRate: 0.7,
+    strike: { kind: 'load', window: 1.9, selfHook: 0.05 },
+    fight: { strength: 0.75, stamina: 0.45, runSpeed: 1.8, runEvery: [1.8, 3.6], runFor: [0.3, 0.7], shake: 0.5, shakeHz: 5, style: 'flutter' },
+    note: 'Fish above them. The bite is only a little extra weight.'
+  },
+  bluegill: {
+    water: [4, 17], habitat: { weeds: 2.2 },
+    clue: 'Round as a saucer. Look in green weeds by day.',
+    name: 'Bluegill', deep: true, size: { median: 6.9, spread: 0.16, min: 4, max: 11.5, trophy: 9.6 },
+    weight: { a: -3.372, b: 3.316 }, band: [0.4, 3.5], school: [3, 6], rate: 0.85,
+    activity: { morning: 1.0, day: 1.3, night: 0.08 },
+    energy: [0.1, 0.8], pause: [0.4, 4], wary: 0.35, nibbleRate: 1.6,
+    strike: { kind: 'taps', window: 1.6, selfHook: 0.06 },
+    fight: { strength: 0.95, stamina: 0.45, runSpeed: 1.8, runEvery: [1.2, 2.6], runFor: [0.3, 0.7], shake: 0.6, shakeHz: 6.5, style: 'flutter' },
+    note: 'Barely move it. They fight in circles.'
+  },
+  bass: {
+    water: [6, 19], habitat: { weeds: 1.8 },
+    clue: 'A green bucket mouth. It sulks along weed edges near the city.',
+    name: 'Largemouth Bass', size: { median: 13.5, spread: 0.2, min: 8, max: 23, trophy: 19.5 },
+    weight: { a: -3.587, b: 3.273 }, band: [0.5, 4], school: [1, 2], rate: 0.42,
+    activity: { morning: 0.9, day: 1.15, night: 0.3 },
+    energy: [0.3, 1.5], pause: [1, 6], wary: 0.45, nibbleRate: 0.3,
+    strike: { kind: 'thump', window: 1.7, selfHook: 0.08 },
+    fight: { strength: 1.1, stamina: 0.9, runSpeed: 4.2, runEvery: [2, 4.2], runFor: [0.6, 1.4], shake: 0.9, shakeHz: 2.8, style: 'bulldog' },
+    note: 'Slow lifts, then a long wait.'
   }
 };
 
 // How well a depth and bottom suit a species, 0 to about 1.6. Walleye slide
 // shallower in low light, the way they do on the real lake.
 export function fits(id, spot, time) {
-  const s = SPECIES[id], up = id === 'walleye' && time !== 'day' ? 2.5 : 0, lo = s.water[0] - up, hi = s.water[1] - up / 2;
+  const s = { ...SPECIES[id], ...spot.fish[id] }, up = id === 'walleye' && time !== 'day' ? 2.5 : 0, lo = s.water[0] - up, hi = s.water[1] - up / 2;
   const off = spot.depth < lo ? lo - spot.depth : spot.depth > hi ? spot.depth - hi : 0;
   return Math.exp(-((off / 3.2) ** 2)) * (s.habitat[spot.bottom] ?? 1);
 }
-export const population = (spot, time) => Object.fromEntries(Object.keys(SPECIES).map(id => [id, fits(id, spot, time) * SPECIES[id].rate * SPECIES[id].activity[time]]));
+export const population = (spot, time) => Object.fromEntries(Object.keys(spot.fish).map(id => [id, fits(id, spot, time) * SPECIES[id].rate * (spot.fish[id].rate ?? 1) * SPECIES[id].activity[time]]));
 
 export const weightFor = (id, inches) => {
   const { a, b } = SPECIES[id].weight;

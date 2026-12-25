@@ -97,18 +97,20 @@ export function makeGround() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const uNoise = { value: noise }, uDrift = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() };
+  const uNoise = { value: noise }, uDrift = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() }, uBare = { value: 0 };
   const snow = atmo(new THREE.MeshLambertMaterial({ color: '#f3f6fa' })   /* covers most of the screen: keep it cheap */, sh => {
-    Object.assign(sh.uniforms, { uNoise, uDrift, uSparkle, uAmb, uOff });
+    Object.assign(sh.uniforms, { uNoise, uDrift, uSparkle, uAmb, uOff, uBare });
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uSparkle;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
+      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uSparkle,uBare;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
       .replace('#include <normal_fragment_maps>', `
         float gd=length(vWp-cameraPosition);
         vec2 p=vWp.xz+uOff; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
         vec4 n1=vec4(.502,.502,.5,0.); if(gd<30.) n1=texture2D(uNoise,p*.55); vec4 n2b=texture2D(uNoise,sas*.13),n3=texture2D(uNoise,sas*.021+.3);
         vec2 sl=(n1.rg-.502)*.42*exp(-gd*.07)+(n2b.rg-.502)*.34*exp(-gd*.02)+(n3.rg-.502)*.3;
         normal=normalize(normal+(viewMatrix*vec4(-sl.x,0.,-sl.y,0.)).xyz);
-        diffuseColor.rgb*=.9+.13*n2b.b+.07*n1.b;`)
+        diffuseColor.rgb*=.9+.13*n2b.b+.07*n1.b;
+        if(uBare>0.){ float ib=uBare*smoothstep(.47,.6,n3.b*.72+n2b.b*.28)*smoothstep(1.2,3.,length(vWp.xz-vec2(0.,-1.62)));      // wind-scoured blue ice
+          diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.2,.4,.5)*(.8+.4*n1.b),ib*.8); normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,ib*.7)); }`)
       .replace('#include <opaque_fragment>', `
         if(gd<7.){ vec2 cell=floor(p*230.); float hs=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
         vec3 vv=normalize(vWp-cameraPosition);
@@ -182,7 +184,7 @@ export function makeGround() {
       iceLen = 0.05 + inches * 0.0088; wall.scale.y = iceLen / 0.24; wall.position.y = -iceLen / 2;
       const k = Math.min(1, Math.max(0, (inches - 9) / 25)); ice.color.setRGB(0.62 + 0.75 * k, 0.72 + 0.62 * k, 0.8 + 0.5 * k); ice.opacity = 0.86 + 0.14 * k;
     },
-    group, uDrift, uSparkle, uAmb, uOff, setSlush, setFloat,
+    group, uDrift, uSparkle, uAmb, uOff, uBare, setSlush, setFloat,
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },
     ripple(a) { uRip.value = Math.max(uRip.value, a); },

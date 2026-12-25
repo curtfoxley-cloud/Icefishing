@@ -53,6 +53,7 @@ export function makeYard() {
       list.forEach((t, k) => { const x = t.x - O.x, z = t.z - O.z, on = k === active; tips[k].group.position.set(x, on ? 0 : snowHeight(x, z), z); tips[k].group.rotation.y = on ? 0 : k * 1.3; dots[k].visible = !on; dots[k].position.set(x, snowHeight(x, z) + 0.02, z); });
       for (const s of slicks) { const p = s.m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = s.x - O.x + s.flat[i * 3] * s.r, z = s.z - O.z + s.flat[i * 3 + 2] * s.r; p.setXYZ(i, x, snowHeight(x, z) + 0.05, z); } p.needsUpdate = true; s.m.geometry.computeVertexNormals(); s.m.visible = list.every(t => Math.hypot(t.x - s.x, t.z - s.z) > s.r + 1.3); }
     },
+    brew(color) { coffee.material.color.set(color); },
     aside(k, on) { const b = tips[k].board; b.position.set(on ? -0.62 : 0, on ? 0.02 : 0, on ? -0.3 : 0); b.rotation.set(on ? -1.35 : 0, 0, 0); },
     onIce(x, z) { return slicks.some(s => s.m.visible && Math.hypot(x + O.x - s.x, z + O.z - s.z) < s.r * 0.86); },
     spill(from, vel) { loose.position.copy(from); fly.v.copy(vel); fly.on = true; loose.visible = true; stain.material.opacity = 0; },

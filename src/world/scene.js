@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TIMES } from '../data/times.js';
+import { LAKES } from '../data/lakes.js';
 import { makeSky, sky } from './atmo.js';
 import { makeGround, HOLE_R } from './ground.js';
 import { makeScenery } from './scenery.js';
@@ -7,6 +8,7 @@ import { Rod, Auger, makeLure, makeMitt } from './tackle.js';
 import { makeSnowfall, Bits, Breath } from './particles.js';
 import { makeFish } from './fish.js';
 import { makeYard } from './yard.js';
+import { makeShanty, ROOM } from './shanty.js';
 import { snowHeight } from './ground.js';
 import { clamp, lerp } from '../sim/rng.js';
 
@@ -19,7 +21,7 @@ export class World {
     r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     const phone = this.phone = matchMedia('(pointer: coarse)').matches; this.scale = Math.min(devicePixelRatio || 1, phone ? 1.3 : 1.75); this.frames = []; r.shadowMap.autoUpdate = false; this.odd = 0;
     const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(56, 1, 0.05, 2200); this.cam.rotation.order = 'YXZ'; s.add(this.cam);
-    this.sky = makeSky(); s.add(this.sky); this.ground = makeGround(); s.add(this.ground.group); this.scenery = makeScenery(); s.add(this.scenery.group);
+    this.sky = makeSky(); s.add(this.sky); this.ground = makeGround(); s.add(this.ground.group); this.scenery = makeScenery(); this.setLake(LAKES.lotw, true); s.add(this.scenery.group);
     this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(phone ? 1024 : 1536, phone ? 1024 : 1536); const c = this.sun.shadow.camera; c.left = c.bottom = -7; c.right = c.top = 7; c.near = 1; c.far = 60; this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.012; this.sun.target.position.set(0, 0, -2.6); s.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight('#fff', '#fff', 1); s.add(this.hemi);
     this.head = new THREE.SpotLight('#dfeaff', 0, 26, 0.55, 0.75, 1.3); this.head.position.set(0, 0.12, 0); this.cam.add(this.head, this.head.target); this.head.target.position.set(0, -0.32, -1.5);
@@ -28,7 +30,7 @@ export class World {
     this.lure = makeLure(); s.add(this.lure); this.lure.visible = false;
     this.snow = makeSnowfall(); s.add(this.snow); this.bits = new Bits(); s.add(this.bits.mesh); this.breath = new Breath(this.cam);
     this.hands = [makeMitt(-1), makeMitt(1)]; for (const m of this.hands) { m.visible = false; this.cam.add(m); }
-    this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
+    this.shanty = makeShanty(); s.add(this.shanty.root); this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
     this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
     this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
     this.resize(); addEventListener('resize', () => { this.resize(); this.dirty = true; });
@@ -54,7 +56,7 @@ export class World {
     this.r.toneMappingExposure = T.exposure; this.scenery.apply(T); this.ground.uDrift.value = T.drift; this.ground.uAmb.value.set(T.mid).lerp(new THREE.Color(T.zenith), 0.45).multiplyScalar(0.42); this.ground.uSparkle.value = id === 'night' ? 0.5 : 1;
     this.ground.light(id === 'night' ? 0.4 : id === 'morning' ? 0.75 : 1, new THREE.Color(T.mid).lerp(new THREE.Color(T.zenith), 0.4));
     this.snow.userData.uAmt.value = T.snow; this.snow.userData.uWind.value = id === 'day' ? 1.4 : 0.45; this.snow.userData.uCol.value.set(id === 'night' ? '#8ea4c4' : '#ffffff'); this.bits.uCol.value.set(id === 'night' ? '#8fa6b8' : '#e8f2f8');
-    this.breath.level = { morning: 0.13, day: 0.06, night: 0.1 }[id]; this.head.intensity = T.headlamp * 9; this.head.visible = this.scenery.lamp.visible = this.scenery.houseLamp.visible = !!T.lantern; this.rod.lineMat.color.set(id === 'night' ? '#9fb2c2' : '#27303a');
+    this.head.intensity = T.headlamp * 9; this.shanty.apply(T, id); this.lamps(); this.rod.lineMat.color.set(id === 'night' ? '#9fb2c2' : '#27303a');
     this.env?.dispose(); const tm = this.r.toneMapping; this.r.toneMapping = THREE.NoToneMapping; this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 10); this.r.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = 0.42;
   }
   setFish(id, inches) {
@@ -66,7 +68,7 @@ export class World {
   // g: snapshot of the game this frame
   update(dt, g) {
     this.clock += dt; sky.uTime.value = this.clock; const t = this.clock, cam = this.cam;
-    this.scenery.update(dt, t); this.ground.update(dt, t); this.bits.update(dt); this.breath.update(dt); this.snow.userData.uT.value = t;
+    this.scenery.update(dt, t); if (this.shanty.root.visible) this.shanty.update(t); this.ground.update(dt, t); this.bits.update(dt); this.breath.update(dt); this.snow.userData.uT.value = t;
     const k = 1 - Math.exp(-dt * 2.6); this.stand += ((g.standing || g.running ? 1 : 0) - this.stand) * k;
     // Camera: seated on the bucket or standing over the auger
     // `aim` is where the finger asks for. `look` closes on it fast enough to feel
@@ -82,7 +84,7 @@ export class World {
       cam.position.x += Math.cos(cam.rotation.y) * Math.sin(st) * 0.03 * sp; cam.position.z -= Math.sin(cam.rotation.y) * Math.sin(st) * 0.03 * sp;
       this.sun.target.position.set(P.x, 0, P.z - 2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position);
     }
-    this.roll += (((g.running ? Math.sin((g.stride ?? 0) * Math.PI) * 0.008 + clamp((g.slide ?? 0) * 0.12, -0.09, 0.09) : 0) * sw) - this.roll) * Math.min(1, dt * 7);
+    this.roll += (((g.running ? Math.sin((g.stride ?? 0) * Math.PI) * 0.008 + clamp((g.slide ?? 0) * 0.12, -0.09, 0.09) + (g.woozy ?? 0) * 0.11 * Math.sin(t * 1.35 + 0.8) : 0) * sw) - this.roll) * Math.min(1, dt * 7);
     const base = g.menu ? 0.02 : g.far ? -0.13 : lerp(this.portrait ? -0.36 : -0.3, -0.56, this.stand);
     this.pitch = (this.pitch ?? base) + (base - (this.pitch ?? base)) * k;
     cam.rotation.set(this.pitch + L.y, (g.menu ? -0.06 + Math.sin(t * 0.05) * 0.05 * sw : 0) + L.x, this.roll);
@@ -154,7 +156,7 @@ export class World {
   halfWidth() { return Math.atan(Math.tan(this.cam.fov * Math.PI / 360) * this.cam.aspect); }
   // Lay out the flag-up yard around the tip-up in play, or put the jigging spot back.
   openYard(on, tips, k) {
-    const Y = this.yard, S = this.scenery; Y.root.visible = on; S.tracks.visible = !on; if (on) Y.place(tips, k); else { Y.origin.x = Y.origin.z = 0; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); Y.held.visible = false; }
+    const Y = this.yard, S = this.scenery; Y.root.visible = on; S.tracks.visible = !on && !this.shanty.root.visible; if (on) Y.place(tips, k); else { Y.origin.x = Y.origin.z = 0; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); Y.held.visible = false; }
     const { x, z } = Y.origin; S.far.position.set(-x, 0, -z); S.near.position.set(-x, on ? snowHeight(-x, -z) - 0.05 : 0, -0.4 - z); this.ground.uOff.value.set(x, z);
   }
   tossMug(P) {
@@ -162,5 +164,16 @@ export class World {
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
   setSpot(spot) { this.scenery.far.rotation.y = spot.view; }
+  // Lights that are off are taken out of the scene, because every one costs work on every pixel.
+  lamps() { const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
+  // Step into the fish house, or back out on the open ice.
+  goInside(on) {
+    if (this.shanty.root.visible === on) return; this.shanty.root.visible = on; this.scenery.near.visible = this.scenery.tracks.visible = !on; const b = this.snow.userData; b.uMin.value.set(ROOM.x0, 0, ROOM.z0); b.uMax.value.set(ROOM.x1, on ? ROOM.top : -1, ROOM.z1);
+    this.lamps(); this.dirty = true;
+  }
+  setLake(lake, first) {
+    if (this.lake === lake) return; this.lake = lake; this.scenery.setLake(lake.look); this.ground.uBare.value = lake.look.bare; this.blockView = null;
+    if (!first) { this.scenery.apply(this.T); this.lamps(); this.dirty = true; }
+  }
   render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); }
 }

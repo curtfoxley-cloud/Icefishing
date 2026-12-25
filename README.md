@@ -2,9 +2,9 @@
 
 A first-person ice fishing game set in northern Minnesota, for Android and Steam Deck.
 
-This is Phase 1, the playable fishing prototype: five spots on Lake of the Woods, one rod, six kinds of fish, and morning, day and night.
+This is an early build. It has four lakes, eleven kinds of fish, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth and Lake Minnetonka each have five spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
 
-There are two ways to fish. **Jig a hole** is one rod and one hole. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run.
+There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
 
 ## Run it
 
@@ -31,10 +31,13 @@ npm run build      # writes dist/icebound.html
 ## Layout
 
 - `src/progress.js` holds catch ratings, points and angler ranks.
-- `src/data` holds species, lakes and lighting. Tune the game here first.
+- `src/data` holds species, lakes, lighting, coffee and the lines you say when a fish gets away. Tune the game here first.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.
-- `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized.
-- `npm run balance` plays the simulation with bots and prints catch rates and fight lengths.
+- `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized, except recordings you add.
+- `src/voice` is where recordings go. Its README says how to name them. `npm run build` packs them in.
+- `npm run balance` plays the simulation with bots and prints catch rates and fight lengths. Add a lake id, such as `npm run balance superior`.
+
+Lake depths and fish lists start from Minnesota DNR and Lake-Link pages, then bend to suit the game. Spot names are made up, except the bays on Lake Minnetonka. The state outline is US Census boundary data.
 
 The National Park typeface is under the SIL Open Font License 1.1. See `src/vendor/OFL.txt`.

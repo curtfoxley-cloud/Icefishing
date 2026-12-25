@@ -1,7 +1,7 @@
 import { population } from '../data/species.js';
 
 // Which fish take a minnow hanging still under a tip-up.
-const LIKES = { pike: 3.5, walleye: 1.3, eelpout: 1.3, sauger: 0.9, perch: 0.3, whitefish: 0.35 };
+const LIKES = { pike: 3.5, walleye: 1.3, eelpout: 1.3, sauger: 0.9, perch: 0.3, whitefish: 0.35, laketrout: 2, coho: 0.8, crappie: 0.5, bluegill: 0.12, bass: 1.6 };
 export const HOLD = [17, 30];      // seconds a fish hangs on after the flag pops
 
 // Four tip-ups spread around the bucket. Each flag is its own small story:
@@ -38,8 +38,8 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // you were going.
 export class Runner {
   constructor() { this.x = this.z = this.vx = this.vz = 0; this.stride = 0; this.slide = 0; }
-  update(dt, yaw, push, onIce) {
-    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), top = onIce ? 7.4 : 6, grip = onIce ? (push ? 1.5 : 0.5) : 6.5;
+  update(dt, yaw, push, onIce, boost = 1) {
+    const fx = -Math.sin(yaw), fz = -Math.cos(yaw), top = (onIce ? 7.4 : 6) * boost, grip = onIce ? (push ? 1.5 : 0.5) : 6.5;
     this.vx += (fx * top * push - this.vx) * Math.min(1, dt * grip); this.vz += (fz * top * push - this.vz) * Math.min(1, dt * grip);
     this.x += this.vx * dt; this.z += this.vz * dt; const v = this.speed = Math.hypot(this.vx, this.vz);
     this.slide = v > 0.5 && onIce ? wrap(Math.atan2(-this.vx, -this.vz) - yaw) : 0;

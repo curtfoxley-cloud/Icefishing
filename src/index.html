@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>North Country: Icebound</title>
-<meta name="claude:search" content="A first-person ice fishing game set on Lake of the Woods in northern Minnesota. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
+<meta name="claude:search" content="A first-person ice fishing game set on four Minnesota lakes: Lake of the Woods, Lake Superior off Duluth, Rice Lake and Lake Minnetonka. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0c1826">
 <style>/*CSS*/</style>
@@ -12,13 +12,14 @@
 <canvas id="view" aria-label="The frozen lake, seen from beside your fishing hole"></canvas>
 
 <main id="menu" data-menu>
-  <header><h1>North Country<br>Icebound</h1><p>Lake of the Woods, Minnesota</p></header>
+  <header><h1>North Country<br>Icebound</h1><p id="where"></p></header>
   <section>
-    <div class="seg" role="group" aria-label="How to fish"><button data-mode="jig">Jig a hole</button><button data-mode="flag">Flag up</button></div>
+    <div class="seg" role="group" aria-label="How to fish"><button data-mode="jig">Open ice</button><button data-mode="house">Fish house</button><button data-mode="flag">Flag up</button></div>
     <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
     <p id="air"></p>
+    <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
     <button id="go" class="main">Walk out and fish</button>
-    <div class="row"><button data-open="journal">Journal <b class="got"></b></button><button data-open="settings">Settings</button></div>
+    <div class="row"><button data-open="map">Lake map</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div>
   </section>
   <div class="spots" id="spots" role="group" aria-label="Where to fish"></div>
 </main>
@@ -27,7 +28,7 @@
 <div id="hud" hidden>
   <div id="depth"><div><b id="ft">0</b><span>ft down</span></div><canvas id="trace" aria-hidden="true"></canvas><span id="count">0 landed</span></div>
   <button id="b-pause" aria-label="Pause"><i></i><i></i></button>
-  <p id="say" role="status"></p>
+  <p id="say" role="status"><span id="say-t"></span><small id="say-s"></small></p>
   <div id="tens" hidden><div class="bar"><div id="tfill"></div><i id="tdrag"></i></div><p><span>Line tension</span><b id="tword">Good</b></p></div>
   <p id="mark" hidden></p>
   <div id="left"><button id="b-out">Let out<kbd class="p">LB</kbd><kbd class="k">F</kbd></button><button id="b-reel"><span id="reel-l">Reel</span><kbd class="p">X</kbd><kbd class="k">R</kbd></button></div>
@@ -49,6 +50,7 @@
 <div id="pause" class="sheet" data-menu hidden><div>
   <h2>Taking a break</h2>
   <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
+  <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
   <button id="resume" class="main">Back to fishing</button><button data-open="move">Try another spot</button><div class="row"><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div><button id="leave">Walk back in</button>
 </div></div>
 
@@ -74,6 +76,11 @@
 <div id="journal" class="sheet" data-menu hidden><div>
   <header><h2>Fishing journal</h2><p><b class="got"></b> sizes found</p><div class="rank"><p><b id="j-rank"></b><span id="j-next"></span></p><div class="meter"><i id="j-bar"></i></div></div><button data-close class="main">Done</button></header>
   <ul id="pages"></ul>
+</div></div>
+
+<div id="map" class="sheet" data-menu hidden><div>
+  <div id="state"><div id="mn"></div><div id="pins" role="group" aria-label="Lakes"></div></div>
+  <div id="l-info"><h2 id="l-name"></h2><p id="l-about"></p><p id="l-facts" class="dim"></p><div class="who" id="l-who"></div><button id="l-go" class="main">Go to this lake</button><button data-close>Never mind</button></div>
 </div></div>
 
 <div id="move" class="sheet" data-menu hidden><div>

@@ -6,13 +6,13 @@ export function makeSnowfall(n = 1400) {
   const p = new Float32Array(n * 3), s = new Float32Array(n);
   for (let i = 0; i < n; i++) { p[i * 3] = Math.random(); p[i * 3 + 1] = Math.random(); p[i * 3 + 2] = Math.random(); s[i] = Math.random(); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.BufferAttribute(s, 1));
-  const u = { uT: { value: 0 }, uAmt: { value: 0 }, uCol: { value: new THREE.Color() }, uPx: { value: 1 }, uWind: { value: 0.5 } };
+  const u = { uT: { value: 0 }, uAmt: { value: 0 }, uCol: { value: new THREE.Color() }, uPx: { value: 1 }, uWind: { value: 0.5 }, uMin: { value: new THREE.Vector3() }, uMax: { value: new THREE.Vector3(0, -1, 0) } };
   const m = new THREE.Points(g, new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false,
-    vertexShader: `attribute float aS;uniform float uT,uAmt,uPx,uWind;varying float vA;void main(){
+    vertexShader: `attribute float aS;uniform float uT,uAmt,uPx,uWind;uniform vec3 uMin,uMax;varying float vA;void main(){
       vec3 b=vec3(16.,8.,16.);vec3 q=position*b;q.y-=uT*(.55+aS*.5);q.x-=uT*uWind*(.7+aS*.6);q.x+=sin(uT*.9+aS*40.)*.25;q.z+=cos(uT*.7+aS*60.)*.25;
       vec3 c=cameraPosition-b*.5;q=mod(q-c,b)+c;vec4 v=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*v;
-      float d=-v.z;gl_PointSize=uPx*clamp((9.+aS*10.)/max(d,.3),1.2,16.);vA=step(fract(aS*7.7),uAmt)*smoothstep(.35,1.2,d)*smoothstep(8.,5.,d)*step(.03,q.y);}`,
+      float d=-v.z;gl_PointSize=uPx*clamp((9.+aS*10.)/max(d,.3),1.2,16.);vA=step(fract(aS*7.7),uAmt)*smoothstep(.35,1.2,d)*smoothstep(8.,5.,d)*step(.03,q.y);if(all(greaterThan(q,uMin))&&all(lessThan(q,uMax)))vA=0.;}`,
     fragmentShader: `varying float vA;uniform vec3 uCol;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uCol,vA*smoothstep(1.,.15,r)*.85);if(gl_FragColor.a<.01)discard;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`
   }));
   m.frustumCulled = false; m.renderOrder = 8; m.userData = u; return m;

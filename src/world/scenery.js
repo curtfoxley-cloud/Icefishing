@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { atmo, sky, SKY_GLSL } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 import { snowHeight } from './ground.js';
+import { SHORES, liftBridge, riceTuft } from './shores.js';
 
 // A snow-loaded spruce or a ragged white pine, drawn as a flat silhouette with
 // its own light and shadow side.
@@ -53,14 +54,14 @@ function forest(w, h, seed, { profile, density, size, rock = 0 }) {
 }
 
 const uTree = { value: new THREE.Color('#fff') };
-function backdropMat(map, repeat = 1) {
+function backdropMat(map, repeat = 1, thick = 1) {      // thick: how much of the haze reaches it
   if (repeat > 1) { map.wrapS = THREE.RepeatWrapping; }
   return new THREE.ShaderMaterial({
-    uniforms: { ...sky, uMap: { value: map }, uTree, uRep: { value: repeat } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
+    uniforms: { ...sky, uMap: { value: map }, uTree, uRep: { value: repeat }, uThick: { value: thick } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 vUv;varying vec3 vWp;uniform float uRep;void main(){vUv=vec2(uv.x*uRep,uv.y);vec4 w=modelMatrix*vec4(position,1.);vWp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: `varying vec2 vUv;varying vec3 vWp;uniform sampler2D uMap;uniform vec3 uTree;\n${SKY_GLSL}
+    fragmentShader: `varying vec2 vUv;varying vec3 vWp;uniform sampler2D uMap;uniform vec3 uTree;uniform float uThick;\n${SKY_GLSL}
       void main(){vec4 t=texture2D(uMap,vUv);if(t.a<.02)discard;
-      gl_FragColor=vec4(haze(t.rgb*uTree,vWp),t.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`
+      vec3 c=t.rgb*uTree;gl_FragColor=vec4(mix(c,haze(c,vWp),uThick),t.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`
   });
 }
 
@@ -89,12 +90,37 @@ function fold(g) {
   }
 }
 
-export function makeScenery() {
-  const root = new THREE.Group(), group = new THREE.Group(); root.add(group);
-  const rng = makeRng(31), glowTex = glowTexture();
-  const uWin = { value: 0 }, glows = [], smokes = [];
+const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
-  // Far shore: a thin dark line all the way round, broken where the big lake opens up.
+// Everything beyond the angler's own gear. `look` comes from data/lakes.js.
+function makeLake(look, glowTex, snowMat, dark) {
+  const group = new THREE.Group(), rng = makeRng(31), glows = [], smokes = [], lit = [], cloths = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  let steam = null, sea = null;
+  // A picture of lights, laid over the painted shore and only bright after dark.
+  const lights = (geo, cv, from) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.position.copy(from.position); m.rotation.copy(from.rotation); m.renderOrder = from.renderOrder + 0.0005; lit.push(m); group.add(m); };
+
+  const shore = SHORES[look.shore];
+  if (shore) {
+    const [cv, lc] = shore.paint(shore.px), geo = new THREE.CylinderGeometry(shore.r, shore.r, shore.tall, 96, 1, true), far = new THREE.Mesh(geo, backdropMat(tex(cv), 1, shore.haze));
+    far.position.y = shore.y; far.renderOrder = -9; group.add(far); if (lc) lights(geo, lc, far);
+  } else pines();
+  if (look.shore === 'duluth') {
+    const [cv, lc] = liftBridge(), geo = new THREE.PlaneGeometry(128, 64), a = 0.3, m = new THREE.Mesh(geo, backdropMat(tex(cv), 1, 0.4)); m.position.set(Math.sin(a) * 330, 30, -Math.cos(a) * 330); m.rotation.y = -a; m.renderOrder = -8; group.add(m); lights(geo, lc, m);
+    // Open water, where the ice ends. Its edge is ragged and full of floes.
+    const p = [], ix = [], N = 220; for (let i = 0; i <= N; i++) { const az = 1.75 + i / N * (Math.PI * 2 - 3.5), e = Math.min(1, Math.min(i, N - i) / 26), r = 50 + 800 * (1 - e) ** 2 + 5 * Math.sin(i * 0.31) + 3 * Math.sin(i * 0.93) + rng.range(-1, 2); p.push(Math.sin(az) * r, 0.34, -Math.cos(az) * r, Math.sin(az) * 1480, 0.34, -Math.cos(az) * 1480); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); sea = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); group.add(sea);
+    // Sea smoke: the lake is warmer than the air, so it steams.
+    const sm = document.createElement('canvas'); sm.width = 1024; sm.height = 64; const q = sm.getContext('2d'); for (let i = 0; i < 260; i++) { const x = rng.range(20, 1004), h = rng.range(14, 58), w = rng.range(5, 18), k = q.createLinearGradient(0, 64, 0, 64 - h); k.addColorStop(0, 'rgba(255,255,255,.3)'); k.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = k; q.beginPath(); q.ellipse(x, 64, w, h, rng.range(-0.2, 0.2), 0, 7); q.fill(); }
+    steam = new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 13, 64, 1, true, -1.25, 2.5), new THREE.MeshBasicMaterial({ map: tex(sm), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 })); steam.material.map.wrapS = THREE.RepeatWrapping; steam.material.map.repeat.x = 3; steam.position.y = 6.2; steam.renderOrder = -7; group.add(steam);
+  }
+  if (look.rice) {
+    const t = tex(riceTuft()), geo = mergeGeometries([0, 1.05, 2.1].map(a => { const q = new THREE.PlaneGeometry(1.05, 1.3).translate(0, 0.62, 0).rotateY(a), k = q.attributes.normal; for (let i = 0; i < k.count; i++) k.setXYZ(i, 0, 1, 0); return q; })), n = 300, m = new THREE.InstancedMesh(geo, atmo(new THREE.MeshLambertMaterial({ map: t, color: '#ffe6c0', alphaToCoverage: true, side: THREE.DoubleSide, forceSinglePass: true }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('void main() {', 'uniform vec3 uTree;\nvoid main() {').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*uTree*.5;\n#include <opaque_fragment>'); sh.uniforms.uTree = uTree; }), n);
+    for (let i = 0; i < n; i++) { const bed = i % 6, a = bed * 1.05 + 0.42 + rng.normal() * 0.2, d = 7.5 + (bed * 7 % 11) * 1.4 + Math.abs(rng.normal()) * 15, x = Math.sin(a) * d, z = -Math.cos(a) * d, s = rng.range(0.6, 1.15); M.compose(V(x, snowHeight(x, z) - 0.05, z), Q.setFromEuler(E.set(0, rng.range(0, 6), 0)), V(s, s * rng.range(0.7, 1.1), s)); m.setMatrixAt(i, M); }
+    m.frustumCulled = false; group.add(m);
+  }
+
+  // Far shore on a big northern lake: a thin dark line all the way round, broken where the water opens up.
+  function pines() {
   const far = new THREE.Mesh(new THREE.CylinderGeometry(900, 900, 30, 96, 1, true),
     backdropMat(forest(2048, 96, 3, { density: 0.5, size: 0.8, profile: u => 0.5 + 0.28 * Math.sin(u * 12.6) + 0.2 * Math.sin(u * 31.4 + 2) }), 3));
   far.position.y = 14.2; far.renderOrder = -9; group.add(far);
@@ -107,20 +133,30 @@ export function makeScenery() {
   };
   isl(-27, 330, 150, 27, 11, 0.86); isl(7, 520, 120, 24, 12, 0.8); isl(46, 270, 190, 30, 13, 0.86);
   isl(-88, 420, 260, 30, 14, 0.85); isl(98, 380, 160, 28, 15, 0.85); isl(168, 300, 300, 30, 16, 0.85);
+  }
 
-  // Pressure ridge: slabs shoved up along a crooked line.
+  // Pressure ridge: slabs shoved up along a crooked line. Superior shoves harder.
+  if (look.ridge) {
+  const big = look.ridge;
   const slabs = new THREE.InstancedMesh(new THREE.BoxGeometry(1, 1, 1), atmo(new THREE.MeshStandardMaterial({ color: '#b9d3e2', roughness: 0.4 })), 260);
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
   for (let i = 0; i < 260; i++) {
-    const u = i / 260, x = -140 + u * 300 + rng.range(-1, 1), z = -74 - 16 * Math.sin(u * 5.2) + 5 * Math.sin(u * 23) + rng.normal() * 1.1;
-    const s = rng.range(0.4, 1) * (0.6 + 0.9 * Math.max(0, Math.sin(u * 17 + 1)));
+    const u = i / 260, x = -140 + u * 300 + rng.range(-1, 1), z = (big > 1 ? -40 : -74) - 16 * Math.sin(u * 5.2) + 5 * Math.sin(u * 23) + rng.normal() * 1.1;
+    const s = big * rng.range(0.4, 1) * (0.6 + 0.9 * Math.max(0, Math.sin(u * 17 + 1)));
     M.compose(V(x, s * 0.22, z), Q.setFromEuler(E.set(rng.range(-0.9, 0.9), rng.range(0, 3), rng.range(-0.9, 0.9))), V(s * 2.1, s * 0.34, s * 1.5)); slabs.setMatrixAt(i, M);
   }
   group.add(slabs);
+  }
 
-  const snowMat = atmo(new THREE.MeshStandardMaterial({ color: '#eef3f9', roughness: 0.85 }));
-  const dark = atmo(new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.7 }));
   const winMat = new THREE.MeshBasicMaterial({ color: '#ffb35c' });
+
+  // Warm light spilling out on the snow after dark.
+  function glow(h, size, halo, y) {
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: '#ff9a3c', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
+    pool.position.y = 0.2; h.add(pool);
+    const ring = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff9c45', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); ring.scale.setScalar(halo); ring.position.y = y; h.add(ring);
+    glows.push({ pool, halo: ring });
+  }
+  const set = (h, x, z, rot, scale) => { h.position.set(x, snowHeight(x, z) - 0.14, z); h.rotation.y = rot; h.scale.setScalar(scale); h.userData.house = true; group.add(h); };
 
   function house(x, z, rot, color, trim, seed, scale = 1) {
     const h = new THREE.Group(), W = 2.5, D = 3.9, H = 2.05;
@@ -145,23 +181,29 @@ export function makeScenery() {
     const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.075, 1.1, 10), dark); pipe.position.set(0.55, H + 1.0, -0.9); h.add(pipe);
     const cap = new THREE.Mesh(new THREE.ConeGeometry(0.15, 0.12, 10), dark); cap.position.set(0.55, H + 1.62, -0.9); h.add(cap);
     const bank = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 8, 0, 7, 0, 1.6), snowMat); bank.scale.set(W * 0.86, 0.34, D * 0.72); bank.position.y = 0.06; bank.receiveShadow = true; h.add(bank);
-    const pool = new THREE.Mesh(new THREE.PlaneGeometry(13, 13).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glowTex, color: '#ff9a3c', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 }));
-    pool.position.y = 0.2; h.add(pool);
-    const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff9c45', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); halo.scale.setScalar(6.5); halo.position.y = 1.5; h.add(halo);
-    glows.push({ pool, halo });
-    h.position.set(x, snowHeight(x, z) - 0.14, z); h.rotation.y = rot; h.scale.setScalar(scale); h.userData.house = true; group.add(h);
+    glow(h, 13, 6.5, 1.5); set(h, x, z, rot, scale);
     fold(h); if (seed > 1) h.traverse(o => { o.castShadow = false; });
     for (let i = 0; i < 7; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0 }));
       h.updateMatrixWorld(); const o = h.localToWorld(V(0.55, H + 1.7, -0.9)); group.add(s); smokes.push({ s, o, k: i / 7 + rng.next() * 0.1, sc: scale });
     }
   }
-  house(-7.2, -13.5, 0.62, '#7c2f28', '#e6dfd0', 1);
-  house(9.5, -31, -0.35, '#2f4d3d', '#d9d2bd', 2); house(-24, -40, 0.9, '#3b5368', '#dfe3e6', 3);
-  house(24, -52, 0.2, '#8a7a5c', '#4b3a2a', 4); house(-9, -58, -0.5, '#54585e', '#c8472b', 5); house(41, -46, 1.2, '#6d2c30', '#e8e0cf', 6);
-  house(20, 16, 2.4, '#38506a', '#e6e2d6', 7); house(-19, 11, 1.9, '#4d5a3c', '#d9d2bd', 8);
+  // A pop-up tent, the kind you carry out on a sled.
+  function tent(x, z, rot, color, seed) {
+    const h = new THREE.Group(), cloth = atmo(new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0, roughness: 0.9, flatShading: true })), black = atmo(new THREE.MeshStandardMaterial({ color: '#1d2126', roughness: 0.9, flatShading: true }));
+    const body = new THREE.Mesh(new THREE.CylinderGeometry(1.42, 1.66, 1.5, 4, 1).rotateY(Math.PI / 4), cloth); body.position.y = 0.78; body.castShadow = seed === 1; h.add(body); cloths.push(cloth);
+    const top = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 1.44, 0.46, 4, 1).rotateY(Math.PI / 4), black); top.position.y = 1.76; h.add(top); const skirt = new THREE.Mesh(new THREE.CylinderGeometry(1.67, 1.76, 0.2, 4, 1).rotateY(Math.PI / 4), black); skirt.position.y = 0.1; h.add(skirt);
+    for (const [px, pz, ry] of [[0, 1.11, 0], [1.11, 0, Math.PI / 2], [-1.11, 0, -Math.PI / 2]]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), winMat); w.position.set(px * 1.005, 1.05, pz * 1.005); w.rotation.set(0, ry, 0); w.rotateX(-0.11); w.translateZ(0.012); h.add(w); }
+    glow(h, 9, 4.6, 1.1); set(h, x, z, rot, 1); fold(h);
+  }
+  const VILLAGE = [[-7.2, -13.5, 0.62, '#7c2f28', '#e6dfd0'], [9.5, -31, -0.35, '#2f4d3d', '#d9d2bd'], [-24, -40, 0.9, '#3b5368', '#dfe3e6'], [24, -52, 0.2, '#8a7a5c', '#4b3a2a'], [-9, -58, -0.5, '#54585e', '#c8472b'], [41, -46, 1.2, '#6d2c30', '#e8e0cf'], [20, 16, 2.4, '#38506a', '#e6e2d6'], [-19, 11, 1.9, '#4d5a3c', '#d9d2bd']];
+  const TOWN = [[-8.5, -14, 0.5, '#d8d4c8', '#2c5a7a'], [6.5, -21, -0.5, '#2c5a7a', '#eef0ee'], [-15, -25, 0.3, '#a33b2c', '#f0e8d8'], [16, -34, 0.1, '#e0b23c', '#3a3a3a'], [-4, -37, -0.2, '#3f6b4c', '#eee8d6'], [27, -22, 1.3, '#6b7780', '#e8ecee'], [-27, -12, 1.5, '#7b4a7a', '#efe6ea'], [18, 14, 2.4, '#4a6f8c', '#eee8d6'], [-17, 13, 1.9, '#b8502e', '#eee8d6']];
+  if (look.houses === 'tents') [[-8, -15, 0.5, '#b3372a'], [13, -27, -0.5, '#2f5f8f'], [-21, -31, 0.2, '#c96a1e'], [17, 15, 2.2, '#b3372a']].forEach((t, i) => tent(...t, i + 1));
+  else (look.houses === 'town' ? TOWN : look.houses === 'few' ? [[-13, -21, 0.7, '#6b4a34', '#d9d2bd'], [27, 24, 2.2, '#4d5a3c', '#d9d2bd']] : VILLAGE).forEach((h, i) => house(...h, i + 1));
 
   // Ice road, marked the usual way: old Christmas trees stuck in the snow.
+  let trees = [];
+  if (look.road) {
   const roadX = z => 16 + (z + 10) * -0.32 + 3 * Math.sin(z * 0.03);
   const rp = [], ri = [], ru = [];
   for (let i = 0; i <= 60; i++) { const z = 40 - i * 4.6, x = roadX(z); rp.push(x - 2.6, 0.14, z, x + 2.6, 0.14, z); ru.push(0, i, 1, i); if (i < 60) ri.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
@@ -177,7 +219,34 @@ export function makeScenery() {
     M.compose(V(x + lean * k, 0.62 + k * 0.33, z), Q, V(s * 0.8, 0.9, s * 0.8)); capI.setMatrixAt(i * 4 + k, M);
   }
   group.add(cone, capI);
-  const trees = Array.from({ length: 14 }, (_, i) => ({ x: roadX(6 - i * 9) - 3.2, z: 6 - i * 9 }));
+  trees = Array.from({ length: 14 }, (_, i) => ({ x: roadX(6 - i * 9) - 3.2, z: 6 - i * 9 }));
+  }
+  const homes = group.children.filter(o => o.userData.house), door = homes[0], houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6);
+  houseLamp.position.set(door.position.x * 0.71, 1.5, door.position.z * 0.83); group.add(houseLamp);
+  const smokeCol = new THREE.Color();
+  return {
+    group, homes, trees, houseLamp,
+    apply(T) {
+      uTree.value.set(T.tree); for (const m of lit) { m.material.opacity = T.lantern ? 1 : T.windows > 0.3 ? 0.35 : 0; m.visible = m.material.opacity > 0; }
+      winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#33414e').multiplyScalar(T.windows > 1 ? 1.25 : 1);
+      for (const { pool, halo } of glows) { pool.material.opacity = T.lantern * 0.32; halo.material.opacity = T.lantern * 0.34; pool.visible = halo.visible = !!T.lantern; }
+      houseLamp.intensity = T.lantern * 9; for (const c of cloths) c.emissiveIntensity = T.lantern * 0.55; if (sea) sea.material.color.set(T.mid).multiplyScalar(T.lantern ? 0.35 : 0.42).lerp(new THREE.Color('#0b2c40'), 0.55); if (steam) steam.material.color.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.05 : 0.6);
+      smokeCol.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.02 : 0.35).multiplyScalar(T.lantern ? 1.3 : 0.95);
+    },
+    update(t) {
+      if (steam) steam.material.map.offset.x = t * 0.004;
+      for (const p of smokes) {
+        const k = (p.k + t * 0.055) % 1; p.s.position.set(p.o.x + k * k * 4.4 + Math.sin(t * 0.5 + k * 6) * 0.2 * k, p.o.y + k * 3.4 * (1 - 0.35 * k), p.o.z - k * 1.1);
+        p.s.scale.setScalar((0.28 + k * 2.3) * p.sc); p.s.material.opacity = 0.34 * (1 - k) * Math.min(1, k * 9); p.s.material.color.copy(smokeCol);
+      }
+    }
+  };
+}
+
+export function makeScenery() {
+  const root = new THREE.Group(), glowTex = glowTexture(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const snowMat = atmo(new THREE.MeshStandardMaterial({ color: '#eef3f9', roughness: 0.85 })), dark = atmo(new THREE.MeshStandardMaterial({ color: '#2a2c31', roughness: 0.7 })), keep = new Set([snowMat, dark, glowTex]);
+  let L = null;
 
   // The angler's own gear on the ice.
   const near = new THREE.Group(); near.position.z = -0.4; root.add(near);
@@ -203,30 +272,23 @@ export function makeScenery() {
   const lamp = new THREE.PointLight('#ffa552', 0, 14, 1.7); lamp.position.set(0.72, 0.42, -1.26); near.add(lamp);
   const lanGlow = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#ff9f4a', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })); lanGlow.position.set(0.78, 0.2, -1.28); lanGlow.scale.setScalar(0.85); near.add(lanGlow);
   fold(near);
-  const houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6); houseLamp.position.set(-5.1, 1.5, -11.2); group.add(houseLamp);
   // Boot tracks from the ice road to the hole
   const tr = new THREE.InstancedMesh(new THREE.CircleGeometry(0.1, 14).rotateX(-Math.PI / 2), atmo(new THREE.MeshStandardMaterial({ color: '#93a9c6', roughness: 0.9, transparent: true, opacity: 0.5, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), 44);
   for (let i = 0; i < 44; i++) { const d = 1.5 + i * 0.36, x = d * 0.8 + 0.5, z = -1.6 - d * 0.62 + (i % 2 ? 0.12 : -0.12); M.compose(V(x, snowHeight(x, z) + 0.012, z), Q.setFromEuler(E.set(0, 0.9, 0)), V(0.75, 1, 1.45)); tr.setMatrixAt(i, M); }
   root.add(tr);
-  const homes = group.children.filter(o => o.userData.house);
-  const smokeCol = new THREE.Color();
+  const drop = o => { for (const m of [o.material].flat()) if (m && !keep.has(m)) { for (const t of [m.map, m.uniforms?.uMap?.value]) if (t && !keep.has(t)) t.dispose(); m.dispose(); } if (!o.isSprite) o.geometry?.dispose(); };
   return {
-    group: root, far: group, near, tracks: tr, homes, trees, lamp, houseLamp,
+    group: root, near, tracks: tr, lamp,
+    get far() { return L.group; }, get homes() { return L.homes; }, get trees() { return L.trees; }, get houseLamp() { return L.houseLamp; },
+    // Take down one lake and build the next.
+    setLake(look) { if (L) { root.remove(L.group); L.group.traverse(drop); } L = makeLake(look, glowTex, snowMat, dark); root.add(L.group); },
     apply(T) {
-      uTree.value.set(T.tree); uWin.value = T.windows;
-      winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#33414e').multiplyScalar(T.windows > 1 ? 1.25 : 1);
-      for (const { pool, halo } of glows) { pool.material.opacity = T.lantern * 0.32; halo.material.opacity = T.lantern * 0.34; }
-      globe.material.color.set(T.lantern ? '#ffe2ae' : '#7f95a4').multiplyScalar(T.lantern ? 2.4 : 1); globe.material.opacity = T.lantern ? 1 : 0.62;
-      lamp.userData.on = T.lantern; lanGlow.userData.on = T.lantern; houseLamp.intensity = T.lantern * 9;
-      smokeCol.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.02 : 0.35).multiplyScalar(T.lantern ? 1.3 : 0.95);
+      L.apply(T); globe.material.color.set(T.lantern ? '#ffe2ae' : '#7f95a4').multiplyScalar(T.lantern ? 2.4 : 1); globe.material.opacity = T.lantern ? 1 : 0.62;
+      lamp.userData.on = T.lantern; lanGlow.userData.on = T.lantern;
     },
     update(dt, t) {
       const fl = 0.93 + 0.05 * Math.sin(t * 11) * Math.sin(t * 3.7) + 0.02 * Math.sin(t * 27);
-      lamp.intensity = lamp.userData.on * 2.1 * fl; lanGlow.material.opacity = lanGlow.userData.on * 0.55 * fl;
-      for (const p of smokes) {
-        const k = (p.k + t * 0.055) % 1; p.s.position.set(p.o.x + k * k * 4.4 + Math.sin(t * 0.5 + k * 6) * 0.2 * k, p.o.y + k * 3.4 * (1 - 0.35 * k), p.o.z - k * 1.1);
-        p.s.scale.setScalar((0.28 + k * 2.3) * p.sc); p.s.material.opacity = 0.34 * (1 - k) * Math.min(1, k * 9); p.s.material.color.copy(smokeCol);
-      }
+      lamp.intensity = lamp.userData.on * 2.1 * fl; lanGlow.material.opacity = lanGlow.userData.on * 0.55 * fl; L.update(t);
     }
   };
 }

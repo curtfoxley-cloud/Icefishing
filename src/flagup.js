@@ -1,5 +1,6 @@
 import { FlagLine, Runner } from './sim/flags.js';
 import { clamp } from './sim/rng.js';
+import { COFFEE } from './data/coffee.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), $ = id => document.getElementById(id);
 const HOLE = -1.62;
@@ -7,7 +8,10 @@ const HOLE = -1.62;
 // Flag up: sit with your coffee, watch four tip-ups, and run when one pops.
 // These methods are mixed into Game. The fight and the landing are shared.
 export const FlagUp = {
+  // How hard the coffee is working, 0 to 1. Half when poured, all of it as you drink.
+  buzzed() { return 0.5 + 0.5 * (this.drunk ?? 0); },
   startFlags() {
+    this.drunk = 0; this.world.yard.brew(COFFEE[this.store.coffee].color);
     const W = this.world, places = [], houses = W.obstacles();
     for (const base of [-1.25, -0.4, 0.45, 1.5]) for (let i = 0; i < 60; i++) {
       const a = base + this.rng.range(-0.22, 0.22), d = this.rng.range(20, 33), p = { x: Math.sin(a) * d, z: -Math.cos(a) * d };
@@ -15,7 +19,7 @@ export const FlagUp = {
     }
     this.flags = new FlagLine({ sim: this.sim, spot: this.spot, rng: this.rng, places }); this.active = 0; this.spills = 0; this.run = new Runner();
     W.openYard(true, this.flags.tips, 0); W.ground.setDrilled(true); W.ground.setSlush(0.7); W.ground.setFloat(0); W.ground.setIce(this.flags.tips[0].ice); W.yard.aside(0, false);
-    this.home(true); if (!this.tips.flags) { this.tips.flags = true; this.ui.say('Four flags out. Two are yours, two are your buddy’s', 5); }
+    this.home(true); if (!this.tips.flags) { this.tips.flags = true; this.ui.say('Four flags out. Two are yours, two are your buddy’s', 5); } else this.ui.say(COFFEE[this.store.coffee].hint, 4);
   },
   home(quiet) {
     const o = this.world.yard.origin; this.run.x = -o.x; this.run.z = -o.z; this.run.vx = this.run.vz = 0; this.cup = { level: 1, sip: false }; this.world.yard.tidy(); this.world.faceHole(); if (!quiet) this.ui.say('Fresh cup', 2); this.go('sit');
@@ -45,24 +49,26 @@ export const FlagUp = {
   on_sit(dt, inp, act, g) {
     this.flagEvents(dt, this.t > 0.5); const up = this.flags.tips.some(t => t.up), c = this.cup;
     if (up && (act || inp.act || inp.fwd > 0.4) && !this.fading) { this.spill(); this.popT = 0; return this.go('run'), this.on_run(dt, inp, false, g); }
-    c.sip = !up && inp.act && c.level > 0; if (c.sip) { const was = c.level; c.level = Math.max(0, c.level - dt * 0.16); if (act) this.audio.sip(); if (was > 0 && c.level === 0) { this.ui.say('Good coffee', 2); c.sip = false; } }
+    c.sip = !up && inp.act && c.level > 0; if (c.sip) { const was = c.level; c.level = Math.max(0, c.level - dt * 0.16); this.drunk = Math.min(1, this.drunk + dt * 0.16); if (act) this.audio.sip(); if (was > 0 && c.level === 0) { this.ui.say('Good coffee', 2); c.sip = false; } }
     if (!up && c.level === 0 && (this.pour = (this.pour ?? 0) + dt) > 5) { c.level = 1; this.pour = 0; this.audio.pour(); this.ui.say('Poured another', 1.8); }
-    if (!up && this.t > 5) this.tip('sit', 'Look around. Watch for an orange flag', 5);
+    this.drunk = Math.max(0, this.drunk - dt / 150);
+    if (!up && this.t > 5) this.tip('sip', COFFEE[this.store.coffee].hint, 5); if (!up && this.t > 11) this.tip('sit', 'Look around. Watch for an orange flag', 5);
     Object.assign(g, { player: this.run, far: true, cup: c });
   },
   on_run(dt, inp, act, g) {
     this.flagEvents(dt, true); const R = this.run, W = this.world, push = Math.max(inp.act ? 1 : 0, inp.fwd) * clamp(this.t * 2.2), o = W.yard.origin, ice = W.yard.onIce(R.x, R.z);
-    if (R.update(dt, W.look.x, push, ice)) { if (ice) this.audio.hiss({ f: 2400, q: 1.5, dur: 0.07, gain: 0.12 }); else this.audio.crunch(0, 0.2); this.input.buzz(12, 0.15, this.set.haptics); }
+    const brew = COFFEE[this.store.coffee], b = this.buzzed(), weave = brew.sway * b * (Math.sin(W.clock * 1.35) + 0.5 * Math.sin(W.clock * 2.1 + 1));
+    if (R.update(dt, W.look.x + weave, push, ice, 1 + brew.run * b)) { if (ice) this.audio.hiss({ f: 2400, q: 1.5, dur: 0.07, gain: 0.12 }); else this.audio.crunch(0, 0.2); this.input.buzz(12, 0.15, this.set.haptics); }
     if (ice && !this.onIce && R.speed > 3) { this.audio.hiss({ f: 1500, f2: 3400, q: 1.2, dur: 0.5, gain: 0.16, attack: 0.06 }); if (!this.tips.slick) { this.tips.slick = true; this.ui.say('Glare ice. Steer early', 2.4); } } this.onIce = ice;
     for (const h of W.obstacles()) { const dx = R.x + o.x - h.x, dz = R.z + o.z - h.z, d = Math.hypot(dx, dz); if (d < h.r) { R.x += dx / d * (h.r - d); R.z += dz / d * (h.r - d); } }
-    const far = Math.hypot(R.x + o.x, R.z + o.z); if (far > 70) { R.x -= (R.x + o.x) * (1 - 70 / far); R.z -= (R.z + o.z) * (1 - 70 / far); }
+    const far = Math.hypot(R.x + o.x, R.z + o.z); const edge = W.lake.look.edge ?? 70; if (far > edge) { R.x -= (R.x + o.x) * (1 - edge / far); R.z -= (R.z + o.z) * (1 - edge / far); }
     let best = null, bd = 1e9; for (const t of this.flags.tips) if (t.up) { const d = Math.hypot(t.x - o.x - R.x, t.z - o.z - R.z); if (d < bd) { bd = d; best = t; } }
     if (best && best.k !== this.active && bd < 14) this.rebase(best.k);
     if (best && bd < 2.1) { best.busy = true; this.from = { x: R.x, z: R.z }; W.look.x = wrap(W.look.x); W.aim.x = W.look.x; this.go('kneel'); this.audio.crunch(0, 0.3); this.audio.hiss({ f: 1200, f2: 500, q: 0.8, dur: 0.35, gain: 0.2 }); }
     else if (!best && Math.hypot(R.x + o.x, R.z + o.z) < 2) this.fade(() => this.home());
-    else if (!best && !this.fading && this.t > 1 && (this.lost = (this.lost ?? 0) + dt) > 0.8) { this.lost = 0; this.ui.say('Too slow. It dropped the bait', 2); this.flags.tips.forEach(t => t.up && !t.fish && this.flags.reset(t)); this.fade(() => this.home()); }
+    else if (!best && !this.fading && this.t > 1 && (this.lost = (this.lost ?? 0) + dt) > 0.8) { this.lost = 0; this.gotAway('Too slow. It dropped the bait'); this.flags.tips.forEach(t => t.up && !t.fish && this.flags.reset(t)); this.fade(() => this.home()); }
     if (best) this.lost = 0;
-    Object.assign(g, { player: R, far: true, running: true, stride: R.stride, speed: R.speed, slide: R.slide });
+    Object.assign(g, { player: R, far: true, running: true, stride: R.stride, speed: R.speed, slide: R.slide, woozy: brew.sway * b * Math.min(1, R.speed / 4) });
   },
   on_kneel(dt, inp, act, g) {
     this.flagEvents(dt, false); const T = this.flags.tips[this.active], k = clamp(this.t / 0.55), e = k * k * (3 - 2 * k), R = this.run; R.x = this.from.x * (1 - e); R.z = this.from.z * (1 - e); R.vx = R.vz = 0;
@@ -73,7 +79,7 @@ export const FlagUp = {
     const swipe = inp.dragging && inp.liftVel > 3.2;
     if (act || swipe) {
       this.asked = false; this.audio.setHook(); const f = T.fish, secs = T.t; T.fish = null; this.world.yard.aside(this.active, true); this.iceIn = T.ice; this.caughtBonus = secs < 6.5 ? ['Fast feet', 40] : secs < 11 ? ['Good hustle', 20] : null;
-      if (this.rng.chance(0.04)) { this.ui.say('Missed it', 2); this.flags.reset(T); return this.leaveTip(); }
+      if (this.rng.chance(0.04)) { this.gotAway('Missed it', T.weight); this.flags.reset(T); return this.leaveTip(); }
       this.lure.depth = this.lure.line = Math.max(6, this.spot.depth - 1.5); this.hooked(f, g); this.fight.line += Math.min(14, secs * 0.6); Object.assign(g, { hand: true, player: R });
     }
   },

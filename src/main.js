@@ -1,4 +1,6 @@
 import { LAKES } from './data/lakes.js';
+import { COFFEE } from './data/coffee.js';
+import { PHRASES } from './data/phrases.js';
 import { TIMES } from './data/times.js';
 import { makeRng, clamp } from './sim/rng.js';
 import { FishSim, DIFFICULTY } from './sim/fishSim.js';
@@ -14,21 +16,22 @@ import { record } from './progress.js';
 import { SPECIES } from './data/species.js';
 
 const $ = id => document.getElementById(id);
-const lake = LAKES.lotw;
 
 class Game {
   constructor() {
     this.store = load(); this.set = this.store.settings; this.rng = makeRng();
     this.world = new World($('view')); this.audio = new Audio(); this.ui = new UI(); this.input = new Input($('view'), document.body);
-    this.spot = lake.spots.find(s => s.id === this.store.spot) ?? lake.spots[2]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
+    this.lake = LAKES[this.store.lake]; this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
     this.side = 0; this.pull = 0; this.click = 0; this.quiet = 0; this.time = this.store.time;
     this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => this.state === 'run' || this.state === 'sit'; this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
-    document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setSpot(this.spot.id); this.ui.journal(this.store, lake);
+    document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setCoffee(this.store.coffee); this.setLake(this.lake.id); this.ui.journal(this.store);
   }
   wire() {
     for (const [id, n] of [['b-act', 'act'], ['b-reel', 'reel'], ['b-out', 'out'], ['b-loose', 'looser'], ['b-tight', 'tighter']]) this.input.bind($(id), n);
     document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setTime(b.dataset.time); }));
     document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setMode(b.dataset.mode); }));
+    document.querySelectorAll('[data-coffee]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setCoffee(b.dataset.coffee); }));
+    $('l-go').addEventListener('click', () => { const id = this.pin; this.close(); this.setLake(id); });
     $('go').addEventListener('click', () => { this.audio.start(); this.begin(); });
     $('b-pause').addEventListener('click', () => this.pause(true)); $('resume').addEventListener('click', () => this.pause(false)); $('leave').addEventListener('click', () => this.toMenu());
     $('c-go').addEventListener('click', () => this.release()); document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => this.open(b.dataset.open, b))); document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => this.close()));
@@ -44,18 +47,23 @@ class Game {
   }
   applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); if (this.sim) this.sim.diff = DIFFICULTY[S.difficulty]; }
   setTime(id) { this.time = id; this.store.time = id; save(this.store); this.world.setTime(id); this.world.dirty = true; document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); $('air').textContent = `${TIMES[id].clock}, ${TIMES[id].air}`; this.drawSpots(); if (this.sim) { this.sim.time = id; this.sim.fish = this.sim.fish.filter(f => f.state !== 'roam'); } document.body.dataset.time = id; }
-  setMode(m) { this.mode = m; this.store.mode = m; save(this.store); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('m-go').textContent = m === 'flag' ? 'Set flags here' : 'Drill here'; }
-  setSpot(id) { this.spot = lake.spots.find(s => s.id === id); this.store.spot = id; save(this.store); this.world.setSpot(this.spot); this.drawSpots(); }
-  drawSpots() { this.ui.spots($('spots'), lake, this.spot.id, this.time, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), lake, this.next ?? this.spot.id, this.time, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
-  open(id, from) { this.sheet = id; this.from = from; if (id === 'journal') this.ui.journal(this.store, lake); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  setMode(m) { this.mode = m; this.store.mode = m; save(this.store); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); $('m-go').textContent = m === 'flag' ? 'Set flags here' : 'Drill here'; document.body.dataset.mode = m; this.goInside(m === 'house'); }
+  setCoffee(id) { this.store.coffee = COFFEE[id] ? id : 'dark'; save(this.store); document.querySelectorAll('[data-coffee]').forEach(b => b.setAttribute('aria-pressed', b.dataset.coffee === this.store.coffee)); if (this.flags) { this.drunk = 0; this.world.yard.brew(COFFEE[this.store.coffee].color); this.ui.say(COFFEE[this.store.coffee].hint, 4); } }
+  // The heaviest fish in the journal hangs on the wall.
+  goInside(on) { this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); this.world.goInside(on); this.audio.setInside(on); }
+  setLake(id) { this.lake = LAKES[id]; this.store.lake = id; this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); }
+  setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.drawSpots(); }
+  drawSpots() { this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
+  open(id, from) { this.sheet = id; this.from = from; if (id === 'journal') this.ui.journal(this.store); if (id === 'map') this.showPin(this.lake.id); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  showPin(id) { this.pin = id; this.ui.map(id, this.store.journal, i => this.showPin(i)); }
   close() { if (!this.sheet) return; $(this.sheet).hidden = true; this.sheet = null; this.next = null; this.from?.focus(); }
   go(s) { this.state = s; this.t = 0; this.prompt(); }
   begin() {
     this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.set.difficulty });
     this.count ??= 0; this.broke = 0; this.dropping = false; this.depthMemo = null; this.cut = 0; this.rpm = 0; this.scoops = 0; this.ui.hist.length = 0; this.world.faceHole(); this.fight = null; this.world.setFish(null);
-    document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.world.openYard(false); this.go('drill');
+    document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.goInside(this.mode === 'house'); this.world.openYard(false); this.go('drill');
   }
-  toMenu() { this.pause(false); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.ui.journal(this.store, lake); $('menu').hidden = false; this.go('menu'); $('go').focus(); }
+  toMenu() { this.pause(false); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.journal(this.store); $('menu').hidden = false; this.go('menu'); $('go').focus(); }
   pause(on) { if (on && (this.state === 'menu')) return; this.paused = on; this.audio.suspend(on); $('pause').hidden = !on; if (on) { this.audio.setAuger(0, 0); $('resume').focus(); } else { this.close(); document.activeElement?.blur(); if (!$('card').hidden) $('c-go').focus(); } }
   // What the action button does right now
   prompt() {
@@ -64,6 +72,12 @@ class Game {
     const act = this.ui.name(d, 'act');
     const m = { drill: d === 'touch' ? 'Hold Drill' : d === 'pad' ? 'Hold A to drill' : 'Hold Space to drill', skim: `${act} to skim the slush`, ready: `${act} to drop the jig` }[this.state];
     if (m) this.ui.say(m, 99);
+  }
+  // Say something Minnesotan about the one that got away. Lines come from a shuffled
+  // pile, so none repeats until all of them have had a turn.
+  gotAway(why, weight = 0) {
+    const big = weight > 4, pile = (this.piles ??= {})[big] ??= []; if (!pile.length) pile.push(...PHRASES.filter(p => big || !p.big).sort((a, b) => (big ? !!a.big - !!b.big : 0) || Math.random() - 0.5));
+    let p = pile.pop(); if (p === this.lastWords && pile.length) p = pile.pop(); this.lastWords = p; this.ui.say(p.text, 3.4, 'big', why); this.audio.voice(p.id);
   }
   tip(id, msg, secs = 6) { if (this.tips[id] || this.ui.sayT > 0.4) return false; this.tips[id] = true; this.ui.say(msg, secs); return true; }
 
@@ -119,7 +133,7 @@ class Game {
     for (const e of sim.drain()) {
       if (e.type === 'nibble') { this.nib = 1.3; A.tick(0.1); this.input.buzz(18, 0.25, S.haptics); if (S.assist && !(this.tips.nib > 5)) { this.tips.nib = (this.tips.nib ?? 0) + 1; this.ui.say('Nibble. Hold still', 1.6); } }
       if (e.type === 'strike') { this.nib = 2.5; A.thump(0.32); this.input.buzz([70, 30, 70], 0.9, S.haptics); if (S.assist) this.ui.say(this.input.device === 'touch' ? 'Fish on! Swipe up' : `Fish on! ${this.input.device === 'pad' ? 'A' : 'Space'} to set the hook`, 2.4, 'big'); }
-      if (e.type === 'dropped') { this.ui.say('It let go. Keep jigging', 2.4); }
+      if (e.type === 'dropped') { this.gotAway('It let go. Keep jigging', e.fish.weight); }
     }
     this.nib = Math.max(0, (this.nib ?? 0) - dt); $('b-act').classList.toggle('hot', !!sim.striker && S.assist); g.focus = clamp(this.nib);
     const swipe = sim.striker && sim.striker.strikeT > 0.12 && inp.liftVel > 3.2;
@@ -129,7 +143,7 @@ class Game {
     if (kick || auto) {
       const r = sim.setHook();
       if (r.fish) return this.hooked(r.fish, g);
-      this.ui.say({ missed: 'Missed it', early: 'Too soon. Wait for the pull', nothing: '' }[r.reason], 1.8); if (r.reason === 'nothing') this.ui.hush();
+      if (r.reason === 'missed') this.gotAway('You missed it', f?.weight); else if (r.reason === 'early') this.ui.say('Too soon. Wait for the pull', 1.8); else this.ui.hush();
     }
     this.quiet = sim.quiet;
     if (lure.line > 3 && !lure.onBottom && !this.dropping) {
@@ -146,7 +160,8 @@ class Game {
     this.ui.say(fish.weight > 5 ? 'That is a good one' : 'Hooked', 1.6, fish.weight > 5 ? 'big' : '');
   }
   on_fight(dt, inp, act, g) {
-    const F = this.fight, A = this.audio, H = this.set.haptics, was = F.atHole; F.update(dt, { reel: inp.reel, lift: inp.lift, drag: this.drag });
+    const F = this.fight, A = this.audio, H = this.set.haptics, was = F.atHole, brew = this.flags && COFFEE[this.store.coffee], b = brew ? this.buzzed() : 0; F.update(dt, { reel: inp.reel, lift: inp.lift, drag: this.drag, might: b * (brew?.might ?? 0), shaky: b * (brew?.shaky ?? 0) });
+    if (brew?.shaky) g.lift = clamp(inp.lift + b * 0.05 * Math.sin(this.t * 31) * (0.6 + 0.4 * Math.sin(this.t * 5)));
     if (act && F.atHole) F.land();
     if (F.slip > 0.15) { this.zip = (this.zip ?? 0) + dt * (9 + F.slip * 5); if (this.zip > 1) { this.zip %= 1; A.zing(); } this.hum = (this.hum ?? 0) - dt; if (this.hum <= 0) { this.input.buzz(30, clamp(0.25 + F.slip * 0.08), H); this.hum = 0.09; } } else this.spinSound(dt, inp.reel ? 12 : 0, 0.06);
     if (F.strain > 0.1 && Math.random() < dt * 14) { A.tone({ f: 700 + F.strain * 900, dur: 0.07, gain: 0.05, type: 'triangle' }); this.input.buzz(25, 0.8, H); }
@@ -165,13 +180,13 @@ class Game {
     if (F.line < 3 && run && Math.random() < dt * 5) { this.world.ground.ripple(0.6); }
     this.ui.tension(F.tension, this.drag, F.strain, LINE_TEST);
     if (F.result === 'landed') { this.ui.show('tens', false); A.splash(1); this.world.ground.ripple(1); this.world.bits.burst(0, 0.02, -1.62, 60, 0.6, 1.9, 0.014, 0.12); this.input.buzz([60, 40, 60], 0.8, H); this.ui.hush(); this.go('land'); }
-    else if (F.result) { this.ui.show('tens', false); A.snap(); this.ui.say(F.result === 'broke' ? 'The line parted. You tied on a fresh jig' : 'It threw the hook. Keep the line tight', 3.4); this.input.buzz(60, 0.5, H); this.reset(); }
+    else if (F.result) { this.ui.show('tens', false); A.snap(); this.gotAway(F.result === 'broke' ? 'The line parted. You tied on a fresh jig' : 'It threw the hook. Keep the line tight', F.fish.weight); this.input.buzz(60, 0.5, H); this.reset(); }
   }
   on_land(dt, inp, act, g) {
     const k = clamp(this.t / 1.7), f = this.fight.fish; g.rod = k < 0.5; g.lift = 1; g.load = 1.5; g.fishOn = true; g.lureDepth = 9; g.fishPose = { mode: 'out', k, beat: 16 * (1 - k) + 5, bend: 0.17 - k * 0.09, curl: 0 };
     if (k > 0.2 && k < 0.8 && Math.random() < dt * 30) { const p = this.world.fish.position; this.world.bits.burst(p.x, p.y, p.z, 1, 0.12, 0.1, 0.009, 0.05); }
     if (k >= 1) {
-const R = record(this.store, f, { time: this.time, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now() }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; save(this.store);
+const R = record(this.store, f, { time: this.time, lake: this.lake.id, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now() }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; save(this.store);
       this.ui.catch(f, R); this.ui.text('count', this.flags ? `${this.count} landed, ${this.spills} spilled` : `${this.count} landed`); $('card').hidden = false; $('c-go').focus({ preventScroll: true }); this.audio.landed(R.stars === 5 || R.up); this.go('catch'); this.flopAt = 0.7;
     }
   }
@@ -185,6 +200,7 @@ const R = record(this.store, f, { time: this.time, spot: this.spot.id, depth: th
 
 Object.assign(Game.prototype, FlagUp);
 const game = window.__game = new Game();
+game.L = LAKES;
 
 // Phones get hot when a game draws as fast as the screen allows. This one draws 60
 // frames a second while something needs it, 30 while you wait, and none when paused.

@@ -6,7 +6,8 @@ import { Lure } from '../src/sim/lure.js';
 import { Fight } from '../src/sim/fight.js';
 import { makeRng } from '../src/sim/rng.js';
 
-const spots = LAKES.lotw.spots, dt = 1 / 60;
+// npm run balance [lake]
+const spots = (LAKES[process.argv[2]] ?? LAKES.lotw).spots, dt = 1 / 60;
 const jigs = {
   // two lifts, then a pause
   good: t => { const c = t % 6; return c < 2.4 ? Math.max(0, Math.sin(c / 1.2 * Math.PI * 2)) * 0.6 : 0; },

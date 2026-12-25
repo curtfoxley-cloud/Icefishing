@@ -4,12 +4,14 @@ export const LIFT_FT = 2.6;      // how far a full rod lift moves the lure
 const SINK = 3.1;                // ft/s, flutter fall on a slack line
 const DROP = 7.5;                // ft/s, open bail
 const REEL = 3.4;                // ft/s
+// Deep water gets a heavier lure and a faster reel, so the trip down stays short.
+export const gear = bottom => Math.max(1, bottom / 34);
 
 // The lure hangs from the rod tip. It is dragged up by a tight line and
 // falls on its own when the line goes slack.
 export class Lure {
   constructor(bottom) {
-    this.bottom = bottom;
+    this.bottom = bottom; this.gear = gear(bottom);
     this.reset();
   }
   reset() {
@@ -23,12 +25,12 @@ export class Lure {
     this.onBottom = false;
   }
   update(dt, lift, reel, out) {
-    if (reel) this.line = Math.max(0, this.line - REEL * reel * dt);
-    if (out) this.line = Math.min(this.bottom + 0.25, this.line + DROP * out * dt);
+    if (reel) this.line = Math.max(0, this.line - REEL * this.gear * reel * dt);
+    if (out) this.line = Math.min(this.bottom + 0.25, this.line + DROP * this.gear * out * dt);
     const want = this.line - lift * LIFT_FT;
     const prev = this.depth;
     if (want < this.depth) this.depth += (want - this.depth) * Math.min(1, dt * 22);
-    else this.depth = Math.min(want, this.depth + (out ? DROP : SINK) * dt);
+    else this.depth = Math.min(want, this.depth + (out ? DROP * this.gear : SINK) * dt);
     this.depth = clamp(this.depth, 0, this.bottom);
     this.slack = Math.max(0, want - this.depth);
     const hit = this.depth >= this.bottom - 0.001;

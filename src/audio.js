@@ -1,4 +1,8 @@
-// Every sound is synthesised here, so the game carries no audio files.
+import CLIPS from 'voice-clips';
+import { loonWail } from './loon.js';
+
+// Every sound is synthesised here. The only audio files are the voice lines someone
+// records into src/voice.
 export class Audio {
   constructor() { this.vol = { master: 0.8, ambient: 0.8 }; this.ctx = null; this.next = {}; }
   start() {
@@ -13,7 +17,18 @@ export class Audio {
     this.wind = [this.windLayer(260, 0.7), this.windLayer(720, 2.2)];
     this.auger = this.makeAuger(); this.setVolumes(this.vol);
   }
-  setVolumes(v) { this.vol = v; if (!this.ctx) return; this.out.gain.setTargetAtTime(v.master, this.ctx.currentTime, 0.05); this.amb.gain.setTargetAtTime(v.ambient, this.ctx.currentTime, 0.05); }
+  // Walls take the edge off the wind, and the heater hums.
+  setInside(on) { this.inside = on; if (this.ctx) this.setVolumes(this.vol); }
+  hum(on) {
+    if (on === !!this.fan) return; const c = this.ctx; if (!on) { this.fan.s.stop(); this.fan.g.disconnect(); this.fan = null; return; }
+    const s = this.src(true), f = c.createBiquadFilter(), g = c.createGain(); f.type = 'lowpass'; f.frequency.value = 210; f.Q.value = 2.5; g.gain.value = 0; g.gain.setTargetAtTime(0.11, c.currentTime, 0.6); s.connect(f).connect(g).connect(this.out); s.start(); this.fan = { s, g };
+  }
+  async clip(id) {
+    if (!CLIPS[id] || !this.ctx) return null; this.clips ??= {};
+    try { return this.clips[id] ??= await this.ctx.decodeAudioData(Uint8Array.from(atob(CLIPS[id]), ch => ch.charCodeAt(0)).buffer); } catch (e) { console.warn(`Clip ${id} would not play`, e); return null; }
+  }
+  async voice(id) { const b = await this.clip(id); if (!b) return; const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.out); s.start(); }
+  setVolumes(v) { this.vol = v; if (!this.ctx) return; this.out.gain.setTargetAtTime(v.master, this.ctx.currentTime, 0.05); this.amb.gain.setTargetAtTime(v.ambient * (this.inside ? 0.45 : 1), this.ctx.currentTime, 0.05); this.hum(!!this.inside); }
   suspend(on) { if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
   src(loop) { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = loop; return s; }
   windLayer(f, q) { const c = this.ctx, s = this.src(true), bp = c.createBiquadFilter(), g = c.createGain(); bp.type = 'bandpass'; bp.frequency.value = f; bp.Q.value = q; g.gain.value = 0; s.connect(bp).connect(g).connect(this.amb); s.start(0, Math.random() * 3); return { bp, g, f }; }
@@ -62,11 +77,19 @@ export class Audio {
   iceSong() { const k = Math.random(); if (k < 0.55) { this.tone({ f: 1500 + Math.random() * 700, f2: 85, dur: 0.75, gain: 0.05, wet: 1.3, amb: true }); this.tone({ f: 900, f2: 60, dur: 1.1, gain: 0.05, at: 0.05, wet: 1.3, amb: true }); } else { this.tone({ f: 72, f2: 34, dur: 1.8, gain: 0.2, attack: 0.05, wet: 1.6, amb: true }); this.hiss({ f: 190, f2: 70, q: 1, dur: 1.2, gain: 0.12, attack: 0.03, wet: 1.2, amb: true }); } }
   chickadee() { const f = 3750 + Math.random() * 250; this.tone({ f, dur: 0.36, gain: 0.014, attack: 0.04, wet: 0.7, amb: true }); this.tone({ f: f * 0.85, dur: 0.38, gain: 0.013, attack: 0.04, at: 0.42, wet: 0.7, amb: true }); }
   raven() { const n = 2 + Math.random() * 2 | 0; for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) this.hiss({ f: 900 + 170 * Math.sin(k * 0.7), q: 7, dur: 0.02, gain: 0.05, at: i * 0.46 + k * 0.024, wet: 1, amb: true }); }
-  // A loon's wail climbs, holds and falls back. The tremolo is the crazy laugh.
-  loon() {
-    if (!this.ctx) return; const c = this.ctx, laugh = Math.random() < 0.4, far = 0.5 + Math.random() * 0.5;
-    const call = (at, f, dur, shape, trill) => { const t = c.currentTime + at; for (const [k, v] of [[1, 1], [2, 0.16], [3, 0.05]]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; shape.forEach(([x, m], i) => i ? o.frequency.linearRampToValueAtTime(f * m * k, t + dur * x) : o.frequency.setValueAtTime(f * m * k, t)); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03 * v * far, t + dur * 0.18); g.gain.setValueAtTime(0.03 * v * far, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); let l; if (trill) { l = c.createOscillator(); const d = c.createGain(); l.frequency.value = 11; d.gain.value = f * k * 0.13; l.connect(d).connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); } o.connect(g); g.connect(this.amb); g.connect(this.verb); o.start(t); o.stop(t + dur + 0.05); } };
-    this.echo(); if (laugh) { for (let i = 0; i < 2 + Math.random() * 2; i++) call(i * 0.95, 1050, 0.8, [[0, 0.85], [0.3, 1.08], [1, 0.9]], true); } else { call(0, 640, 0.55, [[0, 0.92], [0.4, 1], [1, 1]]); call(0.5, 640, 1.7, [[0, 1], [0.16, 1.42], [0.72, 1.44], [1, 1.02]]); if (Math.random() < 0.5) call(3.2, 640, 1.9, [[0, 0.95], [0.2, 1.42], [0.75, 1.42], [1, 0.98]]); }
+  // One loon far off, and sometimes a second that answers from farther still. A
+  // recording saved as src/voice/loon-1.mp3 (or -2, -3) takes its place.
+  async loon() {
+    if (!this.ctx) return; const c = this.ctx, real = Object.keys(CLIPS).filter(k => k.startsWith('loon')); let buf;
+    if (real.length) buf = await this.clip(real[Math.random() * real.length | 0]);
+    else { const seed = this.loonNo = ((this.loonNo ?? Math.random() * 6 | 0) + 1) % 6, d = (this.wails ??= {})[seed] ??= loonWail(24000, seed); buf = c.createBuffer(1, d.length, 24000); buf.copyToChannel(d, 0); }
+    if (!buf) return;
+    const sing = (at, vol, dull) => {
+      const s = c.createBufferSource(), lp = c.createBiquadFilter(), g = c.createGain(), w = c.createGain(), t = c.currentTime + at; s.buffer = buf; lp.type = 'lowpass'; lp.frequency.value = dull; g.gain.value = vol; w.gain.value = 1.1; s.connect(lp).connect(g).connect(this.amb); g.connect(w).connect(this.verb);
+      const d = c.createDelay(2), dg = c.createGain(), df = c.createBiquadFilter(); d.delayTime.value = 0.85; dg.gain.value = 0.3; df.type = 'lowpass'; df.frequency.value = 1100; g.connect(d).connect(df).connect(dg).connect(this.amb); dg.connect(this.verb);      // back off the far shore
+      s.start(t); s.onended = () => setTimeout(() => dg.disconnect(), 1500);
+    };
+    this.echo(); sing(0, 0.045, 2600); if (Math.random() < 0.45) sing(5 + Math.random() * 1.5, 0.02, 1500);
   }
   owl() { [0, 0.34, 0.52, 1.0, 1.5].forEach((t, i) => this.tone({ f: 330, f2: 300, dur: i > 2 ? 0.42 : 0.2, gain: 0.028, attack: 0.05, at: t, wet: 1, amb: true })); }
   sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); this.echo(); g.connect(this.verb); o.start(); o.stop(t + 13.1); }
