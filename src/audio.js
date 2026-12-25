@@ -62,6 +62,12 @@ export class Audio {
   iceSong() { const k = Math.random(); if (k < 0.55) { this.tone({ f: 1500 + Math.random() * 700, f2: 85, dur: 0.75, gain: 0.05, wet: 1.3, amb: true }); this.tone({ f: 900, f2: 60, dur: 1.1, gain: 0.05, at: 0.05, wet: 1.3, amb: true }); } else { this.tone({ f: 72, f2: 34, dur: 1.8, gain: 0.2, attack: 0.05, wet: 1.6, amb: true }); this.hiss({ f: 190, f2: 70, q: 1, dur: 1.2, gain: 0.12, attack: 0.03, wet: 1.2, amb: true }); } }
   chickadee() { const f = 3750 + Math.random() * 250; this.tone({ f, dur: 0.36, gain: 0.014, attack: 0.04, wet: 0.7, amb: true }); this.tone({ f: f * 0.85, dur: 0.38, gain: 0.013, attack: 0.04, at: 0.42, wet: 0.7, amb: true }); }
   raven() { const n = 2 + Math.random() * 2 | 0; for (let i = 0; i < n; i++) for (let k = 0; k < 9; k++) this.hiss({ f: 900 + 170 * Math.sin(k * 0.7), q: 7, dur: 0.02, gain: 0.05, at: i * 0.46 + k * 0.024, wet: 1, amb: true }); }
+  // A loon's wail climbs, holds and falls back. The tremolo is the crazy laugh.
+  loon() {
+    if (!this.ctx) return; const c = this.ctx, laugh = Math.random() < 0.4, far = 0.5 + Math.random() * 0.5;
+    const call = (at, f, dur, shape, trill) => { const t = c.currentTime + at; for (const [k, v] of [[1, 1], [2, 0.16], [3, 0.05]]) { const o = c.createOscillator(), g = c.createGain(); o.type = 'sine'; shape.forEach(([x, m], i) => i ? o.frequency.linearRampToValueAtTime(f * m * k, t + dur * x) : o.frequency.setValueAtTime(f * m * k, t)); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.03 * v * far, t + dur * 0.18); g.gain.setValueAtTime(0.03 * v * far, t + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, t + dur); let l; if (trill) { l = c.createOscillator(); const d = c.createGain(); l.frequency.value = 11; d.gain.value = f * k * 0.13; l.connect(d).connect(o.frequency); l.start(t); l.stop(t + dur + 0.05); } o.connect(g); g.connect(this.amb); g.connect(this.verb); o.start(t); o.stop(t + dur + 0.05); } };
+    this.echo(); if (laugh) { for (let i = 0; i < 2 + Math.random() * 2; i++) call(i * 0.95, 1050, 0.8, [[0, 0.85], [0.3, 1.08], [1, 0.9]], true); } else { call(0, 640, 0.55, [[0, 0.92], [0.4, 1], [1, 1]]); call(0.5, 640, 1.7, [[0, 1], [0.16, 1.42], [0.72, 1.44], [1, 1.02]]); if (Math.random() < 0.5) call(3.2, 640, 1.9, [[0, 0.95], [0.2, 1.42], [0.75, 1.42], [1, 0.98]]); }
+  }
   owl() { [0, 0.34, 0.52, 1.0, 1.5].forEach((t, i) => this.tone({ f: 330, f2: 300, dur: i > 2 ? 0.42 : 0.2, gain: 0.028, attack: 0.05, at: t, wet: 1, amb: true })); }
   sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); this.echo(); g.connect(this.verb); o.start(); o.stop(t + 13.1); }
   // Ambient life for each period of the day.
@@ -69,7 +75,7 @@ export class Audio {
     if (!this.ctx || this.ctx.state !== 'running') return; if (this.verb.plugged && this.ctx.currentTime > this.echoUntil) this.plug(this.verb, this.vg, false); const c = this.ctx, lvl = { morning: 0.6, day: 1, night: 0.4 }[time] ?? 0.5;
     this.wind.forEach((w, i) => { const gust = 0.5 + 0.35 * Math.sin(clock * 0.23 + i * 2) + 0.25 * Math.sin(clock * 0.61 + i); w.g.gain.setTargetAtTime(Math.max(0.05, gust) * lvl * (i ? 0.05 : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
-    on('ice', 22, 70, this.iceSong); on('sled', 90, 240, this.sled);
+    on('ice', 22, 70, this.iceSong); on('sled', 90, 240, this.sled); on('loon', 70, 190, this.loon);
     if (time === 'night') on('owl', 60, 150, this.owl); else { on('chick', 18, 55, this.chickadee); on('raven', 40, 110, this.raven); }
   }
 }

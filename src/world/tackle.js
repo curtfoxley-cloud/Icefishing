@@ -44,6 +44,23 @@ export function makeMitt(flip = 1) {
   return g;
 }
 
+// A mitten closed around a mug that stands at the origin. Every part starts
+// outside `r`, the mug's radius, so the hand can never cut into the cup.
+export function makeGrip(r = 0.043) {
+  const g = new THREE.Group(), hide = std('#b07a3e', { roughness: 0.85 }), knit = std('#7d2a22', { roughness: 1 }), wool = std('#26323f', { roughness: 1 });
+  const wrap = (tube, tall, y, from, to) => {
+    const R = r + tube + 0.001, m = new THREE.Mesh(new THREE.TorusGeometry(R, tube, 14, 30, Math.abs(to - from)).rotateX(-Math.PI / 2).rotateY(Math.min(from, to)), hide); m.scale.y = tall; m.position.y = y; m.castShadow = true; g.add(m);
+    const tip = new THREE.Mesh(new THREE.SphereGeometry(tube, 18, 14), hide); tip.position.set(Math.cos(to) * R, y, -Math.sin(to) * R); tip.scale.y = tall; g.add(tip);
+  };
+  wrap(0.0165, 1.9, -0.009, -0.35, 2.55); wrap(0.0135, 1.15, 0.004, 0.2, -1.35);          // fingers around the back, thumb across the front
+  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), hide); palm.scale.set(0.03, 0.037, 0.044); palm.position.set(r + 0.033, -0.012, 0.012); palm.castShadow = true; g.add(palm);
+  const arm = new THREE.Group(); arm.position.set(r + 0.042, -0.022, 0.03); arm.lookAt(r + 0.36, -0.3, 0.75); g.add(arm);
+  const heel = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 16), hide); heel.scale.set(0.034, 0.034, 0.045); heel.position.z = 0.016; arm.add(heel);
+  for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.0335 + i * 0.001, 0.0065, 8, 26), knit); c.position.z = 0.05 + i * 0.011; arm.add(c); }
+  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.072, 0.5, 22).rotateX(-Math.PI / 2).rotateY(Math.PI), wool); sleeve.position.z = 0.35; arm.add(sleeve);
+  return g;
+}
+
 export class Rod {
   constructor(holeZ) {
     this.group = new THREE.Group(); this.holeZ = holeZ;

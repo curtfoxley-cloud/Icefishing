@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { atmo } from './atmo.js';
 import { snowHeight, iceDecal } from './ground.js';
 import { glowTexture } from './scenery.js';
-import { makeMitt } from './tackle.js';
+import { makeGrip } from './tackle.js';
 import { makeRng } from '../sim/rng.js';
 
 const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o }));
@@ -39,8 +39,8 @@ export function makeYard() {
     for (let k = 0; k < p.count; k++) uv.setXY(k, 0.5 + p.getX(k) * 0.5, 0.5 + p.getZ(k) * 0.5);
     const m = new THREE.Mesh(g, iceMat); m.frustumCulled = false; root.add(m); return { m, x: Math.cos(a) * d, z: Math.sin(a) * d, r, flat: p.array.slice() };
   });
-  const mug = () => { const g = new THREE.Group(), en = std('#2f5d8a', { roughness: 0.3 }), rim = std('#e9edf0', { roughness: 0.35 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.039, 0.092, 26, 1, true), std('#2f5d8a', { roughness: 0.3, side: THREE.DoubleSide })), b = new THREE.Mesh(new THREE.CircleGeometry(0.039, 24).rotateX(Math.PI / 2), en), r = new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.0028, 8, 30).rotateX(Math.PI / 2), rim), h = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0055, 8, 20, Math.PI), en); b.position.y = -0.046; r.position.y = 0.046; h.position.set(-0.041, 0, 0); h.rotation.z = Math.PI / 2; g.add(c, b, r, h); return g; };
-  const held = new THREE.Group(), hm = mug(), coffee = new THREE.Mesh(new THREE.CircleGeometry(0.041, 24).rotateX(-Math.PI / 2), std('#3a2012', { roughness: 0.15 })), mitt = makeMitt(1); hm.add(coffee); mitt.position.set(0.052, -0.012, 0.02); mitt.rotation.set(0.75, 0.5, 0.2); held.add(hm, mitt); held.visible = false;
+  const mug = () => { const g = new THREE.Group(), en = std('#2f5d8a', { roughness: 0.3 }), rim = std('#e9edf0', { roughness: 0.35 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.039, 0.092, 26, 1, true), std('#2f5d8a', { roughness: 0.3, side: THREE.DoubleSide })), b = new THREE.Mesh(new THREE.CircleGeometry(0.039, 24).rotateX(Math.PI / 2), std('#234a70', { roughness: 0.4, side: THREE.DoubleSide })), r = new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.0028, 8, 30).rotateX(Math.PI / 2), rim), h = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0055, 8, 20, Math.PI), en); b.position.y = -0.046; r.position.y = 0.046; h.position.set(-0.041, 0, 0); h.rotation.z = Math.PI / 2; g.add(c, b, r, h); return g; };
+  const held = new THREE.Group(), hm = mug(), coffee = new THREE.Mesh(new THREE.CircleGeometry(0.041, 24).rotateX(-Math.PI / 2), std('#3a2012', { roughness: 0.15 })), mitt = makeGrip(); hm.add(coffee); held.add(hm, mitt); held.visible = false;
   const steam = [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: 0 })); held.add(s); return s; });
   const loose = mug(), fly = { v: new THREE.Vector3(), on: false, spin: 0 }; loose.visible = false; root.add(loose);
   const stain = new THREE.Mesh(new THREE.CircleGeometry(0.34, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow, color: '#4b2a14', transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); stain.scale.set(1.5, 1, 1); root.add(stain);
@@ -61,7 +61,7 @@ export function makeYard() {
     update(dt, t, list, night, cup) {
       list?.forEach((T, k) => tips[k].update(Math.min(dt, 0.033), t, T, night));
       held.visible = !!cup; if (cup) {
-        sip += ((cup.sip ? 1 : 0) - sip) * Math.min(1, dt * 7); held.position.set(0.17 - sip * 0.13, -0.165 + sip * 0.055, -0.42 + sip * 0.13); held.rotation.set(sip * 0.75, -0.3 + sip * 0.3, 0); coffee.position.y = -0.04 + 0.077 * cup.level; coffee.visible = cup.level > 0.02; coffee.rotation.x = -sip * 0.6;
+        sip += ((cup.sip ? 1 : 0) - sip) * Math.min(1, dt * 7); held.position.set(0.17 - sip * 0.13, -0.165 + sip * 0.055, -0.42 + sip * 0.13); held.rotation.set(sip * 0.75, -0.3 + sip * 0.3, 0); coffee.position.y = -0.04 + 0.077 * cup.level; coffee.visible = cup.level > 0.02; coffee.rotation.x = -sip * 0.3; coffee.scale.setScalar(0.93 + 0.07 * cup.level);
         steam.forEach((s, i) => { const k = (t * 0.45 + i / 3) % 1; s.position.set(Math.sin(t + i * 2 + k * 3) * 0.012, 0.05 + k * 0.13, 0); s.scale.setScalar(0.03 + k * 0.075); s.material.opacity = 0.26 * (1 - k) * Math.min(1, k * 5) * Math.min(1, cup.level * 3); });
       }
       if (fly.on) { fly.v.y -= 9 * dt; loose.position.addScaledVector(fly.v, dt); loose.rotation.x += dt * 9; loose.rotation.z += dt * 6; const h = snowHeight(loose.position.x, loose.position.z) + 0.04; if (loose.position.y < h) { loose.position.y = h; loose.rotation.set(1.45, loose.rotation.y, 0.4); fly.on = false; stain.position.set(loose.position.x, h - 0.01, loose.position.z); stain.material.opacity = 0.85; return 'landed'; } }
