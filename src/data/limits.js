@@ -11,6 +11,7 @@ import { SPECIES } from './species.js';
 // back    [low, high]: fish this long, in inches, go back
 // over    [length, count]: only this many longer than this
 // min     shorter fish go back
+// slot    [low, high]: fish between these may stay. Longer ones go back, up to the `over` length
 // shut    why none may be kept
 // A lake lists only what differs from the statewide rules.
 const SHUT = { of: ['muskie'], as: 'muskie', shut: 'Season closed. It goes back' };
@@ -31,6 +32,9 @@ const HERE = {
   vermilion: [{ of: ['walleye'], as: 'walleye', n: 4, back: [20, 26], over: [26, 1] }, PIKE_NE, BASS_NE],
   gull: [PIKE_NE],
   rice: [PIKE_NE, BASS_NE, { of: ['bluegill', 'pumpkinseed'], as: 'sunfish', n: 5 }],
+  // Keep walleye from 13 to 17 inches, and one over 26.
+  fish: [{ of: ['walleye'], as: 'walleye', n: 3, min: 13, slot: [13, 17], over: [26, 1] }, PIKE_NE, BASS_NE, { of: ['crappie'], as: 'crappie', n: 5 }, { of: ['bluegill', 'pumpkinseed'], as: 'sunfish', n: 5 }],
+  pike: [PIKE_NE, BASS_NE],
   minnetonka: [],
   // The harbor is border water, shared with Wisconsin. The big lake has its own trout and salmon rules.
   superior: [
@@ -53,6 +57,7 @@ export function judge(lake, fish, pail) {
   const min = r.min?.[id] ?? (typeof r.min === 'number' ? r.min : 0), group = pail.filter(f => r.of.includes(f.id)), same = group.filter(f => f.id === id);
   if (len < min) return { ok: false, why: `Under ${min} inches. It goes back` };
   if (r.back && about(r, id) && len >= r.back[0] && len <= r.back[1]) return { ok: false, why: `${r.back[0]} to ${r.back[1]} inches goes back here` };
+  if (r.slot && len > r.slot[1] && len <= r.over[0]) return { ok: false, why: `Over ${r.slot[1]}, up to ${r.over[0]} inches goes back` };
   if (group.length >= r.n) return { ok: false, why: `Full limit: ${r.n} ${r.as}` };
   if (r.most?.[id] && same.length >= r.most[id]) return { ok: false, why: `Full limit: ${r.most[id]} ${one}` };
   if (r.over && about(r, id) && len > r.over[0] && group.filter(f => about(r, f.id) && quarter(f.length) > r.over[0]).length >= r.over[1]) return { ok: false, why: `You have your ${r.over[1]} over ${r.over[0]} inches` };
@@ -61,6 +66,6 @@ export function judge(lake, fish, pail) {
 // One line of rules for the lake map: the fish people come for.
 export function headline(lake) {
   const r = ruleFor(lake, lake === 'superior' ? 'laketrout' : 'walleye'), id = r.of[0]; if (lake === 'superior') return 'You may keep 3 lake trout, 5 salmon and 2 walleye.';
-  return `You may keep ${r.n} ${r.as}${r.most ? `, but only ${r.most[id]} can be ${plural(id)}` : ''}. ${r.back ? `Walleye from ${r.back[0]} to ${r.back[1]} inches go back. ` : ''}Only ${r.over[1]} can be over ${r.over[0]} inches.`;
+  return `You may keep ${r.n} ${r.as}${r.most ? `, but only ${r.most[id]} can be ${plural(id)}` : ''}. ${r.back ? `Walleye from ${r.back[0]} to ${r.back[1]} inches go back. ` : ''}${r.slot ? `Keep them from ${r.slot[0]} to ${r.slot[1]} inches. ` : ''}Only ${r.over[1]} can be over ${r.over[0]} inches.`;
 }
 export const tally = pail => Object.entries(pail.reduce((o, f) => { const k = plural(f.id); o[k] = (o[k] ?? 0) + 1; return o; }, {})).map(([k, n]) => `${n} ${k}`).join(', ');

@@ -16,6 +16,8 @@ const cases = [
   ['gull', 'walleye', 21, kept(['walleye', 22]), false], ['gull', 'walleye', 16, many(5, 'walleye', 15), true], ['gull', 'pike', 41, [], true], ['gull', 'muskie', 52, [], false],
   ['minnetonka', 'pike', 24, [], false], ['minnetonka', 'pike', 28, many(2, 'pike', 28), false], ['minnetonka', 'pike', 21, many(9, 'pike', 20), true], ['minnetonka', 'carp', 25, [], true],
   ['rice', 'bluegill', 7, many(5, 'bluegill', 7), false], ['rice', 'pike', 33, [], false],
+  ['fish', 'walleye', 12.75, [], false], ['fish', 'walleye', 13, [], true], ['fish', 'walleye', 17, [], true], ['fish', 'walleye', 17.25, [], false], ['fish', 'walleye', 26, [], false], ['fish', 'walleye', 26.5, [], true], ['fish', 'walleye', 27, kept(['walleye', 26.5]), false], ['fish', 'walleye', 15, many(3, 'walleye', 15), false], ['fish', 'crappie', 10, many(5, 'crappie', 10), false], ['fish', 'pike', 32, [], false],
+  ['pike', 'walleye', 22, [], true], ['pike', 'walleye', 22, kept(['walleye', 21]), false], ['pike', 'pike', 25, many(2, 'pike', 24), false], ['pike', 'eelpout', 22, many(4, 'eelpout', 20), false],
   ['superior', 'walleye', 14.75, [], false], ['superior', 'walleye', 15, [], true], ['superior', 'walleye', 18, many(2, 'walleye', 17), false], ['superior', 'laketrout', 30, many(3, 'laketrout', 20), false], ['superior', 'chinook', 25, many(5, 'coho', 17), false], ['superior', 'browntrout', 18, kept(['browntrout', 17]), false], ['superior', 'browntrout', 18, kept(['steelhead', 24]), true], ['superior', 'smallmouth', 13, [], false], ['superior', 'goby', 5, [], false]
 ];
 for (const [lake, id, len, pail, ok] of cases) assert.equal(judge(lake, f(id, len), pail).ok, ok, `${lake} ${id} ${len}, ${pail.length} in the pail`);

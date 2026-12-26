@@ -152,7 +152,59 @@ function resorts(H, shore) {
   return [cv, lc];
 }
 
+// Fish Lake: a flooded river valley. Low woods that wind in and out, gray snags where the
+// water came up, and one resort with its trucks and yard lights.
+function flooded(H, shore) {
+  const [cv, g, W] = strip(shore), [lc, l] = strip(shore), rng = makeRng(129);
+  const land = (u, k) => Math.max(0.05, [0.42, 0.34, 0.26][k] + wave(u + k * 0.13, [4, 0.16, k * 1.9], [7, 0.12, 1.1 + k], [15, 0.06, k * 0.7]));
+  const base = [0.86, 0.92, 0.99];
+  for (let k = 0; k < 3; k++) {
+    const lum = [150, 116, 82][k], y0 = H * base[k];
+    for (let i = 0; i < W * 0.24; i++) {
+      const x = rng.next() * W, u = x / W, p = land(u, k); if (k === 2 && u > 0.408 && u < 0.482) continue; if (p < 0.055) continue;
+      const h = H * [0.36, 0.5, 0.72][k] * Math.min(1, 0.35 + p * 1.4) * Math.min(1, p * 6) * rng.range(0.55, 1), y = y0 - p * H * 0.04; rng.chance(0.5) ? spire(g, rng, x, y, h, lum, 0.12) : rng.chance(0.85) ? birch(g, rng, x, y, h * 0.9, lum + 78) : bare(g, rng, x, y, h * 0.8, lum + 26);
+    }
+    g.fillStyle = ['#c6d1dd', '#d5dee9', '#e6edf4'][k]; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) g.lineTo(x, y0 - land(x / W, k) * H * 0.05); g.lineTo(W, H); g.fill();
+  }
+  // Drowned trees: silver, broken off, with a few stubs of limbs
+  g.lineCap = 'round'; for (let i = 0; i < 150; i++) {
+    const c = [0.06, 0.2, 0.36, 0.46, 0.71, 0.88][i % 6], x = (c + rng.normal() * 0.018) * W, h = H * rng.range(0.12, 0.42), lean = rng.range(-0.12, 0.12) * h, v = rng.range(118, 160) | 0; g.strokeStyle = `rgb(${v},${v + 2},${v + 4})`; g.lineWidth = rng.range(1.8, 3.4); g.beginPath(); g.moveTo(x, H); g.lineTo(x + lean, H - h); g.stroke();
+    g.lineWidth = 1.2; g.beginPath(); for (let q = 0; q < 4; q++) { const t = rng.range(0.4, 0.95), s = rng.chance(0.5) ? 1 : -1; g.moveTo(x + lean * t, H - h * t); g.lineTo(x + lean * t + s * h * rng.range(0.06, 0.18), H - h * t - h * rng.range(0, 0.1)); } g.stroke();
+  }
+  // The resort
+  const lit = (x, y, w, h) => { g.fillStyle = '#33414d'; g.fillRect(x, y, w, h); l.fillStyle = 'rgba(255,204,120,1)'; l.fillRect(x, y, w, h); };
+  const roofed = (x, y, w, h, wall, roof, k) => { g.fillStyle = wall; g.fillRect(x, y - h, w, h); g.fillStyle = roof; g.fillRect(x - 4, y - h - k, w + 8, k); g.fillStyle = '#f1f5fa'; g.fillRect(x - 4, y - h - k - 2, w + 8, k * 0.72); };
+  const s = 1.75; for (const c of [g, l]) { c.save(); c.translate(W * 0.417, H * (1 - s)); c.scale(s, s); }
+  const x0 = 20, y = H * 0.965; roofed(x0, y, 118, 30, '#5d4632', '#3a403f', 13); for (let i = 0; i < 9; i++) lit(x0 + 8 + i * 12, y - 23, 7, 9); g.fillStyle = '#8a3328'; g.fillRect(x0 + 34, y - 58, 50, 13); g.fillStyle = '#f2e6c8'; for (let i = 0; i < 6; i++) g.fillRect(x0 + 39 + i * 7, y - 54, 4, 5);
+  for (let i = 0; i < 5; i++) { const x = x0 + 140 + i * 44; roofed(x, y - (i % 2) * 2, 30, 15, ['#70402f', '#4c5d4a', '#6b5238'][i % 3], '#454b50', 8); lit(x + 5, y - 11 - (i % 2) * 2, 7, 6); lit(x + 18, y - 11 - (i % 2) * 2, 7, 6); }
+  for (let i = 0; i < 9; i++) { const x = x0 - 20 + i * 36 + rng.range(-5, 5), c = ['#7c2620', '#2c3e52', '#8b9299', '#33373b', '#d9dce0'][i % 5]; g.fillStyle = c; g.fillRect(x, H - 9, 21, 5); g.fillRect(x + 5, H - 14, 9, 6); g.fillStyle = '#17191c'; for (const q of [4, 16]) { g.beginPath(); g.arc(x + q, H - 4, 2.6, 0, 7); g.fill(); } }
+  for (const x of [x0 - 14, x0 + 130, x0 + 262]) { g.fillStyle = '#4a4a4a'; g.fillRect(x, H - 62, 2, 62); l.fillStyle = 'rgba(255,236,196,1)'; l.beginPath(); l.arc(x + 1, H - 62, 3.4, 0, 7); l.fill(); }
+  g.restore(); l.restore();
+  return [cv, lc];
+}
+
+// Pike Lake: small and round, with steep hardwood hills and a cabin on every lot.
+function ring(H, shore) {
+  const [cv, g, W] = strip(shore), [lc, l] = strip(shore), rng = makeRng(140), hill = (u, k) => H * ([0.62, 0.42, 0.2][k] + wave(u + k * 0.17, [2, [0.14, 0.1, 0.04][k], 1 + k * 2], [5, 0.05, k], [9, 0.02, 2]));
+  for (let k = 0; k < 3; k++) {
+    const q = g.createLinearGradient(0, H * 0.2, 0, H); q.addColorStop(0, ['#a9b5c2', '#bac6d2', '#d2dce7'][k]); q.addColorStop(1, ['#bfcad6', '#d0dae5', '#ecf1f6'][k]); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) g.lineTo(x, H - hill(x / W, k)); g.lineTo(W, H); g.fill();
+    if (k === 2) continue; for (let i = 0; i < W * [0.3, 0.26][k]; i++) { const x = rng.next() * W, top = hill(x / W, k), y = H - top * rng.range(k ? 0.55 : 0.68, 1) + 4, h = H * rng.range(0.1, 0.2) * (1 + k * 0.45), lum = [150, 122][k]; rng.chance(0.36) ? bare(g, rng, x, y, h, lum) : rng.chance(0.66) ? birch(g, rng, x, y, h, lum + 72) : spire(g, rng, x, y, h * 1.15, lum - 22, 0.15); }
+  }
+  const walls = ['#5e4633', '#7b3a2c', '#46604f', '#c9c0ac', '#74553a', '#4f6577', '#d9cfae'], pane = (x, y, w, h, on) => { g.fillStyle = '#33414d'; g.fillRect(x, y, w, h); if (on) { l.fillStyle = `rgba(255,${190 + rng.range(0, 30) | 0},112,1)`; l.fillRect(x, y, w, h); } };
+  for (let i = 0, x = 16; x < W - 70; i++, x += rng.range(58, 104)) {
+    const u = x / W; if (u > 0.77 && u < 0.81) continue;                  // the public landing
+    const w = rng.range(28, 44), h = rng.range(13, 19), y = H - hill(u, 2) * rng.range(0.55, 0.9), k = h * 0.75, on = rng.chance(0.45), wall = walls[rng.int(0, 6)];
+    g.fillStyle = wall; g.fillRect(x, y - h, w, h); g.beginPath(); g.moveTo(x - 3, y - h); g.lineTo(x + w / 2, y - h - k); g.lineTo(x + w + 3, y - h); g.fill(); g.strokeStyle = '#f2f6fa'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(x - 4, y - h); g.lineTo(x + w / 2, y - h - k - 1); g.lineTo(x + w + 4, y - h); g.stroke(); pane(x + 4, y - h + 4, 7, 6, on); pane(x + w - 11, y - h + 4, 7, 6, on);
+    if (rng.chance(0.5)) { const sx = x + w + 8; g.fillStyle = '#8a5a34'; g.fillRect(sx, H - 11, 12, 9); g.fillStyle = '#f0f4f9'; g.fillRect(sx - 1, H - 14, 14, 3.4); if (on) pane(sx + 4, H - 9, 3.5, 3.5, true); }      // a sauna by the water
+    if (rng.chance(0.5)) { g.fillStyle = '#8b7760'; for (let q = 0; q < 3; q++) g.fillRect(x - 6 + q, H - 4 - q * 2.6, 19, 1.6); }
+  }
+  for (let i = 0; i < W * 0.05; i++) { const x = rng.next() * W, u = x / W; if (u > 0.765 && u < 0.815) continue; const y = H - hill(u, 2) * rng.range(0.1, 0.8), h = H * rng.range(0.26, 0.44); rng.chance(0.55) ? birch(g, rng, x, y, h, 178) : rng.chance(0.5) ? spire(g, rng, x, y, h, 82, 0.15) : bare(g, rng, x, y, h, 98); }
+  return [cv, lc];
+}
+
 export const SHORES = {
+  flooded: { r: 310, tall: 38, y: 18.2, px: 256, haze: 0.42, paint: flooded },
+  ring: { r: 215, tall: 46, y: 22.2, px: 330, haze: 0.3, paint: ring },
   duluth: { r: 900, tall: 210, y: 104, px: 512, haze: 0.42, paint: duluth },
   bog: { r: 520, tall: 27, y: 12.9, px: 112, haze: 0.5, paint: bog },
   homes: { r: 330, tall: 42, y: 20.2, px: 330, haze: 0.4, paint: homes },

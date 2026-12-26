@@ -174,6 +174,12 @@ function makeLake(look, glowTex, snowMat, dark) {
     group.add(stone, cap);
   }
 
+  if (look.stumps) {            // what the dam drowned: gray stubs in the ice, with snow on top
+    const n = 46, wood = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.7, 1.15, 1, 7).translate(0, 0.4, 0), atmo(new THREE.MeshStandardMaterial({ color: '#8d867e', roughness: 1, flatShading: true })), n), cap = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 5, 0, 7, 0, 1.5), snowMat, n);
+    for (let i = 0; i < n; i++) { const bed = i % 5, a = bed * 1.256 + 0.5 + rng.normal() * 0.13, d = 26 + (bed * 3 % 5) * 6 + rng.normal() * 4, x = Math.sin(a) * d, z = -Math.cos(a) * d, s = rng.range(0.05, 0.13), h = 0.25 + 1.7 * rng.next() ** 1.6, y = snowHeight(x, z); E.set(rng.range(-0.26, 0.26), rng.range(0, 6), rng.range(-0.26, 0.26)); M.compose(V(x, y, z), Q.setFromEuler(E), V(s, h, s)); wood.setMatrixAt(i, M); M.compose(V(0, h * 0.88, 0).applyQuaternion(Q).add(V(x, y, z)), Q, V(s * 0.66, s * 0.4, s * 0.66)); cap.setMatrixAt(i, M); }
+    group.add(wood, cap);
+  }
+
   // Pressure ridge: slabs shoved up along a crooked line. Superior shoves harder.
   if (look.ridge) {
   const big = look.ridge;
@@ -256,6 +262,25 @@ function makeLake(look, glowTex, snowMat, dark) {
     k.add(box(1.9, 0.62, 5.3), color, 0, 0.88, 0); k.add(box(1.76, 0.66, 1.9), color, 0, 1.5, 0.35); k.add(box(1.78, 0.42, 1.55), '#1f2a33', 0, 1.53, 0.35); k.add(box(1.6, 0.42, 1.94), '#1f2a33', 0, 1.53, 0.35); k.add(box(1.8, 0.08, 1.95), '#e9eff6', 0, 1.86, 0.35); k.add(box(1.6, 0.06, 1.75), '#e9eff6', 0, 1.2, -1.6); k.add(box(1.92, 0.16, 0.1), '#8d949b', 0, 0.72, 2.66);
     for (const s of [-1, 1]) for (const q of [-1.6, 1.7]) k.add(new THREE.CylinderGeometry(0.4, 0.4, 0.26, 14), '#17191c', s * 0.86, 0.46, q, 0, 0, Math.PI / 2);
   }
+  // A dark house for rent: a plain box with one little window, a number, and tape that shines.
+  function shed(k, x, z, rot, color, lamp) {
+    const o = mark(x, z); o.rotation.y = rot; o.updateMatrix(); k.at.copy(o.matrix);
+    k.add(box(1.9, 1.95, 2.9), color, 0, 1.2, 0); k.add(box(2.1, 0.08, 3.1), '#2a2c2f', 0, 2.2, 0, 0, 0, 0.07); k.add(box(2.04, 0.12, 3.04), '#e9eff6', 0, 2.29, 0, 0, 0, 0.07); for (const s of [-0.72, 0.72]) k.add(box(0.14, 0.2, 3.5), '#6b5a44', s, 0.12, 0);
+    k.add(box(0.72, 1.55, 0.05), '#a8854f', -0.3, 1.06, 1.46); k.add(box(0.34, 0.3, 0.03), '#e8dfc8', 0.62, 1.62, 1.46); k.add(box(0.02, 0.26, 0.42), null, 0.96, 1.5, 0.3); k.add(box(0.02, 0.26, 0.42), null, -0.96, 1.5, 0.3); k.add(new THREE.CylinderGeometry(0.06, 0.06, 0.7, 8), '#3a3d41', 0.5, 2.55, -0.8);
+    for (const s of [-1, 1]) for (const q of [-1.3, 1.3]) k.add(box(0.02, 0.16, 0.16), '#e8762c', s * 0.96, 0.62, q); if (lamp) glow(o, 7, 3.4, 0.7);
+  }
+  // A homemade portable: canvas over a pine frame, on the sled that brought it.
+  function hauled(k, x, z, rot, canvas, patch) {
+    const o = mark(x, z); o.rotation.y = rot; o.updateMatrix(); k.at.copy(o.matrix);
+    k.add(box(1.9, 1.7, 2.2), canvas, 0, 1.08, 0); k.add(box(1.94, 0.05, 2.24), '#e9eff6', 0, 1.96, 0); for (const s of [-0.96, 0.96]) { for (const q of [-1.11, 1.11]) k.add(box(0.07, 1.78, 0.07), '#c79a63', s, 1.06, q); k.add(box(0.05, 0.06, 2.2), '#c79a63', s, 1.08, 0); k.add(box(0.1, 0.16, 2.9), '#8a684a', s * 0.72, 0.14, 0.1); k.add(box(0.02, 0.4, 0.56), null, s * 0.995, 1.42, -0.4); }
+    k.add(box(0.02, 0.42, 0.5), patch, 0.955, 0.62, 0.55); k.add(box(0.66, 1.4, 0.03), patch, 0.1, 1.0, 1.12); k.add(box(1.0, 0.14, 1.5), '#2b6a8c', 1.9, 0.1, 0.9, 0.4); k.add(new THREE.CylinderGeometry(0.16, 0.14, 0.36, 10), '#dfe2de', 1.8, 0.34, 0.6); glow(o, 9, 4.2, 1.0);
+  }
+  // A snowmobile, parked where the angler got off.
+  function snowmobile(k, x, z, rot, color) {
+    k.at.makeRotationY(rot).setPosition(x, snowHeight(x, z), z);
+    k.add(box(0.44, 0.24, 1.9), '#17191c', 0, 0.2, -0.45); k.add(box(0.36, 0.2, 1.15), '#24272b', 0, 0.55, -0.55); k.add(box(0.62, 0.34, 1.0), color, 0, 0.5, 0.75, 0, 0.16); k.add(box(0.5, 0.2, 0.5), color, 0, 0.72, 0.5, 0, 0.3); k.add(box(0.46, 0.3, 0.03), '#5d7488', 0, 0.96, 0.5, 0, -0.5); k.add(box(0.7, 0.04, 0.04), '#17191c', 0, 0.94, 0.25);
+    for (const s of [-0.46, 0.46]) { k.add(box(0.13, 0.04, 1.15), '#17191c', s, 0.05, 0.95); k.add(box(0.3, 0.04, 0.05), '#8d949b', s * 0.6, 0.24, 0.95, 0, 0, s > 0 ? -0.5 : 0.5); }
+  }
   // Someone else out here, sitting on a bucket with a short rod.
   const people = [];
   function angler(k, x, z, rot, coat, hat) {
@@ -276,8 +301,22 @@ function makeLake(look, glowTex, snowMat, dark) {
     [[-7.5, -13, 0.4, '#b3372a'], [8, -22, 0.2, '#2f5f8f'], [-24, -34, 0.7, '#c96a1e'], [-2, -40, 0.1, '#2f5f8f'], [-18, 12, 1.9, '#b3372a']].forEach((t, i) => tent(...t, i + 2));
     for (let i = 0; i < 30; i++) { const a = i * 2.399 + 0.5, d = 14 + (i * 7 % 30) * 1.5, x = Math.sin(a) * d, z = -Math.cos(a) * d; if (group.children.some(o => o.userData.house && Math.hypot(o.position.x - x, o.position.z - z) < 3.6)) continue; angler(k, x, z, rng.range(0, 6.3), coats[i % 7], hats[i * 3 % 5]); if (i % 4 === 0) angler(k, x + 1.7, z + 0.6, rng.range(0, 6.3), coats[(i + 3) % 7], hats[i % 5]); }
     k.build(group, winMat);
+  } else if (look.houses === 'cabins') {        // Vermilion: a few sleepers, and people who came by snowmobile
+    const k = kit(); house(-10, -19, 0.6, '#8a5c34', '#5a3a20', 1, 'log'); house(25, 21, 2.2, '#7a5230', '#3f5a4a', 2, 'log');
+    wheelhouse(k, 21, -36, -0.5, '#ece7da', '#3f6b4c', true); wheelhouse(k, -33, -46, 0.9, '#4d555e', '#c9ced3', true); wheelhouse(k, -24, 17, 1.8, '#d9dce0', '#a3342a'); flip(7, -27, -0.3, '#2c4a68', 3); flip(-4, -48, 0.4, '#b3372a', 4); flip(27, -12, 1.2, '#2c4a68', 5);
+    snowmobile(k, 10.2, -25.4, 0.7, '#c8472b'); snowmobile(k, -1, -46.5, -0.8, '#2f5f8f'); snowmobile(k, 27.5, -8.6, 2.1, '#d9b23a'); angler(k, 12, -30.5, -0.7, '#4c5a3c', '#c8472b'); k.build(group, winMat);
+  } else if (look.houses === 'some') {          // Leech: sleepers in off the road, hub tents, and an old house or two
+    const k = kit(); house(-14, -24, 0.7, '#3b5368', '#dfe3e6', 1, 'old'); house(23, 18, 2.3, '#2f4d3d', '#d9d2bd', 4, 'old');
+    wheelhouse(k, 9, -36, -0.3, '#e8e8e4', '#2d5580', true); wheelhouse(k, -33, -48, 0.8, '#c9ced3', '#24282d', true); wheelhouse(k, 31, -44, 0.5, '#ece7da', '#a3342a', true); truck(k, 5, -41, -0.2, '#2c3e52'); truck(k, 35.5, -39, 0.7, '#7c2620');
+    tent(-4.5, -31, 0.3, '#2f5f8f', 2); tent(-23, 9, 1.7, '#c96a1e', 3); flip(26, -17, 1.1, '#b3372a', 5); snowmobile(k, 24.6, -13.4, 2.0, '#3f6b4c'); angler(k, -7.6, -28, 0.8, '#7a2f2b', '#e0a32a'); angler(k, -1.6, -28.6, -0.6, '#2b3f58', '#22272c'); k.build(group, winMat);
+  } else if (look.houses === 'dark') {
+    const k = kit(), C = ['#2f3b35', '#3b3230', '#2c3640', '#3f3c34'];
+    [[-6.4, -14.5, 0.5], [-13, -20, 0.8], [5, -27, -0.4], [-20, -34, 0.3], [2, -43, 0.1], [-9, -52, 0.6], [19, 20, 2.4], [-17, 13, 1.9], [30, -32, 1.1]].forEach(([x, z, a], i) => shed(k, x, z, a, C[i % 4], i < 6));
+    truck(k, -9.5, -26, 0.9, '#8b9299'); truck(k, 16, -21, -0.32, '#c98a1e'); k.at.makeRotationY(-0.32).setPosition(16, snowHeight(16, -21) - 0.1, -21); k.add(box(2.5, 0.75, 0.12), '#d9b23a', 0, 0.5, 3.15, 0, -0.18); k.build(group, winMat);
+  } else if (look.houses === 'hauled') {
+    const k = kit(); hauled(k, -10, -19, 0.6, '#a08d66', '#56684a'); hauled(k, 26, 20, 2.3, '#5f6e55', '#a08d66'); angler(k, 13, -33, -0.6, '#7a2f2b', '#e0a32a'); angler(k, -30, 8, 1.4, '#2b3f58', '#c8472b'); k.build(group, winMat);
   } else if (look.houses === 'tents') { flip(-8, -15, 0.5, '#b3372a', 1); tent(-7, -33, 0.2, '#2f5f8f', 2); flip(-21, -31, 1.1, '#2c4a68', 3); flip(17, 15, 2.2, '#b3372a', 4); }
-  else (look.houses === 'town' ? TOWN : look.houses === 'some' ? [[-14, -24, 0.7, '#3b5368', '#dfe3e6'], [12, -38, -0.3, '#7c2f28', '#e6dfd0'], [-31, -50, 0.5, '#8a7a5c', '#4b3a2a'], [23, 18, 2.3, '#2f4d3d', '#d9d2bd']] : look.houses === 'cabins' ? [[-10, -19, 0.6, '#8a5c34', '#5a3a20'], [25, 21, 2.2, '#7a5230', '#3f5a4a']] : look.houses === 'few' ? [[-13, -21, 0.7, '#b98f5a', '#d2ab74'], [27, 24, 2.2, '#8f7a55', '#4d6b52']] : VILLAGE).forEach((h, i) => house(...h, i + 1, { town: 'fine', some: 'old', cabins: 'log', few: 'ply' }[look.houses], { town: 1.12, few: 0.85 }[look.houses]));
+  else (look.houses === 'town' ? TOWN : look.houses === 'few' ? [[-13, -21, 0.7, '#b98f5a', '#d2ab74'], [27, 24, 2.2, '#8f7a55', '#4d6b52']] : VILLAGE).forEach((h, i) => house(...h, i + 1, { town: 'fine', few: 'ply' }[look.houses], { town: 1.12, few: 0.85 }[look.houses]));
 
   // Ice road, marked the usual way: old Christmas trees stuck in the snow.
   let trees = [];

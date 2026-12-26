@@ -6,7 +6,7 @@ import { SECOND } from './second.js';
 // the angler's eyes near (0, 1.1, 0). `build` fills it with the tools from shanty.js and
 // says where the lamp hangs and where the best fish goes. A tent has its floor at 0,
 // because it stands right on the ice.
-const PI = Math.PI, HOOK = '#98a2a8', DARK = '#25282c';
+const V3 = a => new THREE.Vector3(...a), PI = Math.PI, HOOK = '#98a2a8', DARK = '#25282c';
 
 // ---- Things you find in more than one house ----
 function tileHeater(b, x, z, ry = 0.55) {
@@ -235,6 +235,55 @@ export const HOUSES = {
       // A wool blanket over the bunk
       bench(b, 1, 0.12, 1.5, '#8a5c34', '#a5352c'); for (const [k, c] of [[-0.42, '#1d1f22'], [-0.3, '#1d1f22'], [0.52, '#1d1f22'], [0.64, '#1d1f22']]) put(box(0.43, 0.075, 0.06), c, R.x1 - 0.21, F + 0.481, 0.12 + k); tackleBox(b, -1.14, -1.1, '#6b4a2e', '#4b3320'); pail(b, 1.1, -1.5, '#8a5c34', '#5a3a20');
       return { lamp: near(lantern(b, 0.36, 1.72, -1.7, '#22384f')), lampColor: '#ffc277', halo: 0.75, trophy: [0.3, 1.82, R.z0 + 0.14, 0.88], cover: cover(b, '#8a5c34', '#4b3320') };
+    }
+  },
+
+  // Fish Lake: a rented dark house. No big windows and dark walls, the way spearers build
+  // them, so the hole glows like a green lamp in the floor.
+  darkhouse: {
+    room: { x0: -1.22, x1: 1.22, z0: -2.95, z1: 0.95, top: 2.04, floor: 0.12 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, dark = b.skin(b.boards('#5c665b', 'rgba(8,12,10,.7)', 6, 31, { knots: 0.25, grain: 0.7, vary: 0.5 })), pine = solid('#a8854f'), peep = [-1.95, 1.2, 0.46, 0.3];
+      b.shell({ wall: dark, roof: b.skin(b.boards('#474d48', 'rgba(8,10,8,.7)', 5, 7, { knots: 0.2 })), floor: b.skin(b.boards('#75624a', 'rgba(20,14,8,.85)', 5, 9, { across: true }), { cast: false }), trim: pine, left: peep, right: peep, bars: 'none', door: '#a8854f', beams: [-2.1, -0.7, 0.5], beam: pine });
+      // Light comes up through the ice
+      const [gc, gg] = b.canvas(128, 128), q = gg.createRadialGradient(64, 64, 4, 64, 64, 63); q.addColorStop(0, 'rgba(190,255,214,.9)'); q.addColorStop(0.35, 'rgba(110,226,170,.5)'); q.addColorStop(1, 'rgba(40,120,90,0)'); gg.fillStyle = q; gg.fillRect(0, 0, 128, 128);
+      const glow = new THREE.MeshBasicMaterial({ map: b.texture(gc), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false }); b.mesh(new THREE.PlaneGeometry(1.9, 1.7), glow, 0, F + 0.04, -1.62, 0, -PI / 2, 5);
+      // The resort's propane heater on the wall, its line, and the tank
+      put(box(0.4, 0.5, 0.1), '#8d949b', -0.86, F + 0.72, R.z0 + 0.06); put(box(0.34, 0.4, 0.02), DARK, -0.86, F + 0.72, R.z0 + 0.118); b.embers(0.28, 0.32, -0.86, F + 0.72, R.z0 + 0.132); for (let i = 0; i < 5; i++) put(box(0.32, 0.007, 0.007), HOOK, -0.86, F + 0.6 + i * 0.06, R.z0 + 0.15);
+      put(cyl(0.14, 0.14, 0.3, 24), '#e4e6e2', -0.98, F + 0.17, -2.62); put(new THREE.SphereGeometry(0.14, 20, 10, 0, 7, 0, PI / 2).scale(1, 0.5, 1), '#e4e6e2', -0.98, F + 0.32, -2.62); put(cyl(0.075, 0.075, 0.07, 16), '#c9ced3', -0.98, F + 0.41, -2.62); b.pole(DARK, [-0.98, F + 0.42, -2.62], [-0.72, F + 0.46, R.z0 + 0.05], 0.009, 6); put(cyl(0.045, 0.045, R.top - F - 0.97), '#6d747a', -0.86, (R.top + F + 0.97) / 2, R.z0 + 0.07);
+      // House rules, a number, and somebody's old spear with its rope
+      sign(b, 'HOUSE 7\nHEAT OFF. DOOR SHUT. GOOD LUCK!', 0.78, 0.32, R.x0 + 0.012, 1.4, 0.3, PI / 2, { board: '#e8dfc8', ink: '#7c2620', font: 'bold 40px Georgia,serif' });
+      const sx = R.x1 - 0.07; b.pole('#b98a55', [sx, 0.75, -0.75], [sx, 1.72, -0.75], 0.013); put(box(0.02, 0.03, 0.26), HOOK, sx, 0.74, -0.75); for (let i = 0; i < 5; i++) put(cyl(0.006, 0.003, 0.24, 6), HOOK, sx, 0.62, -0.87 + i * 0.06); put(new THREE.TorusGeometry(0.1, 0.014, 8, 26), '#d9b23a', sx, 1.36, -0.45, 0, PI / 2);
+      // Carved decoys, hung up to dry
+      [['#c8472b', '#efe6d2', 0.5], ['#d9b23a', '#3f6b4c', 0.72], ['#4a7f9c', '#e8e8e4', 0.94]].forEach(([c, d, x], i) => { const y = 1.7 - i * 0.05, z = -2.32, g = new THREE.SphereGeometry(0.075, 16, 10); g.scale(1.45, 0.5, 0.42); put(g, c, x, y, z, 0, 0.3); const h = new THREE.SphereGeometry(0.036, 12, 8); h.scale(1.1, 0.85, 0.9); put(h, d, x - 0.085, y, z + 0.026, 0, 0.3); put(new THREE.ConeGeometry(0.035, 0.06, 4).rotateZ(PI / 2).scale(1, 1, 0.3), d, x + 0.12, y, z - 0.037, 0, 0.3); b.pole(HOOK, [x, y + 0.03, z], [x, R.top, z], 0.002, 4); });
+      put(box(0.9, 0.035, 0.2), pine, 0.72, F + 0.74, R.z0 + 0.12); const y = F + 0.758, z = R.z0 + 0.13; thermos(b, 1.04, y, z, '#9c3428'); mug(b, 0.86, y, z, '#e8e8e4'); radio(b, 0.52, y, z, '#4f6a5a');
+      bench(b, 1, 0.2, 1.3, '#a8854f', '#566b52'); bench(b, -1, 0.2, 1.3, '#a8854f', '#566b52'); lid(b, -0.72, -0.78, '#d9b23a'); rodRack(b, -1, -0.72, ['#d9b23a', '#c8472b', '#e8e8e4'], pine); pail(b, 0.98, -1.5, '#e8e8e4', '#9c3428'); tackleBox(b, 0.98, -1.98, '#5a4632', '#3c2e20');
+      return { lamp: hangLamp(b, 0.3, 1.74, -1.5, '#d9b23a'), lampColor: '#ffd8a0', bright: 1.7, halo: 0.75, trophy: [0.22, 1.79, R.z0 + 0.02, 0.72], board: '#a8854f', cover: cover(b, '#d9b23a', DARK), apply: id => { glow.opacity = { morning: 0.55, day: 0.85, night: 0.3 }[id]; } };
+    }
+  },
+
+  // Pike Lake: a homemade portable. Canvas on a pine frame, over a plywood floor that is
+  // also the sled. Someone built it in a garage, and has been patching it since.
+  homemade: {
+    room: { x0: -1.12, x1: 1.12, z0: -2.85, z1: 0.8, top: 1.92, floor: 0.08 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, duck = cloth(b, '#a8946a', false), lid2 = cloth(b, '#8a7a58', false), pine = solid('#d2a76c'), side = [-1.75, 0.86, 0.72, 0.42], mid = (R.z0 + R.z1) / 2; duck.map.repeat.set(0.9, 0.9);
+      b.shell({ wall: duck, roof: lid2, floor: b.skin(b.boards('#b99662', 'rgba(70,44,18,.55)', 2, 17, { knots: 1, grain: 1.2, vary: 0.4 }), { cast: false }), trim: pine, front: [0.1, 0.84, 1.0, 0.44], left: side, right: side, bars: 'none', door: '#6b7a58', beams: [] });
+      // The frame: 2x2 pine, bolted at the corners, with a brace in every wall
+      const s = 0.038, H = R.top - F, bar = (a, c) => { const g = box(s, V3(a).distanceTo(V3(c)), s); g.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(0, 1, 0), V3(c).sub(V3(a)).normalize())); const m = V3(a).add(V3(c)).multiplyScalar(0.5); put(g, pine, m.x, m.y, m.z); };
+      const X = [R.x0 + 0.03, R.x1 - 0.03]; for (const x of X) { for (const z of [R.z0 + 0.03, -1.2, R.z1 - 0.04]) bar([x, F, z], [x, R.top, z]); bar([x, R.top - 0.03, R.z0 + 0.05], [x, R.top - 0.03, R.z1 - 0.06]); bar([x, F + 0.05, -1.15], [x, R.top - 0.08, R.z1 - 0.09]); }
+      for (const z of [R.z0 + 0.035, -1.2, 0.1]) bar([R.x0 + 0.05, R.top - 0.075, z], [R.x1 - 0.05, R.top - 0.075, z]); for (const [x, z] of [[X[0], R.z0 + 0.06], [X[1], R.z0 + 0.06], [X[0], -1.2], [X[1], -1.2]]) for (const y of [F + 0.1, R.top - 0.03]) put(cyl(0.011, 0.011, 0.02, 8), HOOK, x - Math.sign(x) * 0.028, y, z, 0, 0, PI / 2);
+      // Patches: an old pair of jeans, a feed sack, and duct tape
+      const patch = (w, h, x, y, z, ry, c, t) => b.picture(w, h, 128, x, y, z, ry, (g, W, H) => { g.fillStyle = c; g.fillRect(0, 0, W, H); g.strokeStyle = t; g.lineWidth = 3; g.setLineDash([9, 6]); g.strokeRect(7, 7, W - 14, H - 14); }); patch(0.3, 0.24, R.x1 - 0.008, 0.62, -0.62, -PI / 2, '#4d6480', '#e6d6a8'); patch(0.22, 0.28, R.x0 + 0.008, 0.6, -0.72, PI / 2, '#8a4a36', '#e6d6a8'); patch(0.34, 0.06, -0.66, 0.66, R.z0 + 0.008, 0, '#b9bfc4', '#b9bfc4');
+      // Hinges and rope handles on the floor, which folds up into the sled
+      for (const x of [-0.8, 0.8]) for (const z of [-0.92, 0.3]) put(box(0.16, 0.008, 0.05), HOOK, x, F + 0.006, z); for (const x of X) put(new THREE.TorusGeometry(0.09, 0.012, 6, 18, PI), '#d9c07a', x - Math.sign(x) * 0.04, F + 0.04, 0.5, 0, PI / 2);
+      buddy(b, -0.84, -1.72, 0.9, '#a8482a');
+      // The live well: a cooler with an air pump on it, run from the battery beside it
+      put(box(0.4, 0.3, 0.3), '#2b6a8c', 0.84, F + 0.16, -2.5, 0, -0.2); put(box(0.42, 0.05, 0.32), '#e8ecec', 0.84, F + 0.335, -2.5, 0, -0.2); put(box(0.1, 0.07, 0.07), '#c8472b', 0.78, F + 0.395, -2.48, 0, -0.2); put(box(0.2, 0.17, 0.14), DARK, 0.86, F + 0.095, -2.06); for (const [x, c] of [[0.8, '#c8472b'], [0.92, '#3a3d41']]) put(cyl(0.016, 0.016, 0.03, 10), c, x, F + 0.19, -2.06); b.pole('#c8472b', [0.8, F + 0.2, -2.06], [0.76, F + 0.4, -2.44], 0.005, 5);
+      // A plank seat across two crates, a spud bar, and lunch
+      for (const x of [-0.62, 0.62]) { put(box(0.32, 0.32, 0.32), '#a77b45', x, F + 0.165, 0.42); for (const y of [0.09, 0.23]) put(box(0.33, 0.02, 0.33), '#7d5a30', x, F + y, 0.42); } put(box(1.9, 0.04, 0.3), pine, 0, F + 0.35, 0.42); put(box(0.8, 0.06, 0.28), '#9c3428', 0, F + 0.4, 0.42);
+      b.pole(HOOK, [R.x1 - 0.1, F + 0.02, -0.98], [R.x1 - 0.1, 1.38, -1.08], 0.012, 8); put(box(0.012, 0.16, 0.05), '#c9ced3', R.x1 - 0.1, F + 0.08, -0.985); tackleBox(b, -0.9, -1.05, '#3f6b4c', '#2c4a36'); thermos(b, -0.72, F, -2.5, '#3f6b4c'); mug(b, -0.58, F, -2.42, '#d08a26'); pail(b, 0.92, -1.5, '#e8e8e4', '#e8e8e4');
+      return { lamp: near(lantern(b, 0.36, 1.58, -1.75, '#3f6b4c')), lampColor: '#ffc47c', bright: 1.15, halo: 0.75, trophy: [0.1, 1.62, R.z0 + 0.03, 0.55], photo: true, board: '#efe6d2', cover: cover(b, '#d2a76c', '#7d5a30'), apply: daylight([duck, 0.5], [lid2, 0.4]) };
     }
   },
 

@@ -1,7 +1,8 @@
 // Every lake is data: where it sits on the map, what swims in it, how it looks from
 // the ice, and where you can drill.
 //
-// at      longitude and latitude, for the Minnesota map
+// at      longitude and latitude, for the Minnesota map. The lakes by Duluth sit so close
+//         together that their pins are spread out to be read and tapped
 // fish    the species in the lake. Each entry can override `water` or `habitat` from
 //         species.js, and `rate` says how common the fish is here (1 is usual)
 // open    how hard the wind blows here: 1 is usual, less is sheltered. A spot can have its own
@@ -10,6 +11,7 @@
 //         `sun` puts the sun at a true bearing, in degrees, where the shore gives it away:
 //         at Duluth it comes up over the lake, behind you when you face the hill
 //         `reeds` is a line of dead reeds on a weed edge; `rocks` breaks granite through the ice
+//         `stumps` stands drowned timber in it
 //         `islands` are [bearing, distance, width, height, seed, tree size, rock]
 // house   the fish house here: `style` is a name from world/houses.js, and `is` finishes
 //         "The fish house is...". `rental` means a resort drills the holes before you come
@@ -59,7 +61,7 @@ export const LAKES = {
     ]
   },
   rice: {
-    name: 'Rice Lake', open: 0.75, at: [-92.17, 46.9], label: 'left',
+    name: 'Rice Lake', open: 0.75, at: [-92.17, 47.01], label: 'left',
     about: 'A shallow reservoir north of Duluth, full of wild rice and quiet.',
     // Sizes and numbers follow state surveys of Wild Rice Reservoir.
     fish: {
@@ -163,7 +165,7 @@ export const LAKES = {
     ]
   },
   gull: {
-    name: 'Gull Lake', open: 0.75, at: [-94.35, 46.45], label: 'right',
+    name: 'Gull Lake', open: 0.75, at: [-94.35, 46.45], label: 'left',
     about: 'Resorts under tall red pines. Easy walking and good company.',
     fish: {
       perch: { water: [5, 32], rate: 1.7, size: { median: 6.3, spread: 0.18 } }, bluegill: { water: [5, 24], habitat: { weeds: 1.8, reef: 1.2 }, rate: 0.9, size: { median: 6.1 } }, walleye: { water: [14, 35], rate: 0.75, size: { median: 14.7 } },
@@ -178,6 +180,46 @@ export const LAKES = {
       { id: 'steamboat', name: 'Steamboat Bay', depth: 21, bottom: 'reef', ground: 'off a rocky point in Steamboat Bay', ice: [14, 21], view: 0.1 },
       { id: 'hump', name: 'The hump', depth: 30, bottom: 'reef', ground: 'on a hump in the main lake', ice: [12, 19], view: 2.5, loons: true },
       { id: 'basin', name: 'The basin', depth: 38, bottom: 'mud', ground: 'over the main basin', ice: [11, 17], view: -2.2 }
+    ]
+  },
+  fish: {
+    name: 'Fish Lake', open: 0.8, at: [-92.43, 47.35], label: 'left',
+    about: 'A winding reservoir north of Duluth. Walleye all day, crappie after dark.',
+    // The Fish Lake Reservoir in St. Louis County. Most of it is shallow.
+    fish: {
+      walleye: { water: [6, 30], habitat: { reef: 1.5, sand: 1.4, mud: 1 }, size: { median: 16.5, spread: 0.2, max: 28.5 } },
+      crappie: { water: [8, 32], habitat: { reef: 1.6, mud: 1.3, weeds: 1.2 }, rate: 0.95, size: { median: 10.8, max: 15 } },
+      perch: { water: [4, 26], rate: 1.35, size: { median: 7.8, spread: 0.14, max: 11 } }, bluegill: { water: [3, 14], rate: 1.1, size: { median: 7.4, max: 10 } },
+      pike: { rate: 1.1, habitat: { weeds: 2, sand: 1.4, reef: 1.4 }, size: { median: 26, spread: 0.17, max: 41 } }, bass: { water: [4, 14], rate: 0.5 }, eelpout: { water: [16, 40], rate: 0.35 }
+    },
+    house: { style: 'darkhouse', is: 'a dark house, rented from the resort', rental: true },
+    look: { shore: 'flooded', ridge: 0, road: true, houses: 'dark', bare: 0, stumps: true, islands: [[-58, 170, 60, 17, 24, 0.84, 0.03], [74, 210, 90, 18, 25, 0.84, 0.03]] },
+    spots: [
+      { id: 'bay', name: 'Back bay', depth: 5, bottom: 'weeds', ground: 'over weeds in a quiet back bay', ice: [20, 28], view: 2.6, loons: true, open: 0.6 },
+      { id: 'stumps', name: 'Stump flat', depth: 9, bottom: 'reef', ground: 'over stumps from before the dam', ice: [18, 26], view: 1.3, loons: true },
+      { id: 'point', name: 'Island point', depth: 14, bottom: 'sand', ground: 'off the point of an island', ice: [16, 24], view: 0 },
+      { id: 'hump', name: 'Rock hump', depth: 20, bottom: 'reef', ground: 'on top of a rock hump', ice: [15, 22], view: -1.2 },
+      { id: 'river', name: 'Old river', depth: 27, bottom: 'mud', ground: 'in the old river bed', ice: [13, 20], view: -2.3 },
+      { id: 'dam', name: 'Dam hole', depth: 35, bottom: 'mud', ground: 'in the deep hole above the dam', ice: [11, 18], view: 0.7 }
+    ]
+  },
+  pike: {
+    name: 'Pike Lake', open: 0.75, at: [-92.43, 46.67], label: 'left',
+    about: 'A small, deep lake by Hermantown. Walk out and earn it.',
+    // The Pike Lake by Hermantown, in St. Louis County. There are many others.
+    fish: {
+      pike: { rate: 1.9, water: [5, 38], habitat: { weeds: 2, reef: 1.8, sand: 1.6, mud: 1 }, size: { median: 24.5, spread: 0.17, max: 41 } }, walleye: { water: [12, 36], rate: 0.8, size: { median: 15.8, spread: 0.19, max: 27 } },
+      perch: { water: [6, 38], rate: 1.15, size: { median: 7.3, spread: 0.17, max: 10.5 } }, eelpout: { water: [20, 62], habitat: { mud: 1.4, reef: 1.2, sand: 1 }, rate: 1.1 }, crappie: { water: [8, 34], rate: 0.4 },
+      bass: { rate: 0.4 }, rockbass: { water: [5, 24], rate: 0.45 }, bluegill: { rate: 0.4 }, pumpkinseed: { rate: 0.2 }
+    },
+    house: { style: 'homemade', is: 'a homemade portable you dragged out' },
+    look: { shore: 'ring', ridge: 0, road: false, houses: 'hauled', bare: 0.35 },
+    spots: [
+      { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over the last green weeds', ice: [14, 20], view: 2.4 },
+      { id: 'point', name: 'Weed point', depth: 17, bottom: 'reef', ground: 'on a point past the weed edge', ice: [13, 19], view: 1.2 },
+      { id: 'drop', name: 'The drop', depth: 26, bottom: 'sand', ground: 'where the lake starts to fall away', ice: [12, 17], view: 0 },
+      { id: 'shelf', name: 'Mud shelf', depth: 38, bottom: 'mud', ground: 'on a mud shelf halfway down', ice: [11, 16], view: -1.2 },
+      { id: 'basin', name: 'Deep basin', depth: 57, bottom: 'mud', ground: 'over the deepest part of the lake', ice: [9, 14], view: -2.4 }
     ]
   }
 };
