@@ -25,20 +25,20 @@ const HOLDS = {
 
 // The bones of the hand, as capsules: [a, b, radius, softness].
 // w, h: half width and half height of the held shape. top: how high the fingers and thumb may reach.
-function bones({ w, h, hold, top = [9, 9] }) {
+function bones({ w, h, hold, top = [9, 9], big = 0 }) {
   const P = HOLDS[hold], out = [], on = (x, phi, r) => V(x, h - (h + r) * Math.cos(phi), -(w + r) * Math.sin(phi));
   const walk = (x, from, long, r, n, stop) => {            // lay a finger around the held shape by its own length
     let phi = from, left = long; while (left > 0 && phi < stop) { const a = on(x, phi, r); phi += 0.03; left -= a.distanceTo(on(x, phi, r)); }
     return Array.from({ length: n + 1 }, (_, i) => on(x, from + (phi - from) * i / n, r));
   };
   const chain = (pts, r0, r1, k) => { for (let i = 1; i < pts.length; i++) out.push([pts[i - 1], pts[i], r0 + (r1 - r0) * (i - 0.5) / (pts.length - 1), k]); };
-  const wrist = V(...P.wrist), dir = V(...P.dir).normalize();
+  const wrist = V(...P.wrist), dir = V(...P.dir); dir.y -= big * 0.75; wrist.y -= big * 0.01; dir.normalize();       // a big fish is held farther out, so the arm drops and leaves the thumb in sight
   for (const [x, long, r] of [[0.029, 0.08, 0.0142], [0.01, 0.089, 0.0148], [-0.009, 0.086, 0.0148], [-0.027, 0.072, 0.0138]]) {
     const f = walk(x, 0.1, long, r, 5, Math.min(P.curl, top[0])); chain(f, r, r * 0.94, 0.017);        // one mitten, not five fingers
     const back = P.along ? V(x * 0.7 - 0.03, -0.02, 0.012) : V(x * 0.9, -0.021, 0.036); out.push([f[0], back, 0.0175, 0.018], [back, P.along ? wrist.clone().add(V(0, 0, x * 0.5)) : V(x * 0.62, wrist.y, wrist.z), 0.0185, 0.018]);
   }
   if (hold === 'fist' && w < 0.03) for (const phi of [-0.6, -1.2, -1.8, -2.4, -2.9]) out.push([on(-0.026, phi, 0.015), on(0.026, phi, 0.015), 0.0155, 0.016]);          // the heel closes on the bar
-  const lie = (hold === 'cup' ? 0.052 : 0.066) / ((w + h) / 2 + 0.0155), P0 = P.thumb[0][1], t = P.thumb.map(([x, phi]) => on(x, Math.max(phi, P0 - lie * (P0 - phi) / (P0 - P.thumb.at(-1)[1]), -top[1]), 0.0155)); out.push([P.along ? V(-0.03, -0.012, 0.022) : V(0.02, -0.016, 0.054), t[0], 0.0185, 0.014]); chain(t, 0.0165, 0.0148, 0.006);
+  const lie = (hold === 'cup' ? 0.052 + big * 0.02 : 0.066) / ((w + h) / 2 + 0.0155), P0 = P.thumb[0][1], t = P.thumb.map(([x, phi]) => on(x, Math.max(phi, P0 - lie * (P0 - phi) / (P0 - P.thumb.at(-1)[1]), -top[1], hold === 'cup' ? -1.3 : -9), 0.0155)); out.push([P.along ? V(-0.03, -0.012, 0.022) : V(0.02, -0.016, 0.054), t[0], 0.0185, 0.014]); chain(t, 0.0165, 0.0148, 0.006);
   return { caps: out, wrist, dir, thumb: t };
 }
 
@@ -173,9 +173,9 @@ export class Arm {
     for (let i = 0; i <= N; i++) {
       t.subVectors(line[Math.min(N, i + 1)], line[Math.max(0, i - 1)]).normalize(); if (i) run += line[i].distanceTo(line[i - 1]);
       v.crossVectors(t, u).normalize(); u.crossVectors(v, t).normalize(); const back = i === 0 ? 0.004 : i === 1 ? -0.004 : 0;       // a soft rolled hem
-      const P = line[i], gap = i ? Math.max(0.01, line[Math.min(N, i + 1)].distanceTo(line[i - 1])) : 1, tex = this.uv.array;
+      const P = line[i], wide = 1 + (fat - 1) * i / N, gap = i ? Math.max(0.01, line[Math.min(N, i + 1)].distanceTo(line[i - 1])) : 1, tex = this.uv.array;
       for (let j = 0; j <= K; j++) {
-        const [cs, sn] = TURN[j], at = i * (K + 1) + j, r = rad[at] * fat, slope = i < 1 ? 3 : (rad[Math.min(N, i + 1) * (K + 1) + j] - rad[at - K - 1]) / gap, o = at * 3, l = 1 / Math.sqrt(1 + slope * slope), x = v.x * cs + u.x * sn, y = v.y * cs + u.y * sn, z = v.z * cs + u.z * sn;
+        const [cs, sn] = TURN[j], at = i * (K + 1) + j, r = rad[at] * wide, slope = i < 1 ? 3 : (rad[Math.min(N, i + 1) * (K + 1) + j] - rad[at - K - 1]) / gap, o = at * 3, l = 1 / Math.sqrt(1 + slope * slope), x = v.x * cs + u.x * sn, y = v.y * cs + u.y * sn, z = v.z * cs + u.z * sn;
         p[o] = P.x + x * r + t.x * back; p[o + 1] = P.y + y * r + t.y * back; p[o + 2] = P.z + z * r + t.z * back; n[o] = (x - t.x * slope) * l; n[o + 1] = (y - t.y * slope) * l; n[o + 2] = (z - t.z * slope) * l; tex[at * 2 + 1] = run / 0.125;
       }
     }
@@ -201,6 +201,6 @@ export function fishHold(fish, len, i) {
   let low = 9; for (let k = -3; k <= 3; k++) { const q = oval(hx + k * 0.01 / len); low = Math.min(low, (q.mid - q.h) * len); }
   low = Math.max(low, (o.mid - o.h) * len - 0.005);
   const gap = len < 0.13 ? 0.0055 : 0.002, solid = (px, py, pz) => { const q = oval(hx - px / len), a = q.w * len + gap, b = q.h * len + gap; return (Math.hypot(pz / a, (py + low - q.mid * len) / b) - 1) * Math.min(a, b); };
-  const W = Math.max(w, 0.042), H = Math.max(h, 0.022), g = handGeometry(s, { w: W, h: H, hold: 'cup', top: [reachTo(H, 0.0145, h), reachTo(H, 0.0155, h * 0.95)], solid });
+  const W = Math.max(w, 0.042), H = Math.max(h, 0.022), g = handGeometry(s, { w: W, h: H, hold: 'cup', big: clamp((len - 0.5) / 0.4) + clamp((len - 1.1) / 0.5) * 0.7, top: [reachTo(H, 0.0145, h), reachTo(H, 0.0155, h * 0.95)], solid });
   g.userData.x = hx; g.userData.low = low / len; return g;
 }
