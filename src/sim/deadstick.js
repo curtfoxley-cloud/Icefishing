@@ -1,6 +1,6 @@
 import { FishSim } from './fishSim.js';
 import { gear } from './lure.js';
-import { BAITS } from '../data/lures.js';
+import { BAITS } from '../data/bait.js';
 
 // The second rod. Live bait hangs a foot off the bottom and does its own work, so it
 // draws fewer fish than a jig. A fish holds real food longer, so you have time to get there.

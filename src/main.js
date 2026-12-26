@@ -21,7 +21,8 @@ import { boot } from './boot.js';
 import { ShowUp } from './event/play.js';
 import { book } from './event/book.js';
 import { record } from './progress.js';
-import { LURES, LURE_IDS, BAIT_IDS } from './data/lures.js';
+import { LURES, LURE_IDS, rig } from './data/lures.js';
+import { BAITS, FLAG, MINNOWS, TWO } from './data/bait.js';
 import { Deadstick } from './sim/deadstick.js';
 import { pack, unpack } from './carry.js';
 import { collected } from './progress.js';
@@ -49,6 +50,7 @@ class Game {
     // Only the Steam Deck build has a window to close.
     if (window.icebound?.quit) document.querySelectorAll('[data-quit]').forEach(b => { b.hidden = false; b.addEventListener('click', () => window.icebound.quit()); });
     $('l-go').addEventListener('click', () => { const id = this.pin; if (this.state !== 'menu') this.toMenu(); this.close(); this.setLake(id); });
+    $('b-bait').addEventListener('click', () => { $('b-bait').blur(); this.openBait(); }); $('under').addEventListener('click', () => { this.audio.start(); this.openBait('flag'); this.from = $('under'); });
     $('air').addEventListener('click', () => { this.audio.start(); this.setAir(WEATHER_IDS[(WEATHER_IDS.indexOf(this.air) + 1) % WEATHER_IDS.length]); });
     $('go').addEventListener('click', () => { this.audio.start(); this.begin(); });
     $('b-ev').addEventListener('click', () => { this.audio.start(); this.evOpen(this.perchHere() ? 'perch' : 'lobby'); }); document.querySelectorAll('[data-ev-open]').forEach(b => b.addEventListener('click', () => this.evOpen(b.dataset.evOpen)));
@@ -93,13 +95,29 @@ class Game {
     for (const s of [this.sim, this.two?.sim, this.flags?.sim]) if (s) s.diff = DIFFICULTY[this.hardness()];
   }
   setCoffee(id) { this.store.coffee = COFFEE[id] ? id : 'dark'; save(this.store); document.querySelectorAll('[data-coffee]').forEach(b => b.setAttribute('aria-pressed', b.dataset.coffee === this.store.coffee)); if (this.flags) { this.drunk = 0; this.world.yard.brew(COFFEE[this.store.coffee].color); this.ui.say(COFFEE[this.store.coffee].hint, 4); } }
-  setLure(id) { this.store.lure = id; this.lure.kit = LURES[id]; this.world.lure.userData.pick(id); save(this.store); this.drawTackle(); }
+  setLure(id) { this.store.lure = id; this.tieOn(); save(this.store); this.drawTackle(); }
+  // What is on the jig: its bait, if you changed it, and the look of the two together. The
+  // contest has rules about bait, so what you saved is not always what you get.
+  get jigBait() { const L = LURES[this.store.lure], id = this.store.tips[this.store.lure]; return id === undefined || !this.allowed(id) || id && !L.takes.includes(id) ? L.own : id; }
+  allowed(id) { return !this.show || !id || id !== 'sucker' && (!MINNOWS.includes(id) || this.show.kit.has('shiners')); }
+  tieOn() { this.lure.kit = rig(this.store.lure, this.jigBait); this.world.lure.userData.pick(this.store.lure, this.jigBait); }
+  // The bait box: pick for the jig or the second rod, or for the tip-ups in flag up mode.
+  get rods() {
+    if (this.mode === 'flag') return [{ id: 'flag', name: 'Tip-ups', list: FLAG, on: this.store.under, say: 'One bait for all four tip-ups' }];
+    const L = LURES[this.store.lure], ok = l => l.filter(i => this.allowed(i)), one = !!this.perch || this.show && !this.show.two;
+    return [{ id: 'jig', name: 'Your jig', list: ok(L.takes), none: L.own ? null : 'No bait', on: this.jigBait, say: L.name }, ...(one ? [] : [{ id: 'two', name: 'Second rod', list: ok(TWO), none: 'Put it away', on: this.store.bait === 'off' ? null : this.store.bait, say: 'It hangs a foot off the bottom while you jig' }])];
+  }
+  openBait(rod) { const R = this.rods; this.rod = R.some(r => r.id === (rod ?? this.rod)) ? rod ?? this.rod : R[0].id; this.drawBait(); if (this.sheet !== 'bait') this.open('bait', $('b-bait')); }
+  drawBait() { this.ui.baits(this.rods, this.rod, id => { this.rod = id; this.drawBait(); $('k-rod').querySelector('[aria-pressed=true]').focus(); }, id => this.pickBait(id)); }
+  pickBait(id) {
+    if (this.rod === 'two') this.setBait(id ?? 'off'); else if (this.rod === 'flag') { this.store.under = id; save(this.store); } else { this.store.tips[this.store.lure] = id; this.setLure(this.store.lure); }
+    this.audio.tick(0.1); this.close();
+  }
   setBait(id) { this.store.bait = id; save(this.store); this.layTwo(); this.drawTackle(); }
-  drawTackle() { this.ui.tackle(this.store.lure, this.store.bait, id => this.setLure(id), () => this.nextBait()); }
-  nextBait() { this.setBait(BAIT_IDS[(BAIT_IDS.indexOf(this.store.bait) + 1) % BAIT_IDS.length]); }
+  drawTackle() { this.ui.tackle(this.store.lure, this.jigBait, this.store.bait, id => this.setLure(id)); }
   // Set the second rod over its own hole, with fresh bait.
-  layTwo() { if (this.show && !this.show.kit.has('shiners') && this.store.bait === 'shiner') { this.store.bait = 'waxworm'; this.drawTackle(); } const on = this.store.bait !== 'off' && (!this.show || this.show.two); if (this.sim) this.sim.pace = on ? 1 : SOLO; this.two = on ? new Deadstick({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.hardness(), bait: this.store.bait, air: this.air }) : null; if (this.two && this.roam && !this.show && !this.perch) this.two.sim.setCrowd(this.roam.crowd(this.spot.id)); if (this.two && this.show?.kit.has('tipup')) this.two.sim.patience = 7; this.world.setSecond(on); $('b-two').hidden = true; }
-  clearTwo() { this.two = null; if (this.atTwo) { this.atTwo = false; this.world.lure.userData.pick(this.store.lure); } this.world.setSecond(false); $('b-two').hidden = true; }
+  layTwo() { if (this.store.bait !== 'off' && !this.allowed(this.store.bait)) { this.store.bait = this.allowed('shiner') ? 'shiner' : 'waxworm'; this.drawTackle(); } const on = this.store.bait !== 'off' && (!this.show || this.show.two); if (this.sim) this.sim.pace = on ? 1 : SOLO; this.two = on ? new Deadstick({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.hardness(), bait: this.store.bait, air: this.air }) : null; if (this.two && this.roam && !this.show && !this.perch) this.two.sim.setCrowd(this.roam.crowd(this.spot.id)); if (this.two && this.show?.kit.has('tipup')) this.two.sim.patience = 7; this.world.setSecond(on); $('b-two').hidden = true; }
+  clearTwo() { this.two = null; if (this.atTwo) { this.atTwo = false; this.world.lure.userData.pick(this.store.lure, this.jigBait); } this.world.setSecond(false); $('b-two').hidden = true; }
   // The heaviest fish in the journal hangs on the wall.
   goInside(on) { if (on) this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); this.world.goInside(on); this.audio.setInside(on); }
   setLake(id) { const moved = this.lake.id !== id; this.lake = LAKES[id]; if (moved) { this.air = rollWeather(this.rng, this.lake, this.time); this.aurora = this.rng.chance(AURORA); } this.store.lake = id; this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; $('b-ev').firstElementChild.textContent = this.perchHere() ? 'Perch Power Hour' : 'Extravaganza'; $('b-ev').lastElementChild.textContent = this.perchHere() ? 'Late March, off Ravens Point' : 'The big contest on Gull Lake'; this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); this.checkIn(); }
@@ -123,10 +141,10 @@ class Game {
   // The Back button on a phone. False means there is nothing to back out of.
   goBack() { if (this.entering) return true; if (this.sheet) this.close(); else if (this.state === 'menu') return false; else if (this.state === 'catch') this.release(); else this.pause(!this.paused); return true; }
   showPin(id) { this.pin = id; this.ui.map(id, this.store.journal, i => this.showPin(i)); }
-  close() { if (!this.sheet) return; $(this.sheet).hidden = true; this.sheet = null; this.calm(); const ev = $('ev').hidden && this.evView; this.next = null; this.from?.focus(); if (this.show && !this.paused) document.activeElement?.blur(); if (ev) this.evClosed(); }
+  close() { if (!this.sheet) return; $(this.sheet).hidden = true; this.sheet = null; this.calm(); const ev = $('ev').hidden && this.evView; this.next = null; this.from?.focus(); if (this.state !== 'menu' && !this.paused) document.activeElement?.blur(); if (ev) this.evClosed(); }
   go(s) { this.state = s; this.t = 0; if (this.show || this.perch) this.pills({}); this.prompt(); }
   begin() {
-    this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth, LURES[this.store.lure]); this.clearTwo(); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.hardness(), air: this.air });
+    this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth, rig(this.store.lure, this.jigBait)); this.clearTwo(); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.hardness(), air: this.air });
     this.herd();
     this.count ??= 0; this.broke = 0; this.dropping = false; this.depthMemo = null; this.cut = 0; this.rpm = 0; this.scoops = 0; this.ui.hist.length = 0; this.world.faceHole(); this.fight = null; this.world.setFish(null);
     document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.goInside(this.mode === 'house'); this.world.openYard(false);
@@ -216,14 +234,14 @@ class Game {
     if (btn.hidden === !!D.striker) btn.hidden = !D.striker;
     g.second = { tug: D.tug, wet: D.rest <= 0 };
     if (!D.striker || !inp.hits.has('two')) return false;
-    this.back = this.state; const f = D.grab(); $('b-two').hidden = true; this.dropping = false; A.setHook(); this.ui.hush(); this.go('swap'); this.fade(() => { this.atTwo = true; this.world.sit(true); this.world.lure.userData.pick(this.store.bait === 'shiner' ? 'minnow' : 'waxie'); this.world.faceHole(); this.hooked(f, {}, D.lure.depth); }); return true;
+    this.back = this.state; const f = D.grab(); $('b-two').hidden = true; this.dropping = false; A.setHook(); this.ui.hush(); this.go('swap'); this.fade(() => { this.atTwo = true; this.world.sit(true); this.world.lure.userData.pick('hook', this.store.bait); this.world.faceHole(); this.hooked(f, {}, D.lure.depth); }); return true;
   }
   on_swap(dt, inp, act, g) { g.rod = !this.atTwo && this.back === 'fish'; g.lureDepth = this.lure.depth; }
   on_ready(dt, inp, act, g) {
     if (this.show && this.readyShow(dt, inp, act, g)) return;
     if (this.perch) this.pills({ 2: ['Get up', () => this.getUpPerch()] });
     const step = inp.hits.has('tighter') - inp.hits.has('looser'); if (step) { this.setLure(LURE_IDS[(LURE_IDS.indexOf(this.store.lure) + step + LURE_IDS.length) % LURE_IDS.length]); this.audio.tick(0.08); }
-    if (inp.hits.has('two') && !this.two?.striker && (!this.show || this.show.two) && !this.perch) this.nextBait(); if (this.watchTwo(dt, inp, g)) return; this.sim.update(dt, this.lure); this.sim.drain(); if (this.sim.striker) this.sim.leave(this.sim.striker, 6);
+    if (inp.hits.has('two') && !this.two?.striker) this.openBait(); if (this.watchTwo(dt, inp, g)) return; this.sim.update(dt, this.lure); this.sim.drain(); if (this.sim.striker) this.sim.leave(this.sim.striker, 6);
     g.rod = true; if (act || inp.out) { this.dropping = !inp.out || act; this.go('fish'); this.ui.hush(); this.world.ground.ripple(0.7); this.audio.splash(0.25); } }
 
   on_fish(dt, inp, act, g) {
@@ -302,7 +320,7 @@ class Game {
     const k = clamp(this.t / 1.7), f = this.fight.fish; g.rod = k < 0.5; g.lift = 1; g.load = 1.5; g.fishOn = true; g.lureDepth = 9; g.fishPose = { mode: 'out', k, beat: 16 * (1 - k) + 5, bend: 0.17 - k * 0.09, curl: 0 };
     if (k > 0.2 && k < 0.8 && Math.random() < dt * 30) { const p = this.world.fish.position; this.world.bits.burst(p.x, p.y, p.z, 1, 0.12, 0.1, 0.009, 0.05); }
     if (k >= 1) {
-      const R = record(this.store, f, { time: this.time, air: this.air, lake: this.lake.id, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now(), ...(this.flags ? {} : this.atTwo ? { on2: `${this.store.bait} on the second rod` } : { lure: this.store.lure }) }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; save(this.store);
+      const R = record(this.store, f, { time: this.time, air: this.air, lake: this.lake.id, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now(), ...(this.flags ? {} : this.atTwo ? { on2: `${BAITS[this.store.bait].word} on the second rod` } : { lure: this.store.lure, tip: this.jigBait }) }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; save(this.store);
       this.ui.catch(f, R); if (this.show) { const S = this.show; S.landed++; if (R.best) S.personal = true; if (S.C.t >= 720) S.C.caught(f); this.verdict = { ok: this.lawShow(f) }; } else { $('c-keep').textContent = 'Keep it'; $('c-keep').className = ''; $('c-go').className = 'main'; this.ui.law(this.verdict = this.perch ? lawPerch(f, this.pail) : judge(this.lake.id, f, this.pail)); } this.ui.text('count', this.flags ? `${this.count} landed, ${this.spills} spilled` : `${this.count} landed`); $('card').hidden = false; $($('c-keep').classList.contains('main') && !$('c-keep').hidden ? 'c-keep' : 'c-go').focus({ preventScroll: true }); this.audio.landed(R.stars === 5 || R.up); this.go('catch'); this.flopAt = 0.7;
     }
   }
@@ -314,7 +332,7 @@ class Game {
   keep() { if (this.show) return this.keepShow(); if (this.state !== 'catch' || !this.verdict?.ok) return; const f = this.fight.fish; this.pail.push({ id: f.species, length: f.length, weight: f.weight }); $('card').hidden = true; document.activeElement?.blur(); this.audio.thump(0.5); this.audio.flop(0.35); this.reset(); this.ui.say('In the pail', 3, '', tally(this.pail)); }
   release() { if (this.state !== 'catch') return; $('card').hidden = true; document.activeElement?.blur(); this.audio.splash(0.6); this.world.ground.ripple(1); this.world.bits.burst(0, 0.01, -1.62, 30, 0.5, 1.2, 0.013, 0.1); this.reset(); }
   reset() {
-    this.fight = null; this.world.setFish(null); if (this.atTwo) { this.go('swap'); return this.fade(() => { this.atTwo = false; this.world.sit(false); this.world.lure.userData.pick(this.store.lure); this.world.faceHole(); this.two?.rebait(); this.input.lift = REST; this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.go(this.back); }); }
+    this.fight = null; this.world.setFish(null); if (this.atTwo) { this.go('swap'); return this.fade(() => { this.atTwo = false; this.world.sit(false); this.world.lure.userData.pick(this.store.lure, this.jigBait); this.world.faceHole(); this.two?.rebait(); this.input.lift = REST; this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.go(this.back); }); }
     this.lure.reset(); this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.dropping = false; this.input.lift = REST; if (this.flags) { this.flags.reset(this.flags.tips[this.active]); this.leaveTip(); } else this.go('ready'); }
 }
 

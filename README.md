@@ -80,6 +80,7 @@ Pick one on the main menu or the pause screen. You can switch at any time.
 - `src/progress.js` holds catch ratings, points and angler ranks.
 - `src/data` holds species, lakes, lighting, weather, coffee and the lines you say when a fish gets away. Tune the game here first.
 - `src/sim/roam.js` moves the perch school on Big Winnie. It leaves after five to eight minutes, and moving to another of its spots finds it again. A lake turns this on with `roam` in `src/data/lakes.js`. `npm run roam` checks that moving pays.
+- `src/data/bait.js` holds the baits and which fish take them. `rig` in `src/data/lures.js` puts a bait on a lure. A change of bait should change what bites, not how often. `npm run baits` prints both.
 - `src/data/limits.js` holds what you may keep on each lake, from the 2026 Minnesota winter rules. Check it each year. `npm run limits` tests it.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.

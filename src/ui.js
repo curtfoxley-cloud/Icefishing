@@ -5,7 +5,8 @@ import { WEATHER } from './data/weather.js';
 import { CLASSES, classMarks, biggerThan, rank, collected, TOTAL } from './progress.js';
 import { fishCanvas, fishOutline, painted } from './world/fish.js';
 import { LAKES, spotOf } from './data/lakes.js';
-import { LURES, BAITS, favorite } from './data/lures.js';
+import { LURES, favorite, rigName } from './data/lures.js';
+import { BAITS } from './data/bait.js';
 import { MAP_SVG, spotOnMap } from './map.js';
 import { clamp } from './sim/rng.js';
 const $ = id => document.getElementById(id);
@@ -42,9 +43,16 @@ export class UI {
     g.textAlign = 'center'; g.fillStyle = '#f2f7fb'; g.font = `750 ${R * 0.46}px "National Park",sans-serif`; g.fillText(lure.depth.toFixed(lure.depth < 9.95 ? 1 : 0), R, R * 1.06); g.fillStyle = '#c3d3e0'; g.font = `600 ${R * 0.2}px "National Park",sans-serif`; g.fillText(`of ${lure.bottom} ft`, R, R * 1.32);
   }
   // Lures and the second rod, picked while the line is up.
-  tackle(lure, bait, pick, turn) {
-    const box = $('lures'); if (!box.children.length) for (const [id, L] of Object.entries(LURES)) { const b = document.createElement('button'); b.dataset.lure = id; b.setAttribute('aria-label', L.name); b.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${L.icon}</svg>`; b.addEventListener('click', () => { b.blur(); pick(id); }); box.append(b); $('b-bait').onclick ??= () => { $('b-bait').blur(); turn(); }; }
-    for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.lure === lure); $('t-name').textContent = LURES[lure].name; $('t-hint').textContent = LURES[lure].hint; $('t-bait').textContent = BAITS[bait].name;
+  tackle(lure, tip, bait, pick) {
+    const box = $('lures'); if (!box.children.length) for (const [id, L] of Object.entries(LURES)) { const b = document.createElement('button'); b.dataset.lure = id; b.setAttribute('aria-label', L.name); b.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${L.icon}</svg>`; b.addEventListener('click', () => { b.blur(); pick(id); }); box.append(b); }
+    const L = LURES[lure], own = !L.takes.includes(tip) || tip === L.own; for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.lure === lure);
+    $('t-name').textContent = rigName(lure, tip); $('t-hint').textContent = own ? L.hint : BAITS[tip].hint; $('t-bait').textContent = `Second rod: ${bait === 'off' ? 'put away' : BAITS[bait].word}`;
+  }
+  // The bait box. `rods` are the rigs you can bait: { id, name, list, none, on }.
+  baits(rods, cur, turn, pick) {
+    const seg = $('k-rod'), R = rods.find(r => r.id === cur); seg.hidden = rods.length < 2; seg.replaceChildren(...rods.map(r => { const b = document.createElement('button'); b.textContent = r.name; b.setAttribute('aria-pressed', r.id === cur); b.addEventListener('click', () => turn(r.id)); return b; }));
+    $('k-say').textContent = R.list.length ? R.say : 'This lure swims bare. Pick another lure to use bait'; $('k-list').replaceChildren(...(R.list.length ? [...(R.none ? [null] : []), ...R.list] : []).map(id => {
+      const B = BAITS[id], b = document.createElement('button'); b.dataset.bait = id ?? ''; b.setAttribute('aria-pressed', (R.on ?? null) === id); b.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${B?.icon ?? '<path d="M12 12L28 28M28 12L12 28" stroke="#8ea3b5" stroke-width="3" stroke-linecap="round"/>'}</svg><span><b>${B?.name ?? R.none}</b>${B ? `<small>${B.hint}</small>` : ''}</span>`; b.addEventListener('click', () => pick(id)); return b; }));
   }
   // Last nine seconds of the lure's travel, so the player can see their own cadence.
   depth(dt, lure) {
@@ -95,7 +103,7 @@ export class UI {
       const e = store.journal[id], li = el('li'); li.tabIndex = 0; li.append(this.thumb(id, !!e), el('h3', '', e ? sp.name : 'Not caught yet'));
       const row = el('div', 'sizes'), marks = classMarks(id); CLASSES.forEach((c, i) => { const s = el('span', e?.sizes[i] ? 'on' : ''); s.append(el('b', '', e?.sizes[i] ? '★' : '☆'), el('i', '', e ? (i ? `${Math.ceil(marks[i])}″` : c) : '')); s.title = c; row.append(s); }); li.append(row);
       if (e) {
-        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), WEATHER[b.air]?.label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? LURES[b.lure]?.name.toLowerCase()].filter(Boolean).join(', ')), ...(b.on ? [el('p', 'dim', `Caught ${new Date(b.on).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`)] : []), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', `Best lure: ${LURES[favorite(id)].name.toLowerCase()}`));
+        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), WEATHER[b.air]?.label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? (LURES[b.lure] && rigName(b.lure, b.tip).toLowerCase())].filter(Boolean).join(', ')), ...(b.on ? [el('p', 'dim', `Caught ${new Date(b.on).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`)] : []), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', `Best lure: ${LURES[favorite(id)].name.toLowerCase()}`));
       } else li.append(el('p', 'dim', sp.clue));
       return li;
     }));

@@ -132,10 +132,20 @@ export function makeLure() {
   const hook = (add, y, x = 0) => add(new THREE.TorusGeometry(0.007, 0.0011, 6, 14, 3.9), wireM, [x, y, 0], [1, 1, 1], [0, 0, 2.2]);
   let a = kind('spoon'); a(ball, gold, [0, 0, 0], [0.009, 0.026, 0.0045]); a(ball, red, [0, -0.031, 0], [0.005, 0.005, 0.005]); hook(a, -0.041);
   a = kind('rattle'); a(new THREE.CapsuleGeometry(0.0085, 0.036, 6, 14), m('#ff6a2b', { emissive: '#6b1c00', emissiveIntensity: 0.4 }), [0, 0, 0]); for (const y of [-0.008, 0.01]) a(new THREE.CylinderGeometry(0.0089, 0.0089, 0.005, 14), m('#17202a'), [0, y, 0]); hook(a, -0.037);
-  a = kind('minnow'); a(ball, m('#9be04a', { emissive: '#2c4a08', emissiveIntensity: 0.4 }), [0, 0.01, 0], [0.01, 0.01, 0.01]); a(ball, m('#aebfcc', { metalness: 0.4 }), [0.012, -0.012, 0], [0.026, 0.0075, 0.005], [0, 0, -0.35]); a(new THREE.ConeGeometry(0.008, 0.014, 10), m('#8fa2b0'), [0.041, -0.022, 0], [1, 1, 0.3], [0, 0, 1.2]); hook(a, -0.014, -0.004);
-  a = kind('waxie'); a(ball, m('#ff5a9a', { emissive: '#5a0f2c', emissiveIntensity: 0.4 }), [0, 0.012, 0], [0.007, 0.007, 0.007]); a(ball, m('#f1e2b4'), [0.007, -0.005, 0], [0.0045, 0.012, 0.0045], [0, 0, 0.6]); hook(a, -0.004, -0.002);
+  a = kind('minnow'); a(ball, m('#9be04a', { emissive: '#2c4a08', emissiveIntensity: 0.4 }), [0, 0.01, 0], [0.01, 0.01, 0.01]); hook(a, -0.014, -0.004);
+  a = kind('waxie'); a(ball, m('#ff5a9a', { emissive: '#5a0f2c', emissiveIntensity: 0.4 }), [0, 0.012, 0], [0.007, 0.007, 0.007]); hook(a, -0.004, -0.002);
+  a = kind('hook'); hook(a, 0);
   a = kind('swimmer'); a(ball, m('#58a9d8', { metalness: 0.3 }), [0, 0.003, 0], [0.034, 0.0095, 0.008]); a(ball, m('#eef4f8'), [0, -0.0015, 0], [0.032, 0.0075, 0.0072]); a(new THREE.ConeGeometry(0.011, 0.016, 10), m('#d9ecf5', { transparent: true, opacity: 0.8 }), [0.037, 0.003, 0], [1, 1, 0.25], [0, 0, 1.57]); hook(a, -0.018);
-  g.userData.pick = id => { for (const k in kinds) kinds[k].visible = k === id; }; g.userData.pick('spoon');
+// Bait, built around the bend of a hook at the origin
+  const lures = { ...kinds }, small = (id, c, belly, k) => { const b = kind(`b-${id}`); b(ball, m(c, { metalness: 0.4 }), [0.016 * k, 0, 0], [0.026 * k, 0.0078 * k, 0.0052 * k], [0, 0, -0.35]); b(ball, m(belly), [0.015 * k, -0.0022 * k, 0], [0.022 * k, 0.0062 * k, 0.0048 * k], [0, 0, -0.35]); b(new THREE.ConeGeometry(0.008 * k, 0.014 * k, 10), m(c), [0.045 * k, -0.01 * k, 0], [1, 1, 0.3], [0, 0, 1.2]); };
+  small('fathead', '#8a7a52', '#d8c999', 0.9); small('shiner', '#aebfcc', '#eef4f8', 1.15); small('sucker', '#9a6f4a', '#ead9c2', 1.8);
+  a = kind('b-head'); a(ball, m('#8fa9bb', { metalness: 0.4 }), [0.004, 0, 0], [0.013, 0.0085, 0.006]); a(ball, m('#c4473a'), [0.0135, 0, 0], [0.004, 0.0065, 0.005]);
+  a = kind('b-leech'); a(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V(-0.004, 0.003, 0), V(0.006, -0.005, 0), V(0.018, 0.002, 0.002), V(0.028, -0.009, 0), V(0.04, -0.006, 0)]), 20, 0.0038, 8), m('#7a5a48'), [0, 0, 0], [1, 1, 0.7]);
+  a = kind('b-waxworm'); a(ball, m('#f1e2b4'), [0.009, -0.001, 0], [0.0045, 0.012, 0.0045], [0, 0, 0.6]);
+  a = kind('b-euro'); [['#f0e6d2', 0.004, 0.5], ['#e8707a', 0.009, 1.1], ['#f0e6d2', 0.002, -0.4]].forEach(([c, x, t]) => a(ball, m(c), [x, -0.003, 0], [0.0022, 0.0072, 0.0022], [0, 0, t]));
+  a = kind('b-cut'); a(new THREE.BoxGeometry(0.022, 0.012, 0.006), m('#e7b9a8'), [0.007, -0.002, 0], [1, 1, 1], [0, 0, -0.2]); a(new THREE.BoxGeometry(0.022, 0.0035, 0.0064), m('#8fa3b0'), [0.0085, 0.0045, 0], [1, 1, 1], [0, 0, -0.2]);
+  const bend = { spoon: [0, -0.043], rattle: [0, -0.039], minnow: [-0.004, -0.015], waxie: [-0.002, -0.005], hook: [0, 0] };
+  g.userData.pick = (id, bait) => { for (const k in kinds) kinds[k].visible = k in lures ? k === id : k === `b-${bait}`; const b = kinds[`b-${bait}`], at = bend[id]; if (b && at) b.position.set(at[0], at[1], 0); }; g.userData.pick('spoon');
   return g;
 }
 

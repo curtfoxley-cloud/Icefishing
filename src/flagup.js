@@ -17,7 +17,7 @@ export const FlagUp = {
       const a = base + this.rng.range(-0.22, 0.22), d = this.rng.range(20, 33), p = { x: Math.sin(a) * d, z: -Math.cos(a) * d };
       if (i === 59 || houses.every(h => Math.hypot(h.x - p.x, h.z - p.z) > 6)) { places.push(p); break; }
     }
-    this.flags = new FlagLine({ sim: this.sim, spot: this.spot, rng: this.rng, places }); this.active = 0; this.spills = 0; this.run = new Runner();
+    this.flags = new FlagLine({ sim: this.sim, spot: this.spot, rng: this.rng, places, bait: this.store.under }); this.active = 0; this.spills = 0; this.run = new Runner();
     W.openYard(true, this.flags.tips, 0); W.ground.setDrilled(true); W.ground.setSlush(0.7); W.ground.setFloat(0); W.ground.setIce(this.flags.tips[0].ice); W.yard.aside(0, false);
     this.home(true); if (!this.tips.flags) { this.tips.flags = true; this.ui.say('Four flags out. Two are yours, two are your buddy’s', 5); } else this.ui.say(COFFEE[this.store.coffee].hint, 4);
   },

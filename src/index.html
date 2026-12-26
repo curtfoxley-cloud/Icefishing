@@ -21,7 +21,7 @@
     <div id="cond"><button id="air" aria-label="Change weather"><span data-air></span><b>Change</b></button><button id="hard" aria-label="Change how hard the fish fight"><span>Easygoing</span><b>Change</b></button></div>
     <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
     <button id="go" class="main">Walk out and fish</button>
-    <div class="row"><button data-open="map">Lake map</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
+    <div class="row"><button data-open="map">Lake map</button><button id="under" class="brew">Bait</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
   </section>
   <button id="b-ev"><b>Extravaganza</b> <span>The big contest on Gull Lake</span></button>
   <div class="spots" id="spots" role="group" aria-label="Where to fish"></div>
@@ -39,7 +39,7 @@
   <div id="toss" hidden><i></i></div>
   <div id="dos" hidden><button id="b-d1"><span></span><kbd class="p">Y</kbd><kbd class="k">G</kbd></button><button id="b-d2"><span></span><kbd class="p">B</kbd><kbd class="k">C</kbd></button><button id="b-d3"><span></span><kbd class="p">View</kbd><kbd class="k">T</kbd></button></div>
   <button id="b-two" hidden>Second rod<kbd class="p">Y</kbd><kbd class="k">G</kbd></button>
-  <div id="tackle"><p><b id="t-name"></b><span id="t-hint"></span></p><div><div id="lures" role="group" aria-label="Lure"></div><button id="b-bait">Second rod<b id="t-bait"></b><kbd class="p">Y</kbd><kbd class="k">G</kbd></button></div><kbd class="p">LT and RT change the lure</kbd><kbd class="k">Q and E change the lure</kbd></div>
+  <div id="tackle"><p><b id="t-name"></b><span id="t-hint"></span></p><div><div id="lures" role="group" aria-label="Lure"></div><button id="b-bait"><b>Bait box</b><span id="t-bait"></span><kbd class="p">Y</kbd><kbd class="k">G</kbd></button></div><kbd class="p">LT and RT change the lure</kbd><kbd class="k">Q and E change the lure</kbd></div>
   <div id="left"><button id="b-out">Let out<kbd class="p">LB</kbd><kbd class="k">F</kbd></button><button id="b-reel"><span id="reel-l">Reel</span><kbd class="p">X</kbd><kbd class="k">R</kbd></button></div>
   <div id="right">
     <div id="dragbox"><button id="b-loose" aria-label="Loosen drag">−<kbd class="p">LT</kbd><kbd class="k">Q</kbd></button><p>Drag<b id="dragv">4 lb</b></p><button id="b-tight" aria-label="Tighten drag">+<kbd class="p">RT</kbd><kbd class="k">E</kbd></button></div>
@@ -109,6 +109,11 @@
 <div id="map" class="sheet" data-menu hidden><div>
   <div id="state"><div id="mn"></div><div id="pins" role="group" aria-label="Lakes"></div></div>
   <div id="l-info"><h2 id="l-name"></h2><p id="l-about"></p><p id="l-facts" class="dim"></p><p id="l-law" class="dim"></p><div class="who" id="l-who"></div><div class="row"><button id="l-go" class="main">Go to this lake</button><button data-close>Never mind</button></div></div>
+</div></div>
+
+<div id="bait" class="sheet" data-menu hidden><div>
+  <div class="now"><h2>Bait box</h2><button data-close>Close</button></div><div class="seg" id="k-rod" role="group" aria-label="Which rod"></div>
+  <p id="k-say" class="dim"></p><div id="k-list" role="group" aria-label="Bait"></div>
 </div></div>
 
 <div id="move" class="sheet" data-menu hidden><div>

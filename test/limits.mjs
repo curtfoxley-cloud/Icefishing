@@ -4,7 +4,8 @@ import assert from 'node:assert/strict';
 import { judge, ruleFor, headline } from '../src/data/limits.js';
 import { LAKES } from '../src/data/lakes.js';
 import { SPECIES } from '../src/data/species.js';
-import { LURES, BAITS } from '../src/data/lures.js';
+import { LURES } from '../src/data/lures.js';
+import { BAITS } from '../src/data/bait.js';
 
 const f = (id, length, more) => ({ species: id, length, ...more }), kept = (...l) => l.map(([id, length]) => ({ id, length })), many = (n, id, length) => Array.from({ length: n }, () => ({ id, length }));
 const cases = [
