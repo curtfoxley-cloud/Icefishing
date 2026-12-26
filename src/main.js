@@ -224,7 +224,7 @@ class Game {
       if (inp.looser || inp.tighter) { this.dragT = (this.dragT ?? 0) - dt; if (this.dragT <= 0) { const v = clamp(this.drag + (inp.tighter ? 1 : -1) * DRAG.step, DRAG.min, DRAG.max); if (v !== this.drag) { this.drag = v; A.tick(0.09); } this.dragT = 0.13; } } else this.dragT = 0;
       this.ui.text('dragv', `${this.drag} lb`);
     }
-    if (this.flags) { this.mark(dt); g.flags = this.flags.tips; g.hand = ['fight', 'land'].includes(this.state); g.player ??= this.run; if (['fight', 'land', 'catch'].includes(this.state)) this.flagEvents(dt, false); }
+    this.pips(); if (this.flags) { this.mark(dt); g.flags = this.flags.tips; g.hand = ['fight', 'land'].includes(this.state); g.player ??= this.run; if (['fight', 'land', 'catch'].includes(this.state)) this.flagEvents(dt, false); }
     W.update(dt, g);
     if (['ready', 'fish', 'fight', 'land', 'sound'].includes(this.state)) { this.ui.text('ft', this.fight ? `${Math.max(0, this.fight.line).toFixed(0)}` : this.lure.depth.toFixed(this.lure.depth < 9.95 ? 1 : 0)); const at = this.fight ? { depth: Math.min(this.fight.line, this.spot.depth), bottom: this.spot.depth } : this.lure; if (this.flashing()) this.ui.flasher(dt, at, this.fight ? [] : this.echoes()); else if (this.eyes === 'off') this.ui.depth(dt, at); }
     if (h.has('view') || h.has('skip') && !this.show && !this.perch && ['ready', 'fish', 'fight'].includes(this.state)) this.nextView(); this.lookBelow(dt);
