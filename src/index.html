@@ -21,7 +21,7 @@
     <div id="cond"><button id="air" aria-label="Change weather"><span data-air></span><b>Change</b></button><button id="hard" aria-label="Change how hard the fish fight"><span>Easygoing</span><b>Change</b></button></div>
     <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
     <button id="go" class="main">Walk out and fish</button>
-    <div class="row"><button data-open="map">Lake map</button><button id="under" class="brew">Bait</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
+    <div class="row"><button data-open="map">Map</button><button id="under" class="brew">Bait</button><button data-open="journal">Journal</button><button id="b-town" aria-label="Bait shop"><span>Shop</span> <b></b></button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
   </section>
   <button id="b-ev"><b>Extravaganza</b> <span>The big contest on Gull Lake</span></button>
   <p id="news" role="status" hidden></p>
@@ -112,6 +112,8 @@
   <div id="state"><div id="mn"></div><div id="pins" role="group" aria-label="Lakes"></div></div>
   <div id="l-info"><h2 id="l-name"></h2><p id="l-about"></p><p id="l-facts" class="dim"></p><p id="l-law" class="dim"></p><div class="who" id="l-who"></div><div class="row"><button id="l-go" class="main">Go to this lake</button><button data-close>Never mind</button></div></div>
 </div></div>
+
+<div id="town" class="sheet" data-menu hidden><div></div></div>
 
 <div id="bait" class="sheet" data-menu hidden><div>
   <div class="now"><h2>Bait box</h2><button data-close>Close</button></div><div class="seg" id="k-rod" role="group" aria-label="Which rod"></div>

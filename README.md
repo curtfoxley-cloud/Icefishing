@@ -12,6 +12,8 @@ The journal has a second page of 23 optional challenges, each done once. They pa
 
 Keeping and releasing fish matters after the trip. Good eaters in the pail make a supper, and supper pays 25% more points on the next trip. Big fish that you could have kept but let go make that lake better. Keeping many fish from one spot slows it for a few trips. The rules live in `src/keep.js`, the numbers in `src/data/supper.js`, and `npm run keep` checks them. The two events do not count.
 
+The pail also sells at the fish fry, and the money goes in the bank. The bank is `event.cash` in the save. It is the one balance for the fry, the bait shop and the Extravaganza, and it moves with the journal. Money on the bar is kept apart, and only that money can be lost on pull tabs. The odds and prizes are in `src/data/tabs.js`, prices are in `src/data/shop.js`, the rules are in `src/fry.js`, and `npm run fry` checks all of it. It is pretend money. Nothing in the game takes real money.
+
 There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
 
 Changing spots starts a short snowmobile ride, about ten seconds. "Go right there" skips it. The ride is in `src/ride.js` and the machine is in `src/world/sled.js`. It is built the first time you ride.

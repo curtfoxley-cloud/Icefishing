@@ -1,6 +1,7 @@
 import { FlagLine, Runner } from './sim/flags.js';
 import { clamp } from './sim/rng.js';
 import { COFFEE } from './data/coffee.js';
+import { DOES } from './data/shop.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), $ = id => document.getElementById(id);
 const HOLE = -1.62;
@@ -17,7 +18,7 @@ export const FlagUp = {
       const a = base + this.rng.range(-0.22, 0.22), d = this.rng.range(20, 33), p = { x: Math.sin(a) * d, z: -Math.cos(a) * d };
       if (i === 59 || houses.every(h => Math.hypot(h.x - p.x, h.z - p.z) > 6)) { places.push(p); break; }
     }
-    this.stock(); this.flags = new FlagLine({ sim: this.sim, spot: this.spot, rng: this.rng, places, bait: this.store.under }); this.active = 0; this.spills = 0; this.run = new Runner();
+    this.stock(); if (this.store.fry.fresh) this.sim.slow *= DOES.fresh.taste; this.flags = new FlagLine({ sim: this.sim, spot: this.spot, rng: this.rng, places, bait: this.store.under }); this.active = 0; this.spills = 0; this.run = new Runner();
     W.openYard(true, this.flags.tips, 0); W.ground.setDrilled(true); W.ground.setSlush(0.7); W.ground.setFloat(0); W.ground.setIce(this.flags.tips[0].ice); W.yard.aside(0, false);
     this.home(true); if (!this.tips.flags) { this.tips.flags = true; this.ui.say('Four flags out. Two are yours, two are your buddy’s', 5); } else this.ui.say(COFFEE[this.store.coffee].hint, 4);
   },

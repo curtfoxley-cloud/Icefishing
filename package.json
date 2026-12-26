@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "flags": "node test/flags.mjs",
+    "fry": "node test/fry.mjs",
     "keep": "node test/keep.mjs",
     "goals": "node test/goals.mjs",
     "fights": "node test/oldtimer.mjs",

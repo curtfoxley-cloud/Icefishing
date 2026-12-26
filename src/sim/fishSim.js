@@ -32,6 +32,7 @@ export class FishSim {
     this.striker = null;
     this.pulse = [];
     this.patience = 1;       // stretches how long a fish holds on
+    this.give = 1;           // a soft rod tip: also stretches it, on any rig
     this.crowd = null;       // a school that has moved in or out, by species. See roam.js
     this.pace = 1;           // how often fish come by
     this.slow = 1;           // less than 1 on a spot that was fished hard
@@ -183,7 +184,7 @@ export class FishSim {
 
   strike(f) {
     f.state = 'strike';
-    f.window = f.sp.strike.window * this.diff.window * this.patience * (1 + 0.3 * this.luck);
+    f.window = f.sp.strike.window * this.diff.window * this.patience * this.give * (1 + 0.3 * this.luck);
     f.strikeT = 0;
     this.striker = f;
     this.quiet = 0;

@@ -6,13 +6,14 @@ import { WEATHER } from './data/weather.js';
 import { tidy } from './event/book.js';
 import { tidyGoals } from './goals.js';
 import { tidyKeep } from './keep.js';
+import { tidyFry } from './fry.js';
 import { LURES } from './data/lures.js';
 
 // Moves a journal between copies of the game as a line of text. Each copy keeps its own
 // save, so this is the only way from the browser to the app.
 const MARK = 'ICEBOUND1:';
 const text = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), plain = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
-export const pack = s => MARK + text(JSON.stringify({ journal: s.journal, points: s.points, landed: s.landed, goals: s.goals, tally: s.tally, keep: { ...s.keep, open: null }, ...(s.event && { event: tidy(s.event) }) }));
+export const pack = s => MARK + text(JSON.stringify({ journal: s.journal, points: s.points, landed: s.landed, goals: s.goals, tally: s.tally, keep: { ...s.keep, open: null }, ...(s.fry && { fry: { ...s.fry, hand: 0 } }), ...(s.event && { event: tidy({ ...s.event, cash: s.event.cash + (s.fry?.hand ?? 0) }) }) }));
 
 const num = (v, max) => (Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0), pick = (table, k) => (Object.hasOwn(table, k ?? '') ? k : undefined);
 // Reads a code and returns only what the game knows how to use, or null.
@@ -31,5 +32,5 @@ export function unpack(code) {
   }
   const { goals, tally } = tidyGoals({ journal, goals: d.goals, tally: d.tally });
   const { keep } = tidyKeep({ keep: { ...d.keep, open: null } });
-  return { journal, goals, tally, keep, points: Math.round(num(d.points, 1e7)), landed: Math.round(num(d.landed, 1e7)), ...(d.event && { event: tidy(d.event) }) };
+  return { journal, goals, tally, keep, points: Math.round(num(d.points, 1e7)), landed: Math.round(num(d.landed, 1e7)), ...(d.fry && tidyFry({ fry: d.fry })), ...(d.event && { event: tidy(d.event) }) };
 }

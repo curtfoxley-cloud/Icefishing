@@ -7,7 +7,8 @@ export const DRAG = { min: 1, max: 9, step: 0.5, start: 4 };
 // Line tension is the whole fight. The fish pulls, the reel and the rod pull
 // back, and the drag gives line when the total goes over its setting.
 export class Fight {
-  constructor({ fish, depth, rng, difficulty }) {
+  constructor({ fish, depth, rng, difficulty, strong = 1, teeth = 1 }) {      // strong, teeth: what better line and a leader do
+    this.strong = strong; this.teeth = teeth;
     this.fish = fish; this.rng = rng; this.diff = difficulty;
     const f = fish.sp.fight, w = fish.weight;
     this.power = f.strength * (0.55 + 1.32 * Math.pow(w, 0.62)) * difficulty.fight;   // lb at full burst
@@ -28,7 +29,7 @@ export class Fight {
     if (this.old) { this.power *= 1.45 - 0.4 * this.grit; this.maxStamina = this.stamina *= 1.1 + 0.15 * this.grit; if (this.hold < 0.45) this.events.push({ type: 'barely' }); }
   }
   // Pounds the line, or the hook, can take right now.
-  get test() { return this.old ? Math.min(LINE_TEST * (1 - this.fray), this.flesh) : LINE_TEST; }
+  get test() { return this.strong * (this.old ? Math.min(LINE_TEST * (1 - this.fray), this.flesh) : LINE_TEST); }
   get tired() { return 1 - this.stamina / this.maxStamina; }
 
   // might: extra pull from the angler, 0 for none. shaky: how much the hands tremble.
@@ -94,7 +95,7 @@ export class Fight {
     this.worst = Math.max(this.worst, this.strain);
     if (this.strain >= 1) return this.end(this.old && this.flesh < LINE_TEST * (1 - this.fray) ? 'pulled' : 'broke');
     if (this.old && fish.sp.teeth) {
-      const was = this.fray; this.fray += dt * fish.sp.teeth * Math.max(0, this.tension - 2.2) * (running ? 1.6 : 1);
+      const was = this.fray; this.fray += dt * fish.sp.teeth * this.teeth * Math.max(0, this.tension - 2.2) * (running ? 1.6 : 1);
       if (was < 0.16 && this.fray >= 0.16) this.events.push({ type: 'teeth' }); if (this.fray >= 0.5) return this.end('bitten');
     }
     this.slackT = this.tension < 0.3 ? this.slackT + dt : Math.max(0, this.slackT - dt * 2);

@@ -1,0 +1,78 @@
+// The fry, the bank, the pull tabs and the shop: that the odds are the ones on the rack, that only money on the
+// bar is at risk, that nothing goes below zero, and that the bank lasts through trips, closed apps and moved journals.
+import assert from 'node:assert/strict';
+import { tidyFry, banked, plates, sellPail, take, cashIn, print, worth, buyTab, openTab, has, buy, tuned, price } from '../src/fry.js';
+import { back, PRIZES, TAB, winners } from '../src/data/tabs.js';
+import { COLORS, SHOP } from '../src/data/shop.js';
+import { GEAR } from '../src/data/event.js';
+import { rig } from '../src/data/lures.js';
+import { tidyKeep, keepFish, headHome, supper } from '../src/keep.js';
+import { tidyGoals } from '../src/goals.js';
+import { book, borrow, finish, payBack } from '../src/event/book.js';
+import { pack, unpack } from '../src/carry.js';
+import { weightFor } from '../src/data/species.js';
+import { makeRng } from '../src/sim/rng.js';
+
+const load = s => tidyFry(tidyKeep(tidyGoals(s))), copy = s => JSON.parse(JSON.stringify(s));
+const fresh = (cash = 0) => { const s = load({ journal: {}, points: 0, landed: 0 }); book(s).cash = cash; return s; };
+const rng = makeRng(11), rand = () => rng.next();
+
+// The odds
+assert(back < TAB.price * 0.95 && back > TAB.price * 0.8, `${back}`);
+{
+  const N = 400000, seen = PRIZES.map(() => 0); let sum = 0;
+  for (let i = 0; i < N; i++) {
+    const t = print('loon', rand), w = worth(t); sum += w; if (w) seen[PRIZES.findIndex(p => p.pay === w)]++;
+    assert(t.rows.filter(r => r[0] === r[1] && r[1] === r[2]).length === +(w > 0));
+  }
+  PRIZES.forEach((p, i) => assert(Math.abs(seen[i] / N * 1000 - p.chance) < 2.5, `$${p.pay}: ${seen[i]}`));
+  console.log(`${N} tabs: $${TAB.price} pays back $${(sum / N).toFixed(3)}, on the rack $${back.toFixed(2)}. ${(100 * winners).toFixed(1)}% win`);
+}
+// The bar: only what is on it can go
+{
+  const s = fresh(77); assert.equal(take(s, 20), 20); let n = 0;
+  while (n < 5000 && buyTab(s, 'walleye', rand)) { n++; assert(!buyTab(s, 'loon', rand), 'one at a time'); for (const i of [2, 0, 1]) openTab(s, i); assert(s.fry.hand >= 0 && s.fry.ticket === null); }
+  assert.equal(banked(s), 57, 'the bank is not touched'); console.log(`$20 at the bar lasted ${n} tabs`);
+  assert.equal(take(s, 500), 57, 'no more than there is'); cashIn(s); assert.equal(s.fry.hand, 0); assert(banked(s) >= 57); assert.equal(take(fresh(0), 10), 0);
+}
+{
+  const ends = Array.from({ length: 4000 }, () => { const s = fresh(20); take(s, 20); for (let i = 0; i < 10 && buyTab(s, 'loon', rand); i++) for (const k of [0, 1, 2]) openTab(s, k); return s.fry.hand; });
+  console.log(`$20 and ten tabs: ahead ${Math.round(ends.filter(w => w > 20).length / 40)}% of the time, broke ${Math.round(ends.filter(w => w < 2).length / 40)}%`);
+}
+// A closed app: money on the bar and a half torn ticket both keep
+{
+  const s = fresh(50); take(s, 10); buyTab(s, 'eelpout', rand); openTab(s, 1); const b = tidyFry(copy(s)); assert.deepEqual(b.fry, s.fry);
+  cashIn(b); assert.equal(banked(b), 48); openTab(b, 0); assert.equal(openTab(b, 2), worth({ rows: s.fry.ticket.rows }));
+  const bad = tidyFry({ fry: { hand: -5, own: { line: 1, fresh: 1, nope: 1, constructor: 1 }, ticket: { design: 'moon', rows: [] } } }).fry;
+  assert.deepEqual(bad, { hand: 0, fresh: false, own: { line: true }, ticket: null });
+  assert.equal(tidyFry({ fry: { ticket: { design: 'loon', rows: [[0, 1, 9], [0, 0, 0], [0, 0, 0]] } } }).fry.ticket, null);
+}
+// The fry
+{
+  const fish = (id, len, n) => { const s = fresh(); for (let i = 0; i < n; i++) keepFish(s, 'gull', 'x', { species: id, length: len, weight: weightFor(id, len) }); const lb = supper(s.keep.open.pail), r = headHome(s); assert.equal(r.lb, lb); return sellPail(s, lb).cash; };
+  for (const [id, len, n] of [['perch', 9, 4], ['perch', 9, 8], ['perch', 10, 20], ['walleye', 16, 2], ['walleye', 16, 6], ['walleye', 29, 1], ['bluegill', 7.5, 10], ['pike', 24, 3], ['carp', 25, 1]]) console.log(`${n} ${id} at ${len}: $${fish(id, len, n)}`);
+  assert(fish('walleye', 16, 2) > fish('walleye', 29, 2)); assert(fish('walleye', 16, 4) / weightFor('walleye', 16) > 2 * fish('carp', 25, 4) / weightFor('carp', 25), 'better eating pays more by the pound'); assert.equal(plates(0), 0); assert.equal(plates(0.01), 1);
+}
+// The bank lasts: sixty trips, saved and loaded each time, then moved to another phone
+{
+  let s = fresh(0), sum = 0; for (let t = 0; t < 60; t++) { sum += sellPail(s, rng.range(0, 3)).cash; s = load(copy(s)); } assert.equal(banked(s), sum);
+  buy(s, 'line'); take(s, 20); buyTab(s, 'loon', rand); const j = unpack(pack(s));
+  assert.equal(j.event.cash, sum - SHOP.line.cost - TAB.price, 'money on the bar moves as money in the bank'); assert.equal(j.fry.hand, 0); assert(j.fry.own.line); assert.deepEqual(j.fry.ticket, s.fry.ticket);
+  const old = copy(s), was = old.event.cash; delete old.fry; assert.equal(tidyFry(copy(old)).event.cash, was, 'an old save keeps its money'); assert(!('fry' in unpack(pack(old))), 'an older code leaves your shop gear alone');
+}
+// The shop
+{
+  const s = fresh(1000); for (const id of [...Object.keys(SHOP), ...Object.keys(COLORS)]) { const was = banked(s); assert(!has(s, id) && buy(s, id) && has(s, id) && !buy(s, id)); assert.equal(banked(s), was - price(id)); }
+  for (const id in COLORS) assert(GEAR[id]); assert(!buy(fresh(7), 'fresh')); console.log(`everything to keep costs $${1000 - banked(s) - SHOP.fresh.cost}`);
+}
+{
+  const s = fresh(100), k = rig('spoon', 'head'); assert.equal(tuned(s, k, { baited: true, night: true }), k); buy(s, 'fresh'); const t = tuned(s, k, { baited: true });
+  assert(t.taste.walleye > k.taste.walleye && t === tuned(s, k, { baited: true })); assert.equal(tuned(s, k, { baited: true, fair: true }), k, 'not at the contest'); assert.equal(tuned(s, k, {}), k);
+}
+// The neighbor's loan never fills your bank
+{
+  const s = fresh(5), E = s.event; for (let i = 0; i < 5; i++) { borrow(E); assert.equal(E.cash, 120); E.cash -= 20; payBack(E); assert.equal(E.cash, 0); }
+  E.cash = 500; borrow(E); E.cash -= 20; payBack(E); assert.equal(E.cash, 480);
+  E.cash = 0; borrow(E); E.cash -= 20; finish(E, { year: 2027, rank: 5, of: 300, prize: { cash: 300, name: 'x' }, landed: 1, weighed: 1 }); assert.equal(E.cash, 300, 'you keep the whole prize');
+}
+console.log('fry, bank, pull tabs and shop hold up');

@@ -36,7 +36,7 @@ export class UI {
     g.clearRect(0, 0, w, w); g.fillStyle = 'rgba(9,18,29,.8)'; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill(); arc(top, top + span, 'rgba(226,240,250,.08)');
     const step = lure.bottom > 45 ? 20 : lure.bottom > 14 ? 5 : 2; for (let f = step; f < lure.bottom - step * 0.3; f += step) arc(a(f) - 0.012, a(f) + 0.012, 'rgba(226,240,250,.4)', R * 0.07, R * 0.95);
     arc(top - 0.05, top + 0.03, 'rgba(226,240,250,.8)');
-    for (const e of [...echoes].sort((p, q) => p.power - q.power)) { const k = clamp(e.power * (0.88 + Math.random() * 0.24)), half = Math.max(0.035, (0.12 + k * 0.32) / ft / 1.4); arc(a(e.depth) - half, a(e.depth) + half, k > 0.6 ? '#ff5a3c' : k > 0.28 ? '#ffd23f' : '#4fb7e0', wide * (0.45 + 0.55 * k)); }
+    for (const e of [...echoes].sort((p, q) => p.power - q.power)) { const k = clamp(e.power * (0.88 + Math.random() * 0.24)), half = Math.max(0.035, (0.12 + k * 0.32) / ft / 1.4); arc(a(e.depth) - half, a(e.depth) + half, k > 0.6 ? '#ff5a3c' : k > 0.28 ? '#ffd23f' : '#4fb7e0', wide * (0.45 + 0.55 * k)); if (e.big) arc(a(e.depth) - half, a(e.depth) + half, '#fff', R * 0.05, ring + wide * 0.62); }
     arc(a(lure.bottom), a(lure.bottom * 1.07), '#a8794b');
     const l = a(lure.depth), x = Math.cos(l), y = Math.sin(l); arc(l - 0.022, l + 0.022, '#fff', wide * 1.1);
     g.fillStyle = '#fff'; g.beginPath(); g.moveTo(R + x * R * 0.85, R + y * R * 0.85); for (const s of [-1, 1]) g.lineTo(R + x * R - s * y * R * 0.09, R + y * R + s * x * R * 0.09); g.fill();

@@ -4,7 +4,7 @@ import { WEATHER } from '../data/weather.js';
 import { save } from '../save.js';
 import { inches } from '../ui.js';
 import { PLACES } from '../world/site.js';
-import { book, give, owns, records, worn } from './book.js';
+import { book, borrow, give, owns, records, worn } from './book.js';
 import { clock, edition, ordinal, Pace } from './calendar.js';
 import { Contest, PLAYER } from './contest.js';
 import { Holes } from './holes.js';
@@ -61,7 +61,7 @@ export const Screens = {
   // Pack the sled, and see what never gets past the gate.
   ev_kit(E) {
     const p = this.pick, run = p.kind === 'run', kit = run ? new Set(RUN.kit) : p.kit, count = h('b'), show = () => { count.textContent = `${kit.size} of ${SLED} things`; }, list = ok => KIT.filter(k => k.ok === ok).map(k => ok ? h('label', { className: run && !kit.has(k.id) ? 'off' : '' }, h('span', null, h('b', null, k.name), h('small', null, k.does)), h('input', { type: 'checkbox', checked: kit.has(k.id), disabled: run, onchange: e => { if (e.target.checked && kit.size >= SLED) { e.target.checked = false; count.textContent = `Only ${SLED} things fit`; return; } e.target.checked ? kit.add(k.id) : kit.delete(k.id); show(); } })) : h('p.no', null, h('b', null, k.name), h('small', null, `Not allowed. ${k.does}`)));
-    show(); const go = () => { const cash = Math.max(E.cash, ENTRY.pocket); E.cash = cash - ENTRY.fee[p.holes]; save(this.store); this.startShow({ kind: p.kind, hole: p.hole, holes: p.holes, kit: [...kit] }); };
+    show(); const go = () => { borrow(E); E.cash -= ENTRY.fee[p.holes]; save(this.store); this.startShow({ kind: p.kind, hole: p.hole, holes: p.holes, kit: [...kit] }); };
     return [head(run ? 'The Run: your sled' : 'Pack your sled', run ? 'Everybody on the Run gets the same gear' : 'They check it at the gate'), h('p', null, count), h('.kit', null, list(true)), h('h3', null, 'Stays in the truck'), h('.kit', null, list(false)), row(this.evBack('ticket'), btn('Head to the bay', go, 'main'))];
   },
   ev_rules() { return [head('Contest rules', `This year’s line closes at ${clock(RULES.line.casual)}`), h('ol', null, RULES.board.map(r => h('li', null, r))), h('p.dim', null, `Some seasons are closed in winter, so ${RULES.closed.map(id => SPECIES[id].name.toLowerCase()).join(', ').replace(/, (?=[^,]*$)/, ' and ')} can’t count.`), this.evDone()]; },

@@ -92,7 +92,7 @@ export class Audio {
   tick(g = 0.12) { this.tone({ f: 210, f2: 95, dur: 0.045, gain: g * 1.5 }); this.hiss({ f: 1100, q: 0.8, dur: 0.012, gain: g * 0.8 }); }
   // Line close to breaking creaks.
   creak(k = 0) { this.hiss({ f: 520 + k * 420, f2: 420 + k * 300, q: 2.2, dur: 0.05, gain: 0.16 + k * 0.1 }); }
-  thump(g = 0.4) { this.tone({ f: 120, f2: 48, dur: 0.18, gain: g }); this.hiss({ f: 900, q: 1, dur: 0.05, gain: g * 0.35 }); }
+  thump(g = 0.4, at = 0) { this.tone({ f: 120, f2: 48, dur: 0.18, gain: g, at }); this.hiss({ f: 900, q: 1, dur: 0.05, gain: g * 0.35, at }); }
   bottom() { this.tone({ f: 170, f2: 80, dur: 0.09, gain: 0.16 }); }
   splash(k = 1) { this.hiss({ f: 1500, f2: 500, q: 0.6, dur: 0.35 * k + 0.1, gain: 0.32 * k, attack: 0.02 }); for (let i = 0; i < 5; i++) this.tone({ f: 420 + Math.random() * 500, f2: 900 + Math.random() * 600, dur: 0.06, gain: 0.05 * k, at: 0.08 + Math.random() * 0.35 }); }
   breakthrough() { this.thump(0.6); this.hiss({ f: 500, f2: 1300, q: 0.5, dur: 0.9, gain: 0.5, attack: 0.05 }); for (let i = 0; i < 12; i++) this.tone({ f: 180 + Math.random() * 260, f2: 460 + Math.random() * 420, dur: 0.09, gain: 0.09, at: 0.1 + Math.random() * 0.9 }); }
@@ -104,6 +104,11 @@ export class Audio {
   // The trip lets go, the spring slaps the flag up, and the cloth shakes.
   flag() { this.thump(0.5); for (const at of [0, 0.09]) this.hiss({ f: 1900, f2: 1100, q: 1, dur: 0.04, gain: 0.7, at }); for (let i = 0; i < 6; i++) this.hiss({ f: 620 + i * 40, q: 0.7, dur: 0.05, gain: 0.3 * (1 - i * 0.12), at: 0.2 + i * 0.085, attack: 0.012 }); }
   mug() { this.splash(0.6); [0.55, 0.68].forEach(at => { this.tone({ f: 190, f2: 110, dur: 0.05, gain: 0.16, at }); this.hiss({ f: 1300, q: 0.9, dur: 0.03, gain: 0.2, at }); }); }
+  // Paper: a rip gets higher as it goes, then the tab snaps off
+  rip(p) { for (let i = 0; i < 3; i++) this.hiss({ f: 2300 + p * 1500 + Math.random() * 900, q: 1.6, dur: 0.02 + Math.random() * 0.025, gain: 0.34, at: i * 0.017 }); }
+  tear() { this.hiss({ f: 3400, f2: 5200, q: 0.9, dur: 0.11, gain: 0.42 }); this.hiss({ f: 1200, q: 0.8, dur: 0.04, gain: 0.2, at: 0.1 }); }
+  paper() { this.hiss({ f: 2600, f2: 3600, q: 0.8, dur: 0.16, gain: 0.14, attack: 0.05 }); }
+  barWin(n) { for (let i = 0; i < (n > 9 ? 9 : 4); i++) this.thump(0.2 + (i % 3 === 0) * 0.14, i * 0.13); }      // hands on the bar
   sip() { this.hiss({ f: 1300, f2: 2600, q: 3, dur: 0.42, gain: 0.09, attack: 0.12 }); }
   pour() { this.hiss({ f: 700, f2: 1500, q: 2, dur: 1.1, gain: 0.12, attack: 0.15 }); }
   // Lake ice shifting: a crack, then a boom that rolls away under the snow. Kept low, so
