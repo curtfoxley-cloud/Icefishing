@@ -67,9 +67,10 @@ export class UI {
   }
   rank(p, k, points) { $(p + '-rank').textContent = k.name; $(p + '-next').textContent = k.next ? (points != null ? `${points} of ${k.next} points` : '') : 'Top rank'; $(p + '-bar').style.width = `${Math.max(2, k.k * 100)}%`; }
   // Fish pictures are slow to paint, so they fill in one at a time after the page is up.
+  // The queue drops pictures that have left the page, so it must not run until this one is on it.
   thumb(id, known) {
     const cv = document.createElement('canvas'), key = id + known, done = this.thumbs[key]; cv.width = 440; cv.height = 150;
-    if (done) cv.getContext('2d').drawImage(done, 0, 0); else { this.todo.push({ cv, id, known, key }); this.paintNext(); } return cv;
+    if (done) cv.getContext('2d').drawImage(done, 0, 0); else { this.todo.push({ cv, id, known, key }); queueMicrotask(() => this.paintNext()); } return cv;
   }
   paintNext() {
     if (this.painting || !this.awake) return; this.todo = this.todo.filter(j => j.cv.isConnected); const j = this.todo.shift(), id = !j && this.soon.find(s => !painted(s)); if (!j && !id) return; this.painting = true;
@@ -90,7 +91,7 @@ export class UI {
       const e = store.journal[id], li = el('li'); li.tabIndex = 0; li.append(this.thumb(id, !!e), el('h3', '', e ? sp.name : 'Not caught yet'));
       const row = el('div', 'sizes'), marks = classMarks(id); CLASSES.forEach((c, i) => { const s = el('span', e?.sizes[i] ? 'on' : ''); s.append(el('b', '', e?.sizes[i] ? '★' : '☆'), el('i', '', e ? (i ? `${Math.ceil(marks[i])}″` : c) : '')); s.title = c; row.append(s); }); li.append(row);
       if (e) {
-        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), WEATHER[b.air]?.label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? LURES[b.lure]?.name.toLowerCase()].filter(Boolean).join(', ')), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', `Best lure: ${LURES[favorite(id)].name.toLowerCase()}`));
+        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), WEATHER[b.air]?.label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? LURES[b.lure]?.name.toLowerCase()].filter(Boolean).join(', ')), ...(b.on ? [el('p', 'dim', `Caught ${new Date(b.on).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`)] : []), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', `Best lure: ${LURES[favorite(id)].name.toLowerCase()}`));
       } else li.append(el('p', 'dim', sp.clue));
       return li;
     }));
