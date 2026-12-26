@@ -16,6 +16,12 @@ function bare(g, rng, x, y, h, l) {
   };
   limb(x, y, -Math.PI / 2 + rng.range(-0.08, 0.08), h * 0.34, Math.max(1, h * 0.035));
 }
+// The same tree from a mile off: a fan of twigs in one stroke. Cheap enough for thousands.
+function broom(g, rng, x, y, h, l) {
+  g.strokeStyle = gray(l, 0.8); g.lineWidth = Math.max(0.7, h * 0.022); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h * 0.4);
+  for (let i = -4; i <= 4; i++) { const a = i * 0.2 + rng.range(-0.08, 0.08), r = h * (0.62 - Math.abs(i) * 0.05) * rng.range(0.85, 1.05), b = y - h * rng.range(0.28, 0.42); g.moveTo(x, b); g.lineTo(x + Math.sin(a) * r * 0.8, b - Math.cos(a) * r); }
+  g.stroke();
+}
 function spire(g, rng, x, y, h, l, fat = 0.13) {
   g.fillStyle = gray(l); g.beginPath(); g.moveTo(x, y - h); const n = 6; for (let i = 1; i <= n; i++) { const t = i / n; g.lineTo(x + h * fat * t * rng.range(0.7, 1.15), y - h * (1 - t)); g.lineTo(x + h * fat * t * 0.55, y - h * (1 - t) - h * 0.015); } for (let i = n; i > 0; i--) { const t = i / n; g.lineTo(x - h * fat * t * 0.55, y - h * (1 - t) - h * 0.015); g.lineTo(x - h * fat * t * rng.range(0.7, 1.15), y - h * (1 - t)); } g.fill();
   if (h > 16) { g.fillStyle = 'rgba(228,236,246,.5)'; for (let i = 1; i < n; i++) { const t = i / n; g.fillRect(x - h * fat * t * 0.6, y - h * (1 - t) - 1, h * fat * t * 0.7, 1.6); } }
@@ -238,7 +244,7 @@ export function bank(kind, w, h, seed, { rise = 0.12, homes = 0, tall = 0.8, thi
 // Mille Lacs: a low line of hardwoods a long way off, with resorts on it.
 function basin(H, shore) {
   const [cv, g, W] = strip(shore), [lc, l] = strip(shore), rng = makeRng(127), land = u => 0.6 + wave(u, [2, 0.16, 0.5], [5, 0.12, 1.9], [13, 0.06, 0.4]);
-  for (let k = 0; k < 2; k++) for (let i = 0; i < W * 0.5; i++) { const x = rng.next() * W, h = H * land(x / W) * [0.95, 0.75][k] * rng.range(0.55, 1.1); rng.chance(0.15) ? spire(g, rng, x, H, h, [112, 92][k], 0.13) : bare(g, rng, x, H, h, [134, 108][k]); }
+  for (let k = 0; k < 2; k++) for (let i = 0; i < W * 0.5; i++) { const x = rng.next() * W, h = H * land(x / W) * [0.95, 0.75][k] * rng.range(0.55, 1.1); rng.chance(0.15) ? spire(g, rng, x, H, h, [112, 92][k], 0.13) : broom(g, rng, x, H, h, [134, 108][k]); }
   g.fillStyle = '#dbe4ee'; g.fillRect(0, H - 3, W, 3);
   for (let i = 0; i < 90; i++) { const x = (Math.floor(i / 7) / 13 + rng.normal() * 0.012) * W, w = rng.range(7, 15), h = rng.range(5, 8); g.fillStyle = ['#c9c0ac', '#7b3a2c', '#5e4633', '#e4e2da', '#4f6577'][i % 5]; g.fillRect(x, H - 2 - h, w, h); g.fillStyle = '#f0f4f9'; g.fillRect(x - 1, H - 4 - h, w + 2, 2.6); if (i % 4) { l.fillStyle = `rgba(255,${196 + rng.range(0, 40) | 0},132,1)`; l.fillRect(x + 2, H - h, 2.4, 2.6); l.fillRect(x + w - 4, H - h, 2.2, 2.6); } }
   return [cv, lc];

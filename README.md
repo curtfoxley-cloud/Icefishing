@@ -2,7 +2,7 @@
 
 A first-person ice fishing game set in northern Minnesota, for Android and Steam Deck.
 
-This is an early build. It has ten lakes, twenty-seven kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion, Gull Lake, Fish Lake and Pike Lake each have five or six spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
+This is an early build. It has twelve lakes, twenty-seven kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion, Gull Lake, Fish Lake, Pike Lake, Mille Lacs and Lake Winnibigoshish each have five or six spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
 
 There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. On Lake of the Woods it is a resort rental, and the holes are drilled before you get there. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
 
@@ -47,7 +47,7 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 
 A ten minute event in late March, off Ravens Point on Lake Winnibigoshish. Pick the lake, then tap the red button on the main menu. Two schools of perch go from hole to hole, and you follow them. Kids on their feet mean fish. Ten perch in the pail is a good day.
 
-`src/data/perch.js` holds the numbers, `src/sim/schools.js` moves the schools, `src/event/perch.js` runs the day and `src/world/perchbay.js` draws it. `npm run perch` tests it. The button only shows when a lake with the id `winnie` exists.
+`src/data/perch.js` holds the numbers, `src/sim/schools.js` moves the schools, `src/event/perch.js` runs the day and `src/world/perchbay.js` draws it. `npm run perch` tests it. It runs on the lake with the id `winnie`, off its `ravens` spot.
 
 ## Easygoing or Old Timer
 
@@ -79,6 +79,7 @@ Pick one on the main menu or the pause screen. You can switch at any time.
 
 - `src/progress.js` holds catch ratings, points and angler ranks.
 - `src/data` holds species, lakes, lighting, weather, coffee and the lines you say when a fish gets away. Tune the game here first.
+- `src/sim/roam.js` moves the perch school on Big Winnie. It leaves after five to eight minutes, and moving to another of its spots finds it again. A lake turns this on with `roam` in `src/data/lakes.js`. `npm run roam` checks that moving pays.
 - `src/data/limits.js` holds what you may keep on each lake, from the 2026 Minnesota winter rules. Check it each year. `npm run limits` tests it.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.

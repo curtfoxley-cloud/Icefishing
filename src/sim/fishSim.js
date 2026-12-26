@@ -31,14 +31,18 @@ export class FishSim {
     this.striker = null;
     this.pulse = [];
     this.patience = 1;       // stretches how long a fish holds on
+    this.crowd = null;       // a school that has moved in or out, by species. See roam.js
     this.pace = 1;           // how often fish come by
     this.spawnAt = rng.range(4, 10);
   }
 
+  // What lives down there right now, and how much of it.
+  get odds() { const o = population(this.zone, this.time, this.air); for (const id in this.crowd) if (o[id]) o[id] *= this.crowd[id]; return o; }
+  setCrowd(c) { this.crowd = c; this.richAt = null; }
   // How good this water is right now. A spot full of fish that like the hour and the sky
   // sends more of them past the hole than one that does not.
   get richness() {
-    const k = `${this.time} ${this.air}`; if (this.richAt !== k) { this.richAt = k; this.rich = clamp((Object.values(population(this.zone, this.time, this.air)).reduce((a, b) => a + b, 0) / 3.2) ** 0.7, 0.62, 1.2); } return this.rich;
+    const k = `${this.time} ${this.air}`; if (this.richAt !== k) { this.richAt = k; this.rich = clamp((Object.values(this.odds).reduce((a, b) => a + b, 0) / 3.2) ** 0.7, 0.62, 1.2); } return this.rich;
   }
   // Slow swell between quiet water and a hot bite. Two periods that never line up.
   get activity() {
@@ -63,8 +67,8 @@ export class FishSim {
 
   // The lure decides who turns toward the hole, so taste weighs on what swims by.
   spawnGroup(lure) {
-    const { rng, zone, time, luck } = this, kit = lure.kit;
-    const odds = population(zone, time, this.air), ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
+    const { rng, zone, luck, odds } = this, kit = lure.kit;
+    const ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     const id = ids[i], sp = SPECIES[id];

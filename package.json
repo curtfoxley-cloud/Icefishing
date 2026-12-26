@@ -6,6 +6,7 @@
   "scripts": {
     "build": "node tools/build.mjs",
     "fights": "node test/oldtimer.mjs",
+    "roam": "node test/roam.mjs",
     "balance": "node test/balance.mjs",
     "limits": "node test/limits.mjs",
     "rates": "node test/rates.mjs",
