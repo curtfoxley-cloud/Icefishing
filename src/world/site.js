@@ -57,7 +57,7 @@ const words = (g, text, x, y, size, color, weight = 800, max) => { g.font = `${w
 const plate = (bg, fg, lines, edge) => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); if (edge) { g.strokeStyle = edge; g.lineWidth = Math.max(4, h * 0.05); g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, w - g.lineWidth, h - g.lineWidth); } const n = lines.reduce((a, l) => a + l[1], 0); let y = (h - n * h) / 2; for (const [t, k, c] of lines) { words(g, t, w / 2, y + k * h / 2, k * h * 0.82, c ?? fg, 800, w * 0.92); y += k * h; } };
 
 // A drilled hole seen from above: dark water, a wet rim, and the slush the auger threw up.
-function holeTexture() {
+export function holeTexture() {
   const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), rng = makeRng(8), dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   const q = g.createRadialGradient(64, 64, 14, 64, 64, 62); q.addColorStop(0, 'rgba(150,186,206,.95)'); q.addColorStop(0.5, 'rgba(186,208,222,.6)'); q.addColorStop(1, 'rgba(205,222,234,0)'); g.fillStyle = q; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 150; i++) { const a = rng.next() * 7, d = 21 + Math.abs(rng.normal()) * 13; dot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, rng.range(1, 3.4), rng.chance(0.6) ? 'rgba(236,244,250,.9)' : 'rgba(150,182,202,.8)'); } dot(64, 64, 21, '#7fb0c4'); dot(64, 65, 19, '#0a2c3c'); dot(64, 67, 17, '#041722'); return tex(cv);
@@ -213,7 +213,7 @@ export function makeSite({ holes, people, year, phone, busy = 1 }) {
       for (const w of walkers) { const [ax, az] = w.a, [bx, bz] = w.b, L = Math.hypot(bx - ax, bz - az), go = mood.uStand.value > 0.5 ? 0 : 1; w.walk = go ? (w.pace ??= w.walk) : 0; w.s += w.dir * dt * (w.pace ?? 1) * 1.3 * go / L; if (w.s > 1 || w.s < 0) { w.s = clamp(w.s); w.dir *= -1; } w.x = ax + (bx - ax) * w.s; w.z = az + (bz - az) * w.s; w.yaw = Math.atan2((bx - ax) * w.dir, (bz - az) * w.dir); }
       for (const r of runners) { const q = r.path[0]; if (!q) { r.done = true; continue; } const dx = q[0] - r.x, dz = q[1] - r.z, d = Math.hypot(dx, dz), s = 3.6 * dt; if (d < s + 0.1) { r.path.shift(); continue; } r.x += dx / d * s; r.z += dz / d * s; r.yaw = Math.atan2(dx, dz); } for (let i = runners.length; i--;) if (runners[i].done) runners.splice(i, 1);
       for (let i = moved.length; i--;) { const p = moved[i], dx = p.home.x - p.x, dz = p.home.z - p.z, d = Math.hypot(dx, dz); if (Math.hypot(eye.x - p.home.x, eye.z - p.home.z) < 1.8) continue; if (d < 0.04) { p.x = p.home.x; p.z = p.home.z; p.home = null; moved.splice(i, 1); } else { p.x += dx / d * Math.min(d, dt * 0.9); p.z += dz / d * Math.min(d, dt * 0.9); } crowd.at = null; }
-      crowd.move([...walkers, ...runners]);
+      crowd.move([...walkers, ...runners], eye);
       fire.scale.setScalar(0.75 + 0.12 * Math.sin(t * 13) * Math.sin(t * 5.1));
       if (shot >= 0) { shot += dt; puff.forEach((s, i) => { const k = clamp(shot / (2.6 + i * 0.35)); s.visible = k < 1; const r = 1.1 + i * 0.42 + k * 3.4; s.position.set(CANNON.x + Math.sin(0.5) * r, 1.3 + k * (0.9 + i * 0.16), CANNON.z + Math.cos(0.5) * r); s.scale.setScalar(0.7 + k * (3.4 + i * 0.3)); s.material.opacity = 0.8 * (1 - k) * Math.min(1, shot * 9); s.material.color.set(shot < 0.09 ? '#ffd9a0' : '#dfe6ec'); }); if (shot > 7) { shot = -1; puff.forEach(s => (s.visible = false)); } }
     },

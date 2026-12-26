@@ -6,9 +6,11 @@ import { makeSky, sky } from './atmo.js';
 import { makeGround, HOLE_R } from './ground.js';
 import { makeScenery } from './scenery.js';
 import { Rod, Auger, makeLure } from './tackle.js';
+import { Sled } from './sled.js';
 import { Arm, fishHold, makeHand } from './hands.js';
 import { makeSnowfall, Bits, Breath } from './particles.js';
 import { makeFish } from './fish.js';
+import { Below } from './below.js';
 import { makeYard } from './yard.js';
 import { makeShanty } from './shanty.js';
 import { snowHeight } from './ground.js';
@@ -73,10 +75,16 @@ export class World {
   }
   // Flakes ride the wind. Moving the start as the speed changes keeps them from jumping.
   setGust(v) { const w = this.snow.userData, t = w.uT.value; w.uSlip.value += t * (w.uWind.value - v); w.uWind.value = v; }
+  model(id) { return (this.fishes[id] ??= (() => { const m = makeFish(id); m.visible = false; this.scene.add(m); return m; })()); }
+  // Lower the underwater camera. It is built the first time you ask for it.
+  // quiet: build no shaders in the background. Some phones stop drawing when a page does.
+  async lower(quiet) {
+    if (this.below) return; const b = new Below(id => this.model(id)); if (!quiet) await Promise.race([this.r.compileAsync(b.scene, b.cam).catch(() => {}), new Promise(done => setTimeout(done, 3000))]); this.below = b;
+  }
   setFish(id, inches) {
     if (this.fish) this.fish.visible = false;
     if (!id) { this.fish = null; return; }
-    const f = this.fish = (this.fishes[id] ??= (() => { const m = makeFish(id); this.scene.add(m); return m; })());
+    const f = this.fish = this.model(id); f.visible = true;
     this.fishLen = inches * 0.0254 * 1.06; f.scale.setScalar(this.fishLen); this.swam = false; this.from = null; f.visible = false; f.userData.tint('#ffffff'); this.phase = 0; this.sculpted = -8; f.userData.uni.uHold.value.set(9, 9, 0);
   }
   // g: snapshot of the game this frame
@@ -92,7 +100,7 @@ export class World {
     this.lean += ((g.standing && !g.running ? 1 : 0) - this.lean) * k; const near = 1 - Math.exp(-dt * 38); L.x += (A.x - L.x) * near; L.y += (A.y - L.y) * near;
     const sw = g.motion ? 1 : 0; this.shake *= Math.exp(-dt * 5);
     const j = (g.rumble * 0.0022 + this.shake * 0.012) * sw;
-    cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand) - 0.72 * this.lean);
+    cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + (g.ride ? 0.27 : 0) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand) - 0.72 * this.lean);
     const P = g.player; if (P) {
       const st = (g.stride ?? 0) * Math.PI, sp = clamp((g.speed ?? 0) / 6) * sw; cam.position.x += P.x; cam.position.z += P.z; const h = Math.hypot(P.x, P.z) > 0.01 ? snowHeight(P.x, P.z) : 0; this.floor = (this.floor ?? h) + (h - (this.floor ?? h)) * Math.min(1, dt * 9); cam.position.y += this.floor + Math.abs(Math.sin(st)) * 0.075 * sp;
       cam.position.x += Math.cos(cam.rotation.y) * Math.sin(st) * 0.03 * sp; cam.position.z -= Math.sin(cam.rotation.y) * Math.sin(st) * 0.03 * sp;
@@ -104,14 +112,15 @@ export class World {
     cam.rotation.set(this.pitch + L.y, (g.menu ? -0.06 + Math.sin(t * 0.05) * 0.05 * sw : 0) + L.x, this.roll);
     if (this.yard.root.visible && this.yard.update(dt, t, g.flags, this.T.lantern, g.cup) === 'landed') this.brown.burst(this.yard.loose.position.x, 0.05, this.yard.loose.position.z, 24, 0.5, 0.9, 0.013, 0.1); this.brown.update(dt); if (!g.cup) this.yard.held.visible = false;
     this.rod.setHand(!!g.hand);
-    const fov = (this.portrait ? 66 : 55) + (g.running ? 5 * clamp((g.speed ?? 0) / 6) * sw : 0) + (g.focus ? -5 * g.focus : 0); this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    const fov = (this.portrait ? 66 : 55) + (g.running ? 5 * clamp((g.speed ?? 0) / 6) * sw : 0) + (g.ride ? 9 * clamp(g.ride.speed / 15) * sw : 0) + (g.focus ? -5 * g.focus : 0); this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     // A film shot, in site metres: { at: [x, y, z], to: [x, y, z], fov }.
     const C = g.cine; if (C) { cam.position.set(C.at[0] - this.base.x, C.at[1], C.at[2] - this.base.z); cam.lookAt(C.to[0] - this.base.x, C.to[1], C.to[2] - this.base.z); if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = this.fov = C.fov; cam.updateProjectionMatrix(); } this.sun.target.position.set(C.to[0] - this.base.x, 0, C.to[2] - this.base.z); this.sun.position.copy(this.sunDir).add(this.sun.target.position); this.filmed = true; }
     else if (this.filmed && !P) { this.filmed = false; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); }
+    if (g.ride) { cam.rotation.z += g.ride.lean * 0.45 * sw; this.sled.set(g.ride, t, this.portrait ? 0.85 : 0); }
     this.site?.update(dt, t, cam, this.halfWidth()); this.carry(dt, g);
     this.sky.position.copy(cam.position); cam.updateMatrixWorld();
 
-    this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm * 34, dt, g.rpm);
+    this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm, dt, g.rpm);
     this.rod.group.visible = g.rod; if (g.rod) this.rod.update(dt, { lift: g.lift, load: g.load, spring: g.spring, slack: g.slack, reel: g.reelSpin });
     if (this.second.root.visible) this.second.update(dt, g.second ?? {});
     const fill = this.poseFish(dt, g); this.sleeves(); const mouth = this.fish?.visible ? this.mouth() : null;
@@ -131,8 +140,9 @@ export class World {
     if (this.fish) for (const m of this.fish.userData.mats) m.emissiveIntensity = fill * { morning: 0.34, day: 0.2, night: 0.2 }[this.time];
     if (this.time === 'night') this.head.intensity = 9 * (1 - fill * 0.72);
   }
-  // The Extravaganza: put up its site, or take it down and go back to `lake`.
-  openSite(lake, o) { this.setLake(lake); this.ground.setFlat(true); this.site = makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blockView = null; }
+  // An event: put up its site, or take it down and go back to `lake`. The Extravaganza's site is
+  // built here. Other events bring their own, and the way they face.
+  openSite(lake, o, site, view = 0) { this.setLake(lake); this.standAt(lake.look, view); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; }
   closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
   // Work from this hole. It moves to the origin, where the full hole is drawn.
   atHole(h, mine) { this.base.x = h.x; this.base.z = h.z - HOLE_Z; this.site.hideHoles(mine ? [h] : []); this.scenery.near.visible = mine; this.scenery.tracks.visible = false; this.sit(false); }
@@ -193,14 +203,19 @@ export class World {
       m.quaternion.copy(f.quaternion).multiply(q.setFromAxisAngle(up, Math.PI - Math.atan((sway(x + e) - sway(x - e)) / (2 * e))));
     });
   }
+  // Get on the snowmobile, or off. It is built for the first ride. The headlamp reaches farther on it.
+  saddle(on) {
+    if (on && !this.sled) { this.sled = new Sled(); this.scene.add(this.sled.group); } if (!this.sled) return; if (on) { this.stand = this.lean = 0; this.pitch = -0.13; }
+    this.sled.group.visible = on; this.head.distance = on ? 60 : 26; this.head.intensity = this.T.headlamp * (on ? 60 : 9); this.head.target.position.y = on ? 0.12 : -0.32;
+  }
   // Give every hand in sight an arm that reaches back to the angler's shoulder.
   sleeves() {
     const [L, R] = this.arms, cam = this.cam, own = (this.mine ??= [V(), V(), V(), V()]); L.mesh.visible = R.mesh.visible = false;
-    const wear = (hand, onCam, ahead = 0, low = 0) => {
-      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * 0.2, -0.3 - low, 0.02 - ahead); out.set(s * 0.75, -1, 0.1);
+    const wear = (hand, onCam, ahead = 0, low = 0, wide = 0) => {
+      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * (0.2 + wide), -0.3 - low, 0.02 - ahead); out.set(s * 0.75, -1, 0.1);
       if (onCam) { sh.applyMatrix4(cam.matrixWorld); out.transformDirection(cam.matrixWorld); } else sh.add(cam.position); a.wear(hand, sh, out);
     };
-    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m, false, -0.12)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m, false, 0.06)); else wear(this.rod.mitt); }
+    if (this.sled?.group.visible) this.sled.hands.forEach(m => wear(m, true, -0.05, 0.1, 0.06)); if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m, false, -0.12, 0, this.auger.kind !== 'hand' ? 0 : m.userData.side < 0 ? 0.42 : 0.1)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m, false, 0.06)); else wear(this.rod.mitt); }
     if (this.yard.root.visible && this.yard.held.visible) wear(this.yard.mitt, true); const low = clamp((this.fishLen - 0.5) / 0.4) * 0.22 + clamp((this.fishLen - 1.1) / 0.5) * 0.25; this.hands.forEach(m => { if (m.visible) wear(m, true, 0, low); });
   }
   // Set out the second rod, or put it away.
@@ -211,11 +226,10 @@ export class World {
     this.site?.place(bx, bz); S.far.position.set(-bx, 0, -bz); S.near.position.set(-x, 0, -0.4 - z); S.tracks.position.set(-x, 0, -z); this.shanty.root.position.set(-x, 0, -z); this.ground.uOff.value.set(bx, bz); b.uMin.value.set(R.x0 - x, 0, R.z0 - z); b.uMax.value.set(R.x1 - x, inside ? R.top : -1, R.z1 - z);
     this.second.place(there ? -SECOND.x : SECOND.x, there ? 2 * HOLE_Z - SECOND.z : SECOND.z, floor); this.dirty = true;
   }
-  // Turn the far scenery so each spot has its own view of the lake.
   houseSpots() { this.scenery.far.updateMatrixWorld(); const o = this.yard.origin; return this.scenery.homes.map(h => { const p = h.getWorldPosition(V(0, 0, 0)); return { x: p.x + o.x, z: p.z + o.z }; }); }
-  // Things a runner has to go around, in lake coordinates. The scenery only turns when the spot changes.
+  // Things a runner has to go around, in lake coordinates. They only move when the spot changes.
   obstacles() {
-    if (this.blockView !== this.scenery.far.rotation.y) { const a = this.blockView = this.scenery.far.rotation.y, c = Math.cos(a) * this.scenery.far.scale.x, s = Math.sin(a) * this.scenery.far.scale.x, c1 = Math.cos(a), s1 = Math.sin(a); this.blocks = [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ x: t.x * c + t.z * s1, z: -t.x * s + t.z * c1, r: 0.95 }))]; }
+    this.blocks ??= [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ ...t, r: 0.95 }))];
     return this.blocks;
   }
   turning() { return Math.abs(this.aim.x - this.look.x) + Math.abs(this.aim.y - this.look.y) > 0.0015; }
@@ -229,12 +243,14 @@ export class World {
     const c = this.cam, at = V(0.17, -0.12, -0.45).applyMatrix4(c.matrixWorld), v = V(-0.5 + Math.random() * 0.5, 3.0, -4.6).applyQuaternion(c.quaternion); this.yard.spill(at, v);
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
+  // Build what stands around a spot: the lake's own look, with the spot's scene laid over it.
+  standAt(look, view = 0, inside = false) { this.scenery.stand(look, view, inside); this.view = view; this.blocks = null; this.ground.uBare.value = look.bare; if (this.T) { this.scenery.apply(this.T); this.lamps(); } this.dirty = true; }
   setSpot(spot) {
-    this.scenery.far.rotation.y = this.view = spot.view; this.scenery.inside(!!spot.inside); this.bearings = spot.sun ?? this.lake.look.sun; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
+    if (this.spot !== spot) { this.spot = spot; this.standAt({ ...this.lake.look, ...spot.scene }, spot.view, !!spot.inside); } this.bearings = spot.sun ?? this.lake.look.sun; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
     if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }
   }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.
-  lamps() { if (!this.T) return; const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
+  lamps() { if (!this.T) return; const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; if (this.scenery.houseLamp) this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
   // No snow falls inside the walls.
   keepDry() { const R = this.shanty.room, b = this.snow.userData; b.uMin.value.set(R.x0, 0, R.z0); b.uMax.value.set(R.x1, this.shanty.inside ? R.top : -1, R.z1); }
   // Step into the fish house, or back out on the open ice.
@@ -243,8 +259,8 @@ export class World {
     this.lamps(); this.dirty = true;
   }
   setLake(lake, first) {
-    if (this.lake === lake) return; this.lake = lake; this.bearings = lake.look.sun; this.scenery.setLake(lake.look); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.ground.uBare.value = lake.look.bare; this.blockView = null;
-    if (!first) { this.scenery.apply(this.T); this.lamps(); this.dirty = true; }
+    if (this.lake === lake) return; this.lake = lake; this.bearings = lake.look.sun; this.scenery.setLake(lake.look); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.spot = null; this.blocks = null;
+    if (!first) this.dirty = true;
   }
   // Build the shaders for what is on screen without holding up the page. The rest follow
   // later, so nothing stalls the first time it shows.
@@ -252,5 +268,11 @@ export class World {
     const s = this.scene, kids = s.children; if (!all) s.children = kids.filter(o => o.visible);
     const built = this.r.compileAsync(s, this.cam); s.children = kids; await built;
   }
-  render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); }
+  // Draw the whole site once behind the fade, hidden parts too. Then its pictures and models
+  // are on the graphics chip before the first step, and none of them load during the walk.
+  prime() {
+    const was = [], T = this.tote ??= makeTote(this.cam); for (const r of [this.site.root, T.root]) r.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    this.render(); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
+  }
+  render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); if (this.peek && this.below) this.below.render(this.r, this.peek); }
 }

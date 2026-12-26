@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>North Country: Icebound</title>
-<meta name="claude:search" content="A first-person ice fishing game set on ten Minnesota lakes, from Lake of the Woods and Lake Superior off Duluth to Leech, Vermilion and Gull. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Take part in the Extravaganza, a big contest with thousands of anglers on Gull Lake. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
+<meta name="claude:search" content="A first-person ice fishing game set on twelve Minnesota lakes, from Lake of the Woods and Lake Superior off Duluth to Leech, Vermilion and Gull. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Take part in the Extravaganza, a big contest with thousands of anglers on Gull Lake. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0c1826">
 <style>/*CSS*/</style>
@@ -18,10 +18,10 @@
   <section>
     <div class="seg" role="group" aria-label="How to fish"><button data-mode="jig">Open ice</button><button data-mode="house">Fish house</button><button data-mode="flag">Flag up</button></div>
     <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
-    <button id="air"><span data-air></span><b>Change weather</b></button>
+    <div id="cond"><button id="air" aria-label="Change weather"><span data-air></span><b>Change</b></button><button id="hard" aria-label="Change how hard the fish fight"><span>Easygoing</span><b>Change</b></button></div>
     <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
     <button id="go" class="main">Walk out and fish</button>
-    <div class="row"><button data-open="map">Lake map</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
+    <div class="row"><button data-open="map">Lake map</button><button id="under" class="brew">Bait</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
   </section>
   <button id="b-ev"><b>Extravaganza</b> <span>The big contest on Gull Lake</span></button>
   <div class="spots" id="spots" role="group" aria-label="Where to fish"></div>
@@ -29,7 +29,7 @@
 
 <div id="fade"></div>
 <div id="hud" hidden>
-  <div id="depth"><div><b id="ft">0</b><span>ft down</span></div><canvas id="trace" aria-hidden="true"></canvas><span id="count">0 landed</span></div>
+  <div id="depth"><div><b id="ft">0</b><span>ft down</span></div><div id="screen"><canvas id="trace" aria-hidden="true"></canvas><i id="lens"></i><button id="b-view"><span></span><kbd class="p">View</kbd><kbd class="k">T</kbd></button></div><span id="count">0 landed</span></div>
   <button id="b-pause">Menu</button>
   <p id="say" role="status"><span id="say-t"></span><small id="say-s"></small></p>
   <div id="tens" hidden><div class="bar"><div id="tfill"></div><i id="tdrag"></i></div><p><span>Line tension</span><b id="tword">Good</b></p></div>
@@ -38,8 +38,9 @@
   <p id="pa" role="status"><span id="pa-t"></span></p>
   <div id="toss" hidden><i></i></div>
   <div id="dos" hidden><button id="b-d1"><span></span><kbd class="p">Y</kbd><kbd class="k">G</kbd></button><button id="b-d2"><span></span><kbd class="p">B</kbd><kbd class="k">C</kbd></button><button id="b-d3"><span></span><kbd class="p">View</kbd><kbd class="k">T</kbd></button></div>
+  <button id="b-aug"><span></span><small>Change</small><kbd class="p">Y</kbd><kbd class="k">G</kbd></button>
   <button id="b-two" hidden>Second rod<kbd class="p">Y</kbd><kbd class="k">G</kbd></button>
-  <div id="tackle"><p><b id="t-name"></b><span id="t-hint"></span></p><div><div id="lures" role="group" aria-label="Lure"></div><button id="b-bait">Second rod<b id="t-bait"></b><kbd class="p">Y</kbd><kbd class="k">G</kbd></button></div><kbd class="p">LT and RT change the lure</kbd><kbd class="k">Q and E change the lure</kbd></div>
+  <div id="tackle"><p><b id="t-name"></b><span id="t-hint"></span></p><div><div id="lures" role="group" aria-label="Lure"></div><button id="b-bait"><b>Bait box</b><span id="t-bait"></span><kbd class="p">Y</kbd><kbd class="k">G</kbd></button></div><kbd class="p">LT and RT change the lure</kbd><kbd class="k">Q and E change the lure</kbd></div>
   <div id="left"><button id="b-out">Let out<kbd class="p">LB</kbd><kbd class="k">F</kbd></button><button id="b-reel"><span id="reel-l">Reel</span><kbd class="p">X</kbd><kbd class="k">R</kbd></button></div>
   <div id="right">
     <div id="dragbox"><button id="b-loose" aria-label="Loosen drag">−<kbd class="p">LT</kbd><kbd class="k">Q</kbd></button><p>Drag<b id="dragv">4 lb</b></p><button id="b-tight" aria-label="Tighten drag">+<kbd class="p">RT</kbd><kbd class="k">E</kbd></button></div>
@@ -66,14 +67,14 @@
   <div class="row"><button id="leave">Main menu</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div>
   <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
   <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
+  <div class="seg" role="group" aria-label="How hard the fish fight"><button data-hard="normal">Easygoing</button><button data-hard="old">Old Timer</button></div>
   <button data-quit hidden>Quit game</button>
 </div></div>
 
 <div id="settings" class="sheet" data-menu hidden><div>
   <h2>Settings</h2>
   <label>Bite help<input type="checkbox" data-set="assist" id="s-a"></label>
-  <label>Flasher<input type="checkbox" data-set="flasher" id="s-r"></label>
-  <label>Difficulty<select data-set="difficulty" id="s-d"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+  <label>Fish finder<select data-set="view" id="s-r"><option value="flasher">Flasher</option><option value="camera">Underwater camera</option><option value="off">None</option></select></label>
   <label>Frame rate<select data-set="fps" id="s-f"><option value="cool">Coolest phone</option><option value="auto">Balanced</option><option value="smooth">Smoothest</option></select></label>
   <label>Text size<input type="range" min="0.9" max="1.5" step="0.1" data-set="text" id="s-t"></label>
   <label>Look speed<input type="range" min="0.5" max="2" step="0.1" data-set="look" id="s-l"></label>
@@ -100,8 +101,8 @@
 </div></div>
 
 <div id="journal" class="sheet" data-menu hidden><div>
-  <header><h2>Fishing journal</h2><p><b class="got"></b> sizes found</p><div class="rank"><p><b id="j-rank"></b><span id="j-next"></span></p><div class="meter"><i id="j-bar"></i></div></div><button data-close class="main">Done</button></header>
-  <ul id="pages"></ul>
+  <header><h2>Fishing journal</h2><p><b class="got"></b> sizes found</p><div class="rank"><p><b id="j-rank"></b><span id="j-next"></span></p><div class="meter"><i id="j-bar"></i></div></div><button data-close class="main">Done</button><div class="seg" role="group" aria-label="Page"><button data-page="fish" aria-pressed="true">Fish</button><button data-page="goals" aria-pressed="false">Challenges</button></div></header>
+  <ul id="pages"></ul><div id="goals" hidden></div>
 </div></div>
 
 <div id="ev" class="sheet" data-menu hidden><div></div></div>
@@ -111,10 +112,15 @@
   <div id="l-info"><h2 id="l-name"></h2><p id="l-about"></p><p id="l-facts" class="dim"></p><p id="l-law" class="dim"></p><div class="who" id="l-who"></div><div class="row"><button id="l-go" class="main">Go to this lake</button><button data-close>Never mind</button></div></div>
 </div></div>
 
+<div id="bait" class="sheet" data-menu hidden><div>
+  <div class="now"><h2>Bait box</h2><button data-close>Close</button></div><div class="seg" id="k-rod" role="group" aria-label="Which rod"></div>
+  <p id="k-say" class="dim"></p><div id="k-list" role="group" aria-label="Bait"></div>
+</div></div>
+
 <div id="move" class="sheet" data-menu hidden><div>
   <h2>Try another spot</h2>
   <div class="spots" id="spots2" role="group" aria-label="Where to fish"></div>
-  <div class="row"><button id="m-go" class="main">Drill here</button><button data-close>Never mind</button></div>
+  <div class="row"><button id="m-ride" class="main">Ride there</button><button id="m-go">Go right there</button><button data-close>Never mind</button></div>
 </div></div>
 <script>/*JS*/</script>
 </body>

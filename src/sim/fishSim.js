@@ -9,7 +9,9 @@ let nextId = 1;
 export const DIFFICULTY = {
   easy: { window: 1.5, rate: 1.25, wary: 0.7, fight: 0.8 },
   normal: { window: 1.0, rate: 1.0, wary: 1.0, fight: 1.0 },
-  hard: { window: 0.72, rate: 0.8, wary: 1.35, fight: 1.2 }
+  hard: { window: 0.72, rate: 0.8, wary: 1.35, fight: 1.2 },
+  // Old Timer: fish bite as often as ever, but they know how to get off. See `old` in fight.js
+  old: { window: 0.85, rate: 1.0, wary: 1.0, fight: 1.0, old: true }
 };
 
 // Fish swim past the hole. Each one decides for itself whether to notice the
@@ -23,20 +25,25 @@ export class FishSim {
     this.clock = 0;
     this.quiet = 0;          // seconds since a fish so much as touched the lure
     this.wake = 1;           // how fast a dry spell runs out. More than 1 for a short contest
+    this.calm = 0;           // seconds the big fish stay close after a quiet auger
     this.dry = 45;           // seconds since one was hooked
     this.phase = rng.range(0, 100);
     this.tug = 0;            // load the fish adds to the spring bobber, signed
     this.striker = null;
     this.pulse = [];
     this.patience = 1;       // stretches how long a fish holds on
+    this.crowd = null;       // a school that has moved in or out, by species. See roam.js
     this.pace = 1;           // how often fish come by
     this.spawnAt = rng.range(4, 10);
   }
 
+  // What lives down there right now, and how much of it.
+  get odds() { const o = population(this.zone, this.time, this.air); for (const id in this.crowd) if (o[id]) o[id] *= this.crowd[id]; return o; }
+  setCrowd(c) { this.crowd = c; this.richAt = null; }
   // How good this water is right now. A spot full of fish that like the hour and the sky
   // sends more of them past the hole than one that does not.
   get richness() {
-    const k = `${this.time} ${this.air}`; if (this.richAt !== k) { this.richAt = k; this.rich = clamp((Object.values(population(this.zone, this.time, this.air)).reduce((a, b) => a + b, 0) / 3.2) ** 0.7, 0.62, 1.2); } return this.rich;
+    const k = `${this.time} ${this.air}`; if (this.richAt !== k) { this.richAt = k; this.rich = clamp((Object.values(this.odds).reduce((a, b) => a + b, 0) / 3.2) ** 0.7, 0.62, 1.2); } return this.rich;
   }
   // Slow swell between quiet water and a hot bite. Two periods that never line up.
   get activity() {
@@ -51,7 +58,7 @@ export class FishSim {
   // A lake can grow its own size of fish.
   sizeFor(id) {
     const s = { ...SPECIES[id].size, ...this.zone.fish[id]?.size };
-    let len = s.median * Math.exp(this.rng.normal() * s.spread);
+    const roll = () => s.median * Math.exp(this.rng.normal() * s.spread); let len = this.clock < this.calm ? Math.max(roll(), roll()) : roll();
     if (len > s.max || len < s.min) len = this.rng.range(s.min, s.median);
     const weight = weightFor(id, len) * this.rng.range(0.9, 1.12);
     return { length: len, weight, trophy: len >= s.trophy, usual: s };
@@ -61,8 +68,8 @@ export class FishSim {
 
   // The lure decides who turns toward the hole, so taste weighs on what swims by.
   spawnGroup(lure) {
-    const { rng, zone, time, luck } = this, kit = lure.kit;
-    const odds = population(zone, time, this.air), ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
+    const { rng, zone, luck, odds } = this, kit = lure.kit;
+    const ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     const id = ids[i], sp = SPECIES[id];
@@ -210,19 +217,22 @@ export class FishSim {
     this.tug = t;
   }
 
+  // How well the hook went in, 0 to 1. Quick hands bury it. A late set barely catches the lip.
+  static hold(f) { return 1 - clamp((f.strikeT / (f.strikeT + Math.max(0, f.window)) - 0.4) / 0.6); }
+
   // Returns the hooked fish, or null with a reason.
   setHook() {
     const { rng } = this;
     const f = this.striker;
     if (f) {
       this.striker = null;
-      if (rng.chance(0.94)) { this.take(f); return { fish: f }; }
+      if (rng.chance(0.94)) { f.hold = FishSim.hold(f); this.take(f); return { fish: f }; }
       this.leave(f, 6);
       return { fish: null, reason: 'missed' };
     }
     const nosing = this.fish.filter(x => x.state === 'inspect' && x.interest > 0.45 && this.clock - (x.lastNibble ?? -9) < 0.7);
     if (nosing.length) {
-      if (rng.chance(0.2)) { this.take(nosing[0]); return { fish: nosing[0] }; }
+      if (rng.chance(0.2)) { nosing[0].hold = 0.35; this.take(nosing[0]); return { fish: nosing[0] }; }
       if (rng.chance(0.5)) this.leave(nosing[0], 9); else nosing[0].interest = 0.3;
       return { fish: null, reason: 'early' };
     }

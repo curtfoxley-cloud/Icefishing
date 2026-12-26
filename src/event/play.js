@@ -35,7 +35,7 @@ export const ShowUp = {
     this.close(); $('menu').hidden = true; const f = $('fade'); f.classList.add('on'); this.ui.say(o.kind === 'practice' ? 'Friday. Driving out to the bay' : 'Taking the shuttle to the bay', 30); this.entering = true; const tick = () => new Promise(r => setTimeout(r, 60)); await new Promise(r => setTimeout(r, 340));
     this.home = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; const C = this.contest ?? new Contest({ year: y, holes: H, level: E.set.level, run }); await tick();
     const time = new Pace(FORMATS[E.set.length].minutes, RULES.line[run ? 'run' : 'casual']), S = this.show = { ...o, E, y, H, C, run, two: o.holes === 2, kit: new Set(o.kit ?? KIT.filter(k => k.on).map(k => k.id)), pail: null, porters: [], clock: time, get rate() { return time.rate(C.t); }, pa: 6, raffle: 0, warm: 1, lures: RUN.lures, bait: RUN.bait, cool: RUN.cool / time.secs('fishing'), money: RUN.money, boost: 0, landed: 0, seen: new Set(), told: new Set(), called: {}, wear: new Set(), inside: o.kind === 'watch' || o.kind === 'practice', hole: o.hole ?? H.free(2)[0], ahead: 0, rng: makeRng() };
-    this.year = this.holes = this.contest = null; document.body.dataset.ev = o.kind; document.body.classList.toggle('onehole', !S.two); this.mode = 'jig'; document.body.dataset.mode = 'jig'; this.goInside(false); this.flags = null; this.cup = null; this.count = 0; this.pailKept = this.pail; this.pail = [];
+    this.year = this.holes = this.contest = null; document.body.dataset.ev = o.kind; document.body.classList.toggle('onehole', !S.two); this.mode = 'jig'; document.body.dataset.mode = 'jig'; this.pickView(); this.goInside(false); this.flags = null; this.cup = null; this.count = 0; this.pailKept = this.pail; this.pail = [];
     this.lake = { ...LAKES.gull, id: 'gull', look: { ...LAKES.gull.look, houses: 'none', road: false } }; this.spot = H.spot(S.hole); this.time = 'day'; document.body.dataset.time = 'day';
     this.world.openSite(this.lake, { holes: H, people: C.people, year: y, busy }); await tick(); const W = this.world.site; W.share = this.crowdShare(); this.world.atHole(S.hole, o.kind !== 'watch'); this.world.openYard(false); this.aurora = false; this.setAir(y.air); this.audio.loons = false; this.audio.fair?.(true);
     const G = this.world.ground; G.setIce(this.iceIn = y.ice); G.setDrilled(true); G.setSlush(0.8); G.setFloat(1); this.dressUp(); this.paintBoard(); this.run = new Runner(); this.scoops = 0; this.dropping = false; this.depthMemo = null; this.fight = null; this.world.setFish(null); this.lure = new Lure(this.spot.depth, this.lure.kit); this.clearTwo(); this.setLure(this.store.lure); this.ui.hist.length = 0;
@@ -43,16 +43,16 @@ export const ShowUp = {
     if (o.kind === 'practice') { S.cleared = true; W.arrive(1e9); W.cheer = 0; } else { const from = o.kind === 'watch' ? 690 : E.set.full || run ? RULES.open : RULES.ceremony; C.to(from); W.arrive(from); this.setAir(airAt(y, from)); }
     this.ui.show('hud', true); this.ui.text('count', '0 landed'); this.world.faceHole();
     if (o.kind === 'practice') { G.setFloat(0); this.layTwo(); this.go('ready'); } else if (o.kind === 'watch') this.standAt(0, 30, 0); else if (E.set.full || run) this.standAt(LOT.x, LOT.z, 0); else { S.inside = S.cleared = true; G.setFloat(0); this.layTwo(); this.go('ready'); }
-    await this.world.warm(); this.entering = false; this.ui.hush(); f.classList.remove('on');
+    await this.world.warm(); this.world.prime(); this.entering = false; this.ui.hush(); f.classList.remove('on');
     if (o.kind === 'practice') this.ui.say(`Hole ${S.hole.n}. Practice as long as you like`, 5, '', 'No clock, no scale and no crowd until tomorrow'); else if (this.state === 'stroll') this.ui.say(o.kind === 'watch' ? 'Welcome to the bay' : 'Good morning from Gull Lake', 5, '', o.kind === 'watch' ? 'Look around. Follow the board. Try a brat' : 'Walk to the gate to check in');
     this.drawHud(true);
   },
   crowdShare() { const c = this.store.event?.set.crowd ?? 'auto'; return c === 'small' ? 0.3 : c === 'full' ? 1 : this.world.tired ? 0.25 : this.world.phone ? 0.6 : 1; },
-  hardness() { return this.show?.run ? 'hard' : this.set.difficulty; },
+  hardness() { return this.show?.run && this.set.difficulty !== 'old' ? 'hard' : this.set.difficulty; },
   // Take the site down and put the ordinary lake back.
   endShow() {
     const S = this.show; if (!S) return; if (S.run && !S.done && S.C.t >= RULES.start) { finish(S.E, { year: S.y.year, run: true, rank: null, of: S.C.board.rows.length, landed: S.landed, weighed: 0 }); S.E.year++; }
-    this.show = null; delete document.body.dataset.ev; document.body.classList.remove('onehole'); this.pills({}); $('mark').hidden = $('toss').hidden = true; $('pa').classList.remove('in'); this.world.closeSite(); this.world.scenery.near.visible = true; this.audio.fair?.(false); this.audio.hushVoice(); this.audio.hushFair(false); delete this.audio.clips?.anthem; const h = this.home; this.lake = h.lake; this.spot = h.spot; this.world.setLake(h.lake); this.pail = [];
+    this.show = null; this.pickView(); delete document.body.dataset.ev; document.body.classList.remove('onehole'); this.pills({}); $('mark').hidden = $('toss').hidden = true; $('pa').classList.remove('in'); this.world.closeSite(); this.world.scenery.near.visible = true; this.audio.fair?.(false); this.audio.hushVoice(); this.audio.hushFair(false); delete this.audio.clips?.anthem; const h = this.home; this.lake = h.lake; this.spot = h.spot; this.world.setLake(h.lake); this.pail = [];
     this.setMode(h.mode); this.setTime(h.time); this.setSpot(h.spot.id); this.home = null; save(this.store);
   },
   // ---- the clock ----
@@ -83,11 +83,11 @@ export const ShowUp = {
   },
   // People run their fish in, a minute before the scale reads it.
   runIn() { const S = this.show, Q = S.C.queue, at = this.where(); while (S.ahead < Q.length && Q[S.ahead].t < S.C.t + 0.6) { const h = S.C.byId.get(Q[S.ahead++].who).hole; if (Math.hypot(h.x - at.x, h.z - at.z) < 60 && Q[S.ahead - 1].t > S.C.t) this.world.site.runner(h); } },
-  tell(text, id) { this.ui.text('pa-t', text); $('pa').classList.add('in'); this.paOff = 5.5; if (id) this.audio.voice(`pa-${id}`); },
-  announce([id, text], loud) { this.tell(text, id); if (loud && this.state !== 'fight') this.input.buzz(40, 0.4, this.set.haptics); },
+  tell(text) { this.ui.text('pa-t', text); $('pa').classList.add('in'); this.paOff = 5.5; },
+  announce([id, text], loud) { this.tell(text); if (loud && this.state !== 'fight') this.input.buzz(40, 0.4, this.set.haptics); },
   tickPA(dt) {
     const S = this.show, t = S.C.t; if (this.paOff > 0 && (this.paOff -= dt) <= 0) $('pa').classList.remove('in');
-    if (this.state === 'stroll') for (const v of VENDORS) { const p = PLACES[v.id], a = this.where(); if (Math.hypot(p.x - a.x, p.z - a.z) < 7 && !(S.called[v.id] > this.world.clock) && !(this.paOff > 0)) { S.called[v.id] = this.world.clock + 45; this.tell(`“${v.call}”`, `call-${v.id}`); } }
+    if (this.state === 'stroll') for (const v of VENDORS) { const p = PLACES[v.id], a = this.where(); if (Math.hypot(p.x - a.x, p.z - a.z) < 7 && !(S.called[v.id] > this.world.clock) && !(this.paOff > 0)) { S.called[v.id] = this.world.clock + 45; this.tell(`“${v.call}”`); } }
     if ((S.pa -= dt) > 0 || this.paOff > 0 || ['ceremony', 'weigh', 'awards', 'results', 'fight'].includes(this.state) || t >= 885) return; const list = t < RULES.ceremony ? PA.morning : t < RULES.end ? PA.contest : null; S.pa = this.rng.range(28, 55); if (!list) return;
     const left = list.filter(l => !S.seen.has(l[0])); if (left.length) { const l = left[this.rng.int(0, left.length - 1)]; S.seen.add(l[0]); this.announce(l); }
   },
@@ -105,10 +105,11 @@ export const ShowUp = {
     if (S.pail) return S.pail.life > 0 ? { ...PLACES.scale, label: 'Scale' } : null; if (!S.inside) return { ...PLACES.gate, label: 'Gate' }; if (S.goal) return S.goal; if (S.kind === 'watch' || S.C.t >= RULES.end) return null; return { x: S.hole.x, z: S.hole.z + 0.6, label: `Hole ${S.hole.n}` };
   },
   point(q) {
-    const el = $('mark'), a = this.where(); if (!q) return void (el.hidden = true); const d = Math.hypot(q.x - a.x, q.z - a.z), w = this.world.clock < (this.wayAt ?? 0) && this.way ? this.way : wayTo(a, q), dx = w.x - a.x, dz = w.z - a.z; if (d < 2.2) return void (el.hidden = true); if (w !== this.way) { this.way = w; this.wayAt = this.world.clock + 0.2; }
+    const el = $('mark'), a = this.where(); if (!q) return void (el.hidden = true); const d = Math.hypot(q.x - a.x, q.z - a.z), w = this.world.clock < (this.wayAt ?? 0) && this.way ? this.way : this.perch ? q : wayTo(a, q), dx = w.x - a.x, dz = w.z - a.z; if (d < 2.2) return void (el.hidden = true); if (w !== this.way) { this.way = w; this.wayAt = this.world.clock + 0.2; }
     const off = wrap(Math.atan2(-dx, -dz) - this.world.look.x), half = this.world.halfWidth(), side = Math.abs(off) > half * 0.9, x = clamp(0.5 - 0.5 * Math.tan(clamp(off, -1.4, 1.4)) / Math.tan(half), 0.1, 0.9); el.hidden = false; el.style.left = (side ? (off > 0 ? 12 : 88) : x * 100) + '%'; this.ui.text('mark', side ? (off > 0 ? `‹ ${q.label}` : `${q.label} ›`) : `${q.label}, ${feet(d)}`);
   },
   on_stroll(dt, inp, act, g) {
+    if (this.perch) return this.strollPerch(dt, inp, act, g);
     const R = this.run, W = this.world, S = this.show, push = Math.max(inp.act && this.input.device !== 'pad' ? 1 : 0, inp.fwd) * clamp(this.t * 3);
     if (R.update(dt, W.look.x, push, false, PACE)) { this.audio.crunch(0, 0.16); this.input.buzz(8, 0.1, this.set.haptics); } W.site.block(R); const a = this.where();
     if (!S.inside && a.z < 126.4) { R.z = 126.4 - W.base.z; if (!this.tips.gate) { this.tips.gate = true; this.ui.say('Check in at the gate first', 3); } }
@@ -182,7 +183,7 @@ export const ShowUp = {
   keepShow() {
     if (this.state !== 'catch' || !this.verdict?.ok || this.fading) return; const S = this.show, C = S.C, f = this.fight.fish, fish = { species: f.species, length: f.length, weight: f.weight }; $('card').hidden = true; document.activeElement?.blur(); this.audio.splash(0.5);
     if (S.E.set.porter && !S.run) { S.porters.push({ fish, caughtAt: C.t, at: Math.min(C.t + 2 + S.H.toScale(S.hole) / 1.7 / 60, C.line - 0.02) }); this.world.site.runner(S.hole); this.ui.say('A volunteer took your fish to the scale', 4); return this.reset(); }
-    S.pail = { fish, caughtAt: C.t, life: 1 }; this.fade(() => { this.fight = null; this.world.setFish(null); if (this.atTwo) { this.atTwo = false; this.world.sit(false); this.world.lure.userData.pick(this.store.lure); } this.lure.reset(); this.clearTwo(); this.run.x = 0.5; this.run.z = 0.9; this.run.vx = this.run.vz = 0; const a = this.where(), h = this.world.base, L = this.world; L.look.x = L.aim.x = Math.atan2(-(PLACES.scale.x - h.x), -(PLACES.scale.z - h.z)); L.look.y = L.aim.y = 0; this.go('stroll'); this.ui.say('Get it to the weigh-in tent', 4, 'big', this.set.assist ? 'Follow the orange marker' : ''); });
+    S.pail = { fish, caughtAt: C.t, life: 1 }; this.fade(() => { this.fight = null; this.world.setFish(null); if (this.atTwo) { this.atTwo = false; this.world.sit(false); this.world.lure.userData.pick(this.store.lure, this.jigBait); } this.lure.reset(); this.clearTwo(); this.run.x = 0.5; this.run.z = 0.9; this.run.vx = this.run.vz = 0; const a = this.where(), h = this.world.base, L = this.world; L.look.x = L.aim.x = Math.atan2(-(PLACES.scale.x - h.x), -(PLACES.scale.z - h.z)); L.look.y = L.aim.y = 0; this.go('stroll'); this.ui.say('Get it to the weigh-in tent', 4, 'big', this.set.assist ? 'Follow the orange marker' : ''); });
   },
   tickPorters() { const S = this.show; for (const p of S.porters) if (!p.done && S.C.t >= p.at) { p.done = true; const r = S.C.weigh(p.fish, 1, p.caughtAt); if (r.ok) this.ui.say(`Your ${lower(p.fish.species)}: ${r.row.w.toFixed(2)} lb`, 5, 'big', r.better ? `${ordinal(r.rank)} place. Fish ${S.C.board.weighed} on the scale today` : 'Your best is still heavier'); this.paintBoard(); } S.porters = S.porters.filter(p => !p.done); },
   // ---- the scale ----

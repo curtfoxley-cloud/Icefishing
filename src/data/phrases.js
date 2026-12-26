@@ -1,5 +1,4 @@
 // What you mutter when a fish gets away. `big` lines wait for a fish worth mourning.
-// To give a line a voice, save a recording as src/voice/<id>.mp3 and build again.
 export const PHRASES = [
   { id: 'uff-da', text: 'Uff da!' },
   { id: 'oh-no', text: 'Oh no!' },

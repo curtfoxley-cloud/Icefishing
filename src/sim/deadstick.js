@@ -1,6 +1,6 @@
 import { FishSim } from './fishSim.js';
 import { gear } from './lure.js';
-import { BAITS } from '../data/lures.js';
+import { BAITS } from '../data/bait.js';
 
 // The second rod. Live bait hangs a foot off the bottom and does its own work, so it
 // draws fewer fish than a jig. A fish holds real food longer, so you have time to get there.
@@ -18,6 +18,6 @@ export class Deadstick {
     this.sim.update(dt, this.lure); return this.sim.drain();
   }
   // Take the rod. Returns the fish, if it is still there.
-  grab() { const f = this.sim.striker; if (f) { this.sim.striker = null; this.sim.take(f); } return f; }
+  grab() { const f = this.sim.striker; if (f) { f.hold = FishSim.hold(f); this.sim.striker = null; this.sim.take(f); } return f; }
   rebait(secs = 5) { this.rest = secs; this.lure.depth = this.lure.line = 0; this.sim.pulse.length = 0; this.sim.tug = 0; }
 }

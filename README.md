@@ -2,11 +2,19 @@
 
 A first-person ice fishing game set in northern Minnesota, for Android and Steam Deck.
 
-This is an early build. It has ten lakes, twenty-seven kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion, Gull Lake, Fish Lake and Pike Lake each have five or six spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
+This is an early build. It has twelve lakes, twenty-seven kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion, Gull Lake, Fish Lake, Pike Lake, Mille Lacs and Lake Winnibigoshish each have five or six spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
 
 There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. On Lake of the Woods it is a resort rental, and the holes are drilled before you get there. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
 
-While your line is up you can pick one of five lures. Each fish has its own taste, so the lure changes what bites. A second rod soaks a shiner or a waxworm in its own hole. When its bobber dips, grab it. The flasher shows the bottom, your lure and the fish under you. You can turn it off in Settings.
+While your line is up you can pick one of five lures. Each fish has its own taste, so the lure changes what bites. A second rod soaks a shiner or a waxworm in its own hole. When its bobber dips, grab it. The flasher shows the bottom, your lure and the fish under you. The button beside it (or T, or View on a gamepad) swaps it for the underwater camera, which shows the lure and any fish that come to look. Press again to turn both off. Settings has the same choice.
+
+The journal has a second page of 21 optional challenges, each done once. They pay points and gear in new colors. They live in `src/data/goals.js`, and `npm run goals` checks that every one can be finished. A trip starts on the main menu and ends when you go back there.
+
+There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
+
+Changing spots starts a short snowmobile ride, about ten seconds. "Go right there" skips it. The ride is in `src/ride.js` and the machine is in `src/world/sled.js`. It is built the first time you ride.
+
+The camera lives in `src/world/below.js`. It draws a second small scene into the `#lens` box, and it is only built the first time you use it. Each lake in `src/data/lakes.js` sets the color of its water and how far you can see with `water`. A spot can set `litter: 'wood'` for stumps in place of rocks.
 
 ## The Extravaganza
 
@@ -43,6 +51,21 @@ Each copy keeps its own journal. Settings, then "Move my journal", gives you a c
 
 To ship an update, raise `version` in both `package.json` and `app/deck/package.json`.
 
+## Perch Power Hour
+
+A ten minute event in late March, off Ravens Point on Lake Winnibigoshish. Pick the lake, then tap the red button on the main menu. Two schools of perch go from hole to hole, and you follow them. Kids on their feet mean fish. Ten perch in the pail is a good day.
+
+`src/data/perch.js` holds the numbers, `src/sim/schools.js` moves the schools, `src/event/perch.js` runs the day and `src/world/perchbay.js` draws it. `npm run perch` tests it. It runs on the lake with the id `winnie`, off its `ravens` spot.
+
+## Easygoing or Old Timer
+
+Pick one on the main menu or the pause screen. You can switch at any time.
+
+- **Easygoing** is where you start. A fish almost never gets off once it is hooked.
+- **Old Timer** fish bite just as often, but they fight dirty. They run again, swim at you to make slack, and dive when they see the light. Reel against a run and the hook tears out or the line parts. A late hook set barely holds. Pike and muskie chew the line. The rod nods and the phone buzzes just before a run.
+
+`npm run fights` plays thousands of fights with careful and careless bots and prints how many fish get off.
+
 ## Controls
 
 | Action | Touch | Steam Deck / gamepad | Keyboard and mouse |
@@ -64,12 +87,15 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 
 - `src/progress.js` holds catch ratings, points and angler ranks.
 - `src/data` holds species, lakes, lighting, weather, coffee and the lines you say when a fish gets away. Tune the game here first.
+- `src/sim/roam.js` moves the perch school on Big Winnie. It leaves after five to eight minutes, and moving to another of its spots finds it again. A lake turns this on with `roam` in `src/data/lakes.js`. `npm run roam` checks that moving pays.
+- `src/data/bait.js` holds the baits and which fish take them. `rig` in `src/data/lures.js` puts a bait on a lure. A change of bait should change what bites, not how often. `npm run baits` prints both.
 - `src/data/limits.js` holds what you may keep on each lake, from the 2026 Minnesota winter rules. Check it each year. `npm run limits` tests it.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.
-- `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized, except the loons, the Extravaganza's crowd, cannon and anthem, and any recordings you add. The loons are a public domain recording by the U.S. Fish and Wildlife Service. They call only at spots marked `loons` in `src/data/lakes.js`.
+- `src/world/scenery.js` has two parts. The shore belongs to the lake and is built once. The place belongs to the spot and is built when the spot changes: islands, banks, rocks, reeds, neighbors, road and landmarks. Each spot's `scene` in `src/data/lakes.js` says what is there, and the top of that file explains the fields. The landmarks are in `src/world/marks.js`.
+- `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized, except the loons and the Extravaganza's crowd, cannon and anthem. Everything people say is text on screen. The loons are a public domain recording by the U.S. Fish and Wildlife Service. They call only at spots marked `loons` in `src/data/lakes.js`.
 - `src/world/duluth.js` draws the Lift Bridge, the canal lights and the town, set out in real metres.
-- `src/voice` is where recordings go. Its README says how to name them. `npm run build` packs them in.
+- `src/voice` holds those recordings. Its README says where each one came from. `npm run build` packs them in.
 - `npm run balance` plays the simulation with bots and prints catch rates and fight lengths. Add a lake id, such as `npm run balance superior`.
 - `npm run rates` plays 20 minutes with a jig and a second rod on every spot, time and weather, and prints how often fish come. Add a lake id for one lake. The aim is about 10 fish in 20 minutes.
 

@@ -31,10 +31,15 @@ export function records(E) {
   return { entered: all.length, finish: ranks.length ? Math.min(...ranks) : null, best: fish.sort((a, b) => b.w - a.w), weighed: all.reduce((a, y) => a + (y.weighed ?? 0), 0), prizes: all.filter(y => y.prize), wins: all.filter(y => y.rank === 1).length, streak: top };
 }
 
+// Perch Power Hour days, one row a year.
+export function tidyPerch(l) {
+  const n = (v, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(0, v)) : 0);
+  return (Array.isArray(l) ? l.slice(-200) : []).filter(y => y && Number.isFinite(y.year)).map(y => ({ year: Math.round(Math.max(CALENDAR.first, n(y.year, 9999))), kept: Math.round(n(y.kept, 20)), jumbo: Math.round(n(y.jumbo, 20)), lb: n(y.lb, 99), best: n(y.best, 30), patch: !!y.patch }));
+}
 // For moving a journal between copies: keep only what the game knows.
 export function tidy(d) {
   if (!d || typeof d !== 'object') return undefined; const n = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo), yr = v => Math.round(n(v, CALENDAR.first, 9999));
   const rows = l => (Array.isArray(l) ? l.slice(0, 500) : []).filter(y => y && Number.isFinite(y.year)).map(y => ({ year: yr(y.year), rank: Number.isFinite(y.rank) ? Math.round(n(y.rank, 1, 9999)) : null, of: Math.round(n(y.of, 0, 9999)), landed: Math.round(n(y.landed, 0, 999)), weighed: Math.round(n(y.weighed, 0, 999)), prize: typeof y.prize === 'string' ? y.prize.slice(0, 60) : null, ...(Object.hasOwn(SPECIES, y.species ?? '') && { species: y.species, length: n(y.length, 0, 99), w: n(y.w, 0, 199) }) }));
   const keys = (o, table) => Object.fromEntries(Object.keys(o ?? {}).filter(k => Object.hasOwn(table, k)).map(k => [k, table === FEATS ? yr(o[k]) : true]));
-  return { year: yr(d.year), salt: Math.round(n(d.salt, 1, 1e6)), cash: Math.round(n(d.cash, 0, 1e7)), years: rows(d.years), runs: rows(d.runs), feats: keys(d.feats, FEATS), gear: keys(d.gear, GEAR), wear: Object.fromEntries(Object.entries(d.wear ?? {}).filter(([, v]) => Object.hasOwn(GEAR, v ?? ''))), met: !!d.met };
+  return { year: yr(d.year), salt: Math.round(n(d.salt, 1, 1e6)), cash: Math.round(n(d.cash, 0, 1e7)), years: rows(d.years), runs: rows(d.runs), feats: keys(d.feats, FEATS), gear: keys(d.gear, GEAR), perch: tidyPerch(d.perch), wear: Object.fromEntries(Object.entries(d.wear ?? {}).filter(([, v]) => Object.hasOwn(GEAR, v ?? ''))), met: !!d.met };
 }

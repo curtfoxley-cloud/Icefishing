@@ -100,12 +100,23 @@ export const VENDORS = [
 
 // Looks you keep for good, here and on every other lake. `win` says how you get one.
 export const GEAR = {
+  'auger-plain': { slot: 'auger', name: 'Gas auger', color: '#b9331d', free: true, does: 'Quick and loud' }, 'auger-hand': { slot: 'auger', name: 'Hand auger', color: '#8f999f', free: true, does: 'Slow and quiet. Big fish stay close for a while' }, 'auger-electric': { slot: 'auger', name: 'Electric auger', color: '#d9a21f', does: 'Quick and quiet. Big fish stay close for a while', win: 'Challenge: Ten through the ice' },
   'mitts-plain': { slot: 'mitts', name: 'Leather choppers', color: '#b07a3e', free: true }, 'mitts-blaze': { slot: 'mitts', name: 'Blaze orange mitts', color: '#e8622a', win: 'Sold at North Country Outfitters' }, 'mitts-green': { slot: 'mitts', name: 'Pine green mitts', color: '#3f6b4c', win: 'Sold at North Country Outfitters' }, 'mitts-jaycee': { slot: 'mitts', name: 'Extravaganza mitts', color: '#2f5f9a', win: 'Take part once' },
+  'mitts-night': { slot: 'mitts', name: 'Midnight mitts', color: '#2b3350', win: 'Challenge: After dark' }, 'mitts-storm': { slot: 'mitts', name: 'Storm gray mitts', color: '#7f8b96', win: 'Challenge: Storm watch' }, 'mitts-old': { slot: 'mitts', name: 'Old Timer mitts', color: '#6b3f22', win: 'Challenge: Hold on tight' },
   'rod-plain': { slot: 'rod', name: 'Black rod', color: '#1c2b33', free: true }, 'rod-red': { slot: 'rod', name: 'Contest red rod', color: '#a02a1e', win: 'Weigh in a fish' }, 'rod-blue': { slot: 'rod', name: 'Ice blue rod', color: '#3f8fc0', win: 'Finish in the top 50' }, 'rod-gold': { slot: 'rod', name: 'Gold champion rod', color: '#d6a32c', win: 'Win the Extravaganza' },
+  'rod-birch': { slot: 'rod', name: 'Birch rod', color: '#d8c7a4', win: 'Challenge: Feel your way' }, 'rod-pike': { slot: 'rod', name: 'Pike green rod', color: '#4f7a3f', win: 'Challenge: Gator' }, 'rod-copper': { slot: 'rod', name: 'Copper rod', color: '#b3683a', win: 'Challenge: Wall hangers' },
   'pail-plain': { slot: 'pail', name: 'White pail', color: '#e2e4e0', free: true }, 'pail-blue': { slot: 'pail', name: 'Event pail', color: '#3d7ab8', win: 'Sold at North Country Outfitters' }, 'pail-run': { slot: 'pail', name: 'Black pail of the Run', color: '#33383d', win: 'Finish the Extravaganza Run in the top 150' },
+  'pail-red': { slot: 'pail', name: 'Red pail', color: '#a83a2c', win: 'Challenge: A dozen kinds' }, 'pail-copper': { slot: 'pail', name: 'Copper pail', color: '#b87445', win: 'Challenge: The whole book' },
+  'pail-perch': { slot: 'pail', name: 'Perch pail', color: '#b9a52e', win: 'Have a good day at the Perch Power Hour' },
+  'box-tan': { slot: 'box', name: 'Tan tackle box', color: '#a58a5c', win: 'Challenge: Mixed bag' }, 'box-map': { slot: 'box', name: 'Lake blue tackle box', color: '#35719c', win: 'Challenge: Every lake' },
   'box-plain': { slot: 'box', name: 'Green tackle box', color: '#24463a', free: true }, 'box-event': { slot: 'box', name: 'Extravaganza tackle box', color: '#c84a24', win: 'Enter three years' }, 'box-legend': { slot: 'box', name: 'Local Legend box', color: '#7a2f6b', win: 'Finish in the top 10' }
 };
-export const SLOTS = { mitts: 'Mitts', rod: 'Rod', pail: 'Pail', box: 'Tackle box' };
+// How each auger drills. pace: inches a second. turn: how fast it spins. calm: how many
+// seconds the big fish stay close after you drill. The gas auger scares them off.
+export const AUGERS = {
+  'auger-plain': { pace: 4.7, turn: 34, calm: 0, sound: 'gas' }, 'auger-hand': { pace: 2.3, turn: 9.5, calm: 300, sound: 'hand' }, 'auger-electric': { pace: 5.6, turn: 30, calm: 300, sound: 'electric' }
+};
+export const SLOTS = { auger: 'Auger', mitts: 'Mitts', rod: 'Rod', pail: 'Pail', box: 'Tackle box' };
 
 export const FEATS = {
   first: ['First Timer', 'Take part in the Extravaganza'], board: ['On the Board', 'Weigh in your first fish'], nice: ['Minnesota Nice', 'Finish in the top 150'], big: ['Big Fish Energy', 'Weigh in a fish over 5 pounds'], wait: ['The Long Wait', 'Catch your best fish in the last 15 minutes'],
@@ -114,7 +125,7 @@ export const FEATS = {
 
 // What goes on the sled. `ok: false` never gets past the gate.
 export const KIT = [
-  { id: 'chisel', name: 'Ice chisel', ok: true, on: true, does: 'Clears your hole fast' }, { id: 'flasher', name: 'Flasher', ok: true, on: true, does: 'Shows the bottom, your lure and the fish' }, { id: 'camera', name: 'Underwater camera', ok: true, on: false, does: 'Names the fish by your lure' },
+  { id: 'chisel', name: 'Ice chisel', ok: true, on: true, does: 'Clears your hole fast' }, { id: 'flasher', name: 'Flasher', ok: true, on: true, does: 'Shows the bottom, your lure and the fish' }, { id: 'camera', name: 'Underwater camera', ok: true, on: false, does: 'Shows and names the fish by your lure' },
   { id: 'chair', name: 'Folding chair', ok: true, on: true, does: 'You lose heat slower' }, { id: 'heater', name: 'Portable heater', ok: true, on: false, does: 'Keeps your hands warm' }, { id: 'tipup', name: 'Tip-up', ok: true, on: false, does: 'Holds your second line. Needs a second hole' },
   { id: 'shiners', name: 'Shiners, 3 inch', ok: true, on: true, does: 'Bait for the second hole' }, { id: 'suckers', name: 'Suckers, 7 inch', ok: false, on: false, does: 'Over the 4-inch bait limit' }, { id: 'auger', name: 'Your auger', ok: false, on: false, does: 'The holes are drilled for you' }, { id: 'shelter', name: 'Pop-up shelter', ok: false, on: false, does: 'Holes must stay in plain sight' }, { id: 'screen', name: 'Windbreak', ok: false, on: false, does: 'Holes must stay in plain sight' }, { id: 'sled', name: 'Snowmobile', ok: false, on: false, does: 'It stays in the lot' }
 ];
@@ -122,7 +133,7 @@ export const SLED = 6;                                           // things that 
 
 export const RUN = { lures: 2, bait: 9, money: 25, kit: ['chisel', 'flasher', 'chair'], cool: 1.94 };     // heat lost over the fishing hours
 
-// Said over the speakers, and shown on screen. A recording in src/voice named pa-<id> plays with it.
+// Said over the speakers. The words show on screen. The id marks a line as said.
 // Where the second half of the anthem recording starts, in seconds. A Quick event has no time for all of it.
 export const ANTHEM = { second: 34.05 };
 export const PA = {

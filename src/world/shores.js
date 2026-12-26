@@ -16,6 +16,12 @@ function bare(g, rng, x, y, h, l) {
   };
   limb(x, y, -Math.PI / 2 + rng.range(-0.08, 0.08), h * 0.34, Math.max(1, h * 0.035));
 }
+// The same tree from a mile off: a fan of twigs in one stroke. Cheap enough for thousands.
+function broom(g, rng, x, y, h, l) {
+  g.strokeStyle = gray(l, 0.8); g.lineWidth = Math.max(0.7, h * 0.022); g.beginPath(); g.moveTo(x, y); g.lineTo(x, y - h * 0.4);
+  for (let i = -4; i <= 4; i++) { const a = i * 0.2 + rng.range(-0.08, 0.08), r = h * (0.62 - Math.abs(i) * 0.05) * rng.range(0.85, 1.05), b = y - h * rng.range(0.28, 0.42); g.moveTo(x, b); g.lineTo(x + Math.sin(a) * r * 0.8, b - Math.cos(a) * r); }
+  g.stroke();
+}
 function spire(g, rng, x, y, h, l, fat = 0.13) {
   g.fillStyle = gray(l); g.beginPath(); g.moveTo(x, y - h); const n = 6; for (let i = 1; i <= n; i++) { const t = i / n; g.lineTo(x + h * fat * t * rng.range(0.7, 1.15), y - h * (1 - t)); g.lineTo(x + h * fat * t * 0.55, y - h * (1 - t) - h * 0.015); } for (let i = n; i > 0; i--) { const t = i / n; g.lineTo(x - h * fat * t * 0.55, y - h * (1 - t) - h * 0.015); g.lineTo(x - h * fat * t * rng.range(0.7, 1.15), y - h * (1 - t)); } g.fill();
   if (h > 16) { g.fillStyle = 'rgba(228,236,246,.5)'; for (let i = 1; i < n; i++) { const t = i / n; g.fillRect(x - h * fat * t * 0.6, y - h * (1 - t) - 1, h * fat * t * 0.7, 1.6); } }
@@ -202,7 +208,60 @@ function ring(H, shore) {
   return [cv, lc];
 }
 
+// A shore close at hand: an island, a point or the side of a bay, in the lake's own woods.
+// `rise` is how much of the height is bank, `homes` how many buildings stand on it, `tall` how
+// high the trees reach, and `thick` how close they grow.
+const WOODS = {          // birch, red pine, bare hardwood, and spruce for the rest; then the cabin colors
+  duluth: [0.42, 0.06, 0.1], bog: [0.12, 0, 0.1], homes: [0.08, 0, 0.8, ['#e4e2da', '#8f9aa3', '#a08468', '#c9c0ac', '#6f7d86']], points: [0.46, 0.18, 0.06, ['#5e4633', '#7b3a2c', '#46604f']], flats: [0.2, 0, 0.55, ['#5e4633', '#c9c0ac']], pines: [0.14, 0.12, 0, ['#6b4a32', '#7b3a2c', '#46604f']],
+  basin: [0.12, 0.02, 0.62, ['#5e4633', '#c9c0ac', '#7b3a2c', '#4f6577']], forest: [0.2, 0.34, 0, ['#5e4633']],
+  resorts: [0.24, 0.6, 0.02, ['#7b3a2c', '#5e4633', '#3f5a4a', '#74553a']], flooded: [0.42, 0.02, 0.14, ['#5d4632', '#4c5d4a', '#70402f']], ring: [0.5, 0.02, 0.3, ['#5e4633', '#7b3a2c', '#46604f', '#c9c0ac', '#4f6577']], shield: [0.24, 0.1, 0]
+};
+export function bank(kind, w, h, seed, { rise = 0.12, homes = 0, tall = 0.8, thick = 1, clay = 0, sand = 0, flat = 0 } = {}) {
+  const px = Math.min(10, 2048 / w), [cv, g] = canvas(Math.round(w * px), Math.round(h * px)), [lc, l] = homes ? canvas(cv.width, cv.height) : [null, null], W = cv.width, H = cv.height, rng = makeRng(seed), [pb, pr, pd, walls = ['#5e4633']] = WOODS[kind];
+  const end = u => Math.min(1, u * 5, (1 - u) * 5) ** 0.7, land = u => H * rise * end(u) * (0.85 + 0.2 * Math.sin(u * 9 + seed) + 0.1 * Math.sin(u * 23 + seed * 2)), crown = u => end(u) * (0.8 + 0.16 * Math.sin(u * 7 + seed * 3) + 0.1 * Math.sin(u * 19 + seed));
+  const wood = (n, lum, k, back) => {
+    for (let i = 0; i < n; i++) {
+      const x = rng.next() * W, u = x / W, t = H * tall * k * crown(u) * rng.range(0.55, 1), y = H - land(u) * (back ? rng.range(0.7, 1) : rng.range(0.15, 0.75)) + 2, q = rng.next(); if (t < 7) continue;
+      if (q < pb) birch(g, rng, x, y, t * 0.82, lum + 92); else if (q < pb + pr) redpine(g, rng, x, y, t, lum + 14); else if (q < pb + pr + pd) bare(g, rng, x, y, t * 0.8, lum + 26); else spire(g, rng, x, y, t, lum, kind === 'bog' ? 0.08 : 0.14);
+    }
+  };
+  wood(w * 0.9 * thick, 112, 0.92, true); wood(w * 0.7 * thick, 92, 1, true);
+  const q = g.createLinearGradient(0, H * (1 - rise * 1.1), 0, H); (clay ? ['#c08468', '#a9634a', '#d9d5d6'] : sand ? ['#cbb48c', '#bfa67c', '#e6e4e0'] : ['#d2dce8', '#c3cfdd', '#eaf0f6']).forEach((c, i) => q.addColorStop([0, 0.5, 1][i], c)); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 5) g.lineTo(x, H - land(x / W)); g.lineTo(W, H); g.fill();
+  if (clay || sand) {      // red clay or sand, too steep to hold much snow
+    g.globalCompositeOperation = 'source-atop'; for (let i = 0; i < w * 2; i++) { const x = rng.next() * W, t = land(x / W), y = H - t * rng.range(0.1, 1); g.strokeStyle = rng.chance(0.5) ? 'rgba(238,242,248,.5)' : sand ? 'rgba(150,126,88,.5)' : 'rgba(116,62,46,.6)'; g.lineWidth = rng.range(1.5, 5); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rng.range(-22, 22), y + t * rng.range(0.06, 0.22)); g.stroke(); } g.globalCompositeOperation = 'source-over';
+  }
+  for (let i = 0; i < homes; i++) {
+    const u = 0.14 + 0.72 * (i + rng.range(0.25, 0.75)) / homes, big = kind === 'homes', cw = px * (big ? rng.range(11, 17) : rng.range(6, 9)), ch = px * (big ? rng.range(5, 7) : rng.range(2.6, 3.4)), x = u * W - cw / 2, y = H - land(u) * 0.55, roof = ch * 0.62;
+    g.fillStyle = walls[rng.int(0, walls.length - 1)]; g.fillRect(x, y - ch, cw, ch); g.fillStyle = 'rgba(0,0,0,.14)'; for (let r = 4; r < ch; r += 4) g.fillRect(x, y - r, cw, 1);
+    g.fillStyle = '#434a50'; g.beginPath(); g.moveTo(x - px * 0.6, y - ch); g.lineTo(x + cw * 0.2, y - ch - roof); g.lineTo(x + cw * 0.8, y - ch - roof); g.lineTo(x + cw + px * 0.6, y - ch); g.fill(); g.fillStyle = '#eff4f9'; g.beginPath(); g.moveTo(x - px * 0.4, y - ch - 1); g.lineTo(x + cw * 0.21, y - ch - roof - 3); g.lineTo(x + cw * 0.79, y - ch - roof - 3); g.lineTo(x + cw + px * 0.4, y - ch - 1); g.lineTo(x + cw * 0.8, y - ch - roof * 0.3); g.lineTo(x + cw * 0.2, y - ch - roof * 0.3); g.fill();
+    const on = rng.chance(0.75), rows = big ? 2 : 1; for (let r = 0; r < rows; r++) for (let k = 0; k < (big ? 5 : 3); k++) { const pw = cw / (big ? 8 : 6), ph = ch / rows * 0.44, a = x + cw * (k + 0.5) / (big ? 5 : 3) - pw / 2, b = y - ch * (r + 0.78) / rows; g.fillStyle = '#e6e2d6'; g.fillRect(a - 1.5, b - 1.5, pw + 3, ph + 3); g.fillStyle = '#33414d'; g.fillRect(a, b, pw, ph); if (on && rng.chance(0.75)) { l.fillStyle = `rgba(255,${190 + rng.range(0, 30) | 0},112,1)`; l.fillRect(a, b, pw, ph); } }
+    g.fillStyle = '#6e6a66'; g.fillRect(x + cw * 0.7, y - ch - roof * 1.5, px * 0.6, roof);
+  }
+  if (!flat) wood(w * 0.12 * thick, 72, 0.92);
+  return [cv, lc];
+}
+
+// Mille Lacs: a low line of hardwoods a long way off, with resorts on it.
+function basin(H, shore) {
+  const [cv, g, W] = strip(shore), [lc, l] = strip(shore), rng = makeRng(127), land = u => 0.6 + wave(u, [2, 0.16, 0.5], [5, 0.12, 1.9], [13, 0.06, 0.4]);
+  for (let k = 0; k < 2; k++) for (let i = 0; i < W * 0.5; i++) { const x = rng.next() * W, h = H * land(x / W) * [0.95, 0.75][k] * rng.range(0.55, 1.1); rng.chance(0.15) ? spire(g, rng, x, H, h, [112, 92][k], 0.13) : broom(g, rng, x, H, h, [134, 108][k]); }
+  g.fillStyle = '#dbe4ee'; g.fillRect(0, H - 3, W, 3);
+  for (let i = 0; i < 90; i++) { const x = (Math.floor(i / 7) / 13 + rng.normal() * 0.012) * W, w = rng.range(7, 15), h = rng.range(5, 8); g.fillStyle = ['#c9c0ac', '#7b3a2c', '#5e4633', '#e4e2da', '#4f6577'][i % 5]; g.fillRect(x, H - 2 - h, w, h); g.fillStyle = '#f0f4f9'; g.fillRect(x - 1, H - 4 - h, w + 2, 2.6); if (i % 4) { l.fillStyle = `rgba(255,${196 + rng.range(0, 40) | 0},132,1)`; l.fillRect(x + 2, H - h, 2.4, 2.6); l.fillRect(x + w - 4, H - h, 2.2, 2.6); } }
+  return [cv, lc];
+}
+
+// Big Winnie: national forest over a strip of sand. Nobody lives here.
+function forest(H, shore) {
+  const [cv, g, W] = strip(shore), rng = makeRng(138), land = u => Math.max(0.1, 0.66 + wave(u, [2, 0.18, 2.4], [5, 0.1, 0.6], [12, 0.05, 1.4])), y0 = H * 0.92;
+  for (let k = 0; k < 3; k++) for (let i = 0; i < W * 0.36; i++) { const x = rng.next() * W, h = H * land(x / W) * [0.92, 0.8, 0.62][k] * rng.range(0.6, 1.05), n = rng.next(), l = [112, 88, 68][k]; n < 0.36 ? redpine(g, rng, x, y0, h, l + 10) : n < 0.5 ? birch(g, rng, x, y0, h * 0.8, l + 92) : spire(g, rng, x, y0, h, l, 0.14); }
+  const q = g.createLinearGradient(0, H * 0.88, 0, H); q.addColorStop(0, '#b59f78'); q.addColorStop(0.6, '#c9b78f'); q.addColorStop(1, '#e2e2e0'); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 5) g.lineTo(x, H * (0.895 + 0.02 * Math.sin(x * 0.021) + 0.012 * Math.sin(x * 0.073))); g.lineTo(W, H); g.fill();
+  for (let i = 0; i < W * 0.12; i++) { g.fillStyle = 'rgba(238,243,249,.85)'; g.beginPath(); g.ellipse(rng.next() * W, H * rng.range(0.91, 1), rng.range(5, 22), rng.range(1, 2.6), 0, 0, 7); g.fill(); }
+  return [cv, null];
+}
+
 export const SHORES = {
+  basin: { r: 850, tall: 21, y: 10, px: 90, haze: 0.62, paint: basin },
+  forest: { r: 600, tall: 31, y: 14.8, px: 150, haze: 0.5, paint: forest },
   flooded: { r: 310, tall: 38, y: 18.2, px: 256, haze: 0.42, paint: flooded },
   ring: { r: 215, tall: 46, y: 22.2, px: 330, haze: 0.3, paint: ring },
   duluth: { r: 900, tall: 210, y: 104, px: 512, haze: 0.42, paint: duluth },

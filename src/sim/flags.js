@@ -1,19 +1,21 @@
 import { population } from '../data/species.js';
+import { BAITS } from '../data/bait.js';
 
-// Which fish take a minnow hanging still under a tip-up.
+// Which fish take a shiner hanging still under a tip-up.
 const LIKES = { pike: 3.5, walleye: 1.3, eelpout: 1.3, sauger: 0.9, perch: 0.3, whitefish: 0.35, laketrout: 2, coho: 0.8, crappie: 0.5, bluegill: 0.12, bass: 1.6, pumpkinseed: 0.12, rockbass: 0.5, smallmouth: 0.7, muskie: 2.5, bowfin: 1.2, carp: 0.1, tullibee: 0.4, sturgeon: 1.5, drum: 0.9, goldeye: 0.5, quillback: 0.05, steelhead: 0.7, browntrout: 1.2, chinook: 0.8, ruffe: 0.1, goby: 0.08 };
 export const HOLD = [17, 30];      // seconds a fish hangs on after the flag pops
 
 // Four tip-ups spread around the bucket. Each flag is its own small story:
 // set, up with a fish running, or up with nobody home.
 export class FlagLine {
-  constructor({ sim, spot, rng, places }) {
+  constructor({ sim, spot, rng, places, bait = 'shiner' }) {
+    this.bait = bait;
     this.sim = sim; this.spot = spot; this.rng = rng;
     this.tips = places.map((p, k) => ({ k, ...p, up: false, fish: null, t: 0, ice: Math.round(rng.range(...spot.ice)) }));
     this.next = rng.range(7, 12);
   }
   pick() {
-    const { sim, rng } = this, odds = population(this.spot, sim.time, sim.air), ids = Object.keys(odds), w = ids.map(id => odds[id] * LIKES[id]);
+    const { sim, rng } = this, odds = population(this.spot, sim.time, sim.air), ids = Object.keys(odds), { taste } = BAITS[this.bait], usual = BAITS.shiner.taste, w = ids.map(id => odds[id] * LIKES[id] * (taste[id] / usual[id]) ** 0.8);
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     return sim.makeFish(ids[i]);
   }

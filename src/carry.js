@@ -1,15 +1,17 @@
+import { BAITS } from './data/bait.js';
 import { SPECIES } from './data/species.js';
 import { LAKES } from './data/lakes.js';
 import { TIMES } from './data/times.js';
 import { WEATHER } from './data/weather.js';
 import { tidy } from './event/book.js';
+import { tidyGoals } from './goals.js';
 import { LURES } from './data/lures.js';
 
 // Moves a journal between copies of the game as a line of text. Each copy keeps its own
 // save, so this is the only way from the browser to the app.
 const MARK = 'ICEBOUND1:';
 const text = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), plain = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
-export const pack = s => MARK + text(JSON.stringify({ journal: s.journal, points: s.points, landed: s.landed, ...(s.event && { event: tidy(s.event) }) }));
+export const pack = s => MARK + text(JSON.stringify({ journal: s.journal, points: s.points, landed: s.landed, goals: s.goals, tally: s.tally, ...(s.event && { event: tidy(s.event) }) }));
 
 const num = (v, max) => (Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0), pick = (table, k) => (Object.hasOwn(table, k ?? '') ? k : undefined);
 // Reads a code and returns only what the game knows how to use, or null.
@@ -22,9 +24,10 @@ export function unpack(code) {
     const e = d.journal[id], b = e?.best; if (!e || !Array.isArray(e.sizes) || !b || !num(b.length, 99) || !num(b.weight, 199)) continue;
     const best = { length: num(b.length, 99), weight: num(b.weight, 199) };
     for (const [k, t] of [['lake', LAKES], ['time', TIMES], ['lure', LURES], ['air', WEATHER]]) if (pick(t, b[k])) best[k] = b[k];
-    if (typeof b.spot === 'string') best.spot = b.spot.slice(0, 20); if (typeof b.on2 === 'string') best.on2 = b.on2.slice(0, 40);
+    if (typeof b.spot === 'string') best.spot = b.spot.slice(0, 20); if (BAITS[b.tip]) best.tip = b.tip; if (typeof b.on2 === 'string') best.on2 = b.on2.slice(0, 40);
     for (const k of ['depth', 'down', 'ice']) if (Number.isFinite(b[k])) best[k] = num(b[k], 999); if (Number.isFinite(b.on)) best.on = b.on;
     journal[id] = { count: Math.max(1, Math.round(num(e.count, 1e6))), sizes: [0, 1, 2, 3, 4].map(i => !!e.sizes[i]), best, shallow: Number.isFinite(e.shallow) ? num(e.shallow, 999) : null, deep: Number.isFinite(e.deep) ? num(e.deep, 999) : null };
   }
-  return { journal, points: Math.round(num(d.points, 1e7)), landed: Math.round(num(d.landed, 1e7)), ...(d.event && { event: tidy(d.event) }) };
+  const { goals, tally } = tidyGoals({ journal, goals: d.goals, tally: d.tally });
+  return { journal, goals, tally, points: Math.round(num(d.points, 1e7)), landed: Math.round(num(d.landed, 1e7)), ...(d.event && { event: tidy(d.event) }) };
 }

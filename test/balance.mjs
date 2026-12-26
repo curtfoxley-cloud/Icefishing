@@ -4,7 +4,8 @@ import { LAKES } from '../src/data/lakes.js';
 import { FishSim, DIFFICULTY } from '../src/sim/fishSim.js';
 import { Lure } from '../src/sim/lure.js';
 import { Fight } from '../src/sim/fight.js';
-import { LURES, BAITS } from '../src/data/lures.js';
+import { LURES } from '../src/data/lures.js';
+import { BAITS } from '../src/data/bait.js';
 import { Deadstick } from '../src/sim/deadstick.js';
 import { makeRng } from '../src/sim/rng.js';
 
@@ -75,7 +76,7 @@ for (const [id, kit] of Object.entries(LURES)) {
   console.log(id.padEnd(8), `landed ${(n / c).toFixed(1)}  `, share(by));
 }
 // The second rod alone, picked up two seconds after every bite
-for (const bait of ['shiner', 'waxworm']) {
+for (const bait of Object.keys(BAITS)) {
   const by = {}; let n = 0, c = 0; for (const s of spots) for (const time of ['morning', 'day', 'night']) for (let i = 0; i < 6; i++) { const d = new Deadstick({ zone: s, time, rng: makeRng(700 + i), bait }); c++; for (let t = 0; t < M * 60; t += dt) { d.update(dt); if (d.striker?.strikeT > 2) { const f = d.grab(); by[f.species] = (by[f.species] ?? 0) + 1; n++; d.rebait(35); } } }
   console.log(bait.padEnd(8), `hooked ${(n / c).toFixed(1)}  `, share(by));
 }
