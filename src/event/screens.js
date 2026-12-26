@@ -12,12 +12,12 @@ import { makeRng } from '../sim/rng.js';
 
 // Every page of the event is drawn into one sheet, #ev.
 const $ = id => document.getElementById(id), cap = s => s[0].toUpperCase() + s.slice(1), lb = w => `${w.toFixed(2)} lb`;
-function h(tag, props, ...kids) {
+export function h(tag, props, ...kids) {
   const [name, ...cls] = tag.split('.'), e = document.createElement(name || 'div'); if (cls.length) e.className = cls.join(' ');
   for (const [k, v] of Object.entries(props ?? {})) k === 'on' ? e.addEventListener('click', v) : k in e ? (e[k] = v) : e.setAttribute(k, v); e.append(...kids.flat().filter(k => k != null && k !== false)); return e;
 }
 const seg = (label, opts, cur, pick) => h('.seg', { role: 'group', 'aria-label': label }, Object.entries(opts).map(([k, t]) => h('button', { 'aria-pressed': k === String(cur), on: e => { for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget); pick(k); } }, t)));
-const row = (...k) => h('.row', null, k), btn = (t, on, cls = '') => h(`button${cls && '.' + cls}`, { on }, t), field = (t, ctl) => h('.field', null, h('span', null, t), ctl), head = (t, sub) => h('header', null, h('h2', null, t), sub && h('p.dim', null, sub));
+export const row = (...k) => h('.row', null, k), btn = (t, on, cls = '') => h(`button${cls && '.' + cls}`, { on }, t), field = (t, ctl) => h('.field', null, h('span', null, t), ctl), head = (t, sub) => h('header', null, h('h2', null, t), sub && h('p.dim', null, sub));
 
 export const Screens = {
   // Show a page. `data` is whatever the page needs.
@@ -26,7 +26,7 @@ export const Screens = {
   },
   evBack(view, data) { return btn('Back', () => this.evOpen(view, data)); },
   // What closing the sheet means on the pages that must go somewhere.
-  evClosed() { const v = this.evView; this.evView = null; if (v === 'slip' && this.state === 'weigh') this.doneWeigh(); if (v === 'results' && this.state === 'results') this.toMenu(); },
+  evClosed() { const v = this.evView; this.evView = null; if (v === 'slip' && this.state === 'weigh') this.doneWeigh(); if ((v === 'results' || v === 'perchdone') && this.state === 'results') this.toMenu(); },
   ready() { const E = book(this.store); if (this.year?.year !== E.year) { this.year = edition(E.year, E.salt); this.holes = new Holes(this.year); this.contest = null; } this.pick ??= { holes: 1, kit: new Set(KIT.filter(k => k.on).map(k => k.id)) }; return E; },
   ev_lobby() {
     const E = this.ready(), y = this.year, R = records(E), S = E.set, set = (k, v) => { S[k] = v; this.contest = null; save(this.store); };
@@ -104,6 +104,7 @@ export const Screens = {
     const R = records(E), dl = (a, b) => [h('dt', null, a), h('dd', null, String(b))], best = R.best[0], back = () => (this.state === 'results' ? this.evOpen('results') : this.evOpen('lobby')), years = [...E.years.map(y => ({ ...y })), ...E.runs.map(y => ({ ...y, run: true }))].sort((a, b) => b.year - a.year);
     return [head('Extravaganza record book', `Next up: ${E.year}. You have $${E.cash}`), h('dl', null, dl('Events entered', R.entered), dl('Best finish', R.finish ? ordinal(R.finish) : 'None yet'), dl('Biggest fish', best ? `${SPECIES[best.species].name}, ${lb(best.w)}` : 'None yet'), dl('Fish weighed', R.weighed), dl('Prizes won', R.prizes.length + E.raffles.length), dl('Wins', R.wins), dl('Wins in a row', R.streak)),
       h('h3', null, 'Badges'), h('ul.feats', null, Object.entries(FEATS).map(([id, [n, t]]) => h(`li${E.feats[id] ? '.got1' : ''}`, null, h('b', null, `${E.feats[id] ? '★' : '☆'} ${n}`), h('small', null, t + (E.feats[id] ? `. ${E.feats[id]}` : ''))))),
+      ...(E.perch?.length ? [h('h3', null, 'Perch Power Hour'), h('table', null, [...E.perch].reverse().slice(0, 8).map(y => h('tr', null, h('th', null, String(y.year)), h('td', null, `${y.kept} perch, ${y.jumbo} jumbo${y.patch ? '. Patch' : ''}`), h('td', null, lb(y.lb)))))] : []),
       h('h3', null, 'Your gear, on every lake'), h('.gear', null, Object.entries(SLOTS).map(([slot, n]) => h('div', { role: 'group', 'aria-label': n }, h('span', null, n), Object.entries(GEAR).filter(([, g]) => g.slot === slot).map(([id, g]) => { const ok = owns(E, id); return h('button', { disabled: !ok, 'aria-pressed': worn(E, slot) === id, on: () => { E.wear[slot] = id; save(this.store); this.dressUp(); const top = $('ev').firstElementChild.scrollTop; this.evOpen('book'); $('ev').firstElementChild.scrollTop = top; } }, h('i', { style: `background:${g.color}` }), h('span', null, g.name, !ok && h('small', null, g.win))); })))),
       years.length ? [h('h3', null, 'Every year'), h('table', null, years.slice(0, 60).map(y => h('tr', null, h('th', null, y.year), h('td', null, y.run ? 'The Run' : 'Contest'), h('td', null, y.rank ? ordinal(y.rank) : 'Off the board'), h('td', null, y.w ? `${SPECIES[y.species].name}, ${lb(y.w)}` : ''), h('td', null, y.prize ? cap(y.prize) : ''))))] : null, btn('Back', back, 'main')].flat();
   }

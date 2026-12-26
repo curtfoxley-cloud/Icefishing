@@ -9,7 +9,8 @@
     "balance": "node test/balance.mjs",
     "limits": "node test/limits.mjs",
     "rates": "node test/rates.mjs",
-    "event": "node test/event.mjs"
+    "event": "node test/event.mjs",
+    "perch": "node test/perch.mjs"
   },
   "dependencies": {
     "@fontsource-variable/national-park": "^6.0.0",
