@@ -24,8 +24,9 @@ export class Sled {
     this.group.traverse(o => { o.frustumCulled = false; });
   }
   // at: { x, y, z, yaw, steer, speed, tilt, lean }
-  set(o, t) {
-    const G = this.group, k = Math.min(1, o.speed / 15), jit = 0.004 * k; G.position.set(o.x + Math.sin(t * 61) * jit * 0.4, o.y + Math.sin(t * 47) * jit, o.z); G.rotation.set(o.tilt, o.yaw, o.lean, 'YXZ'); this.bars.rotation.z = 0; this.bars.rotation.y = o.steer * 0.6;
+  // ahead: how far to slide it forward, so both grips fit on an upright phone
+  set(o, t, ahead = 0) {
+    const G = this.group, k = Math.min(1, o.speed / 15), jit = 0.004 * k; G.position.set(o.x - Math.sin(o.yaw) * ahead + Math.sin(t * 61) * jit * 0.4, o.y + Math.sin(t * 47) * jit, o.z - Math.cos(o.yaw) * ahead); G.rotation.set(o.tilt, o.yaw, o.lean, 'YXZ'); this.bars.rotation.z = 0; this.bars.rotation.y = o.steer * 0.6;
     for (const s of this.skis) s.rotation.y = o.steer * 0.5; this.needles[0].rotation.set(0.5, 2.2 - k * 4, 0); this.needles[1].rotation.set(0.5, 2.0 - (0.2 + k * 0.7) * 3.6, 0);
   }
 }

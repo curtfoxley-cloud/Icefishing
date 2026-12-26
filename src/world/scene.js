@@ -116,7 +116,7 @@ export class World {
     // A film shot, in site metres: { at: [x, y, z], to: [x, y, z], fov }.
     const C = g.cine; if (C) { cam.position.set(C.at[0] - this.base.x, C.at[1], C.at[2] - this.base.z); cam.lookAt(C.to[0] - this.base.x, C.to[1], C.to[2] - this.base.z); if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = this.fov = C.fov; cam.updateProjectionMatrix(); } this.sun.target.position.set(C.to[0] - this.base.x, 0, C.to[2] - this.base.z); this.sun.position.copy(this.sunDir).add(this.sun.target.position); this.filmed = true; }
     else if (this.filmed && !P) { this.filmed = false; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); }
-    if (g.ride) { cam.rotation.z += g.ride.lean * 0.45 * sw; this.sled.set(g.ride, t); }
+    if (g.ride) { cam.rotation.z += g.ride.lean * 0.45 * sw; this.sled.set(g.ride, t, this.portrait ? 0.85 : 0); }
     this.site?.update(dt, t, cam, this.halfWidth()); this.carry(dt, g);
     this.sky.position.copy(cam.position); cam.updateMatrixWorld();
 
