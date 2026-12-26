@@ -304,10 +304,10 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 async function start() {
   const step = async (k, name) => { $('l-bar').style.transform = `scaleX(${k})`; boot.mark(name); await rest(); };
   await Promise.race([document.fonts.load('700 1em "National Park"'), wait(600)]); await step(0.2, 'reading the journal');
-  const store = load(); if (store.landed) boot.keep(pack(store)); const g = new Game(store); g.L = LAKES; await step(0.6, 'preparing the pictures');
-  g.update(0.04); await Promise.race([g.world.warm(), wait(8000)]); await step(0.9, 'first picture');
+  const store = load(), old = !store.landed && unpack(boot.old() ?? ''); if (old) Object.assign(store, old); if (store.landed) boot.keep(pack(store)); const g = new Game(store); g.L = LAKES; await step(0.6, 'preparing the pictures');
+  g.update(0.04); if (!boot.quiet) await Promise.race([g.world.warm(), wait(8000)]); await step(0.9, 'first picture');
   g.world.render(); await step(1, 'menu');
   game = window.__game = g; document.body.classList.add('ready'); requestAnimationFrame(t => { last = t - 40; frame(t); });
-  await wait(700); $('load').remove(); g.ui.wake(); boot.mark('preparing the rest'); await g.world.warm(true); boot.done(g.world.r.getContext());
+  await wait(700); $('load').remove(); g.ui.wake(); boot.mark('preparing the rest'); if (!boot.quiet) await g.world.warm(true); boot.done(g.world.r.getContext());
 }
 start().catch(e => { console.error(e); boot.fail(e); });

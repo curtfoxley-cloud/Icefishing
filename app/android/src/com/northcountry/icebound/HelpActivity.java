@@ -17,14 +17,9 @@ import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
 import android.widget.TextView;
-import java.io.File;
-import java.io.FileInputStream;
-import java.io.IOException;
-import java.nio.charset.StandardCharsets;
 
-/** Says why the game did not start, and offers other ways to start it. Draws nothing through WebView. */
+/** Starts the game the next way when one did not draw. After the last one, says what happened. Draws nothing through WebView. */
 public class HelpActivity extends Activity {
-  static final String JOURNAL = "journal.txt";     // the game's own copy code, see src/carry.js
   private LinearLayout box;
 
   @Override protected void onCreate(Bundle state) {
@@ -33,27 +28,43 @@ public class HelpActivity extends Activity {
     box = new LinearLayout(this);
     box.setOrientation(LinearLayout.VERTICAL);
     box.setPadding(pad, pad * 2, pad, pad * 2);
-    say("Icebound could not start", 26);
-    say("Your journal is safe. Please send a picture of this screen, then try simple graphics.", 17);
-    say(getIntent().getStringExtra("why") + "\n" + phone(), 14);
-    button("Start with simple graphics", new Runnable() {
-      @Override public void run() { again(true); }
-    });
-    button("Start the usual way", new Runnable() {
-      @Override public void run() { again(false); }
-    });
-    final String code = journal();
-    if (code != null) button("Copy my journal", new Runnable() {
-      @Override public void run() {
-        getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Icebound journal", code));
-        say("Copied. Paste it somewhere safe, like a note to yourself.", 15);
-      }
-    });
+    String log = getIntent().getStringExtra("log");
+    int tried = log.split("\n").length;
+    if (tried < MainActivity.WAYS.length + MainActivity.PROBES.length && next(log)) {
+      say("Icebound", 26);
+      say("The screen stayed blank. Trying another way, " + (tried + 1) + " of " + (MainActivity.WAYS.length + MainActivity.PROBES.length) + ".", 17);
+    } else {
+      say("Icebound could not start", 26);
+      say("The app tried every way it knows. Please send a picture of this screen.", 17);
+      say(log + "\n" + getIntent().getStringExtra("report") + "\n" + phone(), 14);
+      button("Try again", new Runnable() {
+        @Override public void run() { again(new Intent()); }
+      });
+      button("Keep playing anyway", new Runnable() {
+        @Override public void run() { finish(); }
+      });
+      final String code = MainActivity.readJournal(this);
+      if (code != null) button("Copy my journal", new Runnable() {
+        @Override public void run() {
+          getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("Icebound journal", code));
+          say("Copied. Paste it somewhere safe, like a note to yourself.", 15);
+        }
+      });
+    }
     ScrollView all = new ScrollView(this);
     all.setFillViewport(true);
     all.setBackgroundColor(0xff0c1826);
     all.addView(box);
     setContentView(all);
+  }
+
+  // Start the first way that is not in the log yet.
+  private boolean next(String log) {
+    String done = "\n" + log;
+    Intent i = new Intent().putExtra("log", log).putExtra("report", getIntent().getStringExtra("report"));
+    for (String w : MainActivity.WAYS) if (!done.contains("\n" + w + ": ")) return again(i.putExtra("way", w));
+    for (String p : MainActivity.PROBES) if (!done.contains("\n" + p + ": ")) return again(i.putExtra("probe", p));
+    return false;
   }
 
   private void say(String text, int size) {
@@ -84,30 +95,19 @@ public class HelpActivity extends Activity {
     } catch (Exception e) {
       Log.w("Icebound", e);
     }
-    return "Game " + app + (getIntent().getBooleanExtra("simple", false) ? ", simple graphics" : ", usual graphics") + "\nWebView " + web + "\n" + Build.MODEL + ", Android " + Build.VERSION.RELEASE + ", " + Build.ID;
-  }
-
-  private String journal() {
-    File f = new File(getFilesDir(), JOURNAL);
-    byte[] all = new byte[(int) f.length()];
-    try (FileInputStream in = new FileInputStream(f)) {
-      int n = 0, k;
-      while (n < all.length && (k = in.read(all, n, all.length - n)) > 0) n += k;
-      return n > 0 ? new String(all, 0, n, StandardCharsets.UTF_8) : null;
-    } catch (IOException e) {
-      return null;     // nothing caught yet
-    }
+    return "Game " + app + "\nWebView " + web + "\n" + Build.MODEL + ", Android " + Build.VERSION.RELEASE + ", " + Build.ID;
   }
 
   // Stop the stuck game first, then start a fresh one.
-  private void again(final boolean simple) {
+  private boolean again(final Intent with) {
     int pid = getIntent().getIntExtra("pid", 0);
     if (pid > 0 && pid != Process.myPid()) Process.killProcess(pid);
     new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
       @Override public void run() {
-        startActivity(new Intent(HelpActivity.this, MainActivity.class).putExtra("simple", simple).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        startActivity(with.setClass(HelpActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
       }
-    }, 600);
+    }, 900);
+    return true;
   }
   @Override public void onBackPressed() { moveTaskToBack(true); }
 }

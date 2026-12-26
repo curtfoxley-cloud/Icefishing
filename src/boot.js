@@ -2,6 +2,7 @@
 // is written down before it runs, with how long the last one took. The Android app hears every
 // step at once (window.IceApp), so it can help even while this page is stuck.
 const KEY = 'icebound.boot', $ = id => document.getElementById(id), app = window.IceApp, t0 = performance.now();
+const way = app?.way() ?? '';
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } }, write = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* storage is off */ } };
 const last = read(), steps = []; let at = 'the first step', since = t0, gpu = '', timer, over = false;
 const secs = ms => (ms / 1000).toFixed(1);
@@ -14,7 +15,11 @@ function show(head) {
 export const boot = {
   // Simple graphics: no shadows, no reflections and a smaller picture. The app asks for it, or the
   // page does when its last start never finished.
-  simple: app ? app.simple() : !!last,
+  simple: app ? way.includes('s') : !!last,
+  // Quiet: build no shaders ahead of time, and do not fade the picture in. Some phones need it.
+  quiet: way.includes('q'),
+  // The journal from an app version that kept its save in the page.
+  old: () => app?.journal(),
   // Called before a step runs.
   mark(name) {
     if (over) return; const now = performance.now(); if (now - since > 50) steps.push(`${at} ${secs(now - since)}`); at = name; since = now; write(name); app?.step(`${name}\n${report()}`);
@@ -31,4 +36,5 @@ export const boot = {
   done(gl) { const bad = gl.getError(); if (bad) steps.push(`graphics error ${bad}`); mark2(); over = true; clearTimeout(timer); write(null); app?.ready(report()); }
 };
 const mark2 = () => { const now = performance.now(); steps.push(`${at} ${secs(now - since)}`); at = 'the end'; };
+if (boot.quiet) document.body.classList.add('quiet');
 if ($('l-ver')) $('l-ver').textContent = `Version ${VERSION}${boot.simple ? ', simple graphics' : ''}`;
