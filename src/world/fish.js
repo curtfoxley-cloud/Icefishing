@@ -69,9 +69,54 @@ const SHAPES = {
     top: [[0, .0], [.04, .034], [.11, .074], [.2, .116], [.32, .146], [.46, .142], [.6, .108], [.73, .062], [.83, .046]],
     bot: [[0, -.016], [.04, -.046], [.11, -.082], [.2, -.118], [.32, -.14], [.46, -.136], [.6, -.098], [.73, -.056], [.83, -.046]], width: .46,
     back: '#403c22', side: '#8f7d45', belly: '#d9cfa8', eye: [.1, .026, .0245, '#c8281c']
+  },
+  smallmouth: {
+    top: [[0, .004], [.04, .03], [.11, .06], [.2, .092], [.34, .116], [.48, .11], [.64, .077], [.76, .05], [.85, .042]],
+    bot: [[0, -.016], [.04, -.042], [.11, -.072], [.2, -.1], [.34, -.116], [.48, -.11], [.64, -.072], [.76, -.047], [.85, -.042]], width: .58,
+    back: '#4a3f22', side: '#8d7a42', belly: '#e9e2c6', eye: [.1, .028, .0165, '#c0442a']
+  },
+  muskie: {
+    top: [[0, .004], [.05, .012], [.12, .021], [.18, .037], [.28, .057], [.45, .065], [.62, .062], [.74, .048], [.82, .029], [.88, .026]],
+    bot: [[0, -.012], [.05, -.021], [.12, -.031], [.18, -.044], [.28, -.058], [.45, -.065], [.62, -.058], [.74, -.043], [.82, -.027], [.88, -.026]], width: .7,
+    back: '#4c5236', side: '#a5a274', belly: '#f0ecd8', eye: [.128, .016, .0115, '#d9b84a']
+  },
+  bowfin: {
+    top: [[0, .0], [.04, .026], [.1, .044], [.2, .062], [.34, .07], [.5, .068], [.68, .056], [.8, .046], [.88, .04]],
+    bot: [[0, -.014], [.04, -.034], [.1, -.054], [.2, -.07], [.34, -.076], [.5, -.07], [.68, -.054], [.8, -.044], [.88, -.04]], width: .76,
+    back: '#33391f', side: '#6f7140', belly: '#dcd6ae', eye: [.078, .02, .011, '#b8893a']
+  },
+  carp: {
+    top: [[0, -.018], [.04, .014], [.1, .05], [.2, .098], [.32, .13], [.46, .126], [.62, .088], [.76, .052], [.85, .044]],
+    bot: [[0, -.034], [.04, -.05], [.1, -.074], [.2, -.1], [.32, -.116], [.46, -.112], [.62, -.076], [.76, -.048], [.85, -.042]], width: .62,
+    back: '#5a4820', side: '#b08a3a', belly: '#ead9a0', eye: [.088, .014, .0125, '#d9a93a']
+  },
+  tullibee: {
+    top: [[0, .002], [.03, .02], [.09, .04], [.18, .066], [.32, .088], [.46, .085], [.62, .06], [.76, .034], [.85, .028]],
+    bot: [[0, -.012], [.03, -.028], [.09, -.05], [.18, -.074], [.32, -.092], [.46, -.088], [.62, -.06], [.76, -.034], [.85, -.028]], width: .52,
+    back: '#4a6272', side: '#b8c6cc', belly: '#f6f7f4', eye: [.064, .008, .0155, '#dcdcc0']
+  },
+  sturgeon: {
+    top: [[0, -.004], [.05, .012], [.1, .03], [.17, .048], [.28, .062], [.42, .06], [.58, .048], [.72, .034], [.84, .024], [.9, .022]],
+    bot: [[0, -.016], [.05, -.024], [.1, -.034], [.17, -.05], [.28, -.06], [.42, -.06], [.58, -.046], [.72, -.03], [.84, -.018], [.9, -.012]], width: .8,
+    back: '#4c4a3c', side: '#7f7a62', belly: '#e6e0ca', eye: [.112, .012, .0075, '#b9a56a']
+  },
+  drum: {
+    top: [[0, -.012], [.03, .022], [.09, .066], [.18, .118], [.29, .148], [.42, .134], [.58, .092], [.74, .052], [.84, .036]],
+    bot: [[0, -.028], [.03, -.046], [.09, -.066], [.2, -.09], [.32, -.1], [.46, -.092], [.6, -.066], [.74, -.042], [.84, -.034]], width: .5,
+    back: '#5c6166', side: '#a9adac', belly: '#f1f1ec', eye: [.096, .024, .0165, '#c9b27a']
+  },
+  goldeye: {
+    top: [[0, .004], [.04, .028], [.1, .05], [.2, .078], [.34, .096], [.48, .094], [.62, .076], [.75, .046], [.84, .034]],
+    bot: [[0, -.012], [.04, -.04], [.1, -.074], [.2, -.112], [.34, -.13], [.48, -.118], [.62, -.082], [.75, -.046], [.84, -.034]], width: .38,
+    back: '#54707e', side: '#c6d0d2', belly: '#f8f8f4', eye: [.07, .012, .0245, '#efb52e']
+  },
+  quillback: {
+    top: [[0, -.02], [.04, .012], [.1, .052], [.19, .108], [.31, .146], [.45, .136], [.6, .092], [.74, .05], [.84, .038]],
+    bot: [[0, -.036], [.04, -.054], [.1, -.076], [.2, -.106], [.32, -.124], [.46, -.118], [.6, -.08], [.74, -.046], [.84, -.036]], width: .44,
+    back: '#6a6a50', side: '#bdb894', belly: '#f3f0e2', eye: [.084, .012, .0135, '#d8cf9c']
   }
 };
-const TROUT = ['laketrout', 'coho'], SUN = ['crappie', 'bluegill', 'pumpkinseed', 'rockbass'];
+const PIKES = ['pike', 'muskie'], TROUT = ['laketrout', 'coho'], SUN = ['crappie', 'bluegill', 'pumpkinseed', 'rockbass'];
 const W = 1024, H = 512, X = x => x * W, Y = y => (0.25 - y) * W;     // canvas maps y in [-.25, .25]
 
 function sample(pts, x) {
@@ -118,9 +163,23 @@ function paint(id, plain, seed = 4) {
   } else if (id === 'perch') {
     spiny(.25, .53, .1, grad(.24, .1, '#6b6a34', '#8f8641'), 13); soft(.56, .71, .078, '#8b8440');
     soft(.58, .7, .066, '#e0762a', -1, 9); tail(.845, .036, .1, .05, '#8b7c3a'); paired(.285, bot(.28) + .012, .105, .072, '#e5701f');
-  } else if (id === 'pike') {
-    soft(.7, .82, .088, '#6b6a30', 1, 15); soft(.72, .82, .08, '#8c6a34', -1, 13); tail(.875, .027, .108, .075, '#75683a'); paired(.5, bot(.5) + .01, .075, .045, '#a98146'); paired(.215, bot(.21) + .014, .075, .04, '#b08d50');
+  } else if (PIKES.includes(id)) {
+    const mu = id === 'muskie'; soft(.7, .82, .088, mu ? '#8a6a48' : '#6b6a30', 1, 15); soft(.72, .82, .08, mu ? '#9a6a48' : '#8c6a34', -1, 13); tail(.875, .027, mu ? .116 : .108, mu ? .09 : .075, mu ? '#8a6a48' : '#75683a'); paired(.5, bot(.5) + .01, .075, .045, '#a98146'); paired(.215, bot(.21) + .014, .075, .04, '#b08d50');
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(30,26,12,.55)'; for (let i = 0; i < 90; i++) { const x = rng.range(.69, 1), y = rng.range(-.14, .15); g.beginPath(); g.ellipse(X(x), Y(y), rng.range(4, 11), rng.range(3, 6), rng.range(0, 3), 0, 7); g.fill(); } g.restore();
+  } else if (id === 'tullibee') {
+    soft(.43, .53, .082, '#6f828c', 1, 11, .02); soft(.65, .75, .05, '#a7b2b6', -1, 10); soft(.725, .75, .02, '#7d8c94', 1, 2, .022);
+    tail(.85, .028, .106, .095, '#65767e'); paired(.47, bot(.47) + .01, .066, .038, '#c2cacb'); paired(.2, bot(.2) + .018, .08, .03, '#b9c2c4');
+  } else if (id === 'sturgeon') {    // shark's tail, fins far back, whiskers under a long nose
+    soft(.72, .81, .058, '#5e5b48', 1, 14, .02); soft(.76, .82, .05, '#6f6a52', -1, 10); paired(.18, bot(.18) + .016, .1, .042, '#6f6a52'); paired(.62, bot(.62) + .01, .062, .034, '#6f6a52');
+    fin([[.88, .02], [.94, .068], [1, .142], [.985, .07], [.955, .0], [.972, -.066], [.93, -.05], [.88, -.012]], '#5e5b48', 16, undefined, [.88, .02, .88, -.012, 1, .14, .972, -.066]);
+    g.strokeStyle = '#8d876a'; g.lineWidth = 4; g.lineCap = 'round'; for (const a of [.05, .06, .07]) { g.beginPath(); g.moveTo(X(a), Y(-.02)); g.lineTo(X(a + .004), Y(-.058)); g.stroke(); }
+  } else if (id === 'drum') {
+    spiny(.27, .44, .062, '#73787a', 9); soft(.44, .76, .058, '#7c8182', 1, 26, .02); soft(.58, .66, .062, '#a3a5a0', -1, 8); tail(.835, .035, .084, 0, '#7c8182', true); paired(.3, bot(.3) + .014, .1, .056, '#dcdcd4');
+  } else if (id === 'goldeye') {
+    soft(.62, .7, .066, '#8fa0a6', 1, 9, .03); soft(.56, .76, .058, '#b4bec0', -1, 22, .03); tail(.835, .034, .114, .1, '#8292a0'); paired(.2, bot(.2) + .026, .1, .036, '#c3cbcc'); paired(.42, bot(.42) + .01, .055, .03, '#c3cbcc');
+  } else if (id === 'quillback') {   // the first rays of its back fin reach past the rest
+    soft(.38, .7, .046, '#8b8866', 1, 24, .02); fin([[.375, top(.375) - .02], [.4, top(.4) + .105], [.43, top(.43) + .1], [.45, top(.45) + .02], [.44, top(.44) - .02]], '#8b8866', 5, undefined, [.38, top(.38), .44, top(.44), .402, top(.4) + .11, .432, top(.43) + .1]);
+    soft(.66, .73, .06, '#b9ae86', -1, 8); tail(.835, .037, .118, .09, '#8b8866'); paired(.26, bot(.26) + .02, .085, .046, '#c2b78e'); paired(.46, bot(.46) + .012, .07, .042, '#c2b78e');
   } else if (id === 'whitefish') {
     soft(.42, .52, .092, '#7d8782', 1, 11, .02); soft(.64, .74, .056, '#a9aca2', -1, 10); soft(.725, .75, .02, '#87908a', 1, 2, .022);
     tail(.85, .029, .108, .085, '#6f7a78'); paired(.47, bot(.47) + .01, .07, .042, '#b9bbb0'); paired(.2, bot(.2) + .018, .085, .034, '#b5b5a4');
@@ -137,6 +196,14 @@ function paint(id, plain, seed = 4) {
     spiny(cr ? .36 : .25, cr ? .5 : .52, cr ? .052 : .046, f, cr ? 7 : 10); soft(cr ? .48 : .5, .72, cr ? .082 : .066, f, 1, 15); soft(cr ? .4 : .5, .72, cr ? .078 : .062, cr ? f : { bluegill: '#7a6a3a', pumpkinseed: '#b5742c', rockbass: '#6c6238' }[id], -1, 15);
     tail(.825, .043, .108, .035, f); paired(.27, bot(.27) + .02, .1, .066, { crappie: '#aab3a0', bluegill: '#c98a3a', pumpkinseed: '#d98a30', rockbass: '#a8965a' }[id]);
     if (cr) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(24,28,22,.6)'; for (let i = 0; i < 260; i++) { g.beginPath(); g.ellipse(X(rng.range(.36, 1)), Y(rng.range(-.24, .24)), rng.range(3, 7), rng.range(2, 4), rng.range(0, 3), 0, 7); g.fill(); } g.restore(); }
+  } else if (id === 'bowfin') {      // one long ribbon of a fin, and a round tail with a spot
+    soft(.3, .84, .05, '#4f5630', 1, 56, .01); soft(.62, .74, .05, '#5f8a4c', -1, 12); tail(.875, .04, .088, 0, '#565c34', true); paired(.2, bot(.2) + .02, .075, .044, '#5f8a4c'); paired(.46, bot(.46) + .01, .055, .036, '#5f8a4c');
+    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#d08a2c'; g.beginPath(); g.arc(X(.905), Y(.032), 21, 0, 7); g.fill(); g.fillStyle = '#14150e'; g.beginPath(); g.arc(X(.905), Y(.032), 14, 0, 7); g.fill(); g.restore();
+  } else if (id === 'carp') {        // a long dorsal fin, and whiskers
+    soft(.35, .66, .068, '#7a6230', 1, 24, .02); soft(.68, .75, .062, '#a8642c', -1, 8); tail(.845, .042, .118, .085, '#a0642e'); paired(.25, bot(.25) + .02, .09, .05, '#b0743a'); paired(.45, bot(.45) + .012, .075, .046, '#b0743a');
+    g.strokeStyle = '#a8823a'; g.lineWidth = 4; g.lineCap = 'round'; for (const [a, b] of [[.03, .022], [.045, .012]]) { g.beginPath(); g.moveTo(X(a), Y(-.04)); g.quadraticCurveTo(X(a + .004), Y(-.052 - b), X(a + b), Y(-.058 - b)); g.stroke(); }
+  } else if (id === 'smallmouth') {
+    spiny(.31, .54, .044, '#6e6034', 9); soft(.54, .7, .078, '#75673a', 1, 13); soft(.6, .71, .06, '#80703e', -1, 10); tail(.845, .041, .112, .035, '#6e6034'); paired(.3, bot(.3) + .014, .09, .052, '#a5915a');
   } else if (id === 'bass') {
     spiny(.31, .52, .056, '#66703a', 9); soft(.54, .7, .082, '#727c42', 1, 13); soft(.6, .71, .062, '#7f8450', -1, 10); tail(.845, .041, .112, .03, '#66703a'); paired(.3, bot(.3) + .014, .09, .052, '#a5a870');
   } else {
@@ -158,6 +225,10 @@ function paint(id, plain, seed = 4) {
   if (id === 'coho') for (let i = 0; i < 46; i++) { const x = rng.range(.12, .84); blot(x, top(x) * rng.range(.45, .95), rng.range(2.5, 5), rng.range(2, 4), 0, 'rgba(14,20,26,.8)'); }
   if (id === 'bluegill') { for (let i = 0; i < 6; i++) { const x = .27 + i * .085; blot(x, top(x) * .3, 14, top(x) * W * .55, 0, 'rgba(26,34,20,.42)'); } blot(.13, -.06, 60, 26, .1, 'rgba(70,120,150,.6)'); blot(.24, bot(.24) * .7, 80, 38, .3, 'rgba(232,128,34,.6)'); }
   if (id === 'bass') for (let i = 0; i < 26; i++) { const x = .08 + i * .031; blot(x, .006 + rng.range(-.006, .008), rng.range(14, 24), rng.range(9, 19), rng.range(-.3, .3), 'rgba(24,32,12,.62)'); }
+  if (id === 'smallmouth') for (let i = 0; i < 9; i++) { const x = .22 + i * .068; blot(x, top(x) * .12, 10, 44 - Math.abs(i - 3) * 4, rng.range(-.1, .1), 'rgba(38,30,10,.6)'); }
+  if (id === 'muskie') for (let i = 0; i < 21; i++) { const x = .2 + i * .032; blot(x, top(x) * .2, rng.range(5, 8), rng.range(24, 40), rng.range(-.2, .2), 'rgba(52,48,22,.62)'); }
+  if (id === 'sturgeon') for (let i = 0; i < 90; i++) { const x = rng.range(.05, .88); blot(x, rng.range(0, top(x)), rng.range(8, 22), rng.range(4, 9), 0, 'rgba(40,36,24,.3)'); }
+  if (id === 'bowfin') for (let i = 0; i < 170; i++) { const x = rng.range(.16, .87); blot(x, rng.range(bot(x) * .4, top(x)), rng.range(8, 20), rng.range(3, 6), rng.range(-.3, .3), 'rgba(24,28,12,.4)'); }
   if (id === 'rockbass') for (const x of [.27, .4, .53, .66]) blot(x, top(x) * .55, 34, 44, .1, 'rgba(30,26,12,.4)');
   g.filter = 'none';
   if (id === 'rockbass') for (let r = 0; r < 9; r++) for (let i = 0; i < 27; i++) { const x = .23 + i * .0215, t = top(x), b = bot(x), y = t * .72 + (b - t) * r * .095; if (rng.chance(.88)) blot(x, y, 5.6, 4.2, 0, 'rgba(28,24,12,.62)'); }
@@ -168,21 +239,25 @@ function paint(id, plain, seed = 4) {
   if (id === 'crappie') for (let i = 0; i < 420; i++) { const x = rng.range(.1, .82), y = rng.range(bot(x) * .75, top(x)); if (rng.chance(.35 + .65 * Math.sin(x * 40 + 1) ** 2)) blot(x, y, rng.range(3, 9), rng.range(3, 7), rng.range(0, 3), 'rgba(22,28,22,.62)'); }
   if (id === 'laketrout') for (let i = 0; i < 430; i++) { const x = rng.range(.03, .86), y = rng.range(bot(x) * .55, top(x)); blot(x, y, rng.range(2.5, 6), rng.range(2, 4.5), rng.range(0, 3), 'rgba(226,224,200,.62)'); }
   if (id === 'pike') { g.filter = 'blur(1px)'; for (let r = 0; r < 8; r++) for (let i = 0; i < 24; i++) { const x = .2 + i * .028 + (r % 2) * .014 + rng.range(-.005, .005), t = top(x), b = bot(x), y = t * .84 + (b - t) * r * .098; blot(x, y, rng.range(8, 13), rng.range(3.2, 5), rng.range(-.15, .15), 'rgba(232,226,160,.74)'); } g.filter = 'none'; }
-  else if (id !== 'eelpout') {                  // scales
+  else if (id === 'sturgeon') {                 // bony plates in rows, and no scales
+    for (const [n, f, w] of [[13, x => top(x) - .008, 15], [30, x => top(x) * .22, 9], [11, x => bot(x) + .012, 12]]) for (let i = 0; i < n; i++) { const x = .2 + i * (.67 / n), y = f(x), k = w * (1 - x * .45); g.fillStyle = '#a59f82'; g.strokeStyle = 'rgba(40,36,22,.75)'; g.lineWidth = 2.5; g.beginPath(); g.moveTo(X(x) - k, Y(y)); g.lineTo(X(x), Y(y) - k * .75); g.lineTo(X(x) + k, Y(y)); g.lineTo(X(x), Y(y) + k * .75); g.closePath(); g.fill(); g.stroke(); }
+  } else if (id === 'carp') {                     // big scales, each with a dark edge
+    for (let ix = .2, n = 0; ix < end; ix += .026, n++) for (let y = bot(ix) + (n % 2) * .0125; y < top(ix); y += .025) { g.fillStyle = 'rgba(244,206,110,.2)'; g.beginPath(); g.arc(X(ix) - 3, Y(y), 11, 0, 7); g.fill(); g.strokeStyle = 'rgba(54,36,8,.5)'; g.lineWidth = 2.4; g.beginPath(); g.arc(X(ix), Y(y), 13, -1.2, 1.2); g.stroke(); }
+  } else if (id !== 'eelpout') {                  // scales
     const rows = new Path2D();        // one path for all of them: thousands of strokes took seconds on a phone
-    for (let ix = .17; ix < end; ix += .0098) for (let k = 0, y = bot(ix); y < top(ix); y += .0078, k++) { const x = ix + (k % 2) * .0049; rows.moveTo(X(x) + 5 * Math.cos(1.2), Y(y) - 5 * Math.sin(1.2)); rows.arc(X(x), Y(y), 5, -1.2, 1.2); if (rng.chance(id === 'walleye' ? .5 : .3) && y > bot(ix) * .55) { g.fillStyle = id === 'whitefish' || id === 'coho' ? 'rgba(255,255,255,.5)' : id === 'walleye' ? 'rgba(246,208,92,.4)' : 'rgba(255,240,190,.2)'; g.fillRect(X(x) - 2, Y(y) - 1.5, 4, 3); } }
+    for (let ix = .17; ix < end; ix += .0098) for (let k = 0, y = bot(ix); y < top(ix); y += .0078, k++) { const x = ix + (k % 2) * .0049; rows.moveTo(X(x) + 5 * Math.cos(1.2), Y(y) - 5 * Math.sin(1.2)); rows.arc(X(x), Y(y), 5, -1.2, 1.2); if (rng.chance(id === 'walleye' ? .5 : .3) && y > bot(ix) * .55) { g.fillStyle = ['whitefish', 'coho', 'tullibee', 'goldeye', 'drum'].includes(id) ? 'rgba(255,255,255,.5)' : id === 'walleye' ? 'rgba(246,208,92,.4)' : 'rgba(255,240,190,.2)'; g.fillRect(X(x) - 2, Y(y) - 1.5, 4, 3); } }
     g.strokeStyle = 'rgba(20,18,8,.2)'; g.lineWidth = 1; g.stroke(rows);
   }
   g.strokeStyle = 'rgba(30,26,12,.4)'; g.lineWidth = 2; g.beginPath(); for (let x = .2; x < end; x += .01) { const y = top(x) * .34 + bot(x) * .02; x === .2 ? g.moveTo(X(x), Y(y)) : g.lineTo(X(x), Y(y)); } g.stroke();
   // head: gill plate, mouth
-  const gx = id === 'pike' ? .205 : id === 'eelpout' ? .17 : SUN.includes(id) ? .215 : .2;
+  const gx = PIKES.includes(id) ? .205 : id === 'eelpout' ? .17 : SUN.includes(id) ? .215 : .2;
   if (id === 'bluegill') { g.fillStyle = '#10141c'; g.beginPath(); g.ellipse(X(gx + .022), Y(.034), 19, 13, .25, 0, 7); g.fill(); }
   if (id === 'pumpkinseed') { blot(gx + .03, .032, 17, 14, .2, '#f0ead0'); blot(gx + .034, .03, 9, 10, 0, '#d8301c'); blot(gx + .018, .034, 15, 13, .2, '#10141c'); }
   g.strokeStyle = 'rgba(24,20,8,.6)'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(gx - .035), Y(top(gx) * .72)); g.quadraticCurveTo(X(gx + .025), Y(top(gx) * .1), X(gx - .028), Y(bot(gx) * .82)); g.stroke();
   g.strokeStyle = 'rgba(255,240,200,.22)'; g.lineWidth = 5; g.beginPath(); g.moveTo(X(gx - .044), Y(top(gx) * .66)); g.quadraticCurveTo(X(gx + .014), Y(top(gx) * .1), X(gx - .037), Y(bot(gx) * .76)); g.stroke();
   g.strokeStyle = 'rgba(24,20,8,.28)'; g.lineWidth = 3; g.beginPath(); g.moveTo(X(gx - .06), Y(top(gx) * .4)); g.quadraticCurveTo(X(gx - .035), Y(0), X(gx - .062), Y(bot(gx) * .6)); g.stroke();
-  const mx = { whitefish: .034, pike: .105, perch: .062, bluegill: .03, pumpkinseed: .03, rockbass: .085, crappie: .07, bass: .135, laketrout: .1 }[id] ?? .09;
-  g.strokeStyle = 'rgba(18,14,8,.85)'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(0), Y(top(0) - .006)); g.quadraticCurveTo(X(mx * .6), Y(-.006), X(mx), Y(id === 'pike' ? -.012 : -.026)); g.stroke();
+  const mx = { whitefish: .034, pike: .105, muskie: .11, smallmouth: .098, bowfin: .1, carp: .036, tullibee: .045, sturgeon: .0, drum: .045, goldeye: .062, quillback: .026, perch: .062, bluegill: .03, pumpkinseed: .03, rockbass: .085, crappie: .07, bass: .135, laketrout: .1 }[id] ?? .09;
+  g.strokeStyle = 'rgba(18,14,8,.85)'; g.lineWidth = 4; g.beginPath(); g.moveTo(X(0), Y(top(0) - .006)); g.quadraticCurveTo(X(mx * .6), Y(-.006), X(mx), Y(PIKES.includes(id) ? -.012 : ['carp', 'quillback', 'drum'].includes(id) ? -.04 : -.026)); g.stroke();
   const [ex, ey, er, ec] = S.eye; blot(ex, ey, er * W * 1.18, er * W * 1.18, 0, 'rgba(22,18,8,.55)'); blot(ex, ey, er * W, er * W, 0, ec); const q = g.createRadialGradient(X(ex), Y(ey), 1, X(ex), Y(ey), er * W); q.addColorStop(0, id === 'walleye' || id === 'sauger' ? '#8fb0a4' : '#0a0a08'); q.addColorStop(.5, id === 'walleye' || id === 'sauger' ? '#aebfae' : '#14120a'); q.addColorStop(.62, ec); q.addColorStop(1, ec); g.fillStyle = q; g.beginPath(); g.arc(X(ex), Y(ey), er * W, 0, 7); g.fill(); blot(ex - er * .3, ey + er * .35, 3.4, 3.4, 0, '#fff');
   g.restore();
   // Bleed body colour past the outline so edges of the solid never show empty pixels.
@@ -197,7 +272,7 @@ export const painted = id => !!cache[id];
 // The body at local x, as an upright oval: its middle, half its height, half its width.
 function oval(id, x) {
   const S = SHAPES[id], s = Math.max(0, Math.min(S.top.at(-1)[0], 0.5 - x)), t = sample(S.top, s), b = sample(S.bot, s), h = (t - b) / 2;
-  return { mid: (t + b) / 2, h, w: h * S.width * (s < .12 && id === 'pike' ? 1.5 : 1) };
+  return { mid: (t + b) / 2, h, w: h * S.width * (s < .12 && PIKES.includes(id) ? 1.5 : 1) };
 }
 
 export function makeFish(id) {
@@ -214,7 +289,7 @@ export function makeFish(id) {
   const N = 48, A = 18, pos = [], uv = [], idx = [], end = S.top.at(-1)[0];
   for (let i = 0; i <= N; i++) {
     const x = Math.pow(i / N, 1.15) * end, t = sample(S.top, x), b = sample(S.bot, x), c = (t + b) / 2, h = (t - b) / 2;
-    const w = h * S.width * (x < .12 && id === 'pike' ? 1.5 : 1);
+    const w = h * S.width * (x < .12 && PIKES.includes(id) ? 1.5 : 1);
     for (let j = 0; j <= A; j++) { const a = j / A * Math.PI * 2, y = c + Math.cos(a) * h * .985; pos.push(.5 - x, y, Math.sin(a) * w); uv.push(x, y / .5 + .5); if (i < N && j < A) { const p = i * (A + 1) + j; idx.push(p, p + 1, p + A + 1, p + 1, p + A + 2, p + A + 1); } }
   }
   const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); bg.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); bg.setIndex(idx); bg.computeVertexNormals();

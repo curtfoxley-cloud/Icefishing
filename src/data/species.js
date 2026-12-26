@@ -134,7 +134,7 @@ export const SPECIES = {
   },
   pumpkinseed: {
     water: [3, 9], habitat: { weeds: 2, reef: 1.2 },
-    clue: 'A sunfish painted like a sunset. Look in the weeds on Rice Lake.',
+    clue: 'A sunfish painted like a sunset. Look in green weeds by day.',
     name: 'Pumpkinseed', deep: true, size: { median: 5.9, spread: 0.15, min: 3.5, max: 9.5, trophy: 8 },
     weight: { a: -3.288, b: 3.237 }, band: [0.2, 2.5], school: [2, 4], rate: 0.4,
     activity: { morning: 1.0, day: 1.3, night: 0.08 },
@@ -145,7 +145,7 @@ export const SPECIES = {
   },
   rockbass: {
     water: [6, 13], habitat: { reef: 2.4, weeds: 0.6 },
-    clue: 'Red eyes in the drowned wood. Try the stumps on Rice Lake.',
+    clue: 'Red eyes among rocks and drowned wood.',
     name: 'Rock Bass', deep: true, size: { median: 7.2, spread: 0.16, min: 4, max: 11.5, trophy: 10 },
     weight: { a: -3.165, b: 3.074 }, band: [0.2, 2], school: [1, 3], rate: 0.4,
     activity: { morning: 1.0, day: 0.8, night: 0.6 },
@@ -153,6 +153,105 @@ export const SPECIES = {
     strike: { kind: 'thump', window: 1.7, selfHook: 0.1 },
     fight: { strength: 0.9, stamina: 0.4, runSpeed: 2, runEvery: [1.4, 3], runFor: [0.3, 0.7], shake: 0.6, shakeHz: 5, style: 'flutter' },
     note: 'It hits hard, then gives up fast.'
+  },
+  smallmouth: {
+    water: [14, 34], habitat: { reef: 2.4, sand: 0.5 },
+    clue: 'A bronze bass with bars on its side. It holds on rock.',
+    name: 'Smallmouth Bass', size: { median: 13.5, spread: 0.16, min: 8, max: 20, trophy: 17 },
+    weight: { a: -3.490, b: 3.200 }, band: [0.3, 3], school: [1, 3], rate: 0.15,
+    activity: { morning: 1.0, day: 1.0, night: 0.15 },
+    energy: [0.4, 1.8], pause: [0.8, 5], wary: 0.5, nibbleRate: 0.4,
+    strike: { kind: 'thump', window: 1.6, selfHook: 0.08 },
+    fight: { strength: 1.25, stamina: 1.2, runSpeed: 5, runEvery: [1.6, 3.6], runFor: [0.6, 1.4], shake: 1.0, shakeHz: 3.4, style: 'bulldog' },
+    note: 'Pound for pound, nothing in the bay pulls harder.'
+  },
+  muskie: {
+    water: [10, 32], habitat: { weeds: 1.4, reef: 1.3 },
+    clue: 'A long shadow with bars on its side. Most people never see one.',
+    name: 'Muskie', size: { median: 38, spread: 0.14, min: 28, max: 54, trophy: 47 },
+    weight: { a: -4.052, b: 3.325 }, band: [2, 12], school: [1, 1], rate: 0.022,
+    activity: { morning: 1.1, day: 1.0, night: 0.7 },
+    energy: [1.2, 4.5], pause: [0, 2], wary: 0.45, nibbleRate: 0.05,
+    strike: { kind: 'slam', window: 1.8, selfHook: 0.4 },
+    fight: { strength: 0.85, stamina: 0.75, runSpeed: 8, runEvery: [3, 6.5], runFor: [1.0, 2.6], shake: 0.8, shakeHz: 1.8, style: 'runner' },
+    note: 'Loosen the drag and take your time.'
+  },
+  bowfin: {
+    water: [4, 15], habitat: { weeds: 1.6 },
+    clue: 'Older than the dinosaurs, with a fin like a ribbon. It hides in shallow weeds.',
+    name: 'Bowfin', size: { median: 22, spread: 0.13, min: 14, max: 29, trophy: 27 },
+    weight: { a: -3.442, b: 3.0 }, band: [0, 2], school: [1, 1], rate: 0.04,
+    activity: { morning: 0.8, day: 0.6, night: 1.4 },
+    energy: [0.2, 1.4], pause: [1, 9], wary: 0.2, nibbleRate: 0.3,
+    strike: { kind: 'load', window: 2.4, selfHook: 0.2 },
+    fight: { strength: 1.3, stamina: 1.2, runSpeed: 4, runEvery: [1.8, 4], runFor: [0.8, 1.8], shake: 1.2, shakeHz: 2.4, style: 'bulldog' },
+    note: 'It rolls and thrashes. Mind the teeth.'
+  },
+  carp: {
+    water: [12, 34], habitat: { mud: 1.4 },
+    clue: 'Big gold scales and whiskers. It noses along the mud.',
+    name: 'Common Carp', size: { median: 24, spread: 0.15, min: 14, max: 33, trophy: 30.5 },
+    weight: { a: -3.194, b: 2.920 }, band: [0, 1], school: [1, 2], rate: 0.09,
+    activity: { morning: 0.9, day: 1.1, night: 0.6 },
+    energy: [0.05, 1.1], pause: [1.2, 12], wary: 0.45, nibbleRate: 0.8,
+    strike: { kind: 'load', window: 2.2, selfHook: 0.05 },
+    fight: { strength: 1.0, stamina: 1.0, runSpeed: 5, runEvery: [3, 6], runFor: [1.4, 3], shake: 0.25, shakeHz: 1.2, style: 'anchor' },
+    note: 'Leave the bait still on the bottom. Then hold on.'
+  },
+  tullibee: {
+    water: [28, 60], habitat: { mud: 1.1 },
+    clue: 'A slim silver school fish. It lives in cold, deep water.',
+    name: 'Tullibee', size: { median: 12.5, spread: 0.16, min: 7, max: 20, trophy: 17 },
+    weight: { a: -3.644, b: 3.224 }, band: [4, 18], school: [3, 6], rate: 0.6,
+    activity: { morning: 1.1, day: 1.2, night: 0.5 },
+    energy: [0.3, 1.8], pause: [0.2, 2.6], wary: 0.4, nibbleRate: 0.9,
+    strike: { kind: 'rap', window: 1.4, selfHook: 0.05 },
+    fight: { strength: 0.85, stamina: 0.7, runSpeed: 4.2, runEvery: [1.4, 3], runFor: [0.4, 0.9], shake: 0.7, shakeHz: 5.5, style: 'flutter' },
+    note: 'They ride high off the bottom. Watch the flasher.'
+  },
+  sturgeon: {
+    water: [5, 30], habitat: { mud: 1.4, sand: 1.1 },
+    clue: 'Armor plates and whiskers. A giant is coming back to Red Lake.',
+    name: 'Lake Sturgeon', size: { median: 34, spread: 0.18, min: 20, max: 56, trophy: 46 },
+    weight: { a: -4.526, b: 3.55 }, band: [0, 0.6], school: [1, 1], rate: 0.03,
+    activity: { morning: 0.9, day: 0.8, night: 1.3 },
+    energy: [0.05, 1.2], pause: [1.2, 14], wary: 0.25, nibbleRate: 0.5,
+    strike: { kind: 'load', window: 2.6, selfHook: 0.15 },
+    fight: { strength: 0.85, stamina: 0.65, runSpeed: 6, runEvery: [3, 6.5], runFor: [1.4, 3.2], shake: 0.3, shakeHz: 0.9, style: 'anchor' },
+    note: 'Rest the bait on the mud. Loosen the drag.'
+  },
+  drum: {
+    water: [5, 25], habitat: { mud: 1.2, reef: 1.2, sand: 1.1 },
+    clue: 'A silver humpback that grunts at you.',
+    name: 'Freshwater Drum', size: { median: 14.5, spread: 0.13, min: 9, max: 22, trophy: 18 },
+    weight: { a: -3.575, b: 3.204 }, band: [0, 1.5], school: [1, 3], rate: 0.12,
+    activity: { morning: 0.9, day: 0.9, night: 0.9 },
+    energy: [0.2, 1.8], pause: [0.6, 7], wary: 0.25, nibbleRate: 0.4,
+    strike: { kind: 'thump', window: 1.8, selfHook: 0.1 },
+    fight: { strength: 1.1, stamina: 0.9, runSpeed: 3, runEvery: [2.2, 4.6], runFor: [0.7, 1.5], shake: 0.7, shakeHz: 2.2, style: 'bulldog' },
+    note: 'It croaks when you lift it out.'
+  },
+  goldeye: {
+    water: [5, 16], habitat: { sand: 1.2, weeds: 0.8 },
+    clue: 'Bright silver, with a big gold eye.',
+    name: 'Goldeye', size: { median: 12.5, spread: 0.12, min: 8, max: 18, trophy: 15.5 },
+    weight: { a: -3.599, b: 3.1 }, band: [2, 7], school: [2, 4], rate: 0.05,
+    activity: { morning: 1.1, day: 0.8, night: 1.1 },
+    energy: [0.4, 2.2], pause: [0.2, 2.2], wary: 0.4, nibbleRate: 0.8,
+    strike: { kind: 'rap', window: 1.4, selfHook: 0.06 },
+    fight: { strength: 0.95, stamina: 0.7, runSpeed: 4.8, runEvery: [1.4, 3], runFor: [0.4, 0.9], shake: 0.8, shakeHz: 5, style: 'flutter' },
+    note: 'Fish a few feet up. It feeds above the others.'
+  },
+  quillback: {
+    water: [5, 18], habitat: { mud: 1.4 },
+    clue: 'A deep silver sucker with one long quill on its back.',
+    name: 'Quillback', size: { median: 16, spread: 0.13, min: 10, max: 23, trophy: 20 },
+    weight: { a: -3.362, b: 3.07 }, band: [0, 0.8], school: [1, 3], rate: 0.045,
+    activity: { morning: 0.9, day: 1.0, night: 0.7 },
+    energy: [0.05, 1.0], pause: [1, 9], wary: 0.45, nibbleRate: 0.7,
+    strike: { kind: 'load', window: 1.9, selfHook: 0.05 },
+    fight: { strength: 0.95, stamina: 0.9, runSpeed: 3.4, runEvery: [2.4, 5], runFor: [0.7, 1.6], shake: 0.4, shakeHz: 1.6, style: 'anchor' },
+    note: 'Tiny bait, dead still, right on the mud.'
   }
 };
 

@@ -84,7 +84,7 @@ dl#c-pts{display:grid;grid-template-columns:1fr auto;gap:1px 12px}#c-pts dt{colo
 #pins i{position:absolute;width:18px;height:18px;border-radius:50%;background:var(--ink);border:4px solid #122233;box-shadow:0 0 0 2px var(--ink)}
 #state #pins button.right{transform:translateY(-50%);padding-left:18px}#state #pins button.right i{left:-9px;top:50%;margin-top:-9px}#state #pins button.left{transform:translate(-100%,-50%);padding-right:18px}#state #pins button.left i{right:-9px;top:50%;margin-top:-9px}#state #pins button.below{transform:translate(-50%,-13px);padding-top:26px}#state #pins button.below i{left:50%;margin-left:-9px;top:4px}
 #pins [aria-pressed=true]{color:#ffb48f}#pins [aria-pressed=true] i{background:var(--orange);box-shadow:0 0 0 3px #fff}
-#l-info{display:grid;gap:9px;align-content:center;min-height:0;overflow:auto;padding:4px}#l-who{flex-wrap:wrap;gap:4px 10px}#l-who figure{flex:0 0 84px}
+#l-info{display:grid;gap:9px;align-content:center;min-height:0;overflow:auto;padding:4px}#l-who{flex-wrap:wrap;gap:4px 10px}#l-who figure{flex:0 0 84px}#l-who .more{align-self:center}
 .brew{display:none}[data-mode=flag] .brew{display:flex}[data-mode=flag] #menu #air{display:none}
 #say.big{display:block}#say span{display:block}#say small{display:block;font-size:1.05rem;font-weight:600;margin-top:.15em}
 #move .cut{height:min(34vh,240px)}#pause .row button{flex:1}#depth{white-space:nowrap}

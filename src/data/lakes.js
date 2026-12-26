@@ -71,8 +71,17 @@ export const LAKES = {
   },
   minnetonka: {
     name: 'Lake Minnetonka', open: 0.7, air: { heavy: 0.7 }, at: [-93.58, 44.92], label: 'left',
-    about: 'Bays and big houses west of Minneapolis. Panfish and bass.',
-    fish: { bluegill: {}, crappie: {}, bass: {}, pike: { rate: 0.8 }, walleye: { water: [20, 42], rate: 0.45 }, perch: { rate: 0.35 } },
+    about: 'Bays and big houses west of Minneapolis. Bluegill, pike and a few surprises.',
+    // Kinds, numbers and top sizes follow the 2022 state survey.
+    fish: {
+      bluegill: { water: [4, 25], habitat: { weeds: 2.4, sand: 1.3 }, rate: 2, size: { median: 6.1, max: 8 } },
+      pike: { water: [4, 32], habitat: { weeds: 2.4, sand: 1.8, reef: 1.8, mud: 1.2 }, rate: 1.5, size: { median: 22.5, max: 35 } },
+      crappie: { water: [11, 42], rate: 0.45, size: { median: 8.8, max: 12 } },
+      walleye: { water: [18, 42], rate: 0.33, size: { median: 17, max: 26 } },
+      perch: { water: [7, 38], rate: 0.35, size: { median: 6.4, max: 8 } },
+      bass: { rate: 0.3, size: { median: 11, max: 14 } },
+      pumpkinseed: { water: [3, 15], rate: 0.25 }, rockbass: { water: [6, 30], rate: 0.18 }, smallmouth: { size: { max: 18 } }, muskie: { size: { max: 50 } }, bowfin: {}, carp: {}
+    },
     house: { style: 'lodge', is: 'nicer than most apartments' },
     look: { shore: 'homes', ridge: 0, road: true, houses: 'town', bare: 0 },
     spots: [
@@ -86,7 +95,11 @@ export const LAKES = {
   leech: {
     name: 'Leech Lake', open: 1.1, at: [-94.4, 47.15], label: 'left',
     about: 'Wooded points, wide bays and humps. Fish the edges.',
-    fish: { walleye: { water: [11, 28] }, perch: { rate: 1.3, habitat: { sand: 1.6, reef: 1.2 } }, pike: {}, crappie: { water: [14, 34], rate: 0.6 }, bluegill: { rate: 0.7 }, eelpout: { water: [24, 60], habitat: { reef: 1.5, mud: 1.2 }, rate: 1.4 }, whitefish: { water: [36, 60], rate: 0.8 } },
+    fish: {
+      perch: { water: [7, 28], rate: 1.7, size: { median: 8.6, spread: 0.2, max: 13 } }, walleye: { water: [10, 30], size: { median: 16, max: 26.5 } }, tullibee: { water: [18, 120], rate: 0.8, size: { min: 8, max: 16 } },
+      pike: { rate: 1.1 }, crappie: { rate: 0.45, size: { min: 4, max: 14 } }, bluegill: { rate: 0.6, size: { max: 10 } }, bass: { rate: 0.35, size: { max: 18 } }, smallmouth: { rate: 0.8 }, muskie: { rate: 1.4, size: { median: 39 } },
+      eelpout: { rate: 0.7, water: [22, 130] }, whitefish: { water: [30, 130], rate: 0.4 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { rate: 0.25 }, bowfin: { rate: 0.4 }
+    },
     house: { style: 'family', is: 'Grandpa\'s, from 1961' },
     look: { shore: 'points', ridge: 0.8, road: true, houses: 'some', bare: 0.35, reeds: true, islands: [[-70, 190, 80, 24, 21, 0.86, 0.06], [62, 210, 70, 23, 22, 0.86, 0.06]] },
     spots: [
@@ -100,7 +113,14 @@ export const LAKES = {
   red: {
     name: 'Upper Red Lake', open: 1.35, air: { windy: 1.8, fog: 0.7 }, at: [-94.75, 48.13], label: 'left',
     about: 'Flat, shallow and huge. A town of fish houses. Walleye all day.',
-    fish: { walleye: { water: [6, 16], habitat: { reef: 1.5, sand: 1.2, mud: 1.1 }, rate: 1.3 }, pike: { water: [3, 13] }, perch: { water: [4, 14], rate: 0.8 }, crappie: { water: [9, 16], habitat: { mud: 1.3 }, rate: 0.35 } },
+    // The big flat holds more walleye and perch than anything else. No lake trout: this water
+    // is shallow, and the state places lake trout in deep, cold lakes.
+    fish: {
+      walleye: { water: [6, 16], habitat: { reef: 1.5, sand: 1.2, mud: 1.1 }, rate: 1.3 }, perch: { water: [4, 15], rate: 1.35 },
+      crappie: { water: [8, 16], habitat: { mud: 1.3 }, rate: 0.28 }, pike: { water: [3, 14], habitat: { weeds: 2.4, sand: 1.2 }, rate: 0.8 },
+      drum: { size: { max: 17 } }, whitefish: { water: [9, 18], habitat: {}, rate: 0.09 }, goldeye: {}, quillback: {}, sturgeon: {},
+      eelpout: { water: [8, 20], rate: 0.12 }, bluegill: { water: [3, 9], rate: 0.08 }, rockbass: { rate: 0.12 }, bass: { water: [3, 10], rate: 0.08 }, muskie: { water: [4, 15], rate: 0.3 }
+    },
     house: { style: 'wheelhouse', is: 'a wheelhouse with bunks' },
     look: { shore: 'flats', ridge: 0, road: true, houses: 'wheels', bare: 0.15 },
     spots: [
@@ -114,7 +134,13 @@ export const LAKES = {
   vermilion: {
     name: 'Lake Vermilion', open: 0.65, air: { snow: 1.4, windy: 0.6 }, at: [-92.35, 47.88], label: 'right',
     about: '365 islands of granite and pine. Every bay hides a reef.',
-    fish: { walleye: { water: [13, 32] }, pike: { rate: 1.2 }, perch: {}, crappie: { rate: 0.6 }, bluegill: { rate: 0.8 }, eelpout: { rate: 0.7, water: [24, 50] }, whitefish: { water: [34, 60], rate: 0.8 } },
+    fish: {
+      walleye: { water: [13, 32], size: { median: 14.7, spread: 0.24 } }, perch: { water: [7, 28], rate: 1.2, size: { median: 10.2, spread: 0.14 } },
+      smallmouth: { water: [12, 34], habitat: { reef: 2.4, sand: 1.8, mud: 0.5 }, rate: 2.4, size: { median: 10.9, spread: 0.2 } },
+      pike: { rate: 0.95, size: { median: 22.4 } }, crappie: { rate: 0.6 }, bluegill: { rate: 0.8 }, tullibee: {}, whitefish: { water: [34, 60], rate: 0.45 },
+      muskie: { rate: 1.6, size: { median: 37.8, spread: 0.15 } }, eelpout: { rate: 0.6, water: [24, 50] },
+      bass: { rate: 0.2 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { water: [3, 11], rate: 0.25 }
+    },
     house: { style: 'cabin', is: 'a little log cabin' },
     look: { shore: 'shield', ridge: 0, road: false, houses: 'cabins', bare: 0.2, rocks: true, islands: [[-24, 95, 62, 25, 31, 0.8, 0.24], [21, 150, 84, 32, 32, 0.8, 0.22], [64, 105, 74, 27, 33, 0.8, 0.26], [-82, 130, 96, 31, 34, 0.8, 0.22], [118, 100, 66, 26, 35, 0.8, 0.25], [171, 125, 90, 31, 36, 0.8, 0.22], [-135, 92, 58, 24, 37, 0.8, 0.26]] },
     spots: [
@@ -128,7 +154,11 @@ export const LAKES = {
   gull: {
     name: 'Gull Lake', open: 0.75, at: [-94.35, 46.45], label: 'right',
     about: 'Resorts under tall red pines. Easy walking and good company.',
-    fish: { walleye: { water: [14, 35], rate: 0.8 }, pike: {}, crappie: { water: [13, 34], habitat: { reef: 1.4, sand: 1.2, mud: 1.2 } }, bluegill: { water: [5, 24], habitat: { weeds: 1.8, reef: 1.2 } }, perch: { rate: 0.6 }, eelpout: { rate: 0.6, water: [24, 55] } },
+    fish: {
+      perch: { water: [5, 32], rate: 1.7, size: { median: 6.3, spread: 0.18 } }, bluegill: { water: [5, 24], habitat: { weeds: 1.8, reef: 1.2 }, rate: 0.9, size: { median: 6.1 } }, walleye: { water: [14, 35], rate: 0.75, size: { median: 14.7 } },
+      pike: { water: [4, 26], rate: 1.2, size: { median: 22.5, max: 40 } }, crappie: { water: [13, 34], habitat: { reef: 1.4, sand: 1.2, mud: 1.2 }, rate: 0.55 }, tullibee: { water: [26, 60], rate: 0.8, size: { median: 10.2 } }, bass: { rate: 0.7, size: { median: 12.8 } }, smallmouth: { rate: 0.8 },
+      muskie: { rate: 0.8, size: { median: 35 } }, eelpout: { rate: 0.3, water: [24, 55] }
+    },
     house: { style: 'hub', is: 'a pop-up hub tent' },
     look: { shore: 'resorts', ridge: 0, road: true, houses: 'crowd', bare: 0 },
     spots: [

@@ -61,7 +61,7 @@ export class UI {
   catch(f, R) {
     $('c-name').textContent = SPECIES[f.species].name; $('c-len').textContent = inches(f.length); $('c-wt').textContent = pounds(f.weight);
     $('c-tag').textContent = R.up ? `New rank: ${R.after.name}` : R.first ? 'Your first one' : R.stars === 5 ? 'Trophy fish' : R.best ? 'Personal best' : R.fresh ? 'New size' : ''; $('c-tag').hidden = !$('c-tag').textContent;
-    $('c-stars').firstChild.textContent = '★'.repeat(R.stars) + '☆'.repeat(5 - R.stars); $('c-stars').lastChild.textContent = CLASSES[R.stars - 1]; $('c-than').textContent = `Bigger than ${Math.round(biggerThan(f.species, f.length) * 100)}% of ${SPECIES[f.species].name.toLowerCase()} here`;
+    $('c-stars').firstChild.textContent = '★'.repeat(R.stars) + '☆'.repeat(5 - R.stars); $('c-stars').lastChild.textContent = CLASSES[R.stars - 1]; $('c-than').textContent = `Bigger than ${Math.round(biggerThan(f.usual, f.length) * 100)}% of ${SPECIES[f.species].name.toLowerCase()} here`;
     $('c-pts').replaceChildren(...[...R.rows, ['Points', R.total]].flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = `+${b}`; return [t, d]; }));
     this.rank('c', R.after);
   }
@@ -96,14 +96,14 @@ export class UI {
       return li;
     }));
   }
-  who(box, ids, journal) { box.replaceChildren(...ids.map(id => { const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = journal[id] ? SPECIES[id].name.replace(/^(Yellow|Northern|Lake(?= W)|Largemouth) | Salmon$/, '') : '?'; f.append(this.thumb(id, !!journal[id]), c); return f; })); }
+  who(box, ids, journal) { box.replaceChildren(...ids.map(id => { const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = journal[id] ? SPECIES[id].name.replace(/^(Yellow|Northern|Lake|Largemouth|Freshwater|Common) (?!Trout)| Salmon$|(?<=mouth) Bass$/, '') : '?'; f.append(this.thumb(id, !!journal[id]), c); return f; })); }
   // The state, with a pin on every lake. Tap a pin to read about the lake.
   map(cur, journal, pick) {
     const lake = LAKES[cur], pins = $('pins'); if (!$('mn').firstElementChild) $('mn').innerHTML = MAP_SVG;
     if (!pins.children.length) for (const l of Object.values(LAKES)) { const b = document.createElement('button'), [x, y] = spotOnMap(l.at); b.dataset.lake = l.id; b.className = l.label; b.style.left = x + '%'; b.style.top = y + '%'; b.setAttribute('aria-label', l.name); b.append(document.createElement('i'), l.name.replace(/^Lake (?!of)| Lake$/g, '')); b.addEventListener('click', () => pick(l.id)); pins.append(b); }
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
     const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-facts').textContent = `${S[0].depth} to ${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.`;
-    this.who($('l-who'), Object.keys(lake.fish), journal);
+    const kinds = Object.keys(lake.fish), more = kinds.length - 9; this.who($('l-who'), kinds.slice(0, more > 1 ? 9 : 10), journal); if (more > 1) { const m = document.createElement('figure'); m.className = 'more'; m.textContent = `${more} more`; $('l-who').append(m); }
   }
   // The lake in cross-section. Tap a spot to see its depth, ice and fish.
   spots(box, lake, cur, time, air, journal, pick) {

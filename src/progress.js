@@ -4,8 +4,9 @@ import { SPECIES } from './data/species.js';
 export const CLASSES = ['Small', 'Fair', 'Good', 'Great', 'Trophy'];
 export const classMarks = id => { const { median: m, spread: s, trophy } = SPECIES[id].size; return [0, m * Math.exp(-0.7 * s), m, m * Math.exp(0.9 * s), trophy]; };
 export const stars = (id, len) => classMarks(id).filter(x => len >= x).length;
-export function biggerThan(id, len) {
-  const { median, spread } = SPECIES[id].size, z = Math.log(len / median) / spread, t = 1 / (1 + 0.2316419 * Math.abs(z));
+// `usual` is the size of that fish on this lake.
+export function biggerThan(usual, len) {
+  const { median, spread } = usual, z = Math.log(len / median) / spread, t = 1 / (1 + 0.2316419 * Math.abs(z));
   const tail = 0.3989423 * Math.exp(-z * z / 2) * t * (0.3193815 + t * (-0.3565638 + t * (1.7814779 + t * (-1.821256 + t * 1.3302744))));
   return Math.min(0.99, Math.max(0.01, z > 0 ? 1 - tail : tail));
 }

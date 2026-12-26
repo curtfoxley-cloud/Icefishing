@@ -53,7 +53,7 @@ export class FishSim {
     let len = s.median * Math.exp(this.rng.normal() * s.spread);
     if (len > s.max || len < s.min) len = this.rng.range(s.min, s.median);
     const weight = weightFor(id, len) * this.rng.range(0.9, 1.12);
-    return { length: len, weight, trophy: len >= s.trophy };
+    return { length: len, weight, trophy: len >= s.trophy, usual: s };
   }
 
   makeFish(id) { return { id: nextId++, species: id, sp: SPECIES[id], ...this.sizeFor(id) }; }

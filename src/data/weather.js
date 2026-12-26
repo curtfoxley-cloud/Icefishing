@@ -25,7 +25,7 @@ const CLOUDY = {
   day: { zenith: '#8795a5', mid: '#a9b6c3', horizon: '#c9d2da' },
   night: { zenith: '#070b13', mid: '#0d1523', horizon: '#1a2433' }
 };
-const SUNNY = new Set(['perch', 'bluegill', 'pumpkinseed', 'whitefish', 'bass']);
+const SUNNY = new Set(['perch', 'bluegill', 'pumpkinseed', 'whitefish', 'bass', 'smallmouth', 'tullibee']);
 export const lean = (air, id) => { const w = WEATHER[air]; return !w ? 1 : SUNNY.has(id) ? w.bright : w.dim; };
 
 const channels = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
