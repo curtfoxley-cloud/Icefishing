@@ -10,8 +10,8 @@ async function sound(id) {
 
 const clamp01 = x => Math.min(1, Math.max(0, x));
 
-// Every sound is synthesised here. The only audio files are the voice lines someone
-// records into src/voice.
+// Most sound is synthesised here. The only audio files are the recordings in src/voice:
+// loons, and the Extravaganza's crowd, cannon, applause and anthem.
 export class Audio {
   constructor() { this.vol = { master: 0.8, ambient: 0.8 }; this.ctx = null; this.next = {}; }
   start() {

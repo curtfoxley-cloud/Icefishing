@@ -252,5 +252,11 @@ export class World {
     const s = this.scene, kids = s.children; if (!all) s.children = kids.filter(o => o.visible);
     const built = this.r.compileAsync(s, this.cam); s.children = kids; await built;
   }
+  // Draw the whole site once behind the fade, hidden parts too. Then its pictures and models
+  // are on the graphics chip before the first step, and none of them load during the walk.
+  prime() {
+    const was = [], T = this.tote ??= makeTote(this.cam); for (const r of [this.site.root, T.root]) r.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    this.render(); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
+  }
   render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); }
 }

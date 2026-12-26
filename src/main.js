@@ -133,7 +133,7 @@ class Game {
   // pile, so none repeats until all of them have had a turn.
   gotAway(why, weight = 0) {
     const big = weight > 4, pile = (this.piles ??= {})[big] ??= []; if (!pile.length) pile.push(...PHRASES.filter(p => big || !p.big).sort((a, b) => (big ? !!a.big - !!b.big : 0) || Math.random() - 0.5));
-    let p = pile.pop(); if (p === this.lastWords && pile.length) p = pile.pop(); this.lastWords = p; this.ui.say(p.text, 3.4, 'big', why); this.audio.voice(p.id);
+    let p = pile.pop(); if (p === this.lastWords && pile.length) p = pile.pop(); this.lastWords = p; this.ui.say(p.text, 3.4, 'big', why);
   }
   tip(id, msg, secs = 6) { if (this.tips[id] || this.ui.sayT > 0.4) return false; this.tips[id] = true; this.ui.say(msg, secs); return true; }
 

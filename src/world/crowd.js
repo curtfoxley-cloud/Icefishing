@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { mergeGeometries, mergeVertices } from 'three/addons/utils/BufferGeometryUtils.js';
 import { atmo } from './atmo.js';
 
 // A crowd of thousands in a handful of draws. Every person is one instance of one of three
@@ -33,7 +33,7 @@ function body(detail) {
   if (detail > 1) { const face = (g, x, y, z, c) => P.push(limb(() => g.clone(), [x, 1.17 + y - 0.01, 0.09 + z, x, 1.17 + y + 0.01, 0.09 + z], [x, 1.61 + y - 0.01, 0.03 + z, x, 1.61 + y + 0.01, 0.03 + z], c, 0, 0)); for (const s of [-1, 1]) face(new THREE.SphereGeometry(0.0125, 6, 5), s * 0.042, 0.012, 0.103, '#231c18'); face(new THREE.SphereGeometry(0.021, 7, 6), 0, -0.012, 0.114, '#cf8f74'); face(new THREE.BoxGeometry(0.05, 0.01, 0.012), 0, -0.05, 0.1, '#9a5a4a'); }
   if (detail > 1) { P.push(limb(() => new THREE.BoxGeometry(0.1, 0.13, 0.012), [0.07, 0.86, 0.222, 0.07, 0.9, 0.23], [0.07, 1.2, 0.2, 0.07, 1.24, 0.2], '#ffb01f', 0, 0)); P.push(limb(() => new THREE.TorusGeometry(0.115, 0.045, 6, 14).rotateX(Math.PI / 2), [0, 1.05, 0.06, 0, 1.08, 0.065], [0, 1.47, 0.02, 0, 1.5, 0.02], '#fff', HAT, 0)); }
   if (detail) P.push(limb(len => new THREE.CylinderGeometry(0.008, 0.012, len, 4), [0.15, 0.7, 0.4, 0.05, 0.86, 1.05], [0.28, 0.86, 0.1, 0.28, 0.2, 0.2], '#c8472b', VEST, ARM_R));       // the rod. People without one hide it
-  return mergeGeometries(P);
+  return mergeVertices(mergeGeometries(P));        // shared corners, so the phone works each one out once
 }
 
 const VERT = `attribute vec3 aUp;attribute vec2 aTag;attribute vec4 aPos;attribute vec4 aCoat;attribute vec3 aHat;attribute vec3 aMood;uniform float uCheer,uStand,uJig;
@@ -67,9 +67,9 @@ function pool(geo, mat, max) {
 
 export class Crowd {
   constructor(shadowTex, phone) {
-    this.group = new THREE.Group(); const mat = material(); this.lod = [pool(body(2), mat, 110), pool(body(1), mat, 1000), pool(body(0), mat, 5600)]; this.movers = pool(body(2), mat, 70);
+    this.group = new THREE.Group(); const mat = material(); this.lod = [pool(body(2), mat, 110), pool(body(1), mat, 1000), pool(body(0), mat, 5600)]; this.movers = [pool(this.lod[0].mesh.geometry, mat, 70), pool(this.lod[1].mesh.geometry, mat, 70)];
     const sg = new THREE.PlaneGeometry(1.25, 1.25).rotateX(-Math.PI / 2); this.shade = new THREE.InstancedMesh(sg, new THREE.MeshBasicMaterial({ map: shadowTex, color: '#24405c', transparent: true, opacity: 0.42, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }), 700); this.shade.frustumCulled = false; this.shade.position.y = FLOOR + 0.012; this.shade.renderOrder = 1;
-    this.group.add(...this.lod.map(l => l.mesh), this.movers.mesh, this.shade); this.people = []; this.near = phone ? 13 : 20; this.mid = phone ? 34 : 60; this.share = 1; this.M = new THREE.Matrix4();
+    this.group.add(...this.lod.map(l => l.mesh), ...this.movers.map(l => l.mesh), this.shade); this.people = []; this.near = phone ? 13 : 20; this.mid = phone ? 34 : 60; this.share = 1; this.M = new THREE.Matrix4();
   }
   // Sort everyone by distance and leave out those behind the camera. `eye` is in site metres.
   sort(eye, yaw, half) {
@@ -81,6 +81,7 @@ export class Crowd {
     for (const l of this.lod) l.end(); this.shade.count = s; this.shade.instanceMatrix.needsUpdate = true; this.at = { x: eye.x, z: eye.z, yaw };
   }
   stale(eye, yaw) { return !this.at || Math.hypot(eye.x - this.at.x, eye.z - this.at.z) > 2.5 || Math.abs(Math.atan2(Math.sin(yaw - this.at.yaw), Math.cos(yaw - this.at.yaw))) > 0.3; }
-  move(list) { this.movers.start(); for (const p of list) if (!p.away) this.movers.put(p); this.movers.end(); }
+  // Walkers move every frame. Only the near ones get the detailed model.
+  move(list, eye) { const [a, b] = this.movers; a.start(); b.start(); for (const p of list) if (!p.away) (Math.hypot(p.x - eye.x, p.z - eye.z) < this.near ? a : b).put(p); a.end(); b.end(); }
 }
 export const wear = { coats: ['#c8562a', '#33527a', '#5d6f45', '#96382f', '#4a525c', '#3d7f90', '#b88f36', '#7a4a80', '#2f6f5a', '#a8a39a', '#c94f6d', '#d9c23a'].map(c => new THREE.Color(c)), hats: ['#c8472b', '#3b4650', '#e0a32a', '#4c6a3c', '#ece8dc', '#3a6fb0', '#e86f2a', '#7d3a66'].map(c => new THREE.Color(c)), vest: new THREE.Color('#c9f02e'), cap: new THREE.Color('#ff7a1c') };
