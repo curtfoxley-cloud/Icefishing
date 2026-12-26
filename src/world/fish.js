@@ -176,11 +176,13 @@ function paint(id, plain, seed = 4) {
   };
   const paired = (x, y, len, drop, fill) => fin([[x, y], [x + len * .45, y - drop], [x + len, y - drop * .75], [x + len * .5, y - .002]], fill, 8, undefined, [x, y, x + len * .35, y, x + len * .4, y - drop, x + len, y - drop * .7]);
   const grad = (y0, y1, a, b) => { const q = g.createLinearGradient(0, Y(y0), 0, Y(y1)); q.addColorStop(0, a); q.addColorStop(1, b); return q; };
+  // A soft dark patch that stays inside the fin
+  const smudge = (x, y, rx, ry, ink, a) => { g.save(); g.globalCompositeOperation = 'source-atop'; g.translate(X(x), Y(y)); g.scale(1, ry / rx); const q = g.createRadialGradient(0, 0, 0, 0, 0, rx); q.addColorStop(0, `rgba(${ink},${a})`); q.addColorStop(.45, `rgba(${ink},${a * .8})`); q.addColorStop(1, `rgba(${ink},0)`); g.fillStyle = q; g.fillRect(-rx, -rx, rx * 2, rx * 2); g.restore(); };
   if (id === 'walleye' || id === 'sauger') {
     const wal = id === 'walleye', k = wal ? 1 : .86;
     spiny(.27, .5, .088 * k, wal ? grad(.2, .08, '#7d7038', '#a08d4c') : grad(.18, .07, '#9b8f6c', '#b5a883'), 13);
-    if (wal) { g.fillStyle = 'rgba(22,20,12,.85)'; g.beginPath(); g.ellipse(X(.487), Y(top(.48) + .03), 24, 27, .2, 0, 7); g.fill(); }
-    else { g.fillStyle = 'rgba(28,24,16,.8)'; for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) { const x = .285 + i * .0175; g.beginPath(); g.arc(X(x), Y(top(x) + .018 + r * .02), 4.2, 0, 7); g.fill(); } }
+    if (wal) smudge(.462, top(.462) + .02, 46, 30, '22,20,12', .8);      // the dark blotch at the back of the first fin
+    else { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(28,24,16,.8)'; for (let r = 0; r < 3; r++) for (let i = 0; i < 12; i++) { const x = .285 + i * .0175; g.beginPath(); g.arc(X(x), Y(top(x) + .018 + r * .02), 4.2, 0, 7); g.fill(); } g.restore(); }
     soft(.55, .73, .075 * k, wal ? '#8f7f42' : '#a4966f'); soft(.6, .71, .062 * k, wal ? '#c9b36a' : '#cfc4a0', -1, 11);
     tail(.855, .032 * k, .105 * k, .055, wal ? '#8c7a3c' : '#968866');
     if (wal) { g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#f6f3e6'; g.beginPath(); g.ellipse(X(.985), Y(-.092), 34, 22, .5, 0, 7); g.fill(); g.restore(); }
@@ -227,7 +229,7 @@ function paint(id, plain, seed = 4) {
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = 'rgba(26,22,10,.75)'; for (let r = 0; r < 4; r++) for (let i = 0; i < 20; i++) { const x = .27 + i * .022; g.beginPath(); g.arc(X(x), Y(top(x) + .014 + r * .018), 4, 0, 7); g.fill(); } g.restore();
   } else if (id === 'goby') {        // a black spot on the first back fin
     spiny(.27, .39, .062, '#8f866a', 6); soft(.42, .78, .056, '#8f866a', 1, 22, .015); soft(.5, .78, .046, '#a39a80', -1, 18, .015); tail(.845, .036, .074, 0, '#8f866a', true); paired(.24, bot(.24) + .04, .1, .07, '#b0a78a');
-    g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#12110c'; g.beginPath(); g.ellipse(X(.385), Y(top(.385) + .026), 17, 14, 0, 0, 7); g.fill(); g.restore();
+    smudge(.375, top(.375) + .022, 26, 19, '18,17,12', 1);
   } else if (id === 'bowfin') {      // one long ribbon of a fin, and a round tail with a spot
     soft(.3, .84, .05, '#4f5630', 1, 56, .01); soft(.62, .74, .05, '#5f8a4c', -1, 12); tail(.875, .04, .088, 0, '#565c34', true); paired(.2, bot(.2) + .02, .075, .044, '#5f8a4c'); paired(.46, bot(.46) + .01, .055, .036, '#5f8a4c');
     g.save(); g.globalCompositeOperation = 'source-atop'; g.fillStyle = '#d08a2c'; g.beginPath(); g.arc(X(.905), Y(.032), 21, 0, 7); g.fill(); g.fillStyle = '#14150e'; g.beginPath(); g.arc(X(.905), Y(.032), 14, 0, 7); g.fill(); g.restore();

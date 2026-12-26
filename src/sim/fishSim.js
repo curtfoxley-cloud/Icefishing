@@ -34,6 +34,8 @@ export class FishSim {
     this.patience = 1;       // stretches how long a fish holds on
     this.crowd = null;       // a school that has moved in or out, by species. See roam.js
     this.pace = 1;           // how often fish come by
+    this.slow = 1;           // less than 1 on a spot that was fished hard
+    this.big = 0;            // chance of a bigger fish, on a lake where you let them go. See keep.js
     this.spawnAt = rng.range(4, 10);
   }
 
@@ -58,7 +60,7 @@ export class FishSim {
   // A lake can grow its own size of fish.
   sizeFor(id) {
     const s = { ...SPECIES[id].size, ...this.zone.fish[id]?.size };
-    const roll = () => s.median * Math.exp(this.rng.normal() * s.spread); let len = this.clock < this.calm ? Math.max(roll(), roll()) : roll();
+    const roll = () => s.median * Math.exp(this.rng.normal() * s.spread); let len = this.clock < this.calm || (this.big && this.rng.chance(this.big)) ? Math.max(roll(), roll()) : roll();
     if (len > s.max || len < s.min) len = this.rng.range(s.min, s.median);
     const weight = weightFor(id, len) * this.rng.range(0.9, 1.12);
     return { length: len, weight, trophy: len >= s.trophy, usual: s };
@@ -93,7 +95,7 @@ export class FishSim {
     const { rng } = this;
     this.clock += dt;
     this.quiet += dt; this.dry += dt * this.wake;
-    this.spawnAt -= dt * Math.max(this.activity, 0.9 * this.luck) * this.pace * this.diff.rate * (1 + 2.2 * this.luck + clamp((this.quiet - 150) / 90));
+    this.spawnAt -= dt * Math.max(this.activity, 0.9 * this.luck) * this.pace * this.slow * this.diff.rate * (1 + 2.2 * this.luck + clamp((this.quiet - 150) / 90));
     if (this.spawnAt <= 0) {
       if (this.fish.length < 9) this.spawnGroup(lure);
       this.spawnAt = -Math.log(1 - rng.next()) * 115 + 30;

@@ -24,7 +24,7 @@ export class FlagLine {
     const out = [], { rng } = this; this.sim.clock += dt;
     for (const t of this.tips) if (t.up) { t.t += dt; if (t.fish && !t.busy && t.t > t.hold) { t.fish = null; out.push({ type: 'gone', tip: t }); } }
     const up = this.tips.filter(t => t.up).length;
-    if (calm && up < 2) this.next -= dt * this.sim.activity * this.sim.diff.rate * (up ? 0.4 : 1);
+    if (calm && up < 2) this.next -= dt * this.sim.activity * this.sim.slow * this.sim.diff.rate * (up ? 0.4 : 1);
     if (this.next <= 0) {
       const set = this.tips.filter(t => !t.up); if (!set.length) return out; const t = set[rng.int(0, set.length - 1)];
       t.up = true; t.t = 0; t.fish = this.pick(); t.hold = rng.range(...HOLD) * (0.55 + 0.45 * this.sim.diff.window); this.next = 8 - Math.log(1 - rng.next()) * 13;

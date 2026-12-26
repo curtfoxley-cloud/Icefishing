@@ -117,7 +117,7 @@ export class UI {
     if (!$('mn').firstElementChild) $('mn').innerHTML = MAP_SVG;
     if (!pins.children.length) for (const l of Object.values(LAKES)) { const b = document.createElement('button'), [x, y] = spotOnMap(l.at); b.dataset.lake = l.id; b.className = l.label; b.style.left = x + '%'; b.style.top = y + '%'; b.setAttribute('aria-label', l.name); b.append(document.createElement('i'), l.short ?? l.name.replace(/^Lake (?!of)| Lake$/g, '')); b.addEventListener('click', e => pick(nearest(e) ?? l.id)); pins.append(b); }
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
-    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur); $('l-facts').textContent = `${S[0].depth} to ${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.`;
+    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur); $('l-facts').textContent = `${S[0].depth} to ${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
     const kinds = Object.keys(lake.fish), more = kinds.length - 9; this.who($('l-who'), kinds.slice(0, more > 1 ? 9 : 10), journal); if (more > 1) { const m = document.createElement('figure'); m.className = 'more'; m.textContent = `${more} more`; $('l-who').append(m); }
   }
   // The lake in cross-section. Tap a spot to see its depth, ice and fish.
@@ -128,7 +128,7 @@ export class UI {
     const sp = S.find(s => s.id === cur), odds = population(sp, time, air), sum = Object.values(odds).reduce((a, b) => a + b, 0), here = Object.keys(odds).filter(k => odds[k] / sum > 0.07).sort((a, b) => odds[b] - odds[a]);
     box.innerHTML = `<div class="cut"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="100" fill="#123a52" opacity=".82"/><path d="${d} L100 100 L0 100Z" fill="#6f5d45"/><path d="${d}" fill="none" stroke="#b39a72" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 0H100V7 Q50 9.5 0 12Z" fill="#dfeaf3"/></svg></div><p></p><div class="who"></div>`;
     S.forEach((s, i) => { const b = document.createElement('button'), a = document.createElement('span'), c = document.createElement('b'); b.dataset.spot = s.id; b.setAttribute('aria-pressed', s.id === cur); a.textContent = s.name; c.textContent = `${s.depth} ft`; c.style.top = `max(calc(${pts[i][1]}% + .3em), calc(13% + 2.7em))`; b.append(a, c); b.addEventListener('click', () => pick(s.id)); box.firstChild.append(b); if (had === s.id) b.focus(); });
-    box.children[1].textContent = `${sp.depth} feet, ${sp.ground}. Ice runs ${sp.ice[0]} to ${sp.ice[1]} inches.`;
+    box.children[1].textContent = `${sp.depth} feet, ${sp.ground}. Ice runs ${sp.ice[0]} to ${sp.ice[1]} inches.${this.water?.tired(lake.id, sp.id) ? ' Fished hard lately. Give it a trip or two.' : ''}`;
     this.who(box.lastChild, here.slice(0, 4), journal);
   }
 }

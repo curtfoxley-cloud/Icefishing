@@ -1,7 +1,9 @@
 import { clamp } from './sim/rng.js';
+import { next } from './steer.js';
 
 // Touch, mouse, keyboard and gamepad all end up as the same handful of values.
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyR: 'reel', KeyX: 'reel', KeyF: 'out', Space: 'act', Enter: 'act', KeyQ: 'looser', KeyE: 'tighter', KeyG: 'two', KeyC: 'back', KeyT: 'skip' };
+const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 export const REST = 0.12;
 
 export class Input {
@@ -10,14 +12,14 @@ export class Input {
     this.keys = {}; this.held = {}; this.hits = new Set(); this.prevPad = [];
     this.lift = REST; this.touchLift = null; this.look = { x: 0, y: 0 }; this.glide = { x: 0, y: 0 };
     this.rodInHand = () => false; this.running = () => false; this.lookScale = () => ({ x: 0.0025, y: 0.0025 }); this.pads = 0; this.padLift = 0;
-    this.pointers = new Map(); this.navT = 0; this.onDevice = () => {}; this.menuOpen = () => false; this.onHit = () => {};
+    this.pointers = new Map(); this.navT = 0; this.trail = []; this.onDevice = () => {}; this.menuOpen = () => false; this.onHit = () => {};
     surface.addEventListener('pointerdown', e => this.down(e, surface)); surface.addEventListener('pointermove', e => this.move(e));
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) surface.addEventListener(n, e => this.up(e));
     surface.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('keydown', e => {
       if (e.code === 'Escape') { this.set('keys'); this.hits.add('pause'); return; }
       if (e.target.tagName === 'TEXTAREA') return;
-      if (this.menuOpen()) { if (/^Arrow|^Tab/.test(e.code)) { this.set('keys'); if (e.code !== 'Tab' && document.activeElement?.type !== 'range') { this.nav(e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : -1); e.preventDefault(); } } return; }
+      if (this.menuOpen()) { if (/^Arrow|^Tab/.test(e.code)) { this.set('keys'); const d = ARROWS[e.code]; if (d) { this.steer(...d); e.preventDefault(); } } return; }
       const k = KEYS[e.code]; if (!k) return; e.preventDefault(); this.set('keys'); if (!this.keys[k]) this.hits.add(k); this.keys[k] = true;
     });
     addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) this.keys[k] = false; });
@@ -58,15 +60,16 @@ export class Input {
   }
   up(e) { const p = this.pointers.get(e.pointerId); if (!p) return; this.pointers.delete(e.pointerId); if (p.rod) this.touchLift = null; else if (e.type === 'pointerup' && e.timeStamp - p.t < 60) { this.glide.x = clamp(p.vx, -4, 4); this.glide.y = clamp(p.vy, -3, 3); } }
 
-  nav(d) {
-    const box = [...document.querySelectorAll('[data-menu]')].filter(x => !x.hidden).at(-1); if (!box) return;
-    const items = [...box.querySelectorAll('button,input,select,textarea,li[tabindex]')].filter(x => !x.disabled && x.offsetParent); const i = items.indexOf(document.activeElement); const main = box.querySelector('#go'); if (i < 0 && main) return main.focus({ focusVisible: true });
-    items[(i + d + items.length + (i < 0 && d < 0 ? 1 : 0)) % items.length]?.focus({ focusVisible: true });
-  }
-  adjust(d) {
-    const a = document.activeElement; if (!a) return this.nav(d);
-    if (a.tagName === 'SELECT') { a.selectedIndex = clamp(a.selectedIndex + d, 0, a.options.length - 1); a.dispatchEvent(new Event('input', { bubbles: true })); return; }
-    if (a.type === 'range') { a.value = +a.value + d * (+a.step || 1); a.dispatchEvent(new Event('input', { bubbles: true })); } else this.nav(d);
+  // Move around a menu. dx and dy are -1, 0 or 1, and only one of them is set.
+  steer(dx, dy) {
+    const box = [...document.querySelectorAll('[data-menu]')].filter(x => !x.hidden).at(-1); if (!box) return; const at = document.activeElement;
+    if (dx && at?.type === 'range') { at.value = +at.value + dx * (+at.step || 1); at.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    if (dx && at?.tagName === 'SELECT') { at.selectedIndex = clamp(at.selectedIndex + dx, 0, at.options.length - 1); at.dispatchEvent(new Event('input', { bubbles: true })); return; }
+    const items = [...box.querySelectorAll('button,input,select,textarea,li[tabindex]')].filter(x => !x.disabled && x.offsetParent), put = e => e.focus({ focusVisible: true });
+    if (!items.includes(at)) { this.trail = []; const first = box.querySelector('#go') ?? items[0]; if (first) put(first); return; }
+    // The opposite press goes back the way you came
+    const last = this.trail.at(-1); if (last?.to !== at) this.trail = []; else if (last.dx === -dx && last.dy === -dy && items.includes(last.from)) { this.trail.pop(); return put(last.from); }
+    const to = next(at, items, dx, dy); if (to) { this.trail.push({ from: at, to, dx, dy }); if (this.trail.length > 40) this.trail.shift(); put(to); } else if (dy) box.firstElementChild?.scrollBy(0, dy * 120);
   }
   poll(dt) {
     const gp = [...(navigator.getGamepads?.() ?? [])].find(Boolean), out = { fwd: 0, reel: 0, out: 0, act: false, looser: 0, tighter: 0 }; let stick = null;
@@ -77,8 +80,9 @@ export class Input {
       if (gp.buttons.some((x, i) => edge(i))) this.onHit();
       if (edge(9)) this.hits.add('pause');
       if (this.menuOpen()) {
-        const v = b(13) > 0.5 || ax(1) > 0.5 ? 1 : b(12) > 0.5 || ax(1) < -0.5 ? -1 : 0, h = b(15) > 0.5 || ax(0) > 0.5 ? 1 : b(14) > 0.5 || ax(0) < -0.5 ? -1 : 0;
-        this.navT -= dt; if (!v && !h) this.navT = 0; else if (this.navT <= 0) { v ? this.nav(v) : this.adjust(h); this.navT = 0.22; }
+        // A stick is never pushed perfectly straight. Go the way it leans most.
+        const px = b(15) - b(14), py = b(13) - b(12), x = px || py ? px : ax(0), y = px || py ? py : ax(1), side = Math.abs(x) > Math.abs(y), h = side && Math.abs(x) > 0.5 ? Math.sign(x) : 0, v = !side && Math.abs(y) > 0.5 ? Math.sign(y) : 0;
+        this.navT -= dt; if (!v && !h) this.navT = 0; else if (this.navT <= 0) { this.steer(h, v); this.navT = 0.22; }
         if (edge(0)) (document.activeElement?.matches('button,input') ? document.activeElement : null)?.click(); if (edge(1)) this.hits.add('back');
       } else {
         this.look.x -= ax(0) * dt * 1.7; if (this.running()) out.fwd = Math.max(0, -ax(1)); else this.look.y -= ax(1) * dt * 1.2; if (this.running()) this.look.x -= ax(2) * dt * 1.2; this.look.x -= ax(2) * dt * 0.9;

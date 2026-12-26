@@ -16,7 +16,7 @@ h2{font-size:1.7rem;font-weight:750;line-height:1.1}
 .seg [aria-pressed=true]{background:var(--ink);color:#122233}
 
 #menu{position:fixed;inset:0;display:flex;flex-direction:column;justify-content:space-between;padding:clamp(18px,6vh,56px) max(var(--pad),4vw) clamp(16px,5vh,44px);pointer-events:none;text-shadow:0 1px 14px rgba(8,18,32,.45);background:linear-gradient(0deg,rgba(8,18,32,.6),rgba(8,18,32,0) 58%)}
-#menu header p{font-size:1.2rem;font-weight:500;margin-top:.5em}
+#menu header p{font-size:1.2rem;font-weight:500;margin-top:.5em}#news{position:fixed;z-index:5;top:max(14px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:min(560px,92vw);padding:12px 18px;border-radius:14px;background:#13263a;color:#ffd9a8;font-weight:650;box-shadow:0 6px 24px rgba(0,0,0,.4);pointer-events:none}
 #menu section{display:grid;gap:10px;width:min(100%,430px);pointer-events:auto}
 #menu .seg,#menu button{text-shadow:none}
 #menu #cond button{background:none;color:var(--ink);font-weight:500;text-align:left;min-height:44px;padding:0 4px;display:flex;gap:10px;align-items:center;text-shadow:inherit}#cond b{font-size:.88em;font-weight:600;text-decoration:underline;text-underline-offset:4px}
@@ -143,3 +143,4 @@ body:not(.ready) #menu{visibility:hidden}
 @media (max-height:480px){[data-mode=flag] #menu #cond{order:-1;margin:-66px 0 28px;justify-content:flex-end}}
 @media (orientation:portrait){[data-mode=flag] #menu .cut{height:clamp(86px,16vh,200px)}}
 @media (max-height:740px) and (orientation:portrait){[data-mode=flag] #menu .cut{height:112px}[data-mode=flag] #menu .spots figure{display:none}}
+
