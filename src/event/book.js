@@ -1,4 +1,4 @@
-import { ENTRY, FEATS, GEAR } from '../data/event.js';
+import { ENTRY, FEATS, FORMATS, GEAR } from '../data/event.js';
 import { CALENDAR } from '../data/event.js';
 import { SPECIES } from '../data/species.js';
 
@@ -7,7 +7,7 @@ import { SPECIES } from '../data/species.js';
 export function book(store) {
   const E = store.event = (store.event && typeof store.event === 'object' ? store.event : {});
   E.year ??= CALENDAR.first; E.salt ??= 1 + Math.floor(Math.random() * 1e6); E.cash ??= ENTRY.pocket; E.years ??= []; E.runs ??= []; E.feats ??= {}; E.gear ??= {}; E.wear ??= {}; E.raffles ??= []; E.met ??= false;
-  E.set = { length: 'usual', level: 'normal', porter: false, crowd: 'auto', holes: 1, full: true, ...E.set }; return E;
+  E.set = { length: 'standard', level: 'normal', porter: false, crowd: 'auto', holes: 1, full: true, ...E.set }; if (!FORMATS[E.set.length]) E.set.length = 'standard'; return E;
 }
 export const owns = (E, id) => !!GEAR[id]?.free || !!E.gear[id];
 export function give(E, id) { if (owns(E, id)) return false; E.gear[id] = true; return true; }

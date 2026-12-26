@@ -1,11 +1,11 @@
-import { CAUSES, CROWD, ENTRY, FEATS, GEAR, KIT, LENGTHS, RAFFLE, RULES, RUN, SECTIONS, SLED, SLOTS, VENDORS } from '../data/event.js';
+import { CAUSES, CROWD, ENTRY, FEATS, FORMATS, GEAR, KIT, RAFFLE, RULES, RUN, SECTIONS, SLED, SLOTS, VENDORS } from '../data/event.js';
 import { SPECIES } from '../data/species.js';
 import { WEATHER } from '../data/weather.js';
 import { save } from '../save.js';
 import { inches } from '../ui.js';
 import { PLACES } from '../world/site.js';
 import { book, give, owns, records, worn } from './book.js';
-import { clock, edition, ordinal } from './calendar.js';
+import { clock, edition, ordinal, Pace } from './calendar.js';
 import { Contest, PLAYER } from './contest.js';
 import { Holes } from './holes.js';
 import { makeRng } from '../sim/rng.js';
@@ -30,10 +30,11 @@ export const Screens = {
   ready() { const E = book(this.store); if (this.year?.year !== E.year) { this.year = edition(E.year, E.salt); this.holes = new Holes(this.year); this.contest = null; } this.pick ??= { holes: 1, kit: new Set(KIT.filter(k => k.on).map(k => k.id)) }; return E; },
   ev_lobby() {
     const E = this.ready(), y = this.year, R = records(E), S = E.set, set = (k, v) => { S[k] = v; this.contest = null; save(this.store); };
-    return [head('Ice Fishing Extravaganza', `The Brainerd Jaycees, on Hole-in-the-Day Bay, Gull Lake`), h('p', null, h('b', null, `${y.date}. `), `The ${y.nth} year. ${WEATHER[y.air].label}, with ${y.ice} inches of ice. ${R.best[0] ? `Your best fish here is ${lb(R.best[0].w)}.` : 'Noon to 3 PM. Heaviest fish wins.'}`),
+    const plan = () => { const c = new Pace(FORMATS[S.length].minutes, RULES.line.casual), m = id => Math.round(c.secs(id) / 30) / 2; return `Arrive and set up ${m('setup')} min, ceremony ${m('ceremony')}, fishing ${m('fishing')}, last weigh-in ${m('weigh')}, awards ${m('awards')}.`; }, split = h('p.dim', { role: 'status' }, plan());
+    return [head('Ice Fishing Extravaganza', `The Brainerd Jaycees, on Hole-in-the-Day Bay, Gull Lake`), h('p', null, h('b', null, `${y.date}. `), `The ${y.nth} year. ${WEATHER[y.air].label} to start, with ${y.ice} inches of ice. ${R.best[0] ? `Your best fish here is ${lb(R.best[0].w)}.` : 'Noon to 3 PM. Heaviest fish wins.'}`),
       btn('Get a ticket', () => this.evTicket('contest'), 'main'), row(btn('Just look around', () => this.startShow({ kind: 'watch' })), btn('Friday practice', () => this.evTicket('practice'))),
       row(btn('Record book', () => this.evOpen('book')), btn('Prizes', () => this.evOpen('prizes')), btn('Rules', () => this.evOpen('rules'))),
-      field('Contest length', seg('Contest length', Object.fromEntries(Object.entries(LENGTHS).map(([k, m]) => [k, `${m} min`])), S.length, v => set('length', v))), field('Start', seg('Start', { true: 'The whole day', false: 'Right before noon' }, S.full, v => set('full', v === 'true'))),
+      field('Event length', seg('Event length', Object.fromEntries(Object.entries(FORMATS).map(([k, f]) => [k, `${f.name} ${f.minutes} min`])), S.length, v => { set('length', v); split.textContent = plan(); })), split, field('Start', seg('Start', { true: 'The whole day', false: 'Right before noon' }, S.full, v => set('full', v === 'true'))),
       field('Other anglers', seg('Other anglers', Object.fromEntries(Object.entries(CROWD).map(([k, c]) => [k, c.name])), S.level, v => set('level', v))), field('Weigh-in', seg('Weigh-in', { false: 'Carry it myself', true: 'A volunteer runs it' }, S.porter, v => set('porter', v === 'true'))), field('Crowd on screen', seg('Crowd on screen', { small: 'Small', auto: 'Auto', full: 'Full' }, S.crowd, v => set('crowd', v))),
       h('.run', null, h('h3', null, 'The Extravaganza Run'), h('p.dim', null, `The hard way. One hole, one try, ${RUN.lures} lures, a little bait and cold hands. It never costs you anything you own.`), btn('Try the Run', () => this.evTicket('run'))), btn('Close', () => this.close())];
   },

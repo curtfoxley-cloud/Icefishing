@@ -1,5 +1,6 @@
-import { GEAR, KIT, LENGTHS, PA, RAFFLE, RULES, RUN, SLOTS, VENDORS } from '../data/event.js';
+import { GEAR, KIT, FORMATS, PA, RAFFLE, RULES, RUN, SLOTS, VENDORS } from '../data/event.js';
 import { LAKES } from '../data/lakes.js';
+import { WEATHER } from '../data/weather.js';
 import { SPECIES } from '../data/species.js';
 import { Lure } from '../sim/lure.js';
 import { FishSim } from '../sim/fishSim.js';
@@ -9,7 +10,7 @@ import { PLACES, LOT, CANNON, wayTo } from '../world/site.js';
 import { save } from '../save.js';
 import { pounds } from '../ui.js';
 import { book, finish, worn } from './book.js';
-import { clock, edition, ordinal } from './calendar.js';
+import { airAt, biteAt, clock, edition, ordinal, Pace } from './calendar.js';
 import { Contest, PLAYER, Rules, hundredths } from './contest.js';
 import { Holes } from './holes.js';
 import { Screens } from './screens.js';
@@ -17,7 +18,7 @@ import { Screens } from './screens.js';
 // Playing the Extravaganza: walk in, sit down, fish, and run your fish to the scale. Mixed
 // into Game. The jigging, the fight and the landing are the ones used on every lake.
 const $ = id => document.getElementById(id), wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), feet = m => `${Math.round(m * 3.28 / 10) * 10 || Math.round(m * 3.28)} ft`;
-const lower = id => SPECIES[id].name.toLowerCase(), PACE = 0.78, WALK = 4.5;        // share of a run, and metres a second
+const lower = id => SPECIES[id].name.toLowerCase(), PACE = 0.78, WALK = 4.5, span = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`;        // share of a run, and metres a second
 export const BAY = 'Hole-in-the-Day Bay';
 const TALK = {
   any: ['You betcha it’s cold. That’s how you know it’s fishing', 'My hole’s the bad one. It’s always the bad one', 'Uff da. My coffee froze', 'Been coming since the first one', 'If you see my brother-in-law, I’m not here', 'Good luck to ya. Not too much, though', 'Ope, just gonna sneak my line past ya', 'We drove four hours for this. Not too bad'],
@@ -33,13 +34,13 @@ export const ShowUp = {
     const E = book(this.store), y = this.year ?? edition(E.year, E.salt), H = this.holes ?? new Holes(y), run = o.kind === 'run', busy = o.kind === 'practice' ? 0.12 : 1;
     this.close(); $('menu').hidden = true; const f = $('fade'); f.classList.add('on'); this.ui.say(o.kind === 'practice' ? 'Friday. Driving out to the bay' : 'Taking the shuttle to the bay', 30); this.entering = true; const tick = () => new Promise(r => setTimeout(r, 60)); await new Promise(r => setTimeout(r, 340));
     this.home = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; const C = this.contest ?? new Contest({ year: y, holes: H, level: E.set.level, run }); await tick();
-    const len = LENGTHS[E.set.length] ?? LENGTHS.usual, S = this.show = { ...o, E, y, H, C, run, two: o.holes === 2, kit: new Set(o.kit ?? KIT.filter(k => k.on).map(k => k.id)), pail: null, porters: [], rate: 180 / len / 60, pa: 6, raffle: 0, warm: 1, lures: RUN.lures, bait: Math.round(RUN.bait * len), cool: RUN.cool / len / 60, money: RUN.money, boost: 0, landed: 0, seen: new Set(), called: {}, wear: new Set(), inside: o.kind === 'watch' || o.kind === 'practice', hole: o.hole ?? H.free(2)[0], ahead: 0, rng: makeRng() };
+    const time = new Pace(FORMATS[E.set.length].minutes, RULES.line[run ? 'run' : 'casual']), S = this.show = { ...o, E, y, H, C, run, two: o.holes === 2, kit: new Set(o.kit ?? KIT.filter(k => k.on).map(k => k.id)), pail: null, porters: [], clock: time, get rate() { return time.rate(C.t); }, pa: 6, raffle: 0, warm: 1, lures: RUN.lures, bait: RUN.bait, cool: RUN.cool / time.secs('fishing'), money: RUN.money, boost: 0, landed: 0, seen: new Set(), told: new Set(), called: {}, wear: new Set(), inside: o.kind === 'watch' || o.kind === 'practice', hole: o.hole ?? H.free(2)[0], ahead: 0, rng: makeRng() };
     this.year = this.holes = this.contest = null; document.body.dataset.ev = o.kind; document.body.classList.toggle('onehole', !S.two); this.mode = 'jig'; document.body.dataset.mode = 'jig'; this.goInside(false); this.flags = null; this.cup = null; this.count = 0; this.pailKept = this.pail; this.pail = [];
     this.lake = { ...LAKES.gull, id: 'gull', look: { ...LAKES.gull.look, houses: 'none', road: false } }; this.spot = H.spot(S.hole); this.time = 'day'; document.body.dataset.time = 'day';
     this.world.openSite(this.lake, { holes: H, people: C.people, year: y, busy }); await tick(); const W = this.world.site; W.share = this.crowdShare(); this.world.atHole(S.hole, o.kind !== 'watch'); this.world.openYard(false); this.aurora = false; this.setAir(y.air); this.audio.loons = false; this.audio.fair?.(true);
     const G = this.world.ground; G.setIce(this.iceIn = y.ice); G.setDrilled(true); G.setSlush(0.8); G.setFloat(1); this.dressUp(); this.paintBoard(); this.run = new Runner(); this.scoops = 0; this.dropping = false; this.depthMemo = null; this.fight = null; this.world.setFish(null); this.lure = new Lure(this.spot.depth, this.lure.kit); this.clearTwo(); this.setLure(this.store.lure); this.ui.hist.length = 0;
     this.sim = new FishSim({ zone: this.spot, time: 'day', rng: this.rng, difficulty: this.hardness(), air: this.air });
-    if (o.kind === 'practice') { S.cleared = true; W.arrive(1e9); W.cheer = 0; } else { const from = o.kind === 'watch' ? 690 : E.set.full || run ? RULES.open : RULES.ceremony; C.to(from); W.arrive(from); }
+    if (o.kind === 'practice') { S.cleared = true; W.arrive(1e9); W.cheer = 0; } else { const from = o.kind === 'watch' ? 690 : E.set.full || run ? RULES.open : RULES.ceremony; C.to(from); W.arrive(from); this.setAir(airAt(y, from)); }
     this.ui.show('hud', true); this.ui.text('count', '0 landed'); this.world.faceHole();
     if (o.kind === 'practice') { G.setFloat(0); this.layTwo(); this.go('ready'); } else if (o.kind === 'watch') this.standAt(0, 30, 0); else if (E.set.full || run) this.standAt(LOT.x, LOT.z, 0); else { S.inside = S.cleared = true; G.setFloat(0); this.layTwo(); this.go('ready'); }
     await this.world.warm(); this.entering = false; this.ui.hush(); f.classList.remove('on');
@@ -57,11 +58,12 @@ export const ShowUp = {
   // ---- the clock ----
   tickShow(dt, inp, g) {
     const S = this.show; if (!S || this.entering) return; const C = S.C, W = this.world.site, was = C.t;
-    if (S.boost > 0) S.boost -= dt; if (this.sim) this.sim.pace = (S.two && this.store.bait !== 'off' ? 1 : 1.3) * (S.boost > 0 ? 1.3 : 1);
+    if (S.boost > 0) S.boost -= dt; if (this.sim) this.sim.wake = Math.max(1, 1 / S.clock.k), this.sim.pace = (S.two && this.store.bait !== 'off' ? 1 : 1.3) * (S.boost > 0 ? 1.3 : 1) * (S.kind === 'practice' ? 1 : biteAt(C.t) * S.clock.k ** -0.5);        // a shorter day fishes a little faster
     if (S.kind !== 'practice') {
-      if (!['catch', 'weigh', 'ceremony', 'results', 'land'].includes(this.state)) C.to(C.t + dt * S.rate); W.arrive(C.t);
+      const sky = airAt(S.y, C.t); if (sky !== this.air && !['ceremony', 'fight', 'land', 'catch'].includes(this.state)) { this.setAir(sky, true); this.ui.say(WEATHER[sky].say, 5, '', WEATHER[sky].tip); }
+      if (!['catch', 'weigh', 'ceremony', 'awards', 'results', 'land'].includes(this.state)) C.to(C.t + dt * S.rate); W.arrive(C.t);
       if (was < RULES.ceremony && C.t >= RULES.ceremony || (C.t >= RULES.ceremony && !S.opened && this.state !== 'ceremony')) { C.t = RULES.ceremony; if (!this.fading) this.fade(() => this.startCeremony()); return; }
-      if (C.t >= 885 && !S.late) { S.late = true; this.announce(PA.late, true); } if (C.t >= RAFFLE.draw && !S.drawn) this.drawRaffle();
+      for (const [k, t] of [['late', 885], ['five', 895], ['one', 899], ['line', S.C.line - 5]]) if (C.t >= t && !S.told.has(k)) { S.told.add(k); if (C.t > t + 4 || k === 'line' && t <= RULES.end) continue; this.announce(PA[k], true); W.cheer = Math.max(W.cheer, k === 'late' ? 0.2 : 0.4); } if (C.t >= RAFFLE.draw && !S.drawn) this.drawRaffle();
       if (C.t >= RULES.end && !S.shut) this.lastCannon(); this.runIn(); this.hearNews(); this.tickPorters();
       if (C.closed && S.shut && !S.done && !['fight', 'land', 'catch', 'weigh'].includes(this.state) && !this.fading) { S.done = true; this.fade(() => this.showResults()); return; }
       this.tickPA(dt); if (S.run) this.tickWarm(dt);
@@ -86,7 +88,7 @@ export const ShowUp = {
   tickPA(dt) {
     const S = this.show, t = S.C.t; if (this.paOff > 0 && (this.paOff -= dt) <= 0) $('pa').classList.remove('in');
     if (this.state === 'stroll') for (const v of VENDORS) { const p = PLACES[v.id], a = this.where(); if (Math.hypot(p.x - a.x, p.z - a.z) < 7 && !(S.called[v.id] > this.world.clock) && !(this.paOff > 0)) { S.called[v.id] = this.world.clock + 45; this.tell(`“${v.call}”`, `call-${v.id}`); } }
-    if ((S.pa -= dt) > 0 || this.paOff > 0 || ['ceremony', 'weigh', 'results', 'fight'].includes(this.state)) return; const list = t < RULES.ceremony ? PA.morning : t < RULES.end ? PA.contest : null; S.pa = this.rng.range(28, 55); if (!list) return;
+    if ((S.pa -= dt) > 0 || this.paOff > 0 || ['ceremony', 'weigh', 'awards', 'results', 'fight'].includes(this.state) || t >= 885) return; const list = t < RULES.ceremony ? PA.morning : t < RULES.end ? PA.contest : null; S.pa = this.rng.range(28, 55); if (!list) return;
     const left = list.filter(l => !S.seen.has(l[0])); if (left.length) { const l = left[this.rng.int(0, left.length - 1)]; S.seen.add(l[0]); this.announce(l); }
   },
   drawRaffle() { const S = this.show; S.drawn = true; if (S.kind === 'watch' && !S.raffle) return; const hit = Array.from({ length: S.raffle }).some(() => this.rng.chance(RAFFLE.odds)); if (hit) { S.won = S.y.raffle; S.E.raffles.push({ year: S.y.year, name: S.y.raffle }); this.ui.say('Your raffle number came up!', 5, 'big', `You won ${S.y.raffle}`); this.world.site.cheer = 0.6; } else this.tell(S.raffle ? 'The raffle is drawn. Not your number this year' : 'The raffle is drawn. Check your tickets'); },
@@ -140,7 +142,7 @@ export const ShowUp = {
     if (at === 'info') return this.evOpen('info'); if (at === 'stage') return this.evOpen('board'); if (at === 'prizes') return this.evOpen('prizes'); if (at === 'bags') return this.startToss();
   },
   // A walk you skip still takes contest time.
-  travel(q, yaw = 0) { const S = this.show, a = this.where(), secs = Math.hypot(q.x - a.x, q.z - a.z) * 1.25 / WALK; this.fade(() => { if (S.kind !== 'practice') { const t = S.C.t + secs * S.rate; S.C.to(S.C.t < RULES.ceremony ? Math.min(t, RULES.ceremony) : t); } q.sit ? this.sitDown(true) : this.standAt(q.x, q.z, yaw); }); },
+  travel(q, yaw = 0) { const S = this.show, a = this.where(), secs = Math.hypot(q.x - a.x, q.z - a.z) * 1.25 / WALK; this.fade(() => { if (S.kind !== 'practice') { const t = S.clock.after(S.C.t, secs); S.C.to(S.C.t < RULES.ceremony ? Math.min(t, RULES.ceremony) : t); } q.sit ? this.sitDown(true) : this.standAt(q.x, q.z, yaw); }); },
   getUp() { const S = this.show; if (this.fading) return; this.fade(() => { this.clearTwo(); this.dropping = false; this.run.vx = this.run.vz = 0; this.run.x = 0.5; this.run.z = 0.9; const L = this.world, c = Math.atan2(S.hole.x, S.hole.z); L.look.x = L.aim.x = c; L.look.y = L.aim.y = 0; this.go('stroll'); }); },
   sitDown(now) {
     const S = this.show, sit = () => { this.world.openYard(false); this.world.faceHole(); $('mark').hidden = true; this.lure.reset(); this.sim.fish = []; this.sim.striker = null; if (!S.cleared) { this.scoops = 0; this.pills({}); return this.go('skim'); } this.layTwo(); this.setLure(this.store.lure); this.go('ready'); }; if (S.C.t >= RULES.end) return this.standAt(this.where().x, this.where().z); now ? sit() : this.fade(sit);
@@ -174,6 +176,7 @@ export const ShowUp = {
   // ---- a fish ----
   lawShow(f) {
     const S = this.show, v = Rules.counts(f), best = S.C.best, ok = v.ok && S.kind !== 'practice', less = best && hundredths(f.weight) <= best.w; this.ui.law({ ok, why: S.kind === 'practice' ? 'Practice day. Every fish goes back' : !v.ok ? v.why : less ? `Your best is ${best.w.toFixed(2)} lb, so this one can’t help you` : best ? `Heavier than your ${best.w.toFixed(2)} lb. Get it to the scale alive` : 'It counts once it’s weighed. Get it to the scale alive' });
+    if (ok && !less && S.C.t >= 870 && S.C.t < RULES.end && !(S.E.set.porter && !S.run)) $('c-law').textContent += `. The trip takes about ${span(S.H.toScale(S.hole) / WALK + 9)}. You have ${span(S.clock.between(S.C.t, RULES.end))} left to fish`;
     $('c-keep').textContent = S.E.set.porter && !S.run ? 'Send it to the scale' : 'Take it to the scale'; $('c-keep').className = ok && !less ? 'main' : ''; $('c-go').className = ok && !less ? '' : 'main'; return ok;
   },
   keepShow() {
@@ -193,32 +196,55 @@ export const ShowUp = {
     step(2, 4.7, () => { site.read(real.toFixed(2)); this.audio.thump(0.3); this.input.buzz([50, 40, 90], 0.8, this.set.haptics); const was = S.C.best?.w, r = S.result = { ...S.C.weigh(p.fish, p.life, p.caughtAt), before: was }; this.ui.say(`${real.toFixed(2)} pounds!`, 2.6, 'big', r.better ? `${ordinal(r.rank)} place` : 'Your best is still heavier'); if (r.better) { site.cheer = r.rank <= 10 ? 1 : r.rank <= 150 ? 0.55 : 0.25; this.audio.cheer?.(r.rank <= 10 ? 1 : 0.45); if (r.rank === 1) this.tell('We have a new leader on the board, folks!', 'leader'); } this.paintBoard(); });
     step(3, 6.6, () => this.evOpen('slip')); if (S.v && !S.v.ok && T > 4.6 && !this.fading) this.doneWeigh();
   },
-  doneWeigh(back) { const S = this.show; if (!S.pail) return; S.pail = null; S.v = null; this.world.setFish(null); this.audio.splash(0.6); this.fade(() => { if (back && S.C.t < RULES.end) { this.standAt(PLACES.scale.x, PLACES.scale.z); this.fading = 0; const t = S.C.t + S.H.toScale(S.hole) / WALK * S.rate; S.C.to(t); this.sitDown(true); } else this.standAt(PLACES.scale.x + 0.8, PLACES.scale.z, -1.2); this.ui.say(this.show.result?.ok === false ? 'Off it goes' : 'Your fish went back in the lake', 3); S.result = null; }); },
+  doneWeigh(back) { const S = this.show; if (!S.pail) return; S.pail = null; S.v = null; this.world.setFish(null); this.audio.splash(0.6); this.fade(() => { if (back && S.C.t < RULES.end) { this.standAt(PLACES.scale.x, PLACES.scale.z); this.fading = 0; S.C.to(S.clock.after(S.C.t, S.H.toScale(S.hole) / WALK)); this.sitDown(true); } else this.standAt(PLACES.scale.x + 0.8, PLACES.scale.z, -1.2); this.ui.say(this.show.result?.ok === false ? 'Off it goes' : 'Your fish went back in the lake', 3); S.result = null; }); },
   // ---- the start and the finish ----
   startCeremony() {
     const S = this.show; if (this.sheet) this.close(); S.opened = true; S.stood = this.state === 'stroll' || this.state === 'toss'; S.spotAt = this.where(); this.clearTwo(); this.pills({}); $('mark').hidden = $('toss').hidden = true; S.beat = 0; S.C.t = RULES.ceremony; this.dropping = false; this.lure.reset(); this.world.site.arrive(RULES.start); this.go('ceremony'); this.ui.hush(); this.announce(PA.before[0]);
     this.audio.clip('anthem').then(b => { if (this.show === S) S.song = b ? Math.min(b.duration, 110) : 0; });
   },
   on_ceremony(dt, inp, act, g) {
-    const S = this.show, T = this.t, site = this.world.site, song = S.song || 13, a = 6, b = a + song, c = b + 4.5, d = c + 10, e = d + 7.5, P = this.world.portrait, step = (k, at, fn) => { if (T >= at && !(S.beat & (1 << k))) { S.beat |= 1 << k; fn(); } }, k = (x, y) => clamp((T - x) / (y - x)), ease = u => u * u * (3 - 2 * u), mix = (p, q, u) => p.map((v, i) => v + (q[i] - v) * u);
+    const S = this.show, T = this.t, site = this.world.site, song = S.song || 13, free = Math.max(0, S.clock.secs('ceremony') - 28 - song), a = 6 + free * 0.6, b = a + song, c = b + 4.5 + free * 0.3, d = c + 10, e = d + 7.5 + free * 0.1, talk = a - 6, P = this.world.portrait, step = (k, at, fn) => { if (T >= at && !(S.beat & (1 << k))) { S.beat |= 1 << k; fn(); } }, k = (x, y) => clamp((T - x) / (y - x)), ease = u => u * u * (3 - 2 * u), mix = (p, q, u) => p.map((v, i) => v + (q[i] - v) * u);
     const cut = (from, to, look, look2, fov, u) => (g.cine = { at: mix(from, to, ease(u)), to: mix(look, look2, ease(u)), fov: P ? fov * 1.35 : fov });
-    if (T < a) cut([46, 30, 70], [30, 19, 46], [0, 0, 0], [0, 1, -6], 50, k(0, a)); else if (T < b) cut([-1, 2.1, -1.5], [-3, 1.9, -5], [-5.8, 6.2, -19], [-6, 7.6, -19], 48, k(a, b)); else if (T < c) cut([-70, 9, 84], [-52, 8, 70], [0, 1, 0], [0, 1, 0], 46, k(b, c)); else if (T < d) cut([5.4, 1.9, -5.2], [6.2, 1.5, -7.2], [8.8, 1.2, -10.8], [8.6, 1.1, -10.2], 50, k(c, d)); else if (T < d + 2.6) cut([12.6, 1.8, -5], [13.2, 2.1, -3.8], [9, 1.4, -9.2], [8.6, 1.8, -8.8], 58, k(d, d + 2.6)); else cut([20, 15, 40], [34, 26, 70], [6, 0, 4], [0, 0, -4], 54, k(d + 2.6, e));
+    const shots = [[[46, 30, 70], [30, 19, 46], [0, 0, 0], [0, 1, -6], 50], [[-4, 1.9, 3], [4, 1.9, 2], [0, 2.4, -14], [0, 2.4, -14], 50], [[-52, 5, 40], [-40, 4, 46], [-60, 0.5, 70], [-62, 0.5, 74], 46], [[24, 2.2, 5], [10, 2.2, 4], [18, 1.5, 14], [4, 1.5, 14], 52]], n = Math.max(1, Math.round(a / 9)), i = Math.min(n - 1, Math.floor(T / a * n));
+    if (T < a) cut(...shots[i % shots.length], k(a * i / n, a * (i + 1) / n)); else if (T < b) cut([-1, 2.1, -1.5], [-3, 1.9, -5], [-5.8, 6.2, -19], [-6, 7.6, -19], 48, k(a, b)); else if (T < c) cut([-70, 9, 84], [-52, 8, 70], [0, 1, 0], [0, 1, 0], 46, k(b, c)); else if (T < d) cut([5.4, 1.9, -5.2], [6.2, 1.5, -7.2], [8.8, 1.2, -10.8], [8.6, 1.1, -10.2], 50, k(c, d)); else if (T < d + 2.6) cut([12.6, 1.8, -5], [13.2, 2.1, -3.8], [9, 1.4, -9.2], [8.6, 1.8, -8.8], 58, k(d, d + 2.6)); else cut([20, 15, 40], [34, 26, 70], [6, 0, 4], [0, 0, -4], 54, k(d + 2.6, e));
     S.C.t = RULES.ceremony + (T < c ? 14 * k(0, c) : 14 + k(c, d)); if (T >= d) S.C.t = RULES.start; site.stand = T > a - 1 && T < d + 3 ? 1 : 0;
-    step(0, a - 0.6, () => { this.announce(PA.before[1]); }); step(1, a + 0.6, () => { if (S.song) this.audio.voice('anthem'); this.audio.hushFair?.(true); }); step(2, a + 5.6, () => { if (!S.song) this.ui.say('Thousands of people go quiet', 5, '', 'Only the flag and the wind'); }); step(3, b, () => { site.cheer = 0.9; this.audio.hushFair?.(false); this.audio.cheer?.(0.8); });
+    PA.opening.forEach((l, i) => { if (talk > (i + 1) * 7) step(8 + i, i * 7 + 6, () => this.announce(l)); }); step(0, a - 0.6, () => { this.announce(PA.before[1]); }); step(1, a + 0.6, () => { if (S.song) this.audio.voice('anthem'); this.audio.hushFair?.(true); }); step(2, a + 5.6, () => { if (!S.song) this.ui.say('Thousands of people go quiet', 5, '', 'Only the flag and the wind'); }); step(3, b, () => { site.cheer = 0.9; this.audio.hushFair?.(false); this.audio.cheer?.(0.8); });
     if (T >= c && T < d) { const n = Math.ceil(d - T); if (n !== S.count) { S.count = n; this.ui.say(String(n), 1.4, 'big huge'); if (n <= 3) this.input.buzz(30, 0.4, this.set.haptics); } }
     step(4, d, () => { site.fire(); this.audio.cannon?.(1); this.world.shake = 2.5; this.input.buzz([220, 60, 120], 1, this.set.haptics); this.ui.say('Lines down!', 2.6, 'big huge'); this.paintBoard(); }); step(5, d + 0.7, () => { site.cheer = 1; this.audio.cheer?.(1); }); step(6, d + 2.7, () => { site.jig = 1; this.announce(PA.go); });
-    if (T > 1 && S.E.met && S.E.years.length && act && !this.fading && T < d - 0.2) { this.t = d - 0.3; S.beat |= 15; if (this.audio.saying) this.audio.hushVoice(); }
+    if (T > 1 && S.E.met && S.E.years.length && act && !this.fading && T < d - 0.2) { this.t = d - 0.3; S.beat |= 15 | 7 << 8; if (this.audio.saying) this.audio.hushVoice(); }
     if (T > e && !this.fading) this.fade(() => { site.stand = 0; site.jig = 1; S.C.to(RULES.start); if (S.stood || !S.cleared) this.standAt(S.spotAt.x, S.spotAt.z); else this.sitDown(true); this.ui.say('Fishing is open until 3 PM', 4, '', S.kind === 'watch' ? 'Watch the board, or say hello' : S.stood ? `Get to hole ${S.hole.n}` : 'One big fish is all you need'); });
   },
   lastCannon() {
     const S = this.show; S.shut = true; const W = this.world.site; W.fire(); this.audio.cannon?.(clamp(1 - Math.hypot(this.where().x - CANNON.x, this.where().z - CANNON.z) / 220, 0.4, 1)); W.jig = 0; W.stand = 1; W.cheer = 0.7; this.audio.cheer?.(0.6); this.announce(PA.end, true); if (this.sheet === 'ev') this.close();
     if (['fish', 'ready', 'sound', 'skim', 'swap'].includes(this.state)) { this.ui.show('tens', false); this.state = 'ready'; this.fading = 0; if (this.atTwo) { this.atTwo = false; this.world.sit(false); } this.sim.fish = []; this.sim.striker = null; this.lure.reset(); this.getUp(); this.ui.say('Three o’clock. Lines up', 5, 'big', 'The contest is over'); } else if (this.state === 'fight') this.ui.say('Three o’clock, but yours was on. Bring it in', 4, 'big'); else this.ui.say('Three o’clock. Lines up', 4, 'big', S.pail ? `Be in line by ${clock(S.C.line)}` : '');
   },
+  // The judges check the board, then the stage calls the winners. Then your own page opens.
   showResults() {
-    const S = this.show, C = S.C, out = C.out; S.done = true; C.to(C.line); C.drain(); this.clearTwo(); this.pills({}); $('mark').hidden = $('toss').hidden = true; S.pail = null; this.fight = null; this.world.setFish(null); $('card').hidden = true; this.world.site.stand = 1; this.world.site.cheer = 0.9; this.audio.cheer?.(0.8); this.paintBoard();
+    const S = this.show, C = S.C, out = C.out; S.done = true; C.to(C.line); C.drain(); this.clearTwo(); this.pills({}); $('mark').hidden = $('toss').hidden = true; S.pail = null; this.fight = null; this.world.setFish(null); $('card').hidden = true; this.world.site.stand = 1; this.paintBoard();
     if (S.kind !== 'watch') { const b = C.best, rank = out ? null : C.rank, prize = out ? null : C.prize(); S.final = { rank, prize, best: b, news: finish(S.E, { year: S.y.year, run: S.run, rank, of: C.board.rows.length, best: b && { species: b.species, length: b.length, w: b.w }, bestAt: C.bestAt, prize, landed: S.landed, weighed: C.log.filter(l => l.weighed).length, personal: S.personal }), out }; this.dressUp(); }
-    S.E.year = S.y.year + 1; save(this.store); this.go('results'); this.evOpen('results');
+    S.E.year = S.y.year + 1; save(this.store); S.beat = 0; this.go('awards'); this.pills({ 2: ['See the results', () => { if (!this.fading) this.fade(() => this.openResults()); }] }); this.announce(PA.closed);
   },
+  on_awards(dt, inp, act, g) {
+    const S = this.show, C = S.C, T = this.t, D = S.clock.secs('awards'), P = this.world.portrait, rows = C.board.rows, F = S.final, W = this.world.site, step = (k, at, fn) => { if (T >= at * D && !(S.beat & (1 << k))) { S.beat |= 1 << k; fn(); } };
+    const i = Math.floor(T / D * 8), u = T / D * 8 - i; g.cine = i % 2 ? { at: [8 + u, 2.2, -5.5], to: [11.4, 2.7, -15.6], fov: P ? 66 : 48 } : { at: [-7 + u * 5, 2, 1.5], to: [0, 2.8, -15], fov: P ? 74 : 54 };
+    C.t = Math.max(C.t, C.line + (930 - C.line) * clamp(T / D)); W.stand = 1;
+    step(0, 0.1, () => this.ui.say('The judges are checking the board', 5, '', `${rows.length} anglers weighed a fish today`));
+    step(1, 0.22, () => this.ui.say(`$${this.raised(S).toLocaleString('en-US')} for good causes`, 5, 'big', 'You did that together. It is game money, not a real gift'));
+    [4, 3, 2, 1, 0].forEach((r, n) => {
+      const q = rows[r]; if (!q) return;
+      step(2 + n, r ? 0.36 + n * 0.09 : 0.74, () => {
+        const me = q.who === PLAYER, big = !r || me, won = S.y.prizes.find(p => r + 1 <= p.to).name;
+        this.ui.say(me ? `${ordinal(r + 1)} place. That’s you!` : `${ordinal(r + 1)} place. ${C.name(q.who)}`, r ? 0.07 * D : 0.11 * D, big ? 'big' : '', `${SPECIES[q.species].name}, ${q.w.toFixed(2)} lb. ${won[0].toUpperCase()}${won.slice(1)}`);
+        W.cheer = big ? 1 : 0.55; this.audio.cheer?.(W.cheer);
+      });
+    });
+    step(7, 0.88, () => {
+      if (F?.rank > 5) { this.ui.say(`You took ${ordinal(F.rank)}`, 0.1 * D, 'big', F.prize ? `You won ${F.prize.name}` : `${rows.length} anglers made the board`); if (F.prize) W.cheer = 0.6; }
+      else if (F && !F.rank) this.ui.say('Nothing on the board this year', 0.1 * D, '', 'You had a good day on the ice');
+    });
+    if (T > D && !this.fading) this.fade(() => this.openResults());
+  },
+  openResults() { if (this.state === 'results') return; this.pills({}); $('pa').classList.remove('in'); this.paOff = 0; this.ui.hush(); this.world.site.cheer = 0.9; this.audio.cheer?.(0.8); this.go('results'); this.evOpen('results'); },
   on_results(dt, inp, act, g) { const a = this.t * 0.03; g.cine = { at: [Math.sin(a) * 34, 9 + Math.sin(a * 0.7) * 2, 6 + Math.cos(a) * 30], to: [0, 2, -10], fov: this.world.portrait ? 68 : 50 }; if (this.t > 1 && this.sheet !== 'ev' && !this.fading) this.toMenu(); },
   // ---- beanbags ----
   startToss() { this.fade(() => { const S = this.show; S.toss = { left: 4, score: 0, p: 0 }; this.standAt(18.6, 2.2, -Math.PI / 2); this.go('toss'); this.pills({ 2: ['Walk away', () => this.endToss()] }); $('mark').hidden = true; this.ui.say('Four bags. Stop the marker in the orange', 5); }); },
@@ -232,7 +258,7 @@ export const ShowUp = {
   // ---- words on screen ----
   drawHud(now) {
     if (!now && this.world.clock < (this.hudAt ?? 0)) return; this.hudAt = this.world.clock + 0.25; const S = this.show, C = S.C, T = this.ui, t = C.t; if (S.kind === 'practice') { T.text('ev-t', 'Friday'); T.text('ev-l', 'Practice'); T.text('ev-b', S.kit.has('camera') && this.state === 'fish' ? this.camera() : ''); T.text('ev-f', ''); $('ev-m').hidden = true; return; }
-    const left = Math.max(0, Math.ceil(RULES.end - t)); T.text('ev-t', clock(t)); T.text('ev-l', t < RULES.start ? 'Cannon at noon' : left > 0 ? (left > 59 ? `${left / 60 | 0} h ${left % 60} m left` : `${left} min left`) : t < C.line ? `Line closes ${clock(C.line)}` : 'Closed'); $('evh').classList.toggle('late', t >= 885 && t < C.line);
+    const left = Math.max(0, Math.ceil(RULES.end - t)); T.text('ev-t', clock(t)); T.text('ev-l', t < RULES.start ? 'Cannon at noon' : left > 0 && t >= 885 ? `${span(S.clock.between(t, RULES.end))} left to fish` : left > 0 ? (left > 59 ? `${left / 60 | 0} h ${left % 60} m left` : `${left} min left`) : t < C.line ? `Line closes in ${span(S.clock.between(t, C.line))}` : 'Closed'); $('evh').classList.toggle('late', t >= 885 && t < C.line);
     const b = C.best, L = C.leader; T.text('ev-b', S.kind === 'watch' ? (L ? `Leader ${L.w.toFixed(2)} lb` : `${C.people.length.toLocaleString('en-US')} anglers`) : t < RULES.start ? `${S.y.nth} annual` : b ? `Best ${b.w.toFixed(2)} lb, ${ordinal(C.rank)}` : 'Nothing weighed yet');
     let f = S.run ? `${S.warm > 0.45 ? 'Warm' : S.warm > 0.15 ? 'Stiff' : 'Numb'} hands, ${S.lures} lure${S.lures === 1 ? '' : 's'}, ${S.bait} bait` : S.kit.has('camera') && this.state === 'fish' ? this.camera() : ''; const p = this.state === 'stroll' && S.pail; $('ev-m').hidden = !p; if (p) { const a = this.where(), d = Math.hypot(a.x - PLACES.scale.x, a.z - PLACES.scale.z) * 1.12; f = p.life > 0 ? `${pounds(p.fish.weight)} ${lower(p.fish.species)}. Scale ${feet(d)}, about ${Math.max(1, Math.round(d / WALK))} s` : 'It died in the pail'; $('ev-m').firstElementChild.style.width = clamp(p.life) * 100 + '%'; } T.text('ev-f', f);
   },

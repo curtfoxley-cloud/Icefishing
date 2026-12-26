@@ -28,8 +28,16 @@ export const RULES = {
     'Be in the weigh-in line by the deadline. After that the line is closed.'
   ]
 };
-// Real minutes the three contest hours take.
-export const LENGTHS = { short: 10, medium: 20, usual: 30, long: 60 };
+// How long the whole event takes in real minutes, from the parking lot to the awards.
+export const FORMATS = { quick: { name: 'Quick', minutes: 20 }, standard: { name: 'Standard', minutes: 30 }, championship: { name: 'Championship', minutes: 45 } };
+// How a Standard event spends its 30 minutes. The other formats keep the same shares. `to` is
+// the event clock when the stage ends, and `line` means the weigh-in deadline.
+export const STAGES = [
+  { id: 'setup', name: 'Arrival, registration and setup', minutes: 5, to: 705 }, { id: 'ceremony', name: 'Opening ceremony and cannon', minutes: 2, to: 720 },
+  { id: 'fishing', name: 'Fishing', minutes: 18, to: 900 }, { id: 'weigh', name: 'Final weigh-in', minutes: 3, to: 'line' }, { id: 'awards', name: 'Results and awards', minutes: 2, to: 930 }
+];
+// How the bite runs from noon to 3 PM, for you and for everybody else. 1 is usual.
+export const BITE = [[720, 1.3], [745, 1.15], [790, 0.85], [830, 0.8], [865, 1], [885, 1.3], [900, 1.35]];
 
 // Four sections around Center Ice. Depth runs from the first number to the second.
 export const SECTIONS = [
@@ -112,13 +120,14 @@ export const KIT = [
 ];
 export const SLED = 6;                                           // things that fit
 
-export const RUN = { lures: 2, bait: 0.4, money: 25, kit: ['chisel', 'flasher', 'chair'], cool: 1.94 };     // bait per minute of contest, and heat lost over a whole one
+export const RUN = { lures: 2, bait: 9, money: 25, kit: ['chisel', 'flasher', 'chair'], cool: 1.94 };     // heat lost over the fishing hours
 
 // Said over the speakers, and shown on screen. A recording in src/voice named pa-<id> plays with it.
 export const PA = {
   morning: [['welcome', 'Good morning, Gull Lake! Welcome to the Extravaganza'], ['gate', 'Have your ticket out at the gate, folks'], ['auger', 'Augers stay home today. The holes are all drilled'], ['bait', 'Bait fish have to be four inches or shorter'], ['kids', 'Lost a mitten? It is at the information booth. So are nine others'], ['truck', 'Come see the grand prize by the stage'], ['raffle', 'Raffle tickets are five dollars at the information booth']],
+  opening: [['jaycees', 'Every person in a vest today is a volunteer. Give them a wave'], ['causes', 'Your ticket helps good causes all over town'], ['ages', 'We have anglers from eight to eighty-eight on the ice today']],
   before: [['quiet', 'Lines out of the water, please. Fifteen minutes to noon'], ['rise', 'Please rise, and take off your caps, for the national anthem']],
   go: ['go', 'Fishing is open! Good luck, everybody!'],
   contest: [['one', 'Only your heaviest fish counts, so keep at it'], ['alive', 'Bring them in alive. Bring them in quick'], ['brats', 'The grill still has brats'], ['thanks', 'Thank a volunteer today. They were up at four'], ['walk', 'Please walk around the holes, not over them'], ['tully', 'Do not laugh at a tullibee. Tullibee win tackle boxes']],
-  late: ['late', 'Fifteen minutes left, folks. Fifteen minutes'], end: ['end', 'Lines up! Lines up! If you have a fish, get in line'], closed: ['closed', 'The weigh-in line is closed. The judges are checking the board']
+  late: ['late', 'Fifteen minutes left, folks. Fifteen minutes'], five: ['five', 'Five minutes! If it is on the ice, get it moving'], one: ['one-left', 'One minute! Make it count'], line: ['line', 'The weigh-in line closes in five minutes. Walk fast, but don’t run'], end: ['end', 'Lines up! Lines up! If you have a fish, get in line'], closed: ['closed', 'The weigh-in line is closed. The judges are checking the board']
 };

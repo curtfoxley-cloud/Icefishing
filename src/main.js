@@ -54,7 +54,7 @@ class Game {
   still() { return this.paused || document.hidden || (this.sheet === 'ev' && !!this.show && this.state !== 'results'); }
   wantFps(now) {
     const mode = this.set.fps, w = this.world; if (mode === 'cool' || w.tired) return 30; if (mode === 'smooth') return 60;
-    const busy = ['fight', 'run', 'kneel', 'land', 'ceremony', 'weigh', 'toss', 'sound'].includes(this.state) || (this.state === 'stroll' && this.run.speed > 0.3) || this.input.active() || w.turning() || this.nib > 0 || this.sim?.striker || this.two?.striker || this.state === 'swap' || (this.state === 'drill' && this.rpm > 0.05) || this.fading > 0 || (this.state === 'fish' && this.dropping);
+    const busy = ['fight', 'run', 'kneel', 'land', 'ceremony', 'awards', 'weigh', 'toss', 'sound'].includes(this.state) || (this.state === 'stroll' && this.run.speed > 0.3) || this.input.active() || w.turning() || this.nib > 0 || this.sim?.striker || this.two?.striker || this.state === 'swap' || (this.state === 'drill' && this.rpm > 0.05) || this.fading > 0 || (this.state === 'fish' && this.dropping);
     if (busy) this.busyAt = now; return now - (this.busyAt ?? -1e4) < 350 ? 60 : 30;
   }
   applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); for (const s of [this.sim, this.two?.sim]) if (s) s.diff = DIFFICULTY[this.hardness()]; document.body.classList.toggle('flash', this.flashing()); }
@@ -70,7 +70,8 @@ class Game {
   }
   // Weather moves while you fish. The sky is redrawn twice a second as it turns.
   tickAir(dt) {
-    const S = this.shift; if (S) { S.k = Math.min(1, S.k + dt / 45); if ((S.step += dt) > 0.5 || S.k === 1) { S.step = 0; this.world.setTime(this.time, S.k === 1 ? S.to : between(S.from, S.to, S.k * S.k * (3 - 2 * S.k)), S.k < 1); if (S.k === 1) this.shift = null; } return; }
+    const S = this.shift; if (S) { S.k = Math.min(1, S.k + dt / (this.show?.clock ? 45 * this.show.clock.k : 45)); if ((S.step += dt) > 0.5 || S.k === 1) { S.step = 0; this.world.setTime(this.time, S.k === 1 ? S.to : between(S.from, S.to, S.k * S.k * (3 - 2 * S.k)), S.k < 1); if (S.k === 1) this.shift = null; } return; }
+    if (this.show) return;        // the event keeps its own weather
     if (this.state === 'menu' || (this.airLeft -= dt) > 0 || !['fish', 'sit', 'ready'].includes(this.state) || this.sim?.striker || this.two?.striker) return;
     const next = WEATHER[this.air].next, id = next[this.rng.int(0, next.length - 1)]; this.setAir(id, true); this.ui.say(WEATHER[id].say, 5, '', WEATHER[id].tip);
   }

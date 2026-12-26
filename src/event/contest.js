@@ -2,6 +2,8 @@ import { CROWD, PROFILES, RULES, SECTIONS } from '../data/event.js';
 import { SPECIES, population } from '../data/species.js';
 import { FishSim } from '../sim/fishSim.js';
 import { makeRng } from '../sim/rng.js';
+import { WEATHER } from '../data/weather.js';
+import { airAt, biteAt } from './calendar.js';
 
 export const PLAYER = 'you';
 const FIRST = 'Dale Karen Arne Linda Gary Sheila Mike Jen Ole Lena Bev Doug Tammy Wayne Kari Lars Deb Randy Sue Todd Amy Kyle Brenda Erik Nancy Craig Ashley Vern Joan Rick Heidi Neil Pam Scott Gail Ryan Donna Brent Marcy Hank Tess Owen Ivy Levi Nora Gus Elsie Cal Ruby'.split(' ');
@@ -42,9 +44,10 @@ export function crowdDay(holes, list, year, level = 'normal') {
   const rng = makeRng(year.seed + 77), sim = new FishSim({ zone: holes.spot(holes.list[0]), time: 'day', rng, air: year.air }), odds = new Map(), out = [], weight = list.map(p => p.skill * p.gear * holes.luck(p.hole)), sum = weight.reduce((a, b) => a + b, 0), want = CROWD[level].fish * year.bite;
   list.forEach((p, i) => {
     for (let n = poisson(rng, want * weight[i] / sum); n > 0; n--) {
-      const z = holes.spot(p.hole), key = `${p.hole.section.id} ${z.depth}`, P = PROFILES[p.kind]; let o = odds.get(key); if (!o) odds.set(key, o = population(z, 'day', year.air));
+      const z = holes.spot(p.hole), P = PROFILES[p.kind]; let caught, air; do { caught = RULES.start + 1 + 178 * rng.next(); air = airAt(year, caught); } while (rng.next() * 1.6 > biteAt(caught) * WEATHER[air].pace);
+      const key = `${p.hole.section.id} ${z.depth} ${air}`; let o = odds.get(key); if (!o) odds.set(key, o = population(z, 'day', air));
       const ids = Object.keys(o).filter(id => !RULES.closed.includes(id)), w = ids.map(id => o[id] * (id === P.likes ? 1.8 : 1)); let r = rng.next() * w.reduce((a, b) => a + b, 0), k = 0; while ((r -= w[k]) > 0 && k < w.length - 1) k++;
-      sim.zone = z; const f = sim.sizeFor(ids[k]), caught = RULES.start + 1 + 178 * rng.next() ** 1.12, t = caught + rng.range(...P.slow) + holes.toScale(p.hole) / P.walk / 60 + rng.range(0.5, 5);
+      sim.zone = z; const f = sim.sizeFor(ids[k]), t = caught + rng.range(...P.slow) + holes.toScale(p.hole) / P.walk / 60 + rng.range(0.5, 5);
       if (t < RULES.line.casual && !rng.chance(0.03)) out.push({ t, who: p.id, fish: { species: ids[k], ...f } });      // the rest came late, or came in dead
     }
   });
