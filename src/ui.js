@@ -105,7 +105,7 @@ export class UI {
   map(cur, journal, pick) {
     const lake = LAKES[cur], pins = $('pins');
     // The pins by Duluth crowd each other. A tap goes to the closest name under the finger.
-    const nearest = e => { if (!e.detail) return null; const mid = b => { const r = b.getBoundingClientRect(); return Math.abs(e.clientY - (r.top + r.bottom) / 2); }; return [...pins.children].filter(b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom; }).sort((a, b) => mid(a) - mid(b))[0]?.dataset.lake; };
+    const nearest = e => { if (!e.detail) return null; const mid = b => { const r = b.getBoundingClientRect(); return Math.abs(e.clientY - (r.top + r.bottom) / 2); }; return [...pins.children].filter(b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top && e.clientY <= r.bottom; }).sort((a, b) => mid(a) - mid(b))[0]?.dataset.lake; };
     if (!$('mn').firstElementChild) $('mn').innerHTML = MAP_SVG;
     if (!pins.children.length) for (const l of Object.values(LAKES)) { const b = document.createElement('button'), [x, y] = spotOnMap(l.at); b.dataset.lake = l.id; b.className = l.label; b.style.left = x + '%'; b.style.top = y + '%'; b.setAttribute('aria-label', l.name); b.append(document.createElement('i'), l.short ?? l.name.replace(/^Lake (?!of)| Lake$/g, '')); b.addEventListener('click', e => pick(nearest(e) ?? l.id)); pins.append(b); }
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
