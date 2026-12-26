@@ -13,6 +13,7 @@ import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { load, save } from './save.js';
 import { FlagUp } from './flagup.js';
+import { boot } from './boot.js';
 import { ShowUp } from './event/play.js';
 import { book } from './event/book.js';
 import { record } from './progress.js';
@@ -301,12 +302,12 @@ function frame(now) {
 const rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)));
 const wait = ms => new Promise(done => setTimeout(done, ms));
 async function start() {
-  const step = async k => { $('l-bar').style.transform = `scaleX(${k})`; await rest(); };
-  await Promise.race([document.fonts.load('700 1em "National Park"'), wait(600)]); await step(0.2);
-  const store = load(), g = new Game(store); g.L = LAKES; await step(0.6);
-  g.update(0.04); await Promise.race([g.world.warm(), wait(8000)]); await step(0.9);
-  g.world.render(); await step(1);
+  const step = async (k, name) => { $('l-bar').style.transform = `scaleX(${k})`; boot.mark(name); await rest(); };
+  await Promise.race([document.fonts.load('700 1em "National Park"'), wait(600)]); await step(0.2, 'reading the journal');
+  const store = load(); if (store.landed) boot.keep(pack(store)); const g = new Game(store); g.L = LAKES; await step(0.6, 'preparing the pictures');
+  g.update(0.04); await Promise.race([g.world.warm(), wait(8000)]); await step(0.9, 'first picture');
+  g.world.render(); await step(1, 'menu');
   game = window.__game = g; document.body.classList.add('ready'); requestAnimationFrame(t => { last = t - 40; frame(t); });
-  await wait(700); $('load').remove(); g.ui.wake(); await g.world.warm(true);
+  await wait(700); $('load').remove(); g.ui.wake(); boot.mark('preparing the rest'); await g.world.warm(true); boot.done(g.world.r.getContext());
 }
-start().catch(e => { console.error(e); $('l-say').textContent = 'The game could not start. Close it and open it again'; });
+start().catch(e => { console.error(e); boot.fail(e); });

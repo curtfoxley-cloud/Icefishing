@@ -18,14 +18,15 @@ import { makeSite } from './site.js';
 import { makeTote } from './tote.js';
 import { dress } from './tackle.js';
 
+import { boot } from '../boot.js';
 export const HOLE_Z = -1.62;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rad = THREE.MathUtils.degToRad;
 
 export class World {
   constructor(canvas, lake = LAKES.lotw) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    const phone = this.phone = matchMedia('(pointer: coarse)').matches; this.scale = Math.min(devicePixelRatio || 1, phone ? 1.3 : 1.75); this.frames = []; r.shadowMap.autoUpdate = false; this.odd = 0;
+    const plain = this.plain = boot.simple; boot.mark('opening the graphics'); const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !plain, powerPreference: 'default' }); boot.watch(r); boot.mark('building the lake');
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = !plain; r.shadowMap.type = THREE.PCFShadowMap;
+    const phone = this.phone = matchMedia('(pointer: coarse)').matches; this.scale = Math.min(devicePixelRatio || 1, plain ? 0.75 : phone ? 1.3 : 1.75); this.frames = []; r.shadowMap.autoUpdate = false; this.odd = 0;
     const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(56, 1, 0.05, 2200); this.cam.rotation.order = 'YXZ'; s.add(this.cam);
     this.sky = makeSky(); s.add(this.sky); this.ground = makeGround(); s.add(this.ground.group); this.scenery = makeScenery(); this.shanty = makeShanty(); this.setLake(lake, true); s.add(this.scenery.group);
     this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(phone ? 1024 : 1536, phone ? 1024 : 1536); const c = this.sun.shadow.camera; c.left = c.bottom = -7; c.right = c.top = 7; c.near = 1; c.far = 60; this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.012; this.sun.target.position.set(0, 0, -2.6); s.add(this.sun, this.sun.target);
@@ -39,7 +40,7 @@ export class World {
     this.hands = [makeHand(-1), makeHand(1)]; for (const m of this.hands) { m.visible = false; s.add(m); } this.arms = [new Arm(-1), new Arm(1)]; for (const a of this.arms) s.add(a.mesh);
     s.add(this.shanty.root); this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
     this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.lean = 0; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
-    this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
+    boot.mark('setting up the reflections'); this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
     this.resize(); addEventListener('resize', () => { this.resize(); this.dirty = true; });
   }
   resize() {
@@ -66,7 +67,8 @@ export class World {
     this.ground.light(id === 'night' ? 0.4 : id === 'morning' ? 0.75 : 1, new THREE.Color(T.mid).lerp(new THREE.Color(T.zenith), 0.4));
     this.snow.show(T.snow); this.snow.visible = T.snow > 0; this.snow.userData.uSize.value = T.flake; this.setGust(T.gust); this.snow.userData.uCol.value.set(id === 'night' ? '#8ea4c4' : '#ffffff'); this.bits.uCol.value.set(id === 'night' ? '#8fa6b8' : '#e8f2f8');
     this.head.intensity = T.headlamp * 9; this.shanty.apply(T, id); this.lamps(); this.rod.lineMat.color.set(id === 'night' ? '#9fb2c2' : '#27303a'); this.second.line.material.color.copy(this.rod.lineMat.color);
-    if (moving) return;
+    if (moving) return; if (this.plain) { this.hemi.intensity *= 1.35; return; }     // no reflections: more light from the sky instead
+    boot.mark('drawing the reflections');
     this.env?.dispose(); const tm = this.r.toneMapping; this.r.toneMapping = THREE.NoToneMapping; this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 10); this.r.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = 0.42;
   }
   // Flakes ride the wind. Moving the start as the speed changes keeps them from jumping.

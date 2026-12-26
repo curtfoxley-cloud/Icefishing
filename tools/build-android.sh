@@ -16,7 +16,7 @@ CODE=$(node -p "const [a,b,c]=require('./package.json').version.split('.');a*100
 W=$(mktemp -d); trap 'rm -rf "$W"' EXIT
 npm run -s build
 mkdir -p "$W/assets" "$W/classes" "$W/gen"
-cp dist/icebound.html "$W/assets/"
+cp -R dist/app/. "$W/assets/"
 aapt package -f -m -J "$W/gen" -M app/android/AndroidManifest.xml -S app/android/res -A "$W/assets" -I "$ANDROID_JAR" --version-code "$CODE" --version-name "$VERSION" -F "$W/raw.apk"
 javac -nowarn -Xlint:-options --release 8 -classpath "$ANDROID_JAR" -d "$W/classes" app/android/src/com/northcountry/icebound/*.java
 dalvik-exchange --dex --min-sdk-version=26 --output="$W/classes.dex" "$W/classes"

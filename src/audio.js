@@ -1,6 +1,13 @@
 import CLIPS from 'voice-clips';
 import { loonWail } from './loon.js';
 
+// A recording waits outside the script until it is played: in a file under sounds/ in the
+// Android app and on the web, or as text at the end of the page in the one-file game.
+async function sound(id) {
+  const kept = document.getElementById(`clip-${id}`); if (kept) return Uint8Array.from(atob(kept.textContent), ch => ch.charCodeAt(0)).buffer;
+  const r = await fetch(`sounds/${CLIPS[id]}`); if (!r.ok) throw new Error(`${r.status} for ${CLIPS[id]}`); return r.arrayBuffer();
+}
+
 const clamp01 = x => Math.min(1, Math.max(0, x));
 
 // Every sound is synthesised here. The only audio files are the voice lines someone
@@ -27,7 +34,7 @@ export class Audio {
   }
   async clip(id) {
     if (!CLIPS[id] || !this.ctx) return null; this.clips ??= {};
-    try { return this.clips[id] ??= await this.ctx.decodeAudioData(Uint8Array.from(atob(CLIPS[id]), ch => ch.charCodeAt(0)).buffer); } catch (e) { console.warn(`Clip ${id} would not play`, e); return null; }
+    try { return this.clips[id] ??= await this.ctx.decodeAudioData(await sound(id)); } catch (e) { console.warn(`Clip ${id} would not play`, e); return null; }
   }
   async voice(id, from = 0) { const b = await this.clip(id); if (!b) return; const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.out); s.start(0, from); this.saying = s; s.onended = () => { if (this.saying === s) this.saying = null; }; }
   hushVoice() { try { this.saying?.stop(); } catch { /* already over */ } this.saying = null; }
