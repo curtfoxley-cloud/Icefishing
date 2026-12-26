@@ -9,7 +9,7 @@ import { Rod, Auger, makeLure, makeMitt, MITT_SKIN, SLEEVE_SKIN } from './tackle
 import { makeSnowfall, Bits, Breath } from './particles.js';
 import { makeFish } from './fish.js';
 import { makeYard } from './yard.js';
-import { makeShanty, ROOM } from './shanty.js';
+import { makeShanty } from './shanty.js';
 import { snowHeight } from './ground.js';
 import { makeSecond, SECOND } from './second.js';
 import { clamp, lerp } from '../sim/rng.js';
@@ -176,8 +176,8 @@ export class World {
   setSecond(on) { this.second.root.visible = on; this.shanty.cover.visible = !on; this.sit(false); }
   // Slide over to the second hole, or back. The hole you use is always at the origin.
   sit(there) {
-    const x = this.seat.x = there ? SECOND.x : 0, z = this.seat.z = there ? SECOND.z - HOLE_Z : 0, S = this.scenery, b = this.snow.userData, floor = this.shanty.root.visible ? ROOM.floor : 0;
-    S.far.position.set(-x, 0, -z); S.near.position.set(-x, 0, -0.4 - z); S.tracks.position.set(-x, 0, -z); this.shanty.root.position.set(-x, 0, -z); this.ground.uOff.value.set(x, z); b.uMin.value.set(ROOM.x0 - x, 0, ROOM.z0 - z); b.uMax.value.set(ROOM.x1 - x, floor ? ROOM.top : -1, ROOM.z1 - z);
+    const x = this.seat.x = there ? SECOND.x : 0, z = this.seat.z = there ? SECOND.z - HOLE_Z : 0, S = this.scenery, b = this.snow.userData, R = this.shanty.room, inside = this.shanty.inside, floor = inside ? R.floor : 0;
+    S.far.position.set(-x, 0, -z); S.near.position.set(-x, 0, -0.4 - z); S.tracks.position.set(-x, 0, -z); this.shanty.root.position.set(-x, 0, -z); this.ground.uOff.value.set(x, z); b.uMin.value.set(R.x0 - x, 0, R.z0 - z); b.uMax.value.set(R.x1 - x, inside ? R.top : -1, R.z1 - z);
     this.second.place(there ? -SECOND.x : SECOND.x, there ? 2 * HOLE_Z - SECOND.z : SECOND.z, floor); this.dirty = true;
   }
   // Turn the far scenery so each spot has its own view of the lake.
@@ -204,13 +204,15 @@ export class World {
   }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.
   lamps() { if (!this.T) return; const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
+  // No snow falls inside the walls.
+  keepDry() { const R = this.shanty.room, b = this.snow.userData; b.uMin.value.set(R.x0, 0, R.z0); b.uMax.value.set(R.x1, this.shanty.inside ? R.top : -1, R.z1); }
   // Step into the fish house, or back out on the open ice.
   goInside(on) {
-    if (this.shanty.root.visible === on) return; this.shanty.root.visible = on; this.scenery.near.visible = this.scenery.tracks.visible = !on; const b = this.snow.userData; b.uMin.value.set(ROOM.x0, 0, ROOM.z0); b.uMax.value.set(ROOM.x1, on ? ROOM.top : -1, ROOM.z1);
+    if (this.shanty.inside === on) return; this.shanty.show(on); this.scenery.near.visible = this.scenery.tracks.visible = !on; this.keepDry();
     this.lamps(); this.dirty = true;
   }
   setLake(lake, first) {
-    if (this.lake === lake) return; this.lake = lake; this.scenery.setLake(lake.look); this.shanty.setRental(!!lake.rental); this.ground.uBare.value = lake.look.bare; this.blockView = null;
+    if (this.lake === lake) return; this.lake = lake; this.scenery.setLake(lake.look); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.ground.uBare.value = lake.look.bare; this.blockView = null;
     if (!first) { this.scenery.apply(this.T); this.lamps(); this.dirty = true; }
   }
   // Build the shaders for what is on screen without holding up the page. The rest follow

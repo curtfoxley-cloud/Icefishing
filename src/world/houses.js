@@ -1,0 +1,247 @@
+import * as THREE from 'three';
+import { makeRng } from '../sim/rng.js';
+import { SECOND } from './second.js';
+
+// One fish house for each lake. `room` is the space inside, with the hole at z -1.62 and
+// the angler's eyes near (0, 1.1, 0). `build` fills it with the tools from shanty.js and
+// says where the lamp hangs and where the best fish goes. A tent has its floor at 0,
+// because it stands right on the ice.
+const PI = Math.PI, HOOK = '#98a2a8', DARK = '#25282c';
+
+// ---- Things you find in more than one house ----
+function tileHeater(b, x, z, ry = 0.55) {
+  const { put, box, cyl, R } = b, s = Math.sin(ry), c = Math.cos(ry), F = R.floor;
+  put(box(0.42, 0.5, 0.26), DARK, x, F + 0.33, z, 0, ry); put(box(0.46, 0.03, 0.3), HOOK, x, F + 0.595, z, 0, ry); for (const k of [-0.14, 0.14]) put(box(0.05, 0.1, 0.22), DARK, x + k * c, F + 0.04, z - k * s, 0, ry);
+  put(cyl(0.05, 0.05, R.top - F - 0.58), DARK, x - 0.05, (R.top + F + 0.58) / 2, z - 0.06); b.embers(0.32, 0.34, x + s * 0.135, F + 0.35, z + c * 0.135, ry); for (let i = 0; i < 4; i++) put(box(0.36, 0.007, 0.007), HOOK, x + s * 0.155, F + 0.22 + i * 0.085, z + c * 0.155, 0, ry);
+}
+// The little propane heater everyone carries out on a sled
+function buddy(b, x, z, ry, color = '#b5552a') {
+  const { put, box, cyl, R } = b, s = Math.sin(ry), c = Math.cos(ry), F = R.floor + (R.floor ? 0 : 0.03);
+  put(box(0.34, 0.05, 0.24), DARK, x, F + 0.03, z, 0, ry); put(box(0.32, 0.32, 0.16), color, x - s * 0.02, F + 0.21, z - c * 0.02, 0, ry); put(box(0.3, 0.03, 0.12), DARK, x, F + 0.385, z, 0, ry); put(new THREE.TorusGeometry(0.1, 0.01, 6, 18, PI), DARK, x, F + 0.39, z, 0, ry);
+  b.embers(0.24, 0.2, x + s * 0.066, F + 0.23, z + c * 0.066, ry); for (let i = 0; i < 4; i++) put(box(0.28, 0.006, 0.006), HOOK, x + s * 0.085, F + 0.15 + i * 0.055, z + c * 0.085, 0, ry);
+  put(cyl(0.05, 0.05, 0.2, 14), '#4d6b52', x + c * 0.24, F + 0.12, z - s * 0.24); put(cyl(0.02, 0.045, 0.05, 14), '#4d6b52', x + c * 0.24, F + 0.245, z - s * 0.24);
+}
+// A cast iron stove with a window in its door, a pipe, and a stack of split wood
+function woodStove(b, x, z, ry, { w = 0.46, h = 0.5, d = 0.36, y = R => R.floor, wood = true } = {}) {
+  const { put, box, cyl, R } = b, s = Math.sin(ry), c = Math.cos(ry), F = y(R), iron = '#1d1f22';
+  for (const [i, k] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) put(cyl(0.022, 0.014, 0.14, 8), iron, x + i * (w / 2 - 0.05) * c + k * (d / 2 - 0.05) * s, F + 0.07, z - i * (w / 2 - 0.05) * s + k * (d / 2 - 0.05) * c);
+  put(box(w, h, d), iron, x, F + 0.14 + h / 2, z, 0, ry); put(box(w + 0.06, 0.035, d + 0.06), '#2b2e32', x, F + 0.155 + h, z, 0, ry); put(box(w * 0.78, h * 0.68, 0.03), '#2f3337', x + s * d / 2, F + 0.15 + h / 2, z + c * d / 2, 0, ry); put(cyl(0.014, 0.014, 0.1, 8), HOOK, x + s * (d / 2 + 0.03) + c * w * 0.34, F + 0.15 + h / 2, z + c * (d / 2 + 0.03) - s * w * 0.34);
+  b.embers(w * 0.56, h * 0.46, x + s * (d / 2 + 0.018), F + 0.15 + h / 2, z + c * (d / 2 + 0.018), ry, true); const from = F + 0.17 + h; put(cyl(0.06, 0.06, R.top - from), iron, x - s * 0.04, (R.top + from) / 2, z - c * 0.04); put(cyl(0.075, 0.075, 0.04), '#2b2e32', x - s * 0.04, from + 0.25, z - c * 0.04);
+  if (wood) logs(b, x + (ry > 0 ? -0.1 : 0.1), z + 0.62);
+}
+function logs(b, x, z) { [[0, 0], [0.13, 0], [0.065, 0.11]].forEach(([dz, dy], i) => { b.put(b.cyl(0.062, 0.062, 0.34, 9), ['#7a5a3e', '#8a684a', '#6d4f36'][i], x, b.R.floor + 0.064 + dy, z + dz, 0, 0, PI / 2); for (const s of [-1, 1]) b.put(b.cyl(0.05, 0.05, 0.006, 9), '#d3b182', x + s * 0.171, b.R.floor + 0.064 + dy, z + dz, 0, 0, PI / 2); }); }
+function thermos(b, x, y, z, color = '#2f5a41') { b.put(b.cyl(0.048, 0.048, 0.24), color, x, y + 0.12, z); b.put(b.cyl(0.04, 0.046, 0.06), HOOK, x, y + 0.27, z); }
+const mug = (b, x, y, z, color) => { b.put(b.cyl(0.038, 0.035, 0.08), color, x, y + 0.04, z); b.put(new THREE.TorusGeometry(0.022, 0.006, 6, 12), color, x + 0.042, y + 0.04, z); };
+function radio(b, x, y, z, color = '#c9b48a') { const { put, box, cyl } = b; put(box(0.26, 0.15, 0.09), color, x, y + 0.075, z); put(cyl(0.05, 0.05, 0.012), DARK, x - 0.06, y + 0.08, z + 0.05, PI / 2); put(cyl(0.017, 0.017, 0.016), HOOK, x + 0.07, y + 0.1, z + 0.05, PI / 2); put(cyl(0.0025, 0.0025, 0.34, 6), HOOK, x + 0.12, y + 0.3, z - 0.01, 0, 0, -0.25); }
+function pail(b, x, z, color, lid = DARK) { const { put, cyl } = b, F = b.R.floor + (b.R.floor ? 0 : 0.03); put(cyl(0.13, 0.115, 0.27, 26), color, x, F + 0.135, z); put(cyl(0.137, 0.137, 0.03, 26), lid, x, F + 0.285, z); put(new THREE.TorusGeometry(0.1, 0.005, 6, 20, PI), HOOK, x, F + 0.3, z, 0, 0.6); }
+function tackleBox(b, x, z, color = '#2a5242', top = '#1d3a30') { const F = b.R.floor + (b.R.floor ? 0 : 0.03); b.put(b.box(0.24, 0.17, 0.42), color, x, F + 0.085, z); b.put(b.box(0.25, 0.05, 0.43), top, x, F + 0.185, z); }
+// A coat on a hook. `side` is -1 for the left wall and 1 for the right.
+function coat(b, side, z, color, hood, y = 1.47) {
+  const { put, box, R } = b, x = side < 0 ? R.x0 : R.x1, k = -side, c = new THREE.CylinderGeometry(0.1, 0.24, 0.66, 14, 1); c.scale(0.5, 1, 1); put(c, color, x + k * 0.12, y, z); const h = new THREE.SphereGeometry(0.11, 14, 10); h.scale(0.55, 0.8, 1.15); put(h, hood, x + k * 0.12, y + 0.33, z); put(box(0.012, 0.6, 0.02), DARK, x + k * 0.235, y - 0.01, z, 0, 0, k * 0.1);
+  for (const s of [-1, 1]) put(new THREE.CylinderGeometry(0.05, 0.058, 0.56, 10), color, x + k * 0.13, y - 0.02, z + s * 0.23, -s * 0.12);
+}
+function bench(b, side, z, len, wood, cushion, h = 0.42) { const { put, box, R } = b, x = side < 0 ? R.x0 + 0.21 : R.x1 - 0.21; put(box(0.42, 0.05, len), wood, x, R.floor + h, z); put(box(0.42, 0.07, len - 0.1), cushion, x, R.floor + h + 0.06, z); for (const s of [-1, 1]) put(box(0.36, h - 0.02, 0.05), wood, x, R.floor + (h - 0.02) / 2, z + s * (len / 2 - 0.05)); }
+// Short rods standing in a rack on a side wall
+function rodRack(b, side, z, colors, rail) { const { put, box, cyl, R } = b, x = side < 0 ? R.x0 : R.x1, k = -side; for (const y of [1.12, 1.5]) put(box(0.04, 0.05, colors.length * 0.18), rail, x + k * 0.02, y, z); colors.forEach((c, i) => { const q = z + (i - (colors.length - 1) / 2) * 0.18; put(cyl(0.013, 0.015, 0.2, 10), '#c79a63', x + k * 0.06, 1.12, q); put(cyl(0.003, 0.005, 0.52, 6), DARK, x + k * 0.06, 1.48, q); put(cyl(0.035, 0.035, 0.022, 16), c, x + k * 0.09, 1.18, q, 0, 0, PI / 2); }); }
+// A cap over a spare hole
+const lid = (b, x, z, cap = '#d8d4c8', ring = DARK) => { const { put, cyl, R } = b; put(cyl(0.175, 0.175, 0.02, 30), ring, x, R.floor + 0.01, z); put(cyl(0.15, 0.155, 0.035, 30), cap, x, R.floor + 0.032, z); put(new THREE.TorusGeometry(0.04, 0.008, 6, 16, PI), HOOK, x, R.floor + 0.048, z, 0, 0.5); };
+const cover = (b, cap, ring) => () => { lid(b, 0, 0, cap, ring); b.put(b.cyl(0.2, 0.2, 0.012, 30), DARK, 0, b.R.floor + 0.004, 0); };
+// A hanging bulb. A shade is an open cone.
+function hangLamp(b, x, y, z, shade, bulb = '#ffe0a6') { const g = new THREE.Mesh(new THREE.SphereGeometry(0.05, 16, 12), new THREE.MeshBasicMaterial({ color: bulb })); g.position.set(x, y, z); b.group.add(g); if (shade) { const s = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.1, 20, 1, true), new THREE.MeshLambertMaterial({ color: shade, side: THREE.DoubleSide })); s.position.set(x, y + 0.07, z); b.group.add(s); } b.put(b.cyl(0.004, 0.004, b.R.top - y, 6), DARK, x, (b.R.top + y) / 2, z); return [x, y - 0.08, z]; }
+// The light a lamp gives sits nearer to you than its bulb. Otherwise every face turned
+// your way goes black at night.
+const near = ([x, y]) => [x, y, -0.85];
+// A barn lantern
+function lantern(b, x, y, z, color = '#7d2f28') { const { put, cyl } = b; put(cyl(0.07, 0.08, 0.05), color, x, y - 0.1, z); put(cyl(0.05, 0.065, 0.04), color, x, y + 0.09, z); put(cyl(0.03, 0.05, 0.03), color, x, y + 0.125, z); put(new THREE.TorusGeometry(0.075, 0.004, 6, 20, PI), HOOK, x, y + 0.11, z); for (const s of [-1, 1]) put(cyl(0.004, 0.004, 0.18, 6), HOOK, x + s * 0.066, y, z); const g = new THREE.Mesh(new THREE.SphereGeometry(0.047, 14, 12).scale(1, 1.4, 1), new THREE.MeshBasicMaterial({ color: '#ffd58a' })); g.position.set(x, y, z); b.group.add(g); return [x, y - 0.02, z + 0.12]; }
+// Letters burned or painted on a board
+const sign = (b, text, w, h, x, y, z, ry, { board = '#6b4a2e', ink = '#f0dfbd', font = 'bold 46px Georgia,serif' } = {}) => b.picture(w, h, 512, x, y, z, ry, (g, W, H) => { g.fillStyle = board; g.fillRect(0, 0, W, H); g.strokeStyle = 'rgba(0,0,0,.18)'; for (let i = 0; i < 14; i++) { g.beginPath(); g.moveTo(0, i * H / 14); g.bezierCurveTo(W * 0.3, i * H / 14 + 5, W * 0.6, i * H / 14 - 5, W, i * H / 14); g.stroke(); } g.fillStyle = ink; g.font = font; g.textAlign = 'center'; g.textBaseline = 'middle'; const L = text.split('\n'); L.forEach((t, i) => g.fillText(t, W / 2, H * (i + 0.5) / L.length + (L.length > 1 ? (i ? -8 : 8) : 0), W * 0.92)); });
+// Cloth with a stitched pattern. It lets some daylight through, so it glows from outside.
+function cloth(b, color, stitch) {
+  const [cv, g] = b.canvas(256, 256), rng = makeRng(5), base = new THREE.Color(color); g.fillStyle = `#${base.getHexString()}`; g.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 90; i++) { const x = rng.next() * 256, y = rng.next() * 256, r = rng.range(14, 50), q = g.createRadialGradient(x, y, 0, x, y, r), k = rng.chance(0.5) ? '255,255,255' : '0,0,0'; q.addColorStop(0, `rgba(${k},.022)`); q.addColorStop(1, `rgba(${k},0)`); g.fillStyle = q; g.fillRect(x - r, y - r, r * 2, r * 2); }
+  if (stitch) { g.lineWidth = 2.5; for (const [k, dx] of [['rgba(0,0,0,.24)', 0], ['rgba(255,255,255,.12)', 3]]) { g.strokeStyle = k; g.beginPath(); for (let i = -256; i <= 512; i += 64) { g.moveTo(i + dx, 0); g.lineTo(i + 256 + dx, 256); g.moveTo(i + dx, 256); g.lineTo(i + 256 + dx, 0); } g.stroke(); } }
+  else { g.strokeStyle = 'rgba(0,0,0,.05)'; g.lineWidth = 1; g.beginPath(); for (let i = 0; i < 256; i += 4) { g.moveTo(i, 0); g.lineTo(i, 256); g.moveTo(0, i); g.lineTo(256, i); } g.stroke(); }
+  const t = b.texture(cv, true); t.repeat.set(1.25, 1.25); return b.skin(t, { side: THREE.DoubleSide, emissive: '#ffffff', emissiveMap: t, emissiveIntensity: 0 });
+}
+const daylight = (...cloths) => id => { for (const [m, k] of cloths) m.emissiveIntensity = k * { morning: 0.34, day: 0.5, night: 0.1 }[id]; };
+
+// ---- The houses ----
+export const HOUSES = {
+  // Lake of the Woods: a resort rental. Capped spare holes, two benches, a rack of jig
+  // sticks, and the tracked rig that brought you out, parked past the front window.
+  rental: {
+    room: { x0: -1.42, x1: 1.42, z0: -3.05, z1: 1.0, top: 2.14, floor: 0.12 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, trim = solid('#e9dfc9'), wall = b.skin(b.boards('#cfc3a6', 'rgba(90,76,50,.55)', 5, 11)), win = [-1.525, 0.98, 0.95, 0.62];
+      b.shell({ wall, roof: b.skin(b.boards('#a67a4a', 'rgba(60,32,12,.6)', 8, 6)), floor: b.skin(b.boards('#8b6a47', 'rgba(40,24,12,.75)', 6, 5, { across: true }), { cast: false }), trim, front: [0, 0.98, 1.6, 0.62], left: win, right: win, beams: [-2.35, -0.9, 0.4] });
+      tileHeater(b, -1.08, -2.55); put(cyl(0.11, 0.11, 0.3), '#dfe3e2', -1.24, R.floor + 0.15, -1.95); put(cyl(0.035, 0.05, 0.08), HOOK, -1.24, R.floor + 0.34, -1.95);
+      put(box(1.75, 0.035, 0.2), trim, 0.28, R.floor + 0.8, R.z0 + 0.12); const y = R.floor + 0.818, z = R.z0 + 0.12; thermos(b, 0.98, y, z); mug(b, 0.8, y, z, '#2f5d8a'); mug(b, 0.67, y, z, '#9c3428'); radio(b, -0.32, y, z - 0.02);
+      bench(b, 1, 0.1, 1.5, '#b9ab8c', '#6d2f33'); bench(b, -1, 0.2, 1.3, '#b9ab8c', '#6d2f33'); put(box(0.03, 0.05, 0.7), trim, R.x1 - 0.02, 1.86, -0.35); coat(b, 1, -0.5, '#ff5a1a', '#c9431a'); tackleBox(b, -1.24, -0.95); pail(b, 1.18, -1.45, '#d9b23a'); lid(b, 0.8, -0.8); lid(b, -0.8, -0.8); rodRack(b, -1, -0.45, ['#9c3428', '#4a7f9c', DARK, '#ff5a1a'], trim);
+      b.bake(); const rig = new THREE.Group(), body = '#c98a1e', sash = '#1c2733', s = new THREE.Shape(); s.moveTo(-2.1, 0.55); s.lineTo(-2.1, 1.0); s.quadraticCurveTo(-1.9, 1.25, -1.25, 1.32); s.quadraticCurveTo(-0.95, 1.95, -0.3, 2.0); s.lineTo(1.3, 1.95); s.quadraticCurveTo(2.1, 1.8, 2.15, 0.55); s.closePath();
+      put(new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.12, bevelSegments: 3, curveSegments: 10 }), body, 0, 0, -0.75);
+      for (const x of [-0.55, 0.05, 0.65, 1.25]) for (const z of [-0.88, 0.88]) put(cyl(0.19, 0.19, 0.03, 22), sash, x, 1.55, z, PI / 2);
+      for (const z of [-0.95, 0.95]) { put(box(2.5, 0.3, 0.32), DARK, 0.75, 0.38, z); for (const x of [-0.5, 2.0]) put(cyl(0.26, 0.26, 0.32, 20), DARK, x, 0.3, z, PI / 2); for (const x of [-0.15, 0.35, 0.85, 1.35]) put(cyl(0.17, 0.17, 0.35, 16), HOOK, x, 0.24, z, PI / 2); put(box(1.1, 0.05, 0.22), HOOK, -1.65, 0.06, z); put(box(0.08, 0.5, 0.08), DARK, -1.6, 0.3, z); put(cyl(0.1, 0.1, 0.06, 16), '#d8d4c8', -2.0, 1.05, z * 0.6, 0, 0, PI / 2); }
+      b.bake(rig); rig.traverse(o => { o.renderOrder = 0; o.castShadow = false; }); rig.position.set(-3.1, 0, -19); rig.rotation.y = 0.35; b.group.add(rig);
+      return { lamp: hangLamp(b, 0.34, 1.78, -1.75, '#39523f'), trophy: [0.1, 1.945, R.z0 + 0.02], cover: cover(b) };
+    }
+  },
+
+  // Upper Red: a wheelhouse, towed out and dropped on the ice. Birch panel, bunks, a
+  // kitchen, and a ring of light around the hole.
+  wheelhouse: {
+    room: { x0: -1.28, x1: 1.28, z0: -3.15, z1: 1.35, top: 2.2, floor: 0.16 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, black = solid('#1b1d20'), wall = b.skin(b.boards('#d9bd8f', 'rgba(110,78,40,.35)', 9, 21, { knots: 0.25, grain: 0.6, vary: 0.5 }));
+      const [cv, g] = b.canvas(256, 256), rng = makeRng(3); g.fillStyle = '#3b3f44'; g.fillRect(0, 0, 256, 256); for (let i = 0; i < 2600; i++) { g.fillStyle = rng.chance(0.5) ? 'rgba(255,255,255,.10)' : 'rgba(0,0,0,.22)'; g.fillRect(rng.next() * 256, rng.next() * 256, 2, 2); }
+      b.shell({ wall, roof: b.skin(b.boards('#e6e2d8', 'rgba(120,116,104,.5)', 4, 6, { knots: 0, grain: 0.1, vary: 0.2 })), floor: b.skin(b.texture(cv, true), { cast: false }), trim: black, front: [0.1, 0.98, 1.5, 0.55], left: [-1.6, 0.95, 1.1, 0.5], right: [-2.2, 1.0, 0.8, 0.45], bars: 'slide', door: '#e8e8e4', hole: 'round', rim: '#2b2e33', scale: 1.2 });
+      const glow = new THREE.MeshBasicMaterial({ color: '#8fdcff' }), warm = new THREE.MeshBasicMaterial({ color: '#ffe9c4' }); put(new THREE.TorusGeometry(0.385, 0.008, 8, 48).rotateX(PI / 2), glow, 0, F - 0.02, -1.62); for (const s of [R.x0 + 0.03, R.x1 - 0.03]) put(box(0.02, 0.02, b.D - 0.1), warm, s, R.top - 0.05, (R.z0 + R.z1) / 2); put(box(b.W - 0.1, 0.02, 0.02), warm, 0, R.top - 0.05, R.z0 + 0.03);
+      // Kitchen under the front window
+      put(box(1.32, 0.74, 0.4), '#8a6238', 0.6, F + 0.37, R.z0 + 0.2); put(box(1.36, 0.035, 0.44), '#2c2f33', 0.6, F + 0.76, R.z0 + 0.22); for (const x of [0.17, 0.6, 1.03]) { put(box(0.39, 0.6, 0.015), '#9c7044', x, F + 0.38, R.z0 + 0.405); put(cyl(0.007, 0.007, 0.12, 8), HOOK, x + 0.13, F + 0.58, R.z0 + 0.42); }
+      const y = F + 0.778, z = R.z0 + 0.22; put(box(0.5, 0.025, 0.3), '#14161a', 0.92, y + 0.012, z); for (const x of [0.8, 1.04]) put(new THREE.TorusGeometry(0.075, 0.008, 6, 20).rotateX(PI / 2), HOOK, x, y + 0.035, z); put(cyl(0.075, 0.09, 0.13, 20), '#b3372a', 0.8, y + 0.1, z); put(new THREE.TorusGeometry(0.06, 0.007, 6, 18, PI), DARK, 0.8, y + 0.17, z); thermos(b, 0.42, y, z - 0.02, '#4a7f9c'); mug(b, 0.27, y, z + 0.06, '#e8e8e4'); mug(b, 0.14, y, z, '#d08a26');
+      // Wall furnace in the left corner
+      put(box(0.4, 0.62, 0.14), '#e4e2da', -1.02, F + 0.45, R.z0 + 0.08); put(box(0.32, 0.3, 0.02), DARK, -1.02, F + 0.5, R.z0 + 0.155); b.embers(0.27, 0.24, -1.02, F + 0.5, R.z0 + 0.17); for (let i = 0; i < 5; i++) put(box(0.3, 0.008, 0.008), HOOK, -1.02, F + 0.4 + i * 0.05, R.z0 + 0.18); for (let i = 0; i < 4; i++) put(box(0.3, 0.012, 0.01), '#b8b5aa', -1.02, F + 0.2 + i * 0.03, R.z0 + 0.155);
+      // Bunks down the right side, with a rail and a ladder
+      for (const [y, c] of [[0.36, '#5f7d99'], [1.2, '#94493f']]) { put(box(0.54, 0.06, 1.76), '#8a6238', R.x1 - 0.27, F + y, 0.46); put(box(0.5, 0.12, 1.7), c, R.x1 - 0.27, F + y + 0.09, 0.46); put(box(0.38, 0.1, 0.3), '#e9e4d6', R.x1 - 0.27, F + y + 0.19, 1.1); } for (const z of [-0.4, 1.31]) put(box(0.05, 1.5, 0.05), '#8a6238', R.x1 - 0.56, F + 0.75, z); put(box(0.03, 0.05, 1.66), '#8a6238', R.x1 - 0.56, F + 1.43, 0.46);
+      lid(b, -0.85, -0.85, '#e8e8e4', '#2b2e33'); rodRack(b, -1, -0.55, ['#4a7f9c', '#d08a26', '#9c3428'], black); bench(b, -1, 0.55, 1.2, '#8a6238', '#5f7d99'); tackleBox(b, -1.08, -2.05, '#3c4a57', '#1b1d20'); pail(b, 1.06, -1.5, '#e8e8e4', '#2f5d8a');
+      return { lamp: [0, 1.95, -0.9], lampColor: '#ffe2b8', bright: 1.1, halo: 0.7, trophy: [0.1, 1.93, R.z0 + 0.02, 0.92], board: '#2a2c31', cover: cover(b, '#e8e8e4', '#2b2e33') };
+    }
+  },
+
+  // Superior: a flip-over on a sled. It goes up in a minute and comes home every night,
+  // because the ice out here moves.
+  flipover: {
+    room: { x0: -1.1, x1: 1.1, z0: -3.0, z1: 0.85, top: 1.98, floor: 0 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, red = cloth(b, '#9c3f38', false), black = cloth(b, '#2a2d33', false), X0 = R.x0, X1 = R.x1;
+      // The shape from the side, back to front. Every corner is a pole.
+      const rib = [[0.85, -0.12], [0.9, 1.15], [0.5, 1.8], [-0.7, 1.98], [-1.75, 1.88], [-2.66, 1.5], [-3.0, -0.12]];
+      for (let i = 0; i < rib.length - 1; i++) { const [z, y] = rib[i], [z2, y2] = rib[i + 1], at = (u, v) => [X0 + (X1 - X0) * u, y + (y2 - y) * v, z + (z2 - z) * v];
+        b.sheet(i === 2 || i === 3 ? black : red, [at(0, 0), at(1, 0), at(1, 1), at(0, 1)], i === 5 ? [[at(0.16, 0.14), at(0.84, 0.14), at(0.84, 0.47), at(0.16, 0.47)]] : []); }
+      for (const x of [X0, X1]) b.sheet(red, rib.map(([z, y]) => [x, y, z]), [[[x, 0.84, -2.45], [x, 0.84, -1.45], [x, 1.36, -1.45], [x, 1.36, -2.3]]]);
+      for (const [z, y] of rib.slice(1, 6)) { b.pole('#b9c0c6', [X0 + 0.04, y - 0.05, z], [X1 - 0.04, y - 0.05, z], 0.014); for (const x of [X0 + 0.04, X1 - 0.04]) b.pole('#b9c0c6', [x, y - 0.05, z], [x, 0.36, 0.5], 0.014); }
+      // Snow banked on the skirt keeps the wind out
+      const rng = makeRng(9); for (const [x, z, w, d] of [[X0 + 0.11, -1.1, 0.16, 3.9], [X1 - 0.11, -1.1, 0.16, 3.9], [0, -2.87, 2.2, 0.16]]) { const g = new THREE.CapsuleGeometry(0.13, Math.max(w, d) - 0.26, 4, 18); if (w > d) g.rotateZ(PI / 2); else g.rotateY(PI).rotateX(PI / 2); g.scale(1, 0.75, 1); put(g, '#dfe8f0', x, 0.05 + rng.range(0, 0.02), z); }
+      // The sled it folds into, with its seat, behind you
+      put(box(1.7, 0.3, 0.72), '#16181b', 0, 0.17, 0.42); put(box(1.76, 0.03, 0.78), '#24272b', 0, 0.33, 0.42); for (const x of [-0.42, 0.42]) { put(box(0.56, 0.08, 0.42), '#24272b', x, 0.44, 0.46); put(box(0.56, 0.42, 0.07), '#24272b', x, 0.66, 0.7); }
+      buddy(b, -0.84, -1.62, 0.95); pail(b, 0.86, -1.75, '#e2e4e0', '#c96a1e'); tackleBox(b, 0.88, -1.05, '#31343a', '#c96a1e'); thermos(b, 0.8, 0.03, -2.3); put(cyl(0.05, 0.05, 0.36, 14), '#b3372a', -0.86, 0.12, -1.05, PI / 2 - 0.15, 0.3);
+      // Ice picks and a rope hang within reach. This is Superior.
+      put(new THREE.TorusGeometry(0.11, 0.018, 8, 26), '#e0b23c', X1 - 0.05, 1.42, -0.95, 0, PI / 2); put(new THREE.TorusGeometry(0.1, 0.018, 8, 26), '#e0b23c', X1 - 0.08, 1.41, -0.93, 0, PI / 2 + 0.1); for (const z of [-0.72, -0.64]) { put(cyl(0.014, 0.014, 0.12, 10), '#c8472b', X1 - 0.05, 1.36, z); put(cyl(0.002, 0.004, 0.05, 6), HOOK, X1 - 0.05, 1.28, z); }
+      const tilt = Math.atan2(0.34, 1.62), y = 1.39, z = -2.65; return { lamp: near(hangLamp(b, 0.3, 1.62, -1.7, null, '#f3f6ff')), lampColor: '#ffe6c6', bright: 0.8, halo: 0.75, trophy: [0, y, z, 0.5, tilt], photo: true, board: '#f2efe6', apply: daylight([red, 0.5], [black, 0.25]) };
+    }
+  },
+
+  // Rice Lake: a shack somebody knocked together from plywood and a barrel stove.
+  plywood: {
+    room: { x0: -1.15, x1: 1.15, z0: -2.9, z1: 0.85, top: 1.98, floor: 0.09 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, stud = solid('#d2ab74'), [cv, g] = b.canvas(512, 512), rng = makeRng(17);
+      g.fillStyle = '#c79f67'; g.fillRect(0, 0, 512, 512); for (let i = 0; i < 70; i++) { const y = rng.next() * 512, a = rng.range(6, 34); g.strokeStyle = `rgba(110,66,26,${rng.range(0.06, 0.2)})`; g.lineWidth = rng.range(1, 5); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(130, y + a, 200, y - a, 256, y + a * 0.5); g.bezierCurveTo(330, y + a, 400, y - a, 512, y); g.stroke(); } for (let i = 0; i < 5; i++) { g.fillStyle = 'rgba(84,46,18,.5)'; g.beginPath(); g.ellipse(rng.next() * 512, rng.next() * 512, 16, 7, 0, 0, 7); g.fill(); } g.fillStyle = 'rgba(48,26,10,.75)'; g.fillRect(0, 0, 3, 512); g.fillRect(0, 0, 512, 3);
+      const ply = b.skin(b.texture(cv, true)); b.shell({ wall: ply, roof: ply, floor: b.skin(b.boards('#a98a62', 'rgba(20,12,6,.95)', 5, 9, { across: true, knots: 1 }), { cast: false }), trim: stud, front: [0.28, 1.0, 0.72, 0.46], left: [-1.75, 1.0, 0.55, 0.42], right: [-1.5, 1.0, 0.55, 0.42], bars: 'cross', door: '#4d6b52', beams: [-2.4, -1.6, -0.8, 0.0], beam: stud, scale: 1.22, rim: solid('#b98d55') });
+      // Bare studs, the way it was left
+      const H = R.top - F; for (const x of [-1.05, -0.45, 0.95]) put(box(0.045, H, 0.08), stud, x, F + H / 2, R.z0 + 0.04); put(box(b.W, 0.045, 0.08), stud, 0, F + 0.72, R.z0 + 0.041); for (const s of [-1, 1]) { const x = s < 0 ? R.x0 + 0.04 : R.x1 - 0.04; for (const z of [-2.4, -1.05, -0.45, 0.3]) put(box(0.08, H, 0.045), stud, x, F + H / 2, z); }
+      // Barrel stove
+      const x = -0.86, z = -2.42; for (const k of [-0.15, 0.15]) put(box(0.3, 0.14, 0.03), DARK, x, F + 0.07, z + k); put(cyl(0.2, 0.2, 0.52, 26), '#5a2f22', x, F + 0.33, z, PI / 2); for (const k of [-0.25, -0.08, 0.09, 0.255]) put(new THREE.TorusGeometry(0.201, 0.008, 6, 30), '#4a261c', x, F + 0.33, z + k); put(cyl(0.12, 0.12, 0.02, 22), DARK, x, F + 0.32, z + 0.265, PI / 2); b.embers(0.14, 0.13, x, F + 0.32, z + 0.28, 0, true); put(cyl(0.055, 0.055, R.top - F - 0.5), '#3a3d41', x, (R.top + F + 0.5) / 2, z - 0.12); logs(b, -0.95, -1.75);
+      // Season tallies in pencil, and a sign with a sense of humor
+      b.picture(0.42, 0.5, 256, R.x0 + 0.004, 1.42, -0.75, PI / 2, (g, W, H) => { g.drawImage(cv, 0, 0, W, H); g.fillStyle = g.strokeStyle = '#3a3532'; g.lineWidth = 3; g.font = '24px cursive'; ['walleye', 'pike', 'crappie', 'excuses'].forEach((t, i) => { const y = 44 + i * 72; g.fillText(t, 14, y); const n = [7, 4, 11, 24][i]; for (let k = 0; k < n; k++) { const q = 20 + (k % 5 === 4 ? k - 4 : k) * 8.6 + (k / 5 | 0) * 6; g.beginPath(); if (k % 5 === 4) { g.moveTo(q - 6, y + 34); g.lineTo(q + 32, y + 14); } else { g.moveTo(q, y + 12); g.lineTo(q + 1, y + 36); } g.stroke(); } }); });
+      sign(b, 'RICE LAKE YACHT CLUB', 0.74, 0.12, 0.28, 0.9, R.z0 + 0.09, 0, { board: '#e6dcc4', ink: '#2f4a5e', font: 'bold 38px Georgia,serif' });
+      put(box(0.36, 0.03, 0.16), stud, 0.92, F + 0.75, R.z0 + 0.16); thermos(b, 0.98, F + 0.765, R.z0 + 0.16, '#7d2f28'); mug(b, 0.82, F + 0.765, R.z0 + 0.17, '#e8e8e4'); pail(b, 0.94, -1.5, '#e2e4e0', '#4d6b52'); tackleBox(b, 0.96, -0.85, '#7a7f84', '#5b6066'); bench(b, 1, 0.25, 1.1, '#d2ab74', '#4d5a3c'); coat(b, -1, 0.05, '#5b4a34', '#463826', 1.4);
+      put(cyl(0.012, 0.012, 0.09, 8), HOOK, 0.36, R.top - 0.06, -1.6); return { lamp: near(lantern(b, 0.36, 1.66, -1.6)), lampColor: '#ffbf73', bright: 0.92, halo: 0.6, trophy: [0.28, 1.76, R.z0 + 0.02, 0.86], board: '#8f6a3e', cover: cover(b, '#c79f67', '#6b4a2e') };
+    }
+  },
+
+  // Minnetonka: nicer than most apartments. White shiplap, walnut, brass and a gas fire.
+  lodge: {
+    room: { x0: -1.6, x1: 1.6, z0: -3.3, z1: 1.3, top: 2.34, floor: 0.16 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, brass = '#c79a4a', navy = '#22384f', white = solid('#f4f1ea');
+      b.shell({ wall: b.skin(b.boards('#ece8de', 'rgba(70,66,58,.42)', 7, 12, { across: true, knots: 0, grain: 0.16, vary: 0.22 })), roof: b.skin(b.boards('#e2ddd0', 'rgba(90,84,70,.4)', 6, 4, { knots: 0, grain: 0.15, vary: 0.25 })), floor: b.skin(b.boards('#5b3a26', 'rgba(18,8,4,.8)', 7, 5, { across: true, knots: 0.15, grain: 0.8, vary: 0.7 }), { cast: false }), trim: solid('#1d1f22'), front: [0.25, 0.92, 2.1, 0.8], left: [-1.75, 0.92, 1.0, 0.8], right: [-1.75, 0.92, 1.0, 0.8], bars: 'six', door: navy, beams: [-2.5, -1.1, 0.3], beam: solid('#5b3a26'), rim: brass, scale: 1.25 });
+      // Gas fire in a stone surround
+      const x = -1.2, z = -2.88, ry = 0.62, s = Math.sin(ry), c = Math.cos(ry), at = (u, v, w) => [x + u * c + w * s, F + v, z - u * s + w * c]; put(box(0.78, 0.92, 0.22), '#8d8a86', ...at(0, 0.46, 0), 0, ry); const rng = makeRng(4); for (let i = 0; i < 6; i++) for (let k = 0; k < 3; k++) { const w = rng.range(0.2, 0.25), v = 0.075 + i * 0.15, u = (k - 1) * 0.255 + (i & 1 ? 0.02 : -0.02); if (Math.abs(u) < 0.2 && v > 0.2 && v < 0.66) continue; put(box(w, 0.135, 0.03), ['#a19d97', '#7e7b78', '#918a80', '#aaa59c'][rng.int(0, 3)], ...at(u, v, 0.115), 0, ry); }
+      put(box(0.5, 0.44, 0.03), '#17181a', ...at(0, 0.42, 0.118), 0, ry); b.embers(0.42, 0.34, ...at(0, 0.41, 0.14), ry, true); put(box(0.9, 0.05, 0.32), '#5b3a26', ...at(0, 0.945, 0.03), 0, ry); mug(b, ...at(0.28, 0.97, 0.05), '#22384f'); put(cyl(0.03, 0.045, 0.16, 16), brass, ...at(-0.25, 1.05, 0.05));
+      // A bar under the window
+      put(box(1.75, 0.72, 0.38), navy, 0.68, F + 0.36, R.z0 + 0.19); put(box(1.82, 0.04, 0.44), '#efece4', 0.68, F + 0.745, R.z0 + 0.22); for (const q of [0.03, 0.46, 0.9, 1.33]) { put(box(0.38, 0.56, 0.014), '#2b4560', q, F + 0.38, R.z0 + 0.387); put(cyl(0.007, 0.007, 0.13, 8), brass, q + 0.12, F + 0.56, R.z0 + 0.41); } b.pole(brass, [-0.18, F + 0.14, R.z0 + 0.47], [1.54, F + 0.14, R.z0 + 0.47], 0.014);
+      const y = F + 0.766, bz = R.z0 + 0.22; put(cyl(0.085, 0.07, 0.17, 24), '#c9ced3', 1.32, y + 0.085, bz); put(cyl(0.028, 0.034, 0.2, 14), '#2f4d3d', 1.33, y + 0.2, bz, 0, 0, 0.25); put(cyl(0.012, 0.014, 0.09, 10), brass, 1.3, y + 0.33, bz, 0, 0, 0.25); put(box(0.2, 0.3, 0.2), '#1d1f22', 0.92, y + 0.15, bz); put(box(0.12, 0.05, 0.02), brass, 0.92, y + 0.24, bz + 0.105); mug(b, 0.7, y, bz + 0.04, '#f4f1ea'); mug(b, 0.57, y, bz, '#f4f1ea');
+      // Leather, a rug, and the game on the wall
+      const leather = '#7a4426'; put(box(0.62, 0.26, 0.66), leather, 1.2, F + 0.28, -0.3); put(box(0.5, 0.1, 0.56), '#8a5030', 1.17, F + 0.46, -0.3); put(box(0.16, 0.7, 0.7), leather, 1.5, F + 0.5, -0.3); for (const k of [-0.36, 0.36]) put(box(0.6, 0.42, 0.12), leather, 1.2, F + 0.38, -0.3 + k); for (const [i, k] of [[0.95, -0.55], [0.95, -0.05]]) put(cyl(0.02, 0.014, 0.16, 8), brass, i, F + 0.08, k); put(box(0.3, 0.02, 0.62), '#b9b2a0', 1.12, F + 0.52, -0.3);
+      const rug = b.picture(1.5, 1.05, 384, 0, F + 0.007, -0.35, 0, (g, W, H) => { g.fillStyle = '#7c2f33'; g.fillRect(0, 0, W, H); [['#e0d2b4', 12], ['#22384f', 22], ['#e0d2b4', 40]].forEach(([k, m]) => { g.strokeStyle = k; g.lineWidth = 6; g.strokeRect(m, m, W - 2 * m, H - 2 * m); }); g.fillStyle = '#e0d2b4'; for (let i = 0; i < 5; i++) { const x = W * (i + 1) / 6; g.beginPath(); g.moveTo(x, H * 0.34); g.lineTo(x + 24, H / 2); g.lineTo(x, H * 0.66); g.lineTo(x - 24, H / 2); g.fill(); } }, -PI / 2); rug.receiveShadow = true;
+      put(box(0.05, 0.56, 0.96), '#121417', R.x0 + 0.03, 1.5, -0.45); const tv = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.5), new THREE.MeshBasicMaterial({ map: (() => { const [cv, g] = b.canvas(256, 144); g.fillStyle = '#dfe9f0'; g.fillRect(0, 0, 256, 144); g.strokeStyle = '#c0392f'; g.lineWidth = 4; g.beginPath(); g.moveTo(128, 0); g.lineTo(128, 144); g.stroke(); g.strokeStyle = '#2f5d8a'; g.beginPath(); g.moveTo(60, 0); g.lineTo(60, 144); g.moveTo(196, 0); g.lineTo(196, 144); g.stroke(); g.strokeStyle = '#c0392f'; g.lineWidth = 2; g.beginPath(); g.arc(128, 72, 24, 0, 7); g.stroke(); const r = makeRng(6); for (let i = 0; i < 11; i++) { g.fillStyle = i % 2 ? '#1d4a34' : '#8c2430'; g.fillRect(20 + r.next() * 216, 14 + r.next() * 112, 5, 9); } return b.texture(cv); })(), color: '#b9c4cc' })); tv.position.set(R.x0 + 0.058, 1.5, -0.45); tv.rotation.y = PI / 2; b.group.add(tv);
+      b.pole(brass, [0.3, 1.98, -1.95], [0.3, 1.98, -1.35], 0.012); put(cyl(0.008, 0.008, R.top - 1.98, 8), brass, 0.3, (R.top + 1.98) / 2, -1.65); for (const k of [-1.95, -1.65, -1.35]) { const g = new THREE.Mesh(new THREE.SphereGeometry(0.055, 16, 12), new THREE.MeshBasicMaterial({ color: '#fff0d2' })); g.position.set(0.3, 1.9, k); b.group.add(g); }
+      return { lamp: [0.3, 1.8, -0.9], lampColor: '#ffe4bd', bright: 1.15, halo: 0.95, trophy: [0.25, 2.12, R.z0 + 0.02, 1], board: '#22384f', cover: cover(b, '#5b3a26', brass) };
+    }
+  },
+
+  // Leech: Grandpa's house. Green paint, checked curtains, and three generations of stuff.
+  family: {
+    room: { x0: -1.42, x1: 1.42, z0: -3.05, z1: 1.0, top: 2.1, floor: 0.12 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, cream = solid('#ddd0ad'), green = '#5d7a5c', win = [-1.5, 1.0, 0.8, 0.56], [cv, g] = b.canvas(256, 256), rng = makeRng(12);
+      for (let i = 0; i < 4; i++) for (let k = 0; k < 4; k++) { g.fillStyle = (i + k) & 1 ? '#8f4238' : '#d8ccae'; g.fillRect(i * 64, k * 64, 64, 64); } for (let i = 0; i < 260; i++) { g.fillStyle = `rgba(50,36,22,${rng.range(0.03, 0.12)})`; g.beginPath(); g.ellipse(rng.next() * 256, rng.next() * 256, rng.range(2, 15), rng.range(1, 6), rng.range(0, 3), 0, 7); g.fill(); }
+      b.shell({ wall: b.skin(b.boards('#c9b585', 'rgba(80,60,30,.55)', 11, 14, { knots: 0.2, grain: 0.7, vary: 0.6 })), roof: b.skin(b.boards('#b79a63', 'rgba(70,48,20,.6)', 9, 6)), floor: b.skin(b.texture(cv, true), { cast: false }), trim: cream, front: [0.2, 1.0, 1.3, 0.56], left: win, right: win, bars: 'cross', door: green, beams: [-2.35, -0.9, 0.4] });
+      // Beadboard to the sill, under a chair rail
+      const bead = b.skin(b.boards('#6b8a68', 'rgba(28,44,28,.6)', 14, 8, { knots: 0, grain: 0.25, vary: 0.3 }), { cast: false }), H = 0.8; put(box(b.W, H, 0.02), bead, 0, F + H / 2, R.z0 + 0.011); put(box(b.W, 0.05, 0.05), cream, 0, F + H, R.z0 + 0.025); for (const s of [-1, 1]) { const x = s < 0 ? R.x0 : R.x1; put(box(0.02, H, b.D), bead, x - s * 0.011, F + H / 2, (R.z0 + R.z1) / 2); put(box(0.05, 0.05, b.D), cream, x - s * 0.025, F + H, (R.z0 + R.z1) / 2); }
+      // Checked curtains on a wire
+      const check = (g, W, H) => { g.fillStyle = '#efe6d2'; g.fillRect(0, 0, W, H); g.fillStyle = 'rgba(176,40,34,.5)'; for (let i = 0; i < W; i += 32) g.fillRect(i, 0, 16, H); for (let i = 0; i < H; i += 32) g.fillRect(0, i, W, 16); const q = g.createLinearGradient(0, 0, W, 0); for (let i = 0; i <= 10; i++) q.addColorStop(i / 10, i & 1 ? 'rgba(40,10,10,.28)' : 'rgba(255,255,255,.1)'); g.fillStyle = q; g.fillRect(0, 0, W, H); };
+      const top = F + 1.56; for (const s of [-1, 1]) b.picture(0.3, 0.68, 192, 0.2 + s * 0.56, top - 0.28, R.z0 + 0.085, 0, check); b.picture(1.42, 0.16, 768, 0.2, top - 0.02, R.z0 + 0.1, 0, check); b.pole(HOOK, [-0.6, top + 0.07, R.z0 + 0.09], [1.0, top + 0.07, R.z0 + 0.09], 0.006); for (const s of [-1, 1]) b.picture(0.92, 0.16, 512, s < 0 ? R.x0 + 0.09 : R.x1 - 0.09, top - 0.02, -1.5, -s * PI / 2, check);
+      // Potbelly stove
+      const x = -1.04, z = -2.55, iron = '#1d1f22'; for (const [i, k] of [[-0.13, -0.1], [0.13, -0.1], [0, 0.15]]) put(cyl(0.02, 0.012, 0.16, 8), iron, x + i, F + 0.08, z + k); const pts = [[0.17, 0], [0.2, 0.05], [0.16, 0.12], [0.235, 0.26], [0.235, 0.36], [0.17, 0.52], [0.2, 0.56], [0.2, 0.59], [0.06, 0.61]].map(([r, y]) => new THREE.Vector2(r, y)); put(new THREE.LatheGeometry(pts, 28), iron, x, F + 0.14, z); const ry = 0.55; put(box(0.21, 0.2, 0.03), '#2f3337', x + 0.235 * Math.sin(ry), F + 0.45, z + 0.235 * Math.cos(ry), 0, ry); b.embers(0.15, 0.13, x + 0.255 * Math.sin(ry), F + 0.45, z + 0.255 * Math.cos(ry), ry, true); put(cyl(0.055, 0.055, R.top - F - 0.74), iron, x, (R.top + F + 0.74) / 2, z); put(cyl(0.075, 0.09, 0.16, 20), '#4a7f9c', x + 0.09, F + 0.83, z + 0.08); put(cyl(0.02, 0.03, 0.03), DARK, x + 0.09, F + 0.925, z + 0.08); logs(b, -1.16, -1.95);
+      // Family on the wall
+      const snap = (w, h, x, y, z, ry, sky, land, who) => { const s = Math.sin(ry), c = Math.cos(ry); put(box(w + 0.05, h + 0.05, 0.02), '#4b3a2a', x, y, z, 0, ry); b.picture(w, h, 128, x + s * 0.012, y, z + c * 0.012, ry, (g, W, H) => { g.fillStyle = sky; g.fillRect(0, 0, W, H); g.fillStyle = land; g.fillRect(0, H * 0.62, W, H); g.fillStyle = 'rgba(60,60,50,.5)'; for (let i = 0; i < W; i += 7) g.fillRect(i, H * 0.62 - 6 - (i * 13 % 9), 4, 14); who.forEach(([u, k], i) => { g.fillStyle = ['#5a4630', '#6e3a30', '#3c4a58'][i % 3]; g.beginPath(); g.ellipse(W * u, H * 0.8, 11 * k, 25 * k, 0, 0, 7); g.fill(); g.fillStyle = '#c9a07e'; g.beginPath(); g.arc(W * u, H * 0.8 - 31 * k, 7.5 * k, 0, 7); g.fill(); }); g.fillStyle = 'rgba(190,140,60,.22)'; g.fillRect(0, 0, W, H); }); };
+      snap(0.2, 0.26, -0.74, 1.42, R.z0 + 0.02, 0, '#d8d2bc', '#efe9d8', [[0.35, 1], [0.68, 0.7]]); snap(0.28, 0.2, R.x1 - 0.02, 1.52, -0.72, -PI / 2, '#cfd6d2', '#ece8da', [[0.25, 0.8], [0.5, 0.9], [0.75, 0.6]]); snap(0.18, 0.24, R.x1 - 0.02, 1.48, -0.36, -PI / 2, '#d6ccb0', '#e9e2cc', [[0.5, 1]]); snap(0.24, 0.18, R.x0 + 0.02, 1.5, -0.7, PI / 2, '#c9d2d6', '#efece2', [[0.4, 0.8], [0.62, 0.8]]);
+      sign(b, 'GRANDPA\'S HOUSE\nEST. 1961', 0.5, 0.17, R.x0 + 0.03, 1.22, -0.35, PI / 2, { font: 'bold 44px Georgia,serif' });
+      put(box(1.5, 0.035, 0.18), cream, 0.45, F + 0.88, R.z0 + 0.12); const y = F + 0.898, sz = R.z0 + 0.12; radio(b, 0.95, y, sz, '#6b3a26'); mug(b, 0.62, y, sz, '#4a7f9c'); mug(b, 0.49, y, sz + 0.01, '#e8e8e4'); put(cyl(0.06, 0.06, 0.13, 18), '#9c3428', 0.22, y + 0.065, sz); put(cyl(0.062, 0.062, 0.014, 18), '#e0b23c', 0.22, y + 0.135, sz);
+      bench(b, 1, 0.1, 1.5, '#5d7a5c', '#8a6a4a'); const Q = ['#9c3428', '#d9b23a', '#33506b', '#e6dcc4', '#5d7a5c']; for (let i = 0; i < 3; i++) for (let k = 0; k < 9; k++) put(box(0.138, 0.012, 0.15), Q[(i * 2 + k * 3) % 5], R.x1 - 0.35 + i * 0.14, F + 0.52, -0.5 + k * 0.152); tackleBox(b, -1.2, -1.15, '#7a3a2a', '#5a2a1e'); pail(b, 1.16, -1.5, '#c9ced3', '#6b4a2e'); coat(b, -1, 0.3, '#8c2a26', '#6b1f1c');
+      return { lamp: near(lantern(b, 0.36, 1.7, -1.7, '#c79a4a')), lampColor: '#ffc680', halo: 0.65, trophy: [0.2, 1.94, R.z0 + 0.02, 0.8], cover: cover(b, '#5d7a5c', '#4b3a2a') };
+    }
+  },
+
+  // Vermilion: a little log cabin. Round logs, a stone hearth, snowshoes and a paddle.
+  cabin: {
+    room: { x0: -1.42, x1: 1.42, z0: -3.05, z1: 1.0, top: 2.18, floor: 0.12 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, front = [0.3, 0.84, 1.1, 0.63], side = [-1.5, 0.84, 0.8, 0.63], [cv, g] = b.canvas(256, 512), rng = makeRng(19);
+      g.fillStyle = '#a06f3e'; g.fillRect(0, 0, 256, 512); for (let i = 0; i < 150; i++) { const x = rng.next() * 256; g.strokeStyle = `rgba(${rng.chance(0.6) ? '62,32,12' : '222,170,110'},${rng.range(0.06, 0.24)})`; g.lineWidth = rng.range(0.6, 3); g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + 6, 170, x - 6, 340, x, 512); g.stroke(); } for (let i = 0; i < 7; i++) { g.fillStyle = 'rgba(58,28,10,.55)'; g.beginPath(); g.ellipse(rng.next() * 256, rng.next() * 512, 8, 13, 0, 0, 7); g.fill(); }
+      const log = b.skin(b.texture(cv, true)), trim = solid('#7a4f2b');
+      b.shell({ wall: solid('#a3906a'), roof: b.skin(b.boards('#9b6d3d', 'rgba(50,26,10,.7)', 7, 6)), floor: b.skin(b.boards('#7d5836', 'rgba(26,12,4,.85)', 4, 5, { across: true, knots: 1 }), { cast: false }), trim, front, left: side, right: side, bars: 'cross', door: '#3f5a4a' });
+      // Logs lie over the chinking, and stop at the windows
+      const r = 0.105, n = Math.ceil((R.top - F) / (r * 2)); for (const [ax, at, from, to, w] of [['x', R.z0, R.x0, R.x1, front], ['z', R.x0, R.z0, R.z1, side], ['z', R.x1, R.z0, R.z1, side], ['x', R.z1, R.x0, R.x1, null]]) for (let i = 0; i < n; i++) {
+        const y = F + r + i * r * 2, open = w && y + r * 0.8 > F + w[1] && y - r * 0.8 < F + w[1] + w[3], runs = open ? [[from, w[0] - w[2] / 2 - 0.05], [w[0] + w[2] / 2 + 0.05, to]] : at === R.z1 ? [[from, 0.08], [0.92, to]] : [[from, to]], k = r * (1 + 0.05 * Math.sin(i * 2.4 + at));
+        for (const [a, c] of runs) if (c - a > 0.04) { const m = at < 0 ? -0.045 : 0.045; b.pole(log, ax === 'x' ? [a, y, at + m] : [at + m, y, a], ax === 'x' ? [c, y, at + m] : [at + m, y, c], k, 14); } }
+      for (const z of [-2.3, -0.9, 0.45]) b.pole(log, [R.x0, R.top - 0.07, z], [R.x1, R.top - 0.07, z], 0.075, 14); b.pole(log, [0, R.top - 0.02, R.z0], [0, R.top - 0.02, R.z1], 0.05, 12);
+      // Stove on a stone hearth
+      const st = ['#8b8783', '#74706e', '#9a948b', '#66636a', '#a39a8c']; put(box(0.95, 0.05, 0.95), '#5c5a58', -0.98, F + 0.02, -2.58); const mortar = '#57534f', HT = 1.25; put(box(1.0, HT, 0.16), mortar, R.x0 + 0.5, F + HT / 2, R.z0 + 0.1); put(box(0.16, HT, 1.0), mortar, R.x0 + 0.1, F + HT / 2, R.z0 + 0.5);
+      for (const left of [0, 1]) for (let row = 0; row < 8; row++) for (let u = 0.02 + (row & 1) * 0.08; u < 0.98;) { const w = Math.min(rng.range(0.15, 0.24), 1.02 - u), g = new THREE.IcosahedronGeometry(1, 1); g.scale(left ? 0.05 : w * 0.54, 0.083, left ? w * 0.54 : 0.05); const at = u + w / 2; put(g, st[rng.int(0, 4)], left ? R.x0 + 0.18 : R.x0 + at, F + 0.08 + row * 0.155, left ? R.z0 + at : R.z0 + 0.18, 0, 0, rng.range(-0.08, 0.08)); u += w; } put(box(1.02, 0.05, 0.26), '#7a4f2b', R.x0 + 0.51, F + HT + 0.02, R.z0 + 0.14);
+      woodStove(b, -0.93, -2.46, 0.6, { w: 0.42, h: 0.42, d: 0.32, y: R => R.floor + 0.045 });
+      // Snowshoes crossed on the right wall, a paddle on the left
+      for (const s of [-1, 1]) { const g = new THREE.TorusGeometry(0.14, 0.011, 7, 30); g.scale(0.8, 1.75, 1); put(g, '#b98a55', R.x1 - 0.09 - (s > 0 ? 0.02 : 0), 1.42, -0.55, 0, -PI / 2, s * 0.5); for (let i = -4; i <= 4; i++) { const l = 0.11 * Math.sqrt(1 - (i / 5) ** 2), q = i * 0.047, a = s * 0.5, p = (u, v) => [R.x1 - 0.09, 1.42 + u * Math.sin(a) + v * Math.cos(a), -0.55 + u * Math.cos(a) - v * Math.sin(a)]; b.pole('#e2d3b0', p(-l, q), p(l, q), 0.0035, 5); } }
+      b.pole('#a8713c', [R.x0 + 0.11, 1.42, 0.62], [R.x0 + 0.11, 1.56, -0.55], 0.015); { const g = new THREE.SphereGeometry(0.1, 16, 12); g.scale(0.14, 0.75, 2.4); put(g, '#a8713c', R.x0 + 0.11, 1.585, -0.75, 0.12); }
+      put(box(1.15, 0.05, 0.19), trim, 0.55, F + 0.7, R.z0 + 0.16); const y = F + 0.725, z = R.z0 + 0.17; thermos(b, 1.0, y, z, '#3f5a4a'); mug(b, 0.82, y, z, '#22384f'); mug(b, 0.69, y, z, '#22384f'); put(cyl(0.05, 0.05, 0.1, 16), '#c9ced3', 0.3, y + 0.05, z); { const d = new THREE.SphereGeometry(0.09, 16, 10); d.scale(1.5, 0.6, 0.75); put(d, '#4a5240', 0.1, y + 0.05, z); put(new THREE.SphereGeometry(0.04, 12, 10), '#1f4a38', 0.21, y + 0.12, z); put(new THREE.ConeGeometry(0.014, 0.05, 8), '#d9b23a', 0.262, y + 0.115, z, 0, 0, -PI / 2); }
+      // A wool blanket over the bunk
+      bench(b, 1, 0.12, 1.5, '#8a5c34', '#a5352c'); for (const [k, c] of [[-0.42, '#1d1f22'], [-0.3, '#1d1f22'], [0.52, '#1d1f22'], [0.64, '#1d1f22']]) put(box(0.43, 0.075, 0.06), c, R.x1 - 0.21, F + 0.481, 0.12 + k); tackleBox(b, -1.14, -1.1, '#6b4a2e', '#4b3320'); pail(b, 1.1, -1.5, '#8a5c34', '#5a3a20');
+      return { lamp: near(lantern(b, 0.36, 1.72, -1.7, '#22384f')), lampColor: '#ffc277', halo: 0.75, trophy: [0.3, 1.82, R.z0 + 0.14, 0.88], cover: cover(b, '#8a5c34', '#4b3320') };
+    }
+  },
+
+  // Gull: a pop-up hub tent, big enough for the whole crew and their snacks.
+  hub: {
+    room: { x0: -1.5, x1: 1.5, z0: -3.05, z1: 0.95, top: 2.12, floor: 0 },
+    build(b) {
+      const { put, box, cyl, R } = b, blue = cloth(b, '#41718f', true), grey = cloth(b, '#3a3f47', true), X = [R.x0, R.x1], Z = [R.z0, R.z1], T = R.top - 0.08, cz = (Z[0] + Z[1]) / 2, rod = '#e6e8ea';
+      // Each wall is four sheets that meet at a hub, popped outward
+      const wall = (A, B, out, wins) => {
+        const mid = [(A[0] + B[0]) / 2 + out[0] * 0.2, 0.84, (A[1] + B[1]) / 2 + out[1] * 0.2], c = [[A[0], -0.12, A[1]], [B[0], -0.12, B[1]], [B[0], T, B[1]], [A[0], T, A[1]]], on = (i, u, v) => { const p = c[i], q = c[(i + 1) % 4]; return mid.map((m, k) => m + (p[k] + (q[k] - p[k]) * u - m) * v); };
+        for (let i = 0; i < 4; i++) b.sheet(i === 0 ? grey : blue, [c[i], c[(i + 1) % 4], mid], (wins[i] ?? []).map(w => w.map(([u, v]) => on(i, u, v)))); for (const p of c) b.pole(rod, p.map((v, k) => v - (k === 1 ? 0 : out[k ? 1 : 0] * 0.03)), mid.map((v, k) => v - (k === 1 ? 0 : out[k ? 1 : 0] * 0.03)), 0.009, 6); put(cyl(0.05, 0.05, 0.04, 14), '#1b1d20', mid[0] - out[0] * 0.04, mid[1], mid[2] - out[1] * 0.04, out[1] ? PI / 2 : 0, 0, out[0] ? PI / 2 : 0);
+      };
+      const up = [[0.2, 0.62], [0.2, 0.3], [0.8, 0.3], [0.8, 0.62]], low = [[0.46, 0.36], [0.46, 0.8], [0.72, 0.8], [0.72, 0.36]], flip = low.map(([u, v]) => [1 - u, v]);
+      wall([X[0], Z[0]], [X[1], Z[0]], [0, -1], { 1: [low], 2: [up], 3: [flip] }); wall([X[1], Z[0]], [X[1], Z[1]], [1, 0], { 2: [up], 3: [flip] }); wall([X[0], Z[1]], [X[0], Z[0]], [-1, 0], { 1: [low], 2: [up] }); wall([X[1], Z[1]], [X[0], Z[1]], [0, 1], {});
+      const peak = [0, R.top + 0.16, cz]; for (const [A, B] of [[[X[0], Z[0]], [X[1], Z[0]]], [[X[1], Z[0]], [X[1], Z[1]]], [[X[1], Z[1]], [X[0], Z[1]]], [[X[0], Z[1]], [X[0], Z[0]]]]) { b.sheet(grey, [[A[0], T, A[1]], [B[0], T, B[1]], peak]); b.pole(rod, [A[0], T - 0.03, A[1]], [0, peak[1] - 0.04, cz], 0.009, 6); } put(cyl(0.06, 0.06, 0.04, 14), '#1b1d20', 0, peak[1] - 0.05, cz);
+      for (const [x, z, w, d] of [[X[0] + 0.1, cz, 0.16, b.D], [X[1] - 0.1, cz, 0.16, b.D], [0, Z[0] + 0.1, b.W, 0.16]]) { const g = new THREE.CapsuleGeometry(0.13, Math.max(w, d) - 0.26, 4, 18); if (w > d) g.rotateZ(PI / 2); else g.rotateY(PI).rotateX(PI / 2); g.scale(1, 0.75, 1); put(g, '#dfe8f0', x, 0.05, z); }
+      // A string of lights around the top
+      const bulbs = ['#ffd27a', '#ff8a5a', '#8fd0ff', '#ffe9b0', '#9be08a'], P = [[X[0] + 0.06, Z[1]], [X[0] + 0.06, Z[0] + 0.08], [X[1] - 0.06, Z[0] + 0.08], [X[1] - 0.06, Z[1]]]; let last = null, i = 0; for (let k = 0; k < 3; k++) for (let j = 0; j <= 10; j++) { const u = j / 10, p = [P[k][0] + (P[k + 1][0] - P[k][0]) * u, T - 0.06 - 0.13 * Math.sin(PI * (u * 2 % 1)), P[k][1] + (P[k + 1][1] - P[k][1]) * u]; if (last) b.pole('#1f3a2c', last, p, 0.004, 5); last = p; if (j % 2) { const c = bulbs[i++ % 5], m = (b.lit ??= {})[c] ??= new THREE.MeshBasicMaterial({ color: c }); put(new THREE.SphereGeometry(0.022, 10, 8), m, p[0], p[1] - 0.03, p[2]); } }
+      buddy(b, -1.2, -1.95, 0.8, '#b3372a');
+      // Camp chairs, a cooler, and a table with lunch
+      const chair = (x, z, ry, c) => { const s = Math.sin(ry), k = Math.cos(ry), at = (u, y, w) => [x + u * k + w * s, y, z - u * s + w * k]; b.put(box(0.5, 0.03, 0.44), c, ...at(0, 0.42, 0), 0, ry); b.put(box(0.5, 0.52, 0.03), c, ...at(0, 0.72, -0.24), 0, ry); for (const u of [-0.26, 0.26]) { b.put(box(0.06, 0.02, 0.42), DARK, ...at(u, 0.64, 0), 0, ry); b.pole(HOOK, at(u, 0.03, 0.2), at(u, 0.96, -0.25), 0.011, 6); b.pole(HOOK, at(u, 0.03, -0.22), at(u, 0.64, 0.2), 0.011, 6); } }; chair(1.1, -0.55, -1.15, '#c9803f'); chair(-1.12, -0.5, 1.15, '#4a6f8c');
+      put(box(0.44, 0.27, 0.28), '#c0392f', 1.12, 0.17, -1.72, 0, -0.35); put(box(0.46, 0.07, 0.3), '#efece4', 1.12, 0.34, -1.72, 0, -0.35); put(box(0.62, 0.025, 0.36), '#8d949b', 0.86, 0.5, -2.62); for (const [x, z] of [[0.6, -2.5], [1.12, -2.5], [0.6, -2.76], [1.12, -2.76]]) put(cyl(0.012, 0.012, 0.48, 6), DARK, x, 0.26, z); thermos(b, 1.06, 0.512, -2.65, '#c96a1e'); mug(b, 0.9, 0.512, -2.58, '#e8e8e4'); put(cyl(0.1, 0.085, 0.06, 20), '#efece4', 0.7, 0.542, -2.62); for (const [x, z] of [[0.67, -2.63], [0.72, -2.6], [0.7, -2.65]]) put(box(0.04, 0.015, 0.05), '#d9a23a', x, 0.58, z, 0.3, x * 9, 0.2);
+      return { lamp: [0, 1.7, cz + 0.3], lampColor: '#ffd9a0', bright: 1.6, halo: 0.75, trophy: [0, 1.93, R.z0 + 0.09, 0.55], photo: true, board: '#f2efe6', apply: daylight([blue, 0.62], [grey, 0.3]) };
+    }
+  }
+};

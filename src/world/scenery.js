@@ -75,11 +75,15 @@ function backdropMat(map, repeat = 1, thick = 1) {      // thick: how much of th
   });
 }
 
-function sidingTexture(color, trim, seed) {
+// kind: 'log', 'ply', 'fine', 'old', or plain boards
+function sidingTexture(color, trim, seed, kind) {
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 256; const g = cv.getContext('2d'), rng = makeRng(seed);
   g.fillStyle = color; g.fillRect(0, 0, 256, 256);
-  for (let y = 0; y < 256; y += 16) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, y, 256, 2); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, y + 2, 256, 3); }
+  if (kind === 'log') for (let y = 0; y < 256; y += 32) { const q = g.createLinearGradient(0, y, 0, y + 32); q.addColorStop(0, 'rgba(255,225,180,.28)'); q.addColorStop(0.3, 'rgba(255,225,180,.12)'); q.addColorStop(0.85, 'rgba(20,8,0,.55)'); q.addColorStop(0.87, 'rgba(214,200,168,.95)'); q.addColorStop(1, 'rgba(214,200,168,.95)'); g.fillStyle = q; g.fillRect(0, y, 256, 32); }
+  else if (kind === 'ply') { for (let i = 0; i < 40; i++) { const y = rng.next() * 256; g.strokeStyle = 'rgba(90,50,18,.16)'; g.lineWidth = rng.range(1, 3); g.beginPath(); g.moveTo(0, y); g.bezierCurveTo(90, y + 14, 170, y - 14, 256, y); g.stroke(); } g.fillStyle = 'rgba(40,22,8,.7)'; g.fillRect(127, 0, 3, 256); g.fillRect(0, 118, 256, 3); g.fillStyle = 'rgba(40,42,46,.85)'; g.fillRect(150, 18, 70, 44); }
+  else for (let y = 0; y < 256; y += 16) { g.fillStyle = 'rgba(0,0,0,.22)'; g.fillRect(0, y, 256, 2); g.fillStyle = 'rgba(255,255,255,.07)'; g.fillRect(0, y + 2, 256, 3); }
   for (let i = 0; i < 70; i++) { g.fillStyle = `rgba(${rng.chance(0.5) ? '0,0,0' : '255,255,255'},.05)`; g.fillRect(rng.next() * 256, (rng.next() * 16 | 0) * 16, rng.range(20, 90), 16); }
+  if (kind === 'old') { for (let i = 0; i < 60; i++) { g.fillStyle = `rgba(150,130,100,${rng.range(0.15, 0.45)})`; g.fillRect(rng.next() * 256, (rng.next() * 16 | 0) * 16 + 3, rng.range(6, 40), rng.range(3, 12)); } }
   const q = g.createLinearGradient(0, 200, 0, 256); q.addColorStop(0, 'rgba(235,242,250,0)'); q.addColorStop(1, 'rgba(235,242,250,.85)'); g.fillStyle = q; g.fillRect(0, 200, 256, 56);
   g.fillStyle = trim; g.fillRect(0, 0, 9, 256); g.fillRect(247, 0, 9, 256);
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; return t;
@@ -193,9 +197,9 @@ function makeLake(look, glowTex, snowMat, dark) {
   }
   const set = (h, x, z, rot, scale) => { h.position.set(x, snowHeight(x, z) - 0.14, z); h.rotation.y = rot; h.scale.setScalar(scale); h.userData.house = true; group.add(h); };
 
-  function house(x, z, rot, color, trim, seed, scale = 1) {
+  function house(x, z, rot, color, trim, seed, kind, scale = 1) {
     const h = new THREE.Group(), W = 2.5, D = 3.9, H = 2.05;
-    const side = atmo(new THREE.MeshStandardMaterial({ map: sidingTexture(color, trim, seed), roughness: 0.8 }));
+    const side = atmo(new THREE.MeshStandardMaterial({ map: sidingTexture(color, trim, seed, kind), roughness: 0.8 }));
     const body = new THREE.Mesh(new THREE.BoxGeometry(W, H, D), side); body.position.y = H / 2 + 0.16; body.castShadow = true; body.receiveShadow = true; h.add(body);
     const gable = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(0, 0.62)]);
     const gm = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: D, bevelEnabled: false }), atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.8 }))); gm.position.set(0, H + 0.16, -D / 2); h.add(gm);
@@ -231,6 +235,14 @@ function makeLake(look, glowTex, snowMat, dark) {
     for (const [px, pz, ry] of [[0, 1.11, 0], [1.11, 0, Math.PI / 2], [-1.11, 0, -Math.PI / 2]]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), winMat); w.position.set(px * 1.005, 1.05, pz * 1.005); w.rotation.set(0, ry, 0); w.rotateX(-0.11); w.translateZ(0.012); h.add(w); }
     glow(h, 9, 4.6, 1.1); set(h, x, z, rot, 1); fold(h);
   }
+  // A flip-over: a sled with a tent that folds down over the angler, taller at the back.
+  function flip(x, z, rot, color, seed) {
+    const h = new THREE.Group(), cloth = atmo(new THREE.MeshStandardMaterial({ color, emissive: color, emissiveIntensity: 0, roughness: 0.9, flatShading: true })), black = atmo(new THREE.MeshStandardMaterial({ color: '#1d2126', roughness: 0.9, flatShading: true }));
+    const side = pts => { const g = new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: 1, bevelEnabled: false }); return g.translate(0, 0, -0.5); }, part = (pts, w, m) => { const o = new THREE.Mesh(side(pts).scale(1, 1, w), m); o.rotation.y = -Math.PI / 2; h.add(o); return o; };
+    part([[-1.3, 0], [-1.35, 1.2], [-0.95, 1.8], [0.25, 1.98], [1.3, 1.88], [2.1, 1.45], [2.5, 0]], 2.1, cloth).castShadow = seed === 1; part([[-0.97, 1.79], [0.25, 1.97], [1.32, 1.86], [1.32, 1.92], [0.25, 2.03], [-1.0, 1.85]], 2.14, black); part([[-1.45, 0.02], [-1.5, 0.42], [-0.4, 0.42], [-0.45, 0.02]], 2.16, black); part([[-1.36, 0], [-1.36, 0.16], [2.52, 0.16], [2.56, 0]], 2.13, black); cloths.push(cloth);
+    for (const s of [-1, 1]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.42), winMat); w.position.set(s * 1.062, 1.1, 1.35); w.rotation.y = s * Math.PI / 2; h.add(w); } { const w = new THREE.Mesh(new THREE.PlaneGeometry(1.2, 0.42), winMat); w.position.set(0, 1.0, 2.24); w.rotation.x = -0.27; h.add(w); }
+    glow(h, 9, 4.6, 1.1); set(h, x, z, rot, 1); fold(h);
+  }
   // A house on wheels, dropped down on the ice. Upper Red Lake grows whole towns of them.
   const mark = (x, z) => { const o = new THREE.Object3D(); o.position.set(x, snowHeight(x, z) - 0.1, z); o.userData.house = true; group.add(o); return o; };
   function wheelhouse(k, x, z, rot, wall, stripe, lamp) {
@@ -264,8 +276,8 @@ function makeLake(look, glowTex, snowMat, dark) {
     [[-7.5, -13, 0.4, '#b3372a'], [8, -22, 0.2, '#2f5f8f'], [-24, -34, 0.7, '#c96a1e'], [-2, -40, 0.1, '#2f5f8f'], [-18, 12, 1.9, '#b3372a']].forEach((t, i) => tent(...t, i + 2));
     for (let i = 0; i < 30; i++) { const a = i * 2.399 + 0.5, d = 14 + (i * 7 % 30) * 1.5, x = Math.sin(a) * d, z = -Math.cos(a) * d; if (group.children.some(o => o.userData.house && Math.hypot(o.position.x - x, o.position.z - z) < 3.6)) continue; angler(k, x, z, rng.range(0, 6.3), coats[i % 7], hats[i * 3 % 5]); if (i % 4 === 0) angler(k, x + 1.7, z + 0.6, rng.range(0, 6.3), coats[(i + 3) % 7], hats[i % 5]); }
     k.build(group, winMat);
-  } else if (look.houses === 'tents') [[-8, -15, 0.5, '#b3372a'], [-7, -33, 0.2, '#2f5f8f'], [-21, -31, 0.2, '#c96a1e'], [17, 15, 2.2, '#b3372a']].forEach((t, i) => tent(...t, i + 1));
-  else (look.houses === 'town' ? TOWN : look.houses === 'some' ? [[-14, -24, 0.7, '#3b5368', '#dfe3e6'], [12, -38, -0.3, '#7c2f28', '#e6dfd0'], [-31, -50, 0.5, '#8a7a5c', '#4b3a2a'], [23, 18, 2.3, '#2f4d3d', '#d9d2bd']] : look.houses === 'cabins' ? [[-10, -19, 0.6, '#6b4a34', '#c8a66a'], [25, 21, 2.2, '#7a5a3c', '#3f5a4a']] : look.houses === 'few' ? [[-13, -21, 0.7, '#6b4a34', '#d9d2bd'], [27, 24, 2.2, '#4d5a3c', '#d9d2bd']] : VILLAGE).forEach((h, i) => house(...h, i + 1));
+  } else if (look.houses === 'tents') { flip(-8, -15, 0.5, '#b3372a', 1); tent(-7, -33, 0.2, '#2f5f8f', 2); flip(-21, -31, 1.1, '#2c4a68', 3); flip(17, 15, 2.2, '#b3372a', 4); }
+  else (look.houses === 'town' ? TOWN : look.houses === 'some' ? [[-14, -24, 0.7, '#3b5368', '#dfe3e6'], [12, -38, -0.3, '#7c2f28', '#e6dfd0'], [-31, -50, 0.5, '#8a7a5c', '#4b3a2a'], [23, 18, 2.3, '#2f4d3d', '#d9d2bd']] : look.houses === 'cabins' ? [[-10, -19, 0.6, '#8a5c34', '#5a3a20'], [25, 21, 2.2, '#7a5230', '#3f5a4a']] : look.houses === 'few' ? [[-13, -21, 0.7, '#b98f5a', '#d2ab74'], [27, 24, 2.2, '#8f7a55', '#4d6b52']] : VILLAGE).forEach((h, i) => house(...h, i + 1, { town: 'fine', some: 'old', cabins: 'log', few: 'ply' }[look.houses], { town: 1.12, few: 0.85 }[look.houses]));
 
   // Ice road, marked the usual way: old Christmas trees stuck in the snow.
   let trees = [];
