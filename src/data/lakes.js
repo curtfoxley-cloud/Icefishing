@@ -50,7 +50,15 @@ export const LAKES = {
   rice: {
     name: 'Rice Lake', open: 0.75, at: [-92.17, 46.9], label: 'left',
     about: 'A shallow reservoir north of Duluth, full of wild rice and quiet.',
-    fish: { walleye: { water: [7, 14], habitat: { mud: 1.5, sand: 1.1 }, rate: 0.75 }, pike: { rate: 1.5, habitat: { weeds: 2, sand: 1.2, reef: 1.2 } }, perch: { water: [5, 24], rate: 0.9 }, crappie: { water: [8, 14], habitat: { reef: 1.7, mud: 1.2 } }, bluegill: { water: [3, 9] } },
+    // Sizes and numbers follow state surveys of Wild Rice Reservoir.
+    fish: {
+      walleye: { water: [6, 14], habitat: { mud: 1.4, sand: 1.2 }, rate: 0.65, size: { median: 15.2, spread: 0.22, max: 27.5 } },
+      crappie: { water: [7, 14], habitat: { reef: 1.7, mud: 1.3 }, rate: 0.7, size: { median: 10.8, max: 15 } },
+      bluegill: { water: [3, 10], rate: 1.2, size: { median: 7.2, max: 10 } },
+      perch: { water: [5, 24], rate: 1.25, size: { median: 8.6, max: 13 } },
+      pike: { rate: 1.4, habitat: { weeds: 2, sand: 1.2, reef: 1.2 }, size: { median: 23.5, max: 37 } },
+      bass: { water: [4, 12], rate: 0.55 }, pumpkinseed: { rate: 0.6 }, rockbass: { rate: 0.6 }
+    },
     house: { style: 'plywood', is: 'a homemade plywood shack' },
     look: { shore: 'bog', ridge: 0, road: false, houses: 'few', bare: 0, rice: true },
     spots: [

@@ -123,7 +123,7 @@ export const SPECIES = {
   },
   bass: {
     water: [6, 19], habitat: { weeds: 1.8 },
-    clue: 'A green bucket mouth. It sulks along weed edges near the city.',
+    clue: 'A green bucket mouth. It sulks along green weed edges.',
     name: 'Largemouth Bass', size: { median: 13.5, spread: 0.2, min: 8, max: 23, trophy: 19.5 },
     weight: { a: -3.587, b: 3.273 }, band: [0.5, 4], school: [1, 2], rate: 0.42,
     activity: { morning: 0.9, day: 1.15, night: 0.3 },
@@ -131,6 +131,28 @@ export const SPECIES = {
     strike: { kind: 'thump', window: 1.7, selfHook: 0.08 },
     fight: { strength: 1.1, stamina: 0.9, runSpeed: 4.2, runEvery: [2, 4.2], runFor: [0.6, 1.4], shake: 0.9, shakeHz: 2.8, style: 'bulldog' },
     note: 'Slow lifts, then a long wait.'
+  },
+  pumpkinseed: {
+    water: [3, 9], habitat: { weeds: 2, reef: 1.2 },
+    clue: 'A sunfish painted like a sunset. Look in the weeds on Rice Lake.',
+    name: 'Pumpkinseed', deep: true, size: { median: 5.9, spread: 0.15, min: 3.5, max: 9.5, trophy: 8 },
+    weight: { a: -3.288, b: 3.237 }, band: [0.2, 2.5], school: [2, 4], rate: 0.4,
+    activity: { morning: 1.0, day: 1.3, night: 0.08 },
+    energy: [0.1, 0.8], pause: [0.4, 4], wary: 0.3, nibbleRate: 1.6,
+    strike: { kind: 'taps', window: 1.6, selfHook: 0.06 },
+    fight: { strength: 0.95, stamina: 0.4, runSpeed: 1.8, runEvery: [1.2, 2.6], runFor: [0.3, 0.7], shake: 0.6, shakeHz: 7, style: 'flutter' },
+    note: 'Small bait, small moves, near the bottom.'
+  },
+  rockbass: {
+    water: [6, 13], habitat: { reef: 2.4, weeds: 0.6 },
+    clue: 'Red eyes in the drowned wood. Try the stumps on Rice Lake.',
+    name: 'Rock Bass', deep: true, size: { median: 7.2, spread: 0.16, min: 4, max: 11.5, trophy: 10 },
+    weight: { a: -3.165, b: 3.074 }, band: [0.2, 2], school: [1, 3], rate: 0.4,
+    activity: { morning: 1.0, day: 0.8, night: 0.6 },
+    energy: [0.2, 1.4], pause: [0.4, 5], wary: 0.2, nibbleRate: 0.6,
+    strike: { kind: 'thump', window: 1.7, selfHook: 0.1 },
+    fight: { strength: 0.9, stamina: 0.4, runSpeed: 2, runEvery: [1.4, 3], runFor: [0.3, 0.7], shake: 0.6, shakeHz: 5, style: 'flutter' },
+    note: 'It hits hard, then gives up fast.'
   }
 };
 

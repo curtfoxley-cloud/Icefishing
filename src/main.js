@@ -3,7 +3,7 @@ import { COFFEE } from './data/coffee.js';
 import { PHRASES } from './data/phrases.js';
 import { WEATHER, WEATHER_IDS, conditions, between, rollWeather, reading, AURORA } from './data/weather.js';
 import { makeRng, clamp } from './sim/rng.js';
-import { FishSim, DIFFICULTY } from './sim/fishSim.js';
+import { FishSim, SOLO, DIFFICULTY } from './sim/fishSim.js';
 import { Lure } from './sim/lure.js';
 import { Fight, DRAG, LINE_TEST } from './sim/fight.js';
 import { World } from './world/scene.js';
@@ -79,7 +79,7 @@ class Game {
   drawTackle() { this.ui.tackle(this.store.lure, this.store.bait, id => this.setLure(id), () => this.nextBait()); }
   nextBait() { this.setBait(BAIT_IDS[(BAIT_IDS.indexOf(this.store.bait) + 1) % BAIT_IDS.length]); }
   // Set the second rod over its own hole, with fresh bait.
-  layTwo() { const on = this.store.bait !== 'off'; this.two = on ? new Deadstick({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.set.difficulty, bait: this.store.bait, air: this.air }) : null; this.world.setSecond(on); $('b-two').hidden = true; }
+  layTwo() { const on = this.store.bait !== 'off'; if (this.sim) this.sim.pace = on ? 1 : SOLO; this.two = on ? new Deadstick({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.set.difficulty, bait: this.store.bait, air: this.air }) : null; this.world.setSecond(on); $('b-two').hidden = true; }
   clearTwo() { this.two = null; if (this.atTwo) { this.atTwo = false; this.world.lure.userData.pick(this.store.lure); } this.world.setSecond(false); $('b-two').hidden = true; }
   // The heaviest fish in the journal hangs on the wall.
   goInside(on) { if (on) this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); this.world.goInside(on); this.audio.setInside(on); }

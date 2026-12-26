@@ -3,6 +3,7 @@ import { WEATHER } from '../data/weather.js';
 import { clamp, lerp } from './rng.js';
 
 const SIGHT = 16;       // ft
+export const SOLO = 1.3; // pace for one rod alone, which has every fish to itself
 let nextId = 1;
 
 export const DIFFICULTY = {
@@ -20,7 +21,8 @@ export class FishSim {
     this.fish = [];
     this.events = [];
     this.clock = 0;
-    this.quiet = 0;
+    this.quiet = 0;          // seconds since a fish so much as touched the lure
+    this.dry = 45;           // seconds since one was hooked
     this.phase = rng.range(0, 100);
     this.tug = 0;            // load the fish adds to the spring bobber, signed
     this.striker = null;
@@ -33,7 +35,7 @@ export class FishSim {
   // How good this water is right now. A spot full of fish that like the hour and the sky
   // sends more of them past the hole than one that does not.
   get richness() {
-    const k = `${this.time} ${this.air}`; if (this.richAt !== k) { this.richAt = k; this.rich = clamp((Object.values(population(this.zone, this.time, this.air)).reduce((a, b) => a + b, 0) / 3.2) ** 0.7, 0.42, 1.4); } return this.rich;
+    const k = `${this.time} ${this.air}`; if (this.richAt !== k) { this.richAt = k; this.rich = clamp((Object.values(population(this.zone, this.time, this.air)).reduce((a, b) => a + b, 0) / 3.2) ** 0.7, 0.62, 1.2); } return this.rich;
   }
   // Slow swell between quiet water and a hot bite. Two periods that never line up.
   get activity() {
@@ -41,8 +43,13 @@ export class FishSim {
     return clamp(0.8 + 0.5 * Math.sin(t / 41) + 0.5 * Math.sin(t / 97 + 1.3), 0.12, 1.8) * this.richness * (WEATHER[this.air]?.pace ?? 1);
   }
 
+  // Luck evens out. After two quiet minutes the water starts to wake up, and by four
+  // the next fish past is hungry, comes in at the lure's depth and will take whatever is down there.
+  get luck() { return clamp((this.dry - 110) / 110); }
+
+  // A lake can grow its own size of fish.
   sizeFor(id) {
-    const s = SPECIES[id].size;
+    const s = { ...SPECIES[id].size, ...this.zone.fish[id]?.size };
     let len = s.median * Math.exp(this.rng.normal() * s.spread);
     if (len > s.max || len < s.min) len = this.rng.range(s.min, s.median);
     const weight = weightFor(id, len) * this.rng.range(0.9, 1.12);
@@ -52,15 +59,16 @@ export class FishSim {
   makeFish(id) { return { id: nextId++, species: id, sp: SPECIES[id], ...this.sizeFor(id) }; }
 
   // The lure decides who turns toward the hole, so taste weighs on what swims by.
-  spawnGroup(kit) {
-    const { rng, zone, time } = this;
+  spawnGroup(lure) {
+    const { rng, zone, time, luck } = this, kit = lure.kit;
     const odds = population(zone, time, this.air), ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     const id = ids[i], sp = SPECIES[id];
     const n = rng.int(...sp.school);
-    const dir = rng.range(0, Math.PI * 2), off = rng.range(-7, 7);
-    const above = Math.min(rng.range(...sp.band), zone.depth * 0.6);
+    const dir = rng.range(0, Math.PI * 2), off = rng.range(-7, 7) * (1 - 0.7 * luck);
+    let above = Math.min(rng.range(...sp.band), zone.depth * 0.6); const up = zone.depth - lure.depth;
+    if (lure.depth > zone.depth * 0.4) above = lerp(above, clamp(above, up - 2, up + 2), luck);
     for (let k = 0; k < n; k++) {
       this.fish.push({
         id: nextId++, species: id, sp, ...this.sizeFor(id),
@@ -76,10 +84,10 @@ export class FishSim {
   update(dt, lure) {
     const { rng } = this;
     this.clock += dt;
-    this.quiet += dt;
-    this.spawnAt -= dt * this.activity * this.pace * this.diff.rate * (1 + clamp((this.quiet - 150) / 90, 0, 1.5));
+    this.quiet += dt; this.dry += dt;
+    this.spawnAt -= dt * Math.max(this.activity, 0.9 * this.luck) * this.pace * this.diff.rate * (1 + 2.2 * this.luck + clamp((this.quiet - 150) / 90));
     if (this.spawnAt <= 0) {
-      if (this.fish.length < 9) this.spawnGroup(lure.kit);
+      if (this.fish.length < 9) this.spawnGroup(lure);
       this.spawnAt = -Math.log(1 - rng.next()) * 115 + 30;
     }
     for (const f of this.fish) this.think(f, dt, lure);
@@ -90,7 +98,7 @@ export class FishSim {
   think(f, dt, lure) {
     const { rng, sp } = { rng: this.rng, sp: f.sp };
     f.t += dt;
-    const taste = lure.kit?.taste[f.species] ?? 1, call = lure.kit?.call ?? 1;
+    const luck = this.luck, likes = lure.kit?.taste[f.species] ?? 1, taste = Math.max(likes, lerp(likes, 0.9, luck)), call = lure.kit?.call ?? 1;
     const r = Math.hypot(f.x, f.z), dz = lure.depth - f.depth;
     if (f.state === 'roam' || f.state === 'leave') {
       f.x += Math.cos(f.dir) * f.speed * dt;
@@ -103,7 +111,7 @@ export class FishSim {
       const p = see * (0.12 + Math.min(lure.flash, 2.2) * 0.75) * f.mood * taste * call * (this.striker ? 0.3 : 1);
       if (rng.chance(p * dt * 1.15)) {
         // A fish that does not care for this lure looks once and swims on.
-        if (f.no && f.no === lure.kit) return;
+        if (f.no && f.no === lure.kit && luck < 1) return;
         if (!rng.chance(taste)) { f.no = lure.kit; return; }
         f.state = 'approach'; f.interest = 0.25 + 0.2 * rng.next(); f.t = 0; }
       return;
@@ -136,9 +144,10 @@ export class FishSim {
     else gain = lerp(-0.09 * (0.6 + sp.wary), 0.3, e / lo);
     // Going still after good movement is what turns a looker into an eater.
     const [pa, pb] = sp.pause;
-    const paused = lure.live || lure.still >= pa && lure.still <= pb && lure.flash > lo * 0.3;
+    const paused = lure.live || lure.still >= pa && lure.still <= pb * (1 + luck) && lure.flash > lo * 0.3;
     if (paused && near) gain = lure.live ? 0.17 : 0.34;
     if (gain > 0) gain *= clamp(Math.sqrt(taste), 0.5, 1.3);
+    gain *= gain > 0 ? 1 + 0.5 * luck : 1 - 0.7 * luck;
     f.interest += gain * f.mood * dt;
     if (f.interest <= 0) { this.leave(f, 10); return; }
     if (!near) return;
@@ -164,7 +173,7 @@ export class FishSim {
 
   strike(f) {
     f.state = 'strike';
-    f.window = f.sp.strike.window * this.diff.window * this.patience;
+    f.window = f.sp.strike.window * this.diff.window * this.patience * (1 + 0.3 * this.luck);
     f.strikeT = 0;
     this.striker = f;
     this.quiet = 0;
@@ -223,7 +232,7 @@ export class FishSim {
     f.state = 'gone';
     this.fish = this.fish.filter(x => x !== f);
     for (const o of this.fish) if (o.species !== f.species || this.rng.chance(0.75)) this.leave(o, 14);
-    this.pulse.length = 0; this.tug = 0; this.quiet = 0;
+    this.pulse.length = 0; this.tug = 0; this.quiet = 0; this.dry = 0;
   }
   drain() { const e = this.events; this.events = []; return e; }
 }

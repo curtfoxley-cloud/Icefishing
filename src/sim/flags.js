@@ -1,7 +1,7 @@
 import { population } from '../data/species.js';
 
 // Which fish take a minnow hanging still under a tip-up.
-const LIKES = { pike: 3.5, walleye: 1.3, eelpout: 1.3, sauger: 0.9, perch: 0.3, whitefish: 0.35, laketrout: 2, coho: 0.8, crappie: 0.5, bluegill: 0.12, bass: 1.6 };
+const LIKES = { pike: 3.5, walleye: 1.3, eelpout: 1.3, sauger: 0.9, perch: 0.3, whitefish: 0.35, laketrout: 2, coho: 0.8, crappie: 0.5, bluegill: 0.12, bass: 1.6, pumpkinseed: 0.12, rockbass: 0.5 };
 export const HOLD = [17, 30];      // seconds a fish hangs on after the flag pops
 
 // Four tip-ups spread around the bucket. Each flag is its own small story:
