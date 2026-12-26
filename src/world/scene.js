@@ -5,7 +5,8 @@ import { LAKES } from '../data/lakes.js';
 import { makeSky, sky } from './atmo.js';
 import { makeGround, HOLE_R } from './ground.js';
 import { makeScenery } from './scenery.js';
-import { Rod, Auger, makeLure, makeMitt, MITT_SKIN, SLEEVE_SKIN } from './tackle.js';
+import { Rod, Auger, makeLure } from './tackle.js';
+import { Arm, fishHold, makeHand } from './hands.js';
 import { makeSnowfall, Bits, Breath } from './particles.js';
 import { makeFish } from './fish.js';
 import { makeYard } from './yard.js';
@@ -32,7 +33,7 @@ export class World {
     this.lure = makeLure(); s.add(this.lure); this.lure.visible = false;
     this.second = makeSecond(HOLE_Z); s.add(this.second.root); this.seat = { x: 0, z: 0 };
     this.snow = makeSnowfall(); s.add(this.snow); this.bits = new Bits(); s.add(this.bits.mesh); this.breath = new Breath(this.cam);
-    this.hands = [makeMitt(-1, 1.9), makeMitt(1, 1.9)]; for (const m of this.hands) { m.visible = false; this.cam.add(m); }
+    this.hands = [makeHand(-1), makeHand(1)]; for (const m of this.hands) { m.visible = false; s.add(m); } this.arms = [new Arm(-1), new Arm(1)]; for (const a of this.arms) s.add(a.mesh);
     s.add(this.shanty.root); this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
     this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
     this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
@@ -71,7 +72,7 @@ export class World {
     if (this.fish) this.fish.visible = false;
     if (!id) { this.fish = null; return; }
     const f = this.fish = (this.fishes[id] ??= (() => { const m = makeFish(id); this.scene.add(m); return m; })());
-    this.fishLen = inches * 0.0254 * 1.06; f.scale.setScalar(this.fishLen); this.swam = false; this.from = null; f.visible = false; f.userData.tint('#ffffff'); this.phase = 0;
+    this.fishLen = inches * 0.0254 * 1.06; f.scale.setScalar(this.fishLen); this.swam = false; this.from = null; f.visible = false; f.userData.tint('#ffffff'); this.phase = 0; this.sculpted = -8; f.userData.uni.uHold.value.set(9, 9, 0);
   }
   // g: snapshot of the game this frame
   update(dt, g) {
@@ -104,7 +105,7 @@ export class World {
     this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm * 34, dt, g.rpm);
     this.rod.group.visible = g.rod; if (g.rod) this.rod.update(dt, { lift: g.lift, load: g.load, spring: g.spring, slack: g.slack, reel: g.reelSpin });
     if (this.second.root.visible) this.second.update(dt, g.second ?? {});
-    const fill = this.poseFish(dt, g), mouth = this.fish?.visible ? this.mouth() : null;
+    const fill = this.poseFish(dt, g); this.sleeves(); const mouth = this.fish?.visible ? this.mouth() : null;
 
     // The lure hangs under the tip, then sinks through the hole at true scale.
     const tip = this.rod.tip, l = this.lure.position;
@@ -132,7 +133,7 @@ export class World {
   // Returns how far the fish has come into the angler's hands, 0 to 1.
   poseFish(dt, g) {
     const f = this.fish, t = this.clock, cam = this.cam, P = g.fishPose; this.hands.forEach(m => (m.visible = false));
-    if (!f) return 0; f.visible = false; if (!P || P.mode === 'deep') { this.swam = false; return 0; }
+    if (!f) return 0; if (++this.sculpted === 0 || this.sculpted === 8) this.sculpt(this.sculpted >> 3); f.visible = false; if (!P || P.mode === 'deep') { this.swam = false; return 0; }
     const u = f.userData.uni, len = this.fishLen; this.phase += dt * P.beat; u.uPhase.value = this.phase; u.uBend.value += (P.bend - u.uBend.value) * Math.min(1, dt * 8); u.uCurl.value = P.curl ?? 0; f.visible = true;
     const S = this.swim ??= { a: 0, turn: 0, r: 0, y: 0, tilt: 0 };
     if (P.mode === 'under') {
@@ -146,31 +147,40 @@ export class World {
       return 0;
     }
     f.userData.tint('#ffffff');
-    const d = Math.max(0.5, 0.33 + len * (this.portrait ? 1.9 : 1.0)), hx = this.portrait ? 0 : -0.17 * d, hy = (this.portrait ? 0.14 : 0) * d;
-    const hold = V(hx, hy, -d).applyMatrix4(cam.matrixWorld), qh = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1 + Math.sin(t * 0.7) * 0.05, Math.PI + 0.18 + Math.sin(t * 0.55) * 0.16 + (P.turn ?? 0), -0.04)));
+    // On a wide screen the whole fish fits to the left of the catch card.
+    const wide = 2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, room = 0.945 - Math.min(330 / innerWidth, 0.4), d = this.portrait ? Math.max(0.5, 0.33 + len * 1.9) : Math.max(0.5, 0.38 + len * 0.6, len * 1.04 / (wide * (room - 0.03))), hx = this.portrait ? 0 : (Math.min(0.42, room - len * 0.52 / (wide * d)) - 0.5) * wide * d, hy = (this.portrait ? 0.14 : 0) * d;
+    const hold = V(hx, hy, -d).applyMatrix4(cam.matrixWorld), qh = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1 + Math.sin(t * 0.7) * 0.05, Math.PI + 0.18 + Math.sin(t * 0.55) * 0.16 + clamp(P.turn ?? 0, -0.85, 0.85) / (1 + Math.max(0, len - 0.6)), -0.04)));
     const ease = x => x * x * (3 - 2 * x), line = ease(clamp(P.k / 0.16)), rise = ease(clamp((P.k - 0.08) / 0.42)), e = ease(clamp((P.k - 0.45) / 0.55));
     const q0 = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2), p0 = V(0, lerp(-len * 0.62, len * 0.52 + 0.05, rise), HOLE_Z), from = this.from ?? { p: p0, q: q0 };
     f.position.lerpVectors(from.p, p0, line).lerp(hold, e); f.quaternion.slerpQuaternions(from.q, q0, line).slerp(qh, e);
+    u.uBend.value *= 1 - 0.12 * e * Math.min(1, dt * 60); u.uCurl.value *= 1 - 0.5 * e;          // a firm hold
     if (e > 0.75) this.cradle(f, len, (1 - e) * 4);
     return e;
   }
-  // Bring the mitts up from below until they touch the belly. Each one stops where
-  // its skin meets this fish's own shape, so no size or species ends up inside a glove.
+  // Shape one mitt for the fish on the line. This runs during the fight, one hand at a time.
+  sculpt(i) {
+    const f = this.fish, m = this.hands[i], g = fishHold(f, this.fishLen, i), h = f.userData.uni.uHold.value; m.geometry.dispose(); m.userData.fits = !!g; if (!g) return;
+    m.geometry = g; h.setComponent(i, g.userData.x); h.z = 0.05 / this.fishLen;
+  }
+  // Bring the mitts up from below, and let them move with the fish from then on.
   cradle(f, len, away) {
-    const { oval, sway } = f.userData, two = len > 0.34, p = this.p1 ??= V(); f.updateMatrixWorld(); this.cam.updateMatrixWorld();
-    const out = (this.m1 ??= new THREE.Matrix4()).copy(this.cam.matrixWorld).invert().multiply(f.matrixWorld), into = (this.m2 ??= new THREE.Matrix4()).copy(out).invert(), up = into.elements[5];
-    this.hands.forEach((m, i) => {
-      if (!(m.visible = two || i === 1)) return; const s = i ? 1 : -1, face = out.elements[0], x = two ? s * 0.17 * (face < 0 ? -1 : 1) : 0.03, o = oval(x);
-      p.set(x, o.mid - o.h, sway(x)).applyMatrix4(out); const end = two ? (1 - Math.min(1, Math.abs(face) * 1.6)) * 0.06 * s : 0;
-      m.rotation.set(0.45, (two ? s : 0.5) * 0.4, 0); m.position.set(p.x + end + Math.sin(m.rotation.y) * 0.01, p.y - 0.045, p.z + 0.02); m.updateMatrix();
-      const arm = m.userData.arm, el = (this.el ??= V()).set(p.x + (two ? s * 0.26 : 0.16), -1.05, p.z * 0.5); arm.lookAt(el.applyMatrix4(this.cam.matrixWorld)); arm.updateMatrix();
-      for (let k = 0; k < 6; k++) {
-        let push = -1; const test = () => { p.applyMatrix4(m.matrix).applyMatrix4(into); if (p.x > 0.5 || p.x < -0.5) return; const b = oval(p.x), w = b.w + 0.002 / len, z = (p.z - sway(p.x)) / w; if (z > -1 && z < 1) push = Math.max(push, p.y - (b.mid - b.h * Math.sqrt(1 - z * z))); };
-        for (const q of MITT_SKIN) { p.copy(q); test(); } for (const q of SLEEVE_SKIN) { p.copy(q).applyMatrix4(arm.matrix); test(); }
-        if (push === -1) break; m.position.y -= push / up + (k === 5 ? 0.0015 : 0); m.updateMatrix();
-      }
-      m.position.y -= away * 0.25;
+    while (this.sculpted < 8) if (++this.sculpted === 0 || this.sculpted === 8) this.sculpt(this.sculpted >> 3);
+    const { sway } = f.userData, q = this.q1 ??= new THREE.Quaternion(), up = this.yUp ??= V(0, 1, 0);
+    this.hands.forEach(m => {
+      if (!(m.visible = m.userData.fits)) return; const { x, low } = m.geometry.userData, e = 0.03 / len;
+      m.position.set(x, low, sway(x)).multiplyScalar(len).applyQuaternion(f.quaternion).add(f.position); m.position.y -= away * 0.3;
+      m.quaternion.copy(f.quaternion).multiply(q.setFromAxisAngle(up, Math.PI - Math.atan((sway(x + e) - sway(x - e)) / (2 * e))));
     });
+  }
+  // Give every hand in sight an arm that reaches back to the angler's shoulder.
+  sleeves() {
+    const [L, R] = this.arms, cam = this.cam, own = (this.mine ??= [V(), V(), V(), V()]); L.mesh.visible = R.mesh.visible = false;
+    const wear = (hand, onCam) => {
+      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * 0.2, -0.3, 0.02); out.set(s * 0.75, -1, 0.1);
+      if (onCam) { sh.applyMatrix4(cam.matrixWorld); out.transformDirection(cam.matrixWorld); } else sh.add(cam.position); a.wear(hand, sh, out);
+    };
+    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m)); else wear(this.rod.mitt); }
+    if (this.yard.root.visible && this.yard.held.visible) wear(this.yard.mitt, true); this.hands.forEach(m => { if (m.visible) wear(m, true); });
   }
   // Set out the second rod, or put it away.
   setSecond(on) { this.second.root.visible = on; this.shanty.cover.visible = !on; this.sit(false); }
