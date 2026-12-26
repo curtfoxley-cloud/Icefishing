@@ -1,3 +1,4 @@
+import { headline } from './data/limits.js';
 import { SPECIES, population } from './data/species.js';
 import { TIMES } from './data/times.js';
 import { WEATHER } from './data/weather.js';
@@ -65,6 +66,8 @@ export class UI {
     $('c-pts').replaceChildren(...[...R.rows, ['Points', R.total]].flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = `+${b}`; return [t, d]; }));
     this.rank('c', R.after);
   }
+  // Whether the law lets you keep this one.
+  law(j) { $('c-law').textContent = j.why; $('c-law').className = j.ok ? '' : 'back'; $('c-keep').hidden = !j.ok; $('c-go').textContent = j.turnIn ? 'Turn it in' : 'Let it go'; }
   rank(p, k, points) { $(p + '-rank').textContent = k.name; $(p + '-next').textContent = k.next ? (points != null ? `${points} of ${k.next} points` : '') : 'Top rank'; $(p + '-bar').style.width = `${Math.max(2, k.k * 100)}%`; }
   // Fish pictures are slow to paint, so they fill in one at a time after the page is up.
   // The queue drops pictures that have left the page, so it must not run until this one is on it.
@@ -102,7 +105,7 @@ export class UI {
     const lake = LAKES[cur], pins = $('pins'); if (!$('mn').firstElementChild) $('mn').innerHTML = MAP_SVG;
     if (!pins.children.length) for (const l of Object.values(LAKES)) { const b = document.createElement('button'), [x, y] = spotOnMap(l.at); b.dataset.lake = l.id; b.className = l.label; b.style.left = x + '%'; b.style.top = y + '%'; b.setAttribute('aria-label', l.name); b.append(document.createElement('i'), l.name.replace(/^Lake (?!of)| Lake$/g, '')); b.addEventListener('click', () => pick(l.id)); pins.append(b); }
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
-    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-facts').textContent = `${S[0].depth} to ${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.`;
+    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur); $('l-facts').textContent = `${S[0].depth} to ${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.`;
     const kinds = Object.keys(lake.fish), more = kinds.length - 9; this.who($('l-who'), kinds.slice(0, more > 1 ? 9 : 10), journal); if (more > 1) { const m = document.createElement('figure'); m.className = 'more'; m.textContent = `${more} more`; $('l-who').append(m); }
   }
   // The lake in cross-section. Tap a spot to see its depth, ice and fish.

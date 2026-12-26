@@ -48,11 +48,13 @@
   <p id="c-stars"><span></span> <b></b></p><p id="c-than"></p>
   <dl id="c-pts"></dl>
   <div class="rank"><p><b id="c-rank"></b><span id="c-next"></span></p><div class="meter"><i id="c-bar"></i></div></div>
-  <button id="c-go" class="main">Let it go</button>
+  <p id="c-law"></p>
+  <div class="row"><button id="c-keep">Keep it</button><button id="c-go" class="main">Let it go</button></div>
 </aside>
 
 <div id="pause" class="sheet" data-menu hidden><div>
   <h2 class="now">Taking a break<small data-air></small></h2>
+  <p id="pail" class="dim" hidden></p>
   <button id="resume" class="main">Back to fishing</button>
   <div class="row"><button data-open="map">Change lake</button><button data-open="move">Change spot</button></div>
   <div class="row"><button id="leave">Main menu</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div>
@@ -98,7 +100,7 @@
 
 <div id="map" class="sheet" data-menu hidden><div>
   <div id="state"><div id="mn"></div><div id="pins" role="group" aria-label="Lakes"></div></div>
-  <div id="l-info"><h2 id="l-name"></h2><p id="l-about"></p><p id="l-facts" class="dim"></p><div class="who" id="l-who"></div><button id="l-go" class="main">Go to this lake</button><button data-close>Never mind</button></div>
+  <div id="l-info"><h2 id="l-name"></h2><p id="l-about"></p><p id="l-facts" class="dim"></p><p id="l-law" class="dim"></p><div class="who" id="l-who"></div><div class="row"><button id="l-go" class="main">Go to this lake</button><button data-close>Never mind</button></div></div>
 </div></div>
 
 <div id="move" class="sheet" data-menu hidden><div>

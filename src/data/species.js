@@ -163,7 +163,7 @@ export const SPECIES = {
     energy: [0.4, 1.8], pause: [0.8, 5], wary: 0.5, nibbleRate: 0.4,
     strike: { kind: 'thump', window: 1.6, selfHook: 0.08 },
     fight: { strength: 1.25, stamina: 1.2, runSpeed: 5, runEvery: [1.6, 3.6], runFor: [0.6, 1.4], shake: 1.0, shakeHz: 3.4, style: 'bulldog' },
-    note: 'Pound for pound, nothing in the bay pulls harder.'
+    note: 'Pound for pound, nothing in the lake pulls harder.'
   },
   muskie: {
     water: [10, 32], habitat: { weeds: 1.4, reef: 1.3 },
@@ -211,7 +211,7 @@ export const SPECIES = {
   },
   sturgeon: {
     water: [5, 30], habitat: { mud: 1.4, sand: 1.1 },
-    clue: 'Armor plates and whiskers. A giant is coming back to Red Lake.',
+    clue: 'Armor plates and whiskers. Old, slow and huge. It lives up north.',
     name: 'Lake Sturgeon', size: { median: 34, spread: 0.18, min: 20, max: 56, trophy: 46 },
     weight: { a: -4.526, b: 3.55 }, band: [0, 0.6], school: [1, 1], rate: 0.03,
     activity: { morning: 0.9, day: 0.8, night: 1.3 },
@@ -252,6 +252,61 @@ export const SPECIES = {
     strike: { kind: 'load', window: 1.9, selfHook: 0.05 },
     fight: { strength: 0.95, stamina: 0.9, runSpeed: 3.4, runEvery: [2.4, 5], runFor: [0.7, 1.6], shake: 0.4, shakeHz: 1.6, style: 'anchor' },
     note: 'Tiny bait, dead still, right on the mud.'
+  },
+  steelhead: {
+    water: [16, 60], habitat: { reef: 1.3 },
+    clue: 'A chrome rainbow. It noses around Superior river mouths.',
+    name: 'Steelhead', size: { median: 23, spread: 0.16, min: 13, max: 33, trophy: 29 },
+    weight: { a: -3.432, b: 3.0 }, band: [4, 18], school: [1, 2], rate: 0.14, clipped: 0.4,
+    activity: { morning: 1.3, day: 0.9, night: 0.2 },
+    energy: [0.6, 3.2], pause: [0.2, 2.6], wary: 0.45, nibbleRate: 0.3,
+    strike: { kind: 'slam', window: 1.5, selfHook: 0.2 },
+    fight: { strength: 1.1, stamina: 1.25, runSpeed: 8, runEvery: [1.6, 3.6], runFor: [0.8, 1.9], shake: 1.0, shakeHz: 3.6, style: 'runner' },
+    note: 'Check the small fin near the tail. A clipped one was stocked.'
+  },
+  browntrout: {
+    water: [15, 48], habitat: { reef: 1.2, sand: 1.2 },
+    clue: 'Butter gold, with black and red spots. It stays near shore in Superior.',
+    name: 'Brown Trout', size: { median: 20, spread: 0.2, min: 11, max: 31, trophy: 27 },
+    weight: { a: -3.422, b: 3.044 }, band: [0.5, 9], school: [1, 2], rate: 0.14,
+    activity: { morning: 1.2, day: 0.7, night: 0.7 },
+    energy: [0.5, 2.6], pause: [0.5, 4], wary: 0.55, nibbleRate: 0.3,
+    strike: { kind: 'thump', window: 1.6, selfHook: 0.1 },
+    fight: { strength: 1.1, stamina: 1.15, runSpeed: 5.5, runEvery: [2, 4.4], runFor: [0.7, 1.7], shake: 1.0, shakeHz: 3, style: 'bulldog' },
+    note: 'They are shy. Let the lure rest.'
+  },
+  chinook: {
+    water: [45, 140], habitat: {},
+    clue: 'The king of the salmon. A winter one is pure luck.',
+    name: 'Chinook Salmon', size: { median: 27, spread: 0.15, min: 17, max: 39, trophy: 35 },
+    weight: { a: -3.243, b: 2.901 }, band: [8, 30], school: [1, 2], rate: 0.05,
+    activity: { morning: 1.2, day: 0.9, night: 0.4 },
+    energy: [1.0, 4.0], pause: [0.1, 2], wary: 0.35, nibbleRate: 0.1,
+    strike: { kind: 'slam', window: 1.6, selfHook: 0.3 },
+    fight: { strength: 0.95, stamina: 1.0, runSpeed: 8.5, runEvery: [2.4, 5], runFor: [1.0, 2.4], shake: 0.7, shakeHz: 2.6, style: 'runner' },
+    note: 'Loosen the drag before it runs.'
+  },
+  ruffe: {
+    water: [12, 27], habitat: { mud: 1.4 },
+    clue: 'A small, spiny stowaway. It came to the Duluth harbor in a ship.',
+    name: 'Ruffe', deep: true, size: { median: 5.2, spread: 0.14, min: 3, max: 8.5, trophy: 7.2 },
+    weight: { a: -3.35, b: 3.1 }, band: [0, 1.2], school: [2, 5], rate: 0.12,
+    activity: { morning: 0.8, day: 0.5, night: 1.3 },
+    energy: [0.05, 1.1], pause: [0.4, 5], wary: 0.15, nibbleRate: 1.6,
+    strike: { kind: 'taps', window: 1.7, selfHook: 0.1 },
+    fight: { strength: 0.8, stamina: 0.3, runSpeed: 1.3, runEvery: [1.4, 3], runFor: [0.2, 0.5], shake: 0.6, shakeHz: 8, style: 'flutter' },
+    note: 'An invader. Its two back fins are joined, with no notch.'
+  },
+  goby: {
+    water: [10, 27], habitat: { reef: 1.8, sand: 1.1 },
+    clue: 'Frog eyes and a fat lip. Another harbor stowaway.',
+    name: 'Round Goby', deep: true, size: { median: 4.6, spread: 0.16, min: 2.8, max: 8, trophy: 6.7 },
+    weight: { a: -3.25, b: 3.1 }, band: [0, 0.4], school: [1, 3], rate: 0.09,
+    activity: { morning: 0.9, day: 1.0, night: 0.8 },
+    energy: [0.05, 1.4], pause: [0.3, 6], wary: 0.1, nibbleRate: 1.4,
+    strike: { kind: 'taps', window: 1.7, selfHook: 0.12 },
+    fight: { strength: 0.75, stamina: 0.3, runSpeed: 1.1, runEvery: [1.6, 3.2], runFor: [0.2, 0.5], shake: 0.5, shakeHz: 7, style: 'flutter' },
+    note: 'An invader. It sits right on the bottom.'
   }
 };
 

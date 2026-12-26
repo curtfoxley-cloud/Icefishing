@@ -128,7 +128,7 @@ const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.
 // Everything beyond the angler's own gear. `look` comes from data/lakes.js.
 function makeLake(look, glowTex, snowMat, dark) {
   const group = new THREE.Group(), rng = makeRng(31), glows = [], smokes = [], lit = [], beacons = [], cloths = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-  let steam = null, sea = null;
+  let steam = null, sea = null, piers = null;
   // A picture of lights, laid over the painted shore and only bright after dark.
   const lights = (geo, cv, from) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.position.copy(from.position); m.rotation.copy(from.rotation); m.renderOrder = from.renderOrder + 0.0005; lit.push(m); group.add(m); };
 
@@ -139,7 +139,7 @@ function makeLake(look, glowTex, snowMat, dark) {
   } else pines();
   if (look.shore === 'duluth') {
     const addGlow = (to, x, y, z, size, color) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(size); beacons.push(m); to.add(m); };
-    fold(buildDuluth({ group, tex, backdropMat, lights, atmo, addGlow }));
+    fold(piers = buildDuluth({ group, tex, backdropMat, lights, atmo, addGlow }));
     // Open water, where the ice ends. Its edge is ragged and full of floes.
     const p = [], ix = [], N = 220; for (let i = 0; i <= N; i++) { const az = 2.2 + i / N * (Math.PI * 2 - 3.95), e = Math.min(1, Math.min(i, N - i) / 26), r = 50 + 800 * (1 - e) ** 2 + 5 * Math.sin(i * 0.31) + 3 * Math.sin(i * 0.93) + rng.range(-1, 2); p.push(Math.sin(az) * r, 0.34, -Math.cos(az) * r, Math.sin(az) * 1480, 0.34, -Math.cos(az) * 1480); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); sea = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); group.add(sea);
@@ -305,6 +305,8 @@ function makeLake(look, glowTex, snowMat, dark) {
   const smokeCol = new THREE.Color();
   return {
     group, homes, trees, houseLamp,
+    // From the harbor everything trades sides: the bridge is the same, the piers and the open lake are behind it.
+    inside(on) { group.scale.x = on ? -1 : 1; for (const o of [piers, sea, steam]) if (o) o.visible = !on; },
     apply(T) {
       uTree.value.set(T.tree); for (const m of lit) { m.material.opacity = (T.lantern ? 1 : T.windows > 0.3 ? 0.35 : 0) * (1 - T.veil * 0.9); m.visible = m.material.opacity > 0; } for (const m of beacons) { m.material.opacity = (T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0) * (1 - T.veil * 0.75); m.visible = m.material.opacity > 0; }
       winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#33414e').multiplyScalar(T.windows > 1 ? 1.25 : 1);
@@ -359,6 +361,7 @@ export function makeScenery() {
   return {
     group: root, near, tracks: tr, lamp,
     get far() { return L.group; }, get homes() { return L.homes; }, get trees() { return L.trees; }, get houseLamp() { return L.houseLamp; },
+    inside(on) { L.inside(on); },
     // Take down one lake and build the next.
     setLake(look) { if (L) { root.remove(L.group); L.group.traverse(drop); } L = makeLake(look, glowTex, snowMat, dark); root.add(L.group); },
     apply(T) {

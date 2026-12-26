@@ -15,12 +15,18 @@
 //         "The fish house is...". `rental` means a resort drills the holes before you come
 // spots   shallowest to deepest. `ice` is the range of thickness in inches; every new
 //         hole draws its own. `view` turns the horizon, in radians. `loons` marks the
-//         wooded spots where a loon may call
+//         wooded spots where a loon may call. `inside` is the harbor side of the Duluth canal,
+//         and `sun` there replaces the lake's
 export const LAKES = {
   lotw: {
     name: 'Lake of the Woods', open: 1.2, at: [-94.9, 49.12], label: 'right',
     about: 'Big water on the Canadian border. Walleye country.',
-    fish: { walleye: {}, sauger: {}, perch: {}, pike: {}, eelpout: {}, whitefish: {} },
+    // No lake trout: they live in the deep Ontario bays, not down here by Baudette.
+    fish: {
+      walleye: { size: { median: 16, max: 31.5 } }, sauger: {}, perch: { size: { median: 8.6, max: 13 } }, pike: { rate: 1.1, size: { median: 27, min: 18, max: 42 } }, eelpout: {}, whitefish: { rate: 0.7 },
+      tullibee: { water: [22, 45], rate: 0.7, size: { median: 10.5 } }, crappie: { water: [7, 22], habitat: { weeds: 1.3, reef: 1.2 }, rate: 0.25 }, smallmouth: { rate: 0.7 }, sturgeon: { water: [14, 40], rate: 1.7, size: { median: 42, spread: 0.24, max: 72 } },
+      rockbass: { rate: 0.4 }, pumpkinseed: { rate: 0.35 }, muskie: { rate: 0.6 }
+    },
     house: { style: 'rental', is: 'a resort rental with the holes drilled', rental: true },
     look: { shore: 'pines', ridge: 1, road: true, houses: 'village', bare: 0 },
     spots: [
@@ -33,13 +39,18 @@ export const LAKES = {
   },
   superior: {
     name: 'Lake Superior', open: 1.4, air: { fog: 1.6, heavy: 1.7, windy: 1.5 }, at: [-90.2, 47.3], label: 'below',
-    about: 'Off Duluth, in sight of the Lift Bridge. Deep water and thin ice.',
+    about: 'Off Duluth, in sight of the Lift Bridge. Deep water, thin ice, and a harbor full of surprises.',
     fish: {
-      laketrout: {}, coho: {}, whitefish: { water: [28, 85], habitat: {}, rate: 0.75 }, eelpout: { water: [40, 200], habitat: {}, rate: 0.9 }
+      // The first five follow the winter bite. The harbor fish stay in the harbor.
+      whitefish: { water: [17, 85], habitat: {}, rate: 0.85, size: { median: 20 } }, walleye: { water: [14, 25], habitat: {}, rate: 0.95, size: { median: 18, spread: 0.18, min: 12, max: 28.5 } }, coho: { water: [17, 75], habitat: { sand: 1.2, mud: 0.8 } }, laketrout: { size: { median: 24, max: 46 } }, eelpout: { water: [18, 200], habitat: {}, rate: 0.8 },
+      perch: { water: [8, 25], habitat: {}, rate: 0.55, size: { median: 8, max: 10.5 } }, pike: { water: [6, 25], habitat: {}, rate: 1.1, size: { median: 27, min: 18, max: 38 } }, smallmouth: { water: [12, 26], habitat: { reef: 1.5 }, rate: 0.7, size: { median: 14.8, max: 20 } }, browntrout: {}, steelhead: {}, tullibee: { water: [24, 90], habitat: {}, rate: 0.35 },
+      crappie: { water: [10, 24], habitat: {}, rate: 0.15 }, rockbass: { water: [8, 24], habitat: {}, rate: 0.25 }, ruffe: {}, goby: {}, drum: { water: [8, 25], rate: 0.5 }, chinook: {}, sturgeon: { water: [10, 25], rate: 0.7 }, muskie: { water: [10, 25], habitat: {}, rate: 0.6 }
     },
     house: { style: 'flipover', is: 'a flip-over on a sled' },
     look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: -176, day: -113 } },
     spots: [
+      // Inside the canal, looking back out at the bridge. Seen from here the town is on the left.
+      { id: 'harbor', name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.62, inside: true, open: 0.8, sun: { morning: 53, day: 123 } },
       { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 0.4 },
       { id: 'lester', name: 'River mouth', depth: 48, bottom: 'reef', ground: 'over rock off a river mouth', ice: [8, 13], view: 1.2 },
       { id: 'clay', name: 'Clay slope', depth: 66, bottom: 'mud', ground: 'on a long clay slope', ice: [7, 12], view: -0.1 },

@@ -46,6 +46,7 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 
 - `src/progress.js` holds catch ratings, points and angler ranks.
 - `src/data` holds species, lakes, lighting, weather, coffee and the lines you say when a fish gets away. Tune the game here first.
+- `src/data/limits.js` holds what you may keep on each lake, from the 2026 Minnesota winter rules. Check it each year. `npm run limits` tests it.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.
 - `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized, except the loons and any recordings you add. The loons are a public domain recording by the U.S. Fish and Wildlife Service. They call only at spots marked `loons` in `src/data/lakes.js`.

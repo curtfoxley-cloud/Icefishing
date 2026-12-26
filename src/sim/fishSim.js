@@ -56,7 +56,7 @@ export class FishSim {
     return { length: len, weight, trophy: len >= s.trophy, usual: s };
   }
 
-  makeFish(id) { return { id: nextId++, species: id, sp: SPECIES[id], ...this.sizeFor(id) }; }
+  makeFish(id) { const sp = SPECIES[id]; return { id: nextId++, species: id, sp, ...this.sizeFor(id), ...(sp.clipped && { wild: !this.rng.chance(sp.clipped) }) }; }
 
   // The lure decides who turns toward the hole, so taste weighs on what swims by.
   spawnGroup(lure) {

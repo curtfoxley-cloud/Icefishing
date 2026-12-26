@@ -54,7 +54,7 @@ export class World {
   setTime(id, T = this.T ?? conditions(id, 'clear'), moving) {
     this.T = T; const u = sky; u.uVeil.value = T.veil; this.time = id;
     u.uZenith.value.set(T.zenith); u.uMid.value.set(T.mid); u.uHorizon.value.set(T.horizon); u.uGlow.value.set(T.glow); u.uGlowPower.value = T.glowPower; u.uDisc.value = T.disc; u.uHalo.value = T.halo; u.uCloud.value = T.cloud; u.uCloudColor.value.set(T.cloudColor); u.uStars.value = T.stars; u.uAurora.value = T.aurora; u.uFog.value = T.fog; u.uMist.value = T.mist;
-    const real = this.lake?.look.sun?.[id], a = this.sunAt = real === undefined ? rad(T.sun.az) : rad(real) - this.view, e = rad(T.sun.el), d = u.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+    const real = (this.bearings ?? this.lake?.look.sun)?.[id], a = this.sunAt = real === undefined ? rad(T.sun.az) : rad(real) - this.view, e = rad(T.sun.el), d = u.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     // The light sits a little above the drawn sun so low light still reaches the ice.
     const le = Math.max(e, rad(13)); this.sun.position.set(Math.sin(a) * Math.cos(le), Math.sin(le), -Math.cos(a) * Math.cos(le)).multiplyScalar(28); this.sunDir.copy(this.sun.position); this.sun.position.add(this.sun.target.position);
     this.sun.color.set(T.sun.color); this.sun.intensity = T.sun.power; this.hemi.color.set(T.hemi.sky); this.hemi.groundColor.set(T.hemi.ground); this.hemi.intensity = T.hemi.power;
@@ -184,7 +184,7 @@ export class World {
   houseSpots() { this.scenery.far.updateMatrixWorld(); const o = this.yard.origin; return this.scenery.homes.map(h => { const p = h.getWorldPosition(V(0, 0, 0)); return { x: p.x + o.x, z: p.z + o.z }; }); }
   // Things a runner has to go around, in lake coordinates. The scenery only turns when the spot changes.
   obstacles() {
-    if (this.blockView !== this.scenery.far.rotation.y) { const a = this.blockView = this.scenery.far.rotation.y, c = Math.cos(a), s = Math.sin(a); this.blocks = [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ x: t.x * c + t.z * s, z: -t.x * s + t.z * c, r: 0.95 }))]; }
+    if (this.blockView !== this.scenery.far.rotation.y) { const a = this.blockView = this.scenery.far.rotation.y, c = Math.cos(a) * this.scenery.far.scale.x, s = Math.sin(a) * this.scenery.far.scale.x, c1 = Math.cos(a), s1 = Math.sin(a); this.blocks = [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ x: t.x * c + t.z * s1, z: -t.x * s + t.z * c1, r: 0.95 }))]; }
     return this.blocks;
   }
   turning() { return Math.abs(this.aim.x - this.look.x) + Math.abs(this.aim.y - this.look.y) > 0.0015; }
@@ -199,7 +199,7 @@ export class World {
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
   setSpot(spot) {
-    this.scenery.far.rotation.y = this.view = spot.view; if (!this.T) return; const real = this.lake.look.sun?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
+    this.scenery.far.rotation.y = this.view = spot.view; this.scenery.inside(!!spot.inside); this.bearings = spot.sun ?? this.lake.look.sun; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
     if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }
   }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.
@@ -212,7 +212,7 @@ export class World {
     this.lamps(); this.dirty = true;
   }
   setLake(lake, first) {
-    if (this.lake === lake) return; this.lake = lake; this.scenery.setLake(lake.look); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.ground.uBare.value = lake.look.bare; this.blockView = null;
+    if (this.lake === lake) return; this.lake = lake; this.bearings = lake.look.sun; this.scenery.setLake(lake.look); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.ground.uBare.value = lake.look.bare; this.blockView = null;
     if (!first) { this.scenery.apply(this.T); this.lamps(); this.dirty = true; }
   }
   // Build the shaders for what is on screen without holding up the page. The rest follow
