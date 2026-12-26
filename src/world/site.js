@@ -30,6 +30,8 @@ function clear(a, b) {
 }
 let nodes;
 export function wayTo(a, b) {
+  // The snow fence only opens at the gate, so go to the opening first and then through it.
+  const gz = 124.4, side = Math.sign(a.z - gz) || 1; if ((b.z - gz) * side < 0 && Math.abs(a.x + (b.x - a.x) * (gz - a.z) / (b.z - a.z)) > 3.2) { if (Math.abs(a.x) < 3) return { x: a.x, z: gz - side * 1.8 }; b = { x: 0, z: gz + side * 2 }; }
   if (clear(a, b)) return b; const far = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
   if (!nodes) { nodes = WALLS.flatMap(([x, z, w, d]) => [-1, 1].flatMap(i => [-1, 1].map(j => ({ x: x + i * (w + 0.85), z: z + j * (d + 0.85) })))).filter(n => !solid(n.x, n.z, 0.6)); for (const n of nodes) n.to = nodes.filter(m => m !== n && clear(n, m)); }
   // Work back from b, so every corner knows how far it still is.
@@ -201,7 +203,7 @@ export function makeSite({ holes, people, year, phone, busy = 1 }) {
     block(P) {
       const near = 0.8; let nx = P.x + off.x, nz = P.z + off.z;
       for (const [cx, cz, w, d] of WALLS) { const dx = nx - cx, dz = nz - cz, ox = w + 0.45 - Math.abs(dx), oz = d + 0.45 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) { nx += Math.sign(dx || 1) * ox; nz += Math.sign(dz || 1) * 0.022; } else { nz += Math.sign(dz || 1) * oz; nx += Math.sign(dx || 1) * 0.022; } } }
-      for (const p of crowd.people) { if (p.away || p.rank > crowd.share) continue; const r = p.stands ? near : 0.56, dx = nx - p.x, dz = nz - p.z; if (Math.abs(dx) < r && Math.abs(dz) < r) { const d = Math.hypot(dx, dz) || 0.01; if (d < r && p.stands) { if (!p.home) { p.home = { x: p.x, z: p.z }; moved.push(p); } const k = (r - d) / d; p.x -= (dx - dz * 0.5) * k; p.z -= (dz + dx * 0.5) * k; crowd.at = null; }      // ope, let me squeeze past ya
+      for (const p of crowd.people) { if (p.away || p.rank > crowd.share) continue; const r = p.stands ? near : 0.56, dx = nx - p.x, dz = nz - p.z; if (Math.abs(dx) < r && Math.abs(dz) < r) { const d = Math.hypot(dx, dz) || 0.01; if (d < r && (p.stands || !p.who)) { if (!p.home) { p.home = { x: p.x, z: p.z }; moved.push(p); } const k = (r - d) / d; p.x -= (dx - dz * 0.5) * k; p.z -= (dz + dx * 0.5) * k; crowd.at = null; }      // ope, let me squeeze past ya
         else if (d < r) { const k = (r - d) / d; nx += (dx - dz * 0.6) * k; nz += (dz + dx * 0.6) * k; } } }
       const fence = 124.4; if (Math.abs(nx) > 7.2 && Math.abs(nz - fence) < 0.7) nz = fence + Math.sign(nz - fence || 1) * 0.7; nx = clamp(nx, -outX - 8, outX + 8); nz = clamp(nz, -outZ - 8, 182); P.x = nx - off.x; P.z = nz - off.z;
     },
