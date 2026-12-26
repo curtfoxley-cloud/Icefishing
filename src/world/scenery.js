@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { atmo, sky, SKY_GLSL } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 import { snowHeight } from './ground.js';
-import { SHORES, riceTuft } from './shores.js';
+import { SHORES, riceTuft, bank } from './shores.js';
+import { MARKS } from './marks.js';
 import { buildDuluth } from './duluth.js';
 
 // A snow-loaded spruce or a ragged white pine, drawn as a flat silhouette with
@@ -125,14 +126,14 @@ export function fold(g) {
 
 const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
-// Everything beyond the angler's own gear. `look` comes from data/lakes.js.
-function makeLake(look, glowTex, snowMat, dark) {
-  const group = new THREE.Group(), rng = makeRng(31), glows = [], smokes = [], lit = [], beacons = [], cloths = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
-  let steam = null, sea = null, piers = null;
-  // A picture of lights, laid over the painted shore and only bright after dark.
-  const lights = (geo, cv, from) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.position.copy(from.position); m.rotation.copy(from.rotation); m.renderOrder = from.renderOrder + 0.0005; lit.push(m); group.add(m); };
+// A picture of lights, laid over a painted shore and only bright after dark.
+const overlay = (group, lit) => (geo, cv, from) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.position.copy(from.position); m.rotation.copy(from.rotation); m.renderOrder = from.renderOrder + 0.0005; lit.push(m); group.add(m); };
 
-  const shore = SHORES[look.shore];
+// The painted shore all the way round a lake. It is made once for each lake, and every
+// spot stands in its own place inside it.
+function makeShore(look, glowTex) {
+  const group = new THREE.Group(), rng = makeRng(31), lit = [], beacons = [], lights = overlay(group, lit), shore = SHORES[look.shore];
+  let steam = null, sea = null, piers = null;
   if (shore) {
     const [cv, lc] = shore.paint(shore.px, shore), geo = new THREE.CylinderGeometry(shore.r, shore.r, shore.tall, 96, 1, true), far = new THREE.Mesh(geo, backdropMat(tex(cv), 1, shore.haze));
     far.position.y = shore.y; far.renderOrder = -9; group.add(far); if (lc) lights(geo, lc, far);
@@ -147,20 +148,39 @@ function makeLake(look, glowTex, snowMat, dark) {
     const sm = document.createElement('canvas'); sm.width = 1024; sm.height = 64; const q = sm.getContext('2d'); for (let i = 0; i < 260; i++) { const x = rng.range(20, 1004), h = rng.range(14, 58), w = rng.range(5, 18), k = q.createLinearGradient(0, 64, 0, 64 - h); k.addColorStop(0, 'rgba(255,255,255,.3)'); k.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = k; q.beginPath(); q.ellipse(x, 64, w, h, rng.range(-0.2, 0.2), 0, 7); q.fill(); }
     steam = new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 13, 64, 1, true, -1.3, 2.5), new THREE.MeshBasicMaterial({ map: tex(sm), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 })); steam.material.map.wrapS = THREE.RepeatWrapping; steam.material.map.repeat.x = 3; steam.position.y = 6.2; { const k = steam.geometry.attributes; for (let i = 0; i < k.position.count; i++) { const u = k.uv.getX(i); if (k.position.getY(i) > 0) k.position.setY(i, -6.5 + 13 * Math.min(1, u * 6, (1 - u) * 6)); } }     /* it thins out at both ends */ steam.renderOrder = -7; group.add(steam);
   }
+  // Far shore on a big northern lake: a thin dark line all the way round, broken where the water opens up.
+  function pines() {
+  const far = new THREE.Mesh(new THREE.CylinderGeometry(900, 900, 30, 96, 1, true),
+    backdropMat(forest(2048, 96, 3, { density: 0.5, size: 0.8, profile: u => 0.5 + 0.28 * Math.sin(u * 12.6) + 0.2 * Math.sin(u * 31.4 + 2) }), 3));
+  far.position.y = 14.2; far.renderOrder = -9; group.add(far);
+  }
+  return {
+    group,
+    // Stand somewhere else on the lake. `off` is [bearing, share of the way to that shore], and
+    // `rise` makes the land higher or lower, so it looks nearer or farther off.
+    stand(view, off, rise) { group.rotation.y = view; group.scale.y = rise; const d = off[1] * (shore?.r ?? 900), a = THREE.MathUtils.degToRad(off[0]); group.position.set(-Math.sin(a) * d, 0, Math.cos(a) * d); },
+    // From the harbor everything trades sides: the bridge is the same, the piers and the open lake are behind it.
+    inside(on) { group.scale.x = on ? -1 : 1; for (const o of [piers, sea, steam]) if (o) o.visible = !on; },
+    apply(T) {
+      light(lit, T); for (const m of beacons) { m.material.opacity = (T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0) * (1 - T.veil * 0.75); m.visible = m.material.opacity > 0; }
+      if (sea) sea.material.color.set(T.mid).multiplyScalar(T.lantern ? 0.35 : 0.42).lerp(new THREE.Color('#0b2c40'), 0.55); if (steam) steam.material.color.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.05 : 0.6);
+    },
+    update(t) { if (steam) steam.material.map.offset.x = t * 0.004; }
+  };
+}
+const light = (lit, T) => { for (const m of lit) { m.material.opacity = (T.lantern ? 1 : T.windows > 0.3 ? 0.35 : 0) * (1 - T.veil * 0.9); m.visible = m.material.opacity > 0; } };
+
+// What stands around one spot: islands, near shores, landmarks, neighbors, and what sticks
+// out of the ice. `look` is the lake's own look with the spot's `scene` laid over it. Bearings
+// are in degrees from straight ahead, to the right.
+function makePlace(look, glowTex, snowMat, dark) {
+  const group = new THREE.Group(), rng = makeRng(31), glows = [], smokes = [], lit = [], cloths = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z), lights = overlay(group, lit), rad = THREE.MathUtils.degToRad, haze = SHORES[look.shore]?.haze ?? 1, solid = [];
   if (look.rice || look.reeds) {
     const t = tex(riceTuft()), geo = mergeGeometries([0, 1.05, 2.1].map(a => { const q = new THREE.PlaneGeometry(1.05, 1.3).translate(0, 0.62, 0).rotateY(a), k = q.attributes.normal; for (let i = 0; i < k.count; i++) k.setXYZ(i, 0, 1, 0); return q; })), n = look.reeds ? 170 : 300, m = new THREE.InstancedMesh(geo, atmo(new THREE.MeshLambertMaterial({ map: t, color: '#ffe6c0', alphaToCoverage: true, side: THREE.DoubleSide, forceSinglePass: true }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('void main() {', 'uniform vec3 uTree;\nvoid main() {').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*uTree*.5;\n#include <opaque_fragment>'); sh.uniforms.uTree = uTree; }), n);
     for (let i = 0; i < n; i++) { const bed = i % 6, a = bed * 1.05 + 0.42 + rng.normal() * 0.2, d = 7.5 + (bed * 7 % 11) * 1.4 + Math.abs(rng.normal()) * 15, q = i / n * 2 - 1, x = look.reeds ? -34 + 13 * Math.sin(q * 5) + rng.normal() * 1.1 : Math.sin(a) * d, z = look.reeds ? q * 62 + rng.normal() * 1.6 : -Math.cos(a) * d, s = rng.range(0.6, 1.15); M.compose(V(x, snowHeight(x, z) - 0.05, z), Q.setFromEuler(E.set(0, rng.range(0, 6), 0)), V(s, s * rng.range(0.7, 1.1), s)); m.setMatrixAt(i, M); }
     m.frustumCulled = false; group.add(m);
   }
 
-  // Far shore on a big northern lake: a thin dark line all the way round, broken where the water opens up.
-  function pines() {
-  const far = new THREE.Mesh(new THREE.CylinderGeometry(900, 900, 30, 96, 1, true),
-    backdropMat(forest(2048, 96, 3, { density: 0.5, size: 0.8, profile: u => 0.5 + 0.28 * Math.sin(u * 12.6) + 0.2 * Math.sin(u * 31.4 + 2) }), 3));
-  far.position.y = 14.2; far.renderOrder = -9; group.add(far);
-
-  for (const i of ISLANDS) isl(...i);
-  }
   function isl(az, dist, width, height, seed, size, rock = 0.14) {
     const tex = forest(Math.min(2048, width * 9 | 0), 320, seed, { density: 0.12, size, rock, profile: u => Math.pow(Math.sin(Math.PI * u), 0.55) * (0.72 + 0.2 * Math.sin(u * 9 + seed) + 0.12 * Math.sin(u * 23 + seed)) });
     const m = new THREE.Mesh(new THREE.PlaneGeometry(width, height), backdropMat(tex, 1, shore?.haze ?? 1));
