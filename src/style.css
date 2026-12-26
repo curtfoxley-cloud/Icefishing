@@ -88,7 +88,7 @@ dl#c-pts{display:grid;grid-template-columns:1fr auto;gap:1px 12px}#c-pts dt{colo
 #state #pins button.right{transform:translateY(-50%);padding-left:18px}#state #pins button.right i{left:-9px;top:50%;margin-top:-9px}#state #pins button.left{transform:translate(-100%,-50%);padding-right:18px}#state #pins button.left i{right:-9px;top:50%;margin-top:-9px}#state #pins button.below{transform:translate(-50%,-13px);padding-top:26px}#state #pins button.below i{left:50%;margin-left:-9px;top:4px}
 #pins [aria-pressed=true]{color:#ffb48f}#pins [aria-pressed=true] i{background:var(--orange);box-shadow:0 0 0 3px #fff}
 #l-info{display:grid;gap:9px;align-content:center;min-height:0;overflow:auto;padding:4px}#l-who{flex-wrap:wrap;gap:4px 10px}#l-who figure{flex:0 0 84px}#l-who .more{align-self:center}
-.brew{display:none}[data-mode=flag] .brew{display:flex}#under{justify-content:center;align-items:center}#menu:has(#under) .row button{padding-inline:8px}[data-mode=flag] #menu #air{display:none}#cond{display:flex;justify-content:space-between;flex-wrap:wrap}
+.brew{display:none}[data-mode=flag] .brew{display:flex}#under{justify-content:center;align-items:center}#menu:has(#under) .row button{padding-inline:8px}#cond{display:flex;justify-content:space-between;flex-wrap:wrap}
 #say.big{display:block}#say span{display:block}#say small{display:block;font-size:1.05rem;font-weight:600;margin-top:.15em}
 #move .cut{height:min(34vh,240px)}#pause .row button{flex:1}#depth{white-space:nowrap}
 #bait>div{width:min(620px,100%);max-height:100%;overflow:auto}#k-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px}#k-list button{display:flex;align-items:center;gap:10px;text-align:left;padding:6px 12px;min-height:56px;line-height:1.15}#k-list svg{flex:0 0 40px;height:40px}#k-list b,#k-list small{display:block}#k-list small{font-size:.92rem;font-weight:500;color:var(--dim)}.sheet #k-list [aria-pressed=true]:not(.main):not([data-spot]){background:rgba(242,247,251,.26);box-shadow:inset 0 0 0 3px var(--ink)}
@@ -140,7 +140,8 @@ body:not(.ready) #menu{visibility:hidden}
 @media (orientation:portrait){[data-ev] #say{width:max-content;max-width:88vw}[data-state=weigh] #say{top:22vh}[data-state=awards] #say{top:15vh}#ev-f{font-size:.86rem;white-space:nowrap}}
 @media (max-height:740px) and (orientation:portrait){#menu #b-ev{margin-top:6px;min-height:44px;padding:4px 14px}}
 /* Flag up has a coffee row as well, so the line above it makes room. */
-@media (max-height:480px){[data-mode=flag] #menu #cond{order:-1;margin:-66px 0 28px;justify-content:flex-end}}
+@media (max-height:480px){[data-mode=flag] #menu h1{font-size:27px}[data-mode=flag] #menu h1 br{display:none}[data-mode=flag] #menu header p{margin-top:.1em;font-size:.95rem}[data-mode=flag] #menu #cond{order:-1}}
+@media (max-height:370px) and (orientation:landscape){[data-mode=flag] #menu section button{min-height:40px;font-size:.92rem}[data-mode=flag] #menu #cond button{min-height:32px}}
 @media (orientation:portrait){[data-mode=flag] #menu .cut{height:clamp(86px,16vh,200px)}}
 @media (max-height:740px) and (orientation:portrait){[data-mode=flag] #menu .cut{height:112px}[data-mode=flag] #menu .spots figure{display:none}}
 

@@ -29,7 +29,7 @@
 //         "The fish house is...". `rental` means a resort drills the holes before you come
 // spots   shallowest to deepest. `ice` is the range of thickness in inches; every new
 //         hole draws its own. `view` turns the horizon, in radians. `loons` marks the
-//         wooded spots where a loon may call. `inside` is the harbor side of the Duluth canal,
+//         quiet spots, on lakes with few people, where a loon may call. `inside` is the harbor side of the Duluth canal,
 //         and `sun` there replaces the lake's
 export const LAKES = {
   lotw: {
@@ -45,11 +45,11 @@ export const LAKES = {
     house: { style: 'rental', is: 'a resort rental with the holes drilled', rental: true },
     look: { shore: 'pines', ridge: 1, road: true, houses: 'village', bare: 0 },
     spots: [
-      { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over standing weeds', ice: [24, 34], view: 2.5, loons: true,
+      { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over standing weeds', ice: [24, 34], view: 2.5,
         scene: { islands: [], banks: [[-28, 92, 150, 22, 21, { homes: 2 }], [70, 120, 130, 21, 22]], reeds: [48, 26], road: false, ridge: 0, folk: [0.35, 1.2, 150, 0] } },
       { id: 'break', name: 'Sand break', depth: 16, bottom: 'sand', ground: 'on a sand break', ice: [20, 30], view: 1.1,
         scene: { islands: [[-52, 330, 150, 27, 11, 0.86], [98, 380, 160, 28, 15, 0.85]], banks: [[24, 165, 170, 23, 23, { homes: 7, rise: 0.16 }]], marks: [['landing', 6, 118]], ridge: 0, folk: [1, 1, 0, 0] } },
-      { id: 'reef', name: 'Rock reef', depth: 22, bottom: 'reef', ground: 'beside a rock reef', ice: [16, 24], view: 0, loons: true,
+      { id: 'reef', name: 'Rock reef', depth: 22, bottom: 'reef', ground: 'beside a rock reef', ice: [16, 24], view: 0,
         scene: { islands: [[-34, 112, 74, 24, 31, 0.84, 0.26], [18, 175, 96, 25, 32, 0.84, 0.22], [80, 140, 80, 23, 33, 0.84, 0.24]], rocks: [12, 38], marks: [['marker', -7, 46]], ridge: 0, folk: [0.5, 1.15, 0, 1] } },
       { id: 'mud', name: 'Mud flat', depth: 29, bottom: 'mud', ground: 'over soft mud', ice: [13, 21], view: -1.0,
         scene: { islands: [[-27, 330, 150, 27, 11, 0.86], [46, 270, 190, 30, 13, 0.86]], ridge: 1, folk: [0.65, 1.5, -20, 0] } },
@@ -102,13 +102,13 @@ export const LAKES = {
     spots: [
       { id: 'ricebed', name: 'Rice bed', depth: 5, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [20, 28], view: 0.2,
         scene: { rice: [5.5, 0], banks: [[-24, 100, 130, 15, 51]], folk: [0.1, 3.4, 60, 0] } },
-      { id: 'cabbage', name: 'Weed line', depth: 6, bottom: 'weeds', ground: 'along the last green weeds', ice: [20, 28], view: 1.4, loons: true,
+      { id: 'cabbage', name: 'Weed line', depth: 6, bottom: 'weeds', ground: 'along the last green weeds', ice: [20, 28], view: 1.4,
         scene: { rice: false, reeds: [-58, 24], off: [30, 0.45], folk: [1, 1, 80, 0] } },
       { id: 'flat', name: 'Sand flat', depth: 8, bottom: 'sand', ground: 'on a wide sand flat', ice: [18, 26], view: 2.7,
         scene: { rice: false, off: [180, 0.2], rise: 0.75, marks: [['landing', 32, 150]], folk: [1, 1, 0, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 9, bottom: 'reef', ground: 'over old drowned stumps', ice: [17, 25], view: -2.2, loons: true,
+      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 9, bottom: 'reef', ground: 'over old drowned stumps', ice: [17, 25], view: -2.2,
         scene: { rice: false, stumps: true, banks: [[38, 96, 120, 16, 52]], marks: [['nest', -26, 84]], folk: [0.1, 2.4, -150, 0] } },
-      { id: 'channel', name: 'Old channel', depth: 11, bottom: 'mud', ground: 'in the old river channel', ice: [14, 22], view: -1.0, loons: true,
+      { id: 'channel', name: 'Old channel', depth: 11, bottom: 'mud', ground: 'in the old river channel', ice: [14, 22], view: -1.0,
         scene: { rice: [8, 7], banks: [[-66, 88, 110, 15, 53], [66, 92, 110, 15, 54]], folk: [0.1, 2.6, 24, 0] } }
     ]
   },
@@ -208,13 +208,13 @@ export const LAKES = {
     spots: [
       { id: 'pike', name: 'Pike Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in shallow Pike Bay', ice: [20, 28], view: 0.1, loons: true,
         scene: { rocks: false, reeds: [-40, 24], islands: [[62, 190, 84, 26, 33, 0.8, 0.2]], banks: [[-8, 125, 190, 23, 91, { tall: 0.85 }]], folk: [0.6, 1.1, 80, 0] } },
-      { id: 'narrows', name: 'The narrows', depth: 15, bottom: 'sand', ground: 'on sand in a narrows between islands', ice: [12, 20], view: 1.5,
+      { id: 'narrows', name: 'The narrows', depth: 15, bottom: 'sand', ground: 'on sand in a narrows between islands', ice: [12, 20], view: 1.5, loons: true,
         scene: { islands: [[-48, 86, 96, 36, 31, 0.76, 0.32], [50, 88, 92, 34, 32, 0.76, 0.34], [4, 230, 70, 24, 33, 0.8, 0.24], [180, 110, 90, 30, 34, 0.8, 0.24]], rocks: [30, 40], folk: [0.3, 1.1, 0, 0] } },
       { id: 'island', name: 'Island reef', depth: 24, bottom: 'reef', ground: 'on a granite reef off an island', ice: [16, 24], view: -0.75, loons: true,
         scene: { islands: [[-16, 90, 84, 34, 35, 0.72, 0.36], [66, 210, 90, 28, 36, 0.8, 0.22], [-110, 160, 90, 30, 37, 0.8, 0.24]], rocks: [12, 32], marks: [['marker', 22, 44], ['nest', 42, 100]], folk: [0.35, 1.3, 70, 1] } },
-      { id: 'big', name: 'Big Bay', depth: 33, bottom: 'mud', ground: 'where rock turns to mud in Big Bay', ice: [14, 22], view: 2.65,
+      { id: 'big', name: 'Big Bay', depth: 33, bottom: 'mud', ground: 'where rock turns to mud in Big Bay', ice: [14, 22], view: 2.65, loons: true,
         scene: { rocks: false, rise: 0.62, islands: [[-52, 260, 80, 24, 38, 0.8, 0.22], [28, 280, 100, 26, 39, 0.8, 0.22]], bare: 0.35, folk: [1, 1, 0, 0] } },
-      { id: 'trench', name: 'The trench', depth: 47, bottom: 'mud', ground: 'in a deep cut between islands', ice: [12, 20], view: -2.1,
+      { id: 'trench', name: 'The trench', depth: 47, bottom: 'mud', ground: 'in a deep cut between islands', ice: [12, 20], view: -2.1, loons: true,
         scene: { islands: [[-36, 96, 110, 46, 40, 0.5, 0.56], [44, 104, 104, 42, 41, 0.52, 0.54], [130, 110, 90, 30, 42, 0.8, 0.26]], rocks: false, folk: [0.2, 1.4, 5, 0] } }
     ]
   },
@@ -236,7 +236,7 @@ export const LAKES = {
         scene: { marks: [['bridge', -4, 108]], banks: [[-66, 94, 104, 28, 102, { homes: 2 }], [60, 98, 104, 28, 103, { homes: 2 }]], road: false, folk: [0.4, 1, 0, 1] } },
       { id: 'steamboat', name: 'Steamboat Bay', depth: 21, bottom: 'reef', ground: 'off a rocky point in Steamboat Bay', ice: [14, 21], view: 0.1,
         scene: { off: [24, 0.35], marks: [['marina', 26, 116]], banks: [[-40, 92, 96, 30, 104, { rise: 0.22 }]], rocks: [-22, 40], folk: [0.7, 1, 0, 0] } },
-      { id: 'hump', name: 'The hump', depth: 30, bottom: 'reef', ground: 'on a hump in the main lake', ice: [12, 19], view: 2.5, loons: true,
+      { id: 'hump', name: 'The hump', depth: 30, bottom: 'reef', ground: 'on a hump in the main lake', ice: [12, 19], view: 2.5,
         scene: { rise: 0.7, folk: [0.55, 1.5, 60, 0] } },
       { id: 'basin', name: 'The basin', depth: 38, bottom: 'mud', ground: 'over the main basin', ice: [11, 17], view: -2.2,
         scene: { rise: 0.85, off: [180, 0.15], folk: [1, 1, 0, 1] } }
@@ -256,9 +256,9 @@ export const LAKES = {
     house: { style: 'darkhouse', is: 'a dark house, rented from the resort', rental: true },
     look: { shore: 'flooded', ridge: 0, road: true, houses: 'dark', bare: 0, stumps: true, islands: [[-58, 170, 60, 17, 24, 0.84, 0.03], [74, 210, 90, 18, 25, 0.84, 0.03]] },
     spots: [
-      { id: 'bay', name: 'Back bay', depth: 5, bottom: 'weeds', ground: 'over weeds in a quiet back bay', ice: [20, 28], view: 2.6, loons: true, open: 0.6,
+      { id: 'bay', name: 'Back bay', depth: 5, bottom: 'weeds', ground: 'over weeds in a quiet back bay', ice: [20, 28], view: 2.6, open: 0.6,
         scene: { stumps: false, reeds: [30, 22], islands: [], off: [-20, 0.35], banks: [[-26, 90, 130, 20, 111], [74, 104, 110, 19, 112]], road: false, folk: [0.3, 1.2, 120, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump flat', depth: 9, bottom: 'reef', ground: 'over stumps from before the dam', ice: [18, 26], view: 1.3, loons: true,
+      { id: 'stumps', litter: 'wood', name: 'Stump flat', depth: 9, bottom: 'reef', ground: 'over stumps from before the dam', ice: [18, 26], view: 1.3,
         scene: { islands: [[-58, 170, 60, 17, 24, 0.84, 0.03]], marks: [['nest', 24, 82]], road: false, folk: [0.3, 1.4, -70, 0] } },
       { id: 'point', name: 'Island point', depth: 14, bottom: 'sand', ground: 'off the point of an island', ice: [16, 24], view: 0,
         scene: { stumps: false, islands: [], banks: [[-22, 90, 96, 21, 113, { rise: 0.16 }]], folk: [1, 1, 0, 0] } },
@@ -337,15 +337,15 @@ export const LAKES = {
     spots: [
       { id: 'mallard', name: 'Mallard Point', depth: 12, bottom: 'weeds', ground: 'on the outside edge of the weeds', ice: [18, 24], view: 2.2, loons: true,
         scene: { banks: [[-32, 96, 170, 24, 141, { sand: 1, rise: 0.16 }]], reeds: [50, 32], road: false, folk: [1, 1, 60, 0] } },
-      { id: 'ravens', name: 'Ravens Point', depth: 16, bottom: 'sand', ground: 'on sand and gravel', ice: [17, 23], view: 0.9,
+      { id: 'ravens', name: 'Ravens Point', depth: 16, bottom: 'sand', ground: 'on sand and gravel', ice: [17, 23], view: 0.9, loons: true,
         scene: { banks: [[42, 110, 190, 25, 142, { sand: 1, rise: 0.18 }]], marks: [['nest', 16, 104]], folk: [1, 1, 0, 0] } },
-      { id: 'timber', litter: 'wood', name: 'Old timber', depth: 19, bottom: 'mud', ground: 'by timber on the bottom', ice: [16, 22], view: -0.6,
+      { id: 'timber', litter: 'wood', name: 'Old timber', depth: 19, bottom: 'mud', ground: 'by timber on the bottom', ice: [16, 22], view: -0.6, loons: true,
         scene: { banks: [[8, 150, 210, 21, 143, { sand: 1, rise: 0.12 }]], stumps: true, road: false, folk: [1, 1.4, -50, 0] } },
-      { id: 'moses', name: 'Moses Bar', depth: 22, bottom: 'sand', ground: 'on the edge of a long bar', ice: [15, 21], view: -1.7,
+      { id: 'moses', name: 'Moses Bar', depth: 22, bottom: 'sand', ground: 'on the edge of a long bar', ice: [15, 21], view: -1.7, loons: true,
         scene: { rise: 0.85, ridge: 0.7, folk: [1, 1.2, 0, 1] } },
-      { id: 'center', name: 'Center Bar', depth: 26, bottom: 'reef', ground: 'on the hard edge of Center Bar', ice: [15, 21], view: -2.6,
+      { id: 'center', name: 'Center Bar', depth: 26, bottom: 'reef', ground: 'on the hard edge of Center Bar', ice: [15, 21], view: -2.6, loons: true,
         scene: { rise: 0.6, ridge: 1, ridgeAt: 24, bare: 0.45, road: false, folk: [1, 2.2, 150, 0] } },
-      { id: 'hole', name: 'The deep hole', depth: 48, bottom: 'mud', ground: 'in the deepest water you can reach', ice: [14, 20], view: 3.1,
+      { id: 'hole', name: 'The deep hole', depth: 48, bottom: 'mud', ground: 'in the deepest water you can reach', ice: [14, 20], view: 3.1, loons: true,
         scene: { off: [20, 0.3], bare: 0.4, road: false, folk: [1, 1.6, 40, 1] } }
     ]
   }

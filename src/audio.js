@@ -121,7 +121,13 @@ export class Audio {
       const d = c.createDelay(2), dg = c.createGain(), df = c.createBiquadFilter(); d.delayTime.value = 0.85; dg.gain.value = 0.3; df.type = 'lowpass'; df.frequency.value = 1100; g.connect(d).connect(df).connect(dg).connect(this.amb); dg.connect(this.verb);      // back off the far shore
       s.start(t); s.onended = () => setTimeout(() => dg.disconnect(), 1500);
     };
-    this.echo(); const k = real.length ? 2 : 1; sing(0, 0.045 * k, real.length ? 5000 : 2600); if (Math.random() < 0.45) sing(5 + Math.random() * 1.5, 0.02 * k, 1500);
+    this.echo(); const k = real.length ? 2 : 1; sing(0, 0.055 * k, real.length ? 5000 : 2600); if (Math.random() < 0.45) sing(5 + Math.random() * 1.5, 0.02 * k, 1500);
+  }
+  // A loon is rare. Only time spent on quiet water in calm weather counts toward the next call,
+  // so a new spot or a passing storm holds the wait and does not start it over.
+  listen(clock, calm) {
+    const dt = Math.min(1, Math.max(0, clock - (this.heard ?? clock))); this.heard = clock; if (!this.loons || !calm) return;
+    if ((this.loonIn = (this.loonIn ?? 180 + Math.random() * 300) - dt) <= 0) { this.loonIn = 900 + Math.random() * 900; this.loon(); }
   }
   sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); this.echo(); g.connect(this.verb); o.start(); o.stop(t + 13.1); }
   // Wind, ice, a far-off snowmobile, and the recorded loon. There is no music, and no
@@ -130,6 +136,6 @@ export class Audio {
     if (!this.ctx || this.ctx.state !== 'running') return; if (this.verb.plugged && this.ctx.currentTime > this.echoUntil) this.plug(this.verb, this.vg, false); const c = this.ctx, air = this.air ?? { blow: 0.5, veil: 0 }, lvl = (0.18 + air.blow * 0.95) * ({ morning: 0.9, day: 1, night: 0.8 }[time] ?? 1), calm = air.blow < 1 && !air.muffle;
     this.wind.forEach((w, i) => { const gust = 0.5 + 0.35 * Math.sin(clock * 0.23 + i * 2) + 0.25 * Math.sin(clock * 0.61 + i); w.g.gain.setTargetAtTime(Math.max(0.05, gust) * lvl * (i ? 0.05 + 0.05 * clamp01(air.blow - 0.9) : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
-    air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', air.sings ? 40 : 70, air.sings ? 110 : 190, this.iceSong); if (calm) on('sled', 90, 240, this.sled); if (this.loons && calm) on('loon', 260, 640, this.loon); else this.next.loon = null;
+    air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', air.sings ? 40 : 70, air.sings ? 110 : 190, this.iceSong); if (calm) on('sled', 90, 240, this.sled); this.listen(clock, calm);
   }
 }
