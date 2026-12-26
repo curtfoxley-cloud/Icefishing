@@ -50,7 +50,7 @@ function forest(w, h, seed, { profile, density, size, rock = 0 }) {
   }
   if (rock) {            // granite and snow at the waterline
     g.beginPath(); g.moveTo(0, h);
-    for (let x = 0; x <= w; x += 6) g.lineTo(x, h - Math.max(0, profile(x / w)) * h * rock * (1 + 0.25 * Math.sin(x * 0.07) + 0.15 * Math.sin(x * 0.19)) - 2);
+    for (let x = 0; x <= w; x += 6) g.lineTo(x, h - Math.max(0, profile(x / w)) * h * rock * (rock > 0.18 ? 0.92 + 0.14 * Math.sin(x * 0.019 + seed) + 0.05 * Math.sin(x * 0.11) + 0.03 * Math.sin(x * 0.31) : 1 + 0.25 * Math.sin(x * 0.07) + 0.15 * Math.sin(x * 0.19)) - 2);
     g.lineTo(w, h); const q = g.createLinearGradient(0, h * (1 - rock * 1.3), 0, h);
     (rock > 0.18 ? ['#a5a4aa', '#8b878d', '#76727a'] : ['#e6edf6', '#c9d4e2', '#e2e9f2']).forEach((c, i) => q.addColorStop([0, 0.45, 1][i], c)); g.fillStyle = q; g.fill();
     g.globalCompositeOperation = 'source-atop';
@@ -135,7 +135,7 @@ function makeShore(look, glowTex) {
     far.position.y = shore.y; far.renderOrder = -9; group.add(far); if (lc) lights(geo, lc, far);
   } else pines();
   if (look.shore === 'duluth') {
-    const addGlow = (to, x, y, z, size, color) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(size); beacons.push(m); to.add(m); };
+    const addGlow = (to, x, y, z, size, color) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(size); m.renderOrder = -7.95; beacons.push(m); to.add(m); };
     fold(piers = buildDuluth({ group, tex, backdropMat, lights, atmo, addGlow }));
     // Open water, where the ice ends. Its edge is ragged and full of floes.
     const p = [], ix = [], N = 220; for (let i = 0; i <= N; i++) { const az = 2.2 + i / N * (Math.PI * 2 - 3.95), e = Math.min(1, Math.min(i, N - i) / 26), r = 50 + 800 * (1 - e) ** 2 + 5 * Math.sin(i * 0.31) + 3 * Math.sin(i * 0.93) + rng.range(-1, 2); p.push(Math.sin(az) * r, 0.34, -Math.cos(az) * r, Math.sin(az) * 1480, 0.34, -Math.cos(az) * 1480); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }

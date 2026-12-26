@@ -177,7 +177,7 @@ export const LAKES = {
       { id: 'first', name: 'First break', depth: 9, bottom: 'sand', ground: 'on the first drop from shore', ice: [22, 32], view: 0.1,
         scene: { banks: [[0, 190, 260, 13, 83, { homes: 5 }]], marks: [['landing', -12, 128]], folk: [1, 1, 0, 0] } },
       { id: 'rocks', name: 'Rock pile', depth: 11, bottom: 'reef', ground: 'on a lone pile of rock', ice: [20, 30], view: -1.2,
-        scene: { rocks: [-16, 28], marks: [['marker', -25, 34]], rise: 0.75, road: false, folk: [0.2, 1.9, 60, 0] } },
+        scene: { rocks: [-14, 37], marks: [['marker', -24, 42]], rise: 0.75, road: false, folk: [0.2, 1.9, 60, 0] } },
       { id: 'flat', name: 'The big flat', depth: 14, bottom: 'mud', ground: 'on miles of flat mud', ice: [18, 28], view: -2.4,
         scene: { rise: 0.55, ridge: 0.8, bare: 0.3, folk: [0.6, 1.6, 0, 1] } }
     ]
