@@ -5,7 +5,7 @@ import { edition, saturday, clock } from '../src/event/calendar.js';
 import { Holes } from '../src/event/holes.js';
 import { Contest, Leaderboard, Rules, PLAYER, crowdDay, people } from '../src/event/contest.js';
 import { book, finish, records, tidy } from '../src/event/book.js';
-import { RULES, SECTIONS, FISH, KIT } from '../src/data/event.js';
+import { RULES, SECTIONS, FISH, KIT, LENGTHS } from '../src/data/event.js';
 import { SPECIES } from '../src/data/species.js';
 import { FishSim, SOLO } from '../src/sim/fishSim.js';
 import { Lure } from '../src/sim/lure.js';
@@ -42,12 +42,12 @@ for (const level of ['easy', 'normal', 'hard']) {
   for (const y of years) { const c = make(y, level); let lead = 0; for (let t = 720; t < 915; t++) { c.to(t); lead += c.drain().filter(e => e.type === 'lead').length; } c.to(915); fish.push(c.board.weighed); turns.push(lead); win[c.leader.species] = (win[c.leader.species] ?? 0) + 1; late.push(c.leader.t); for (const r in at) at[r].push(c.board.rows[r - 1]?.w ?? 0); }
   console.log(level, 'fish weighed', q(fish, 0.5), '| lead changes', q(turns, 0.5), '| pounds:', Object.entries(at).map(([r, l]) => `${r}: ${q(l, 0.1)} ${q(l, 0.5)} ${q(l, 0.9)}`).join(' | '), '| winners', JSON.stringify(win), '| won after 2 PM', late.filter(t => t > 840).length);
 }
-// How a real player might place: 20 minutes, fair jigging, every fish walked to the scale.
+// How a real player might place: 30 minutes, fair jigging, every fish walked to the scale.
 const jig = t => { const c = t % 6; return c < 2.4 ? Math.max(0, Math.sin(c / 1.2 * Math.PI * 2)) * 0.6 : 0; };
 for (const [who, kit, sec] of [['any lure', null, 0], ['swimming minnow', 'swimmer', 0], ['swimmer in the shallows', 'swimmer', 1], ['minnow on the flats', 'minnow', 2], ['minnow on the break', 'minnow', 4], ['minnow in the deep', 'minnow', 3], ['waxworm in the deep', 'waxie', 3]]) {
   const ranks = [], counts = [], blanks = []; for (const y of years) for (let s = 0; s < 4; s++) {
     const c = make(y), own = makeRng(y * 7 + s), l = c.holes.free(sec), h = l[own.int(0, l.length - 1)], z = c.holes.spot(h), sim = new FishSim({ zone: z, time: 'day', rng: own, air: c.year.air }); sim.pace = SOLO; const lure = new Lure(z.depth, LURES[kit ?? Object.keys(LURES)[own.int(0, 4)]]); let hook = -1, busy = 0, count = 0;
-    for (let t = 0; t < 1200; t += 1 / 30) { if ((busy -= 1 / 30) > 0) continue; lure.update(1 / 30, jig(t), 0, lure.line < z.depth - 1.2 ? 1 : 0); sim.update(1 / 30, lure); for (const e of sim.drain()) if (e.type === 'strike') hook = own.chance(0.8) ? 0.5 : 9; if (hook > 0 && (hook -= 1 / 30) <= 0) { const f = sim.setHook().fish; if (f) { lure.reset(); busy = 20; count++; c.to(720 + t / 1200 * 180); if (!c.best || f.weight > c.best.w * 1.05) { busy += 30 + c.holes.toScale(h) / 5 * 2; c.to(c.t + 4); c.weigh(f, 1, c.t); } } } }
+    for (let t = 0; t < LENGTHS.usual * 60; t += 1 / 30) { if ((busy -= 1 / 30) > 0) continue; lure.update(1 / 30, jig(t), 0, lure.line < z.depth - 1.2 ? 1 : 0); sim.update(1 / 30, lure); for (const e of sim.drain()) if (e.type === 'strike') hook = own.chance(0.8) ? 0.5 : 9; if (hook > 0 && (hook -= 1 / 30) <= 0) { const f = sim.setHook().fish; if (f) { lure.reset(); busy = 20; count++; c.to(720 + t / LENGTHS.usual * 3); if (!c.best || f.weight > c.best.w * 1.05) { busy += 30 + c.holes.toScale(h) / 5 * 2; c.to(c.t + 4); c.weigh(f, 1, c.t); } } } }
     c.to(915); if (c.rank) ranks.push(c.rank); else blanks.push(1); counts.push(count);
   }
   console.log(`player, ${who}: fish landed ${q(counts, 0.1)} ${q(counts, 0.5)} ${q(counts, 0.9)} | place ${[0.1, 0.25, 0.5, 0.75, 0.9].map(k => q(ranks, k)).join(' ')} | won ${(ranks.filter(r => r === 1).length / counts.length * 100).toFixed(1)}% top ten ${(ranks.filter(r => r <= 10).length / counts.length * 100).toFixed(0)}% | nothing counted ${blanks.length} of ${counts.length}`);

@@ -29,7 +29,7 @@ export const RULES = {
   ]
 };
 // Real minutes the three contest hours take.
-export const LENGTHS = { short: 10, usual: 20, long: 40 };
+export const LENGTHS = { short: 10, medium: 20, usual: 30, long: 60 };
 
 // Four sections around Center Ice. Depth runs from the first number to the second.
 export const SECTIONS = [
@@ -112,7 +112,7 @@ export const KIT = [
 ];
 export const SLED = 6;                                           // things that fit
 
-export const RUN = { lures: 2, bait: 9, money: 25, kit: ['chisel', 'flasher', 'chair'], cool: 1 / 620 };     // heat lost a second
+export const RUN = { lures: 2, bait: 0.4, money: 25, kit: ['chisel', 'flasher', 'chair'], cool: 1.94 };     // bait per minute of contest, and heat lost over a whole one
 
 // Said over the speakers, and shown on screen. A recording in src/voice named pa-<id> plays with it.
 export const PA = {
