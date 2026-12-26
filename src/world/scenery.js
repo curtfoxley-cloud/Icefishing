@@ -98,7 +98,7 @@ export function glowTexture() {
 const ISLANDS = [[-27, 330, 150, 27, 11, 0.86], [7, 520, 120, 24, 12, 0.8], [46, 270, 190, 30, 13, 0.86], [-88, 420, 260, 30, 14, 0.85], [98, 380, 160, 28, 15, 0.85], [168, 300, 300, 30, 16, 0.85]];
 
 // Many small painted parts, folded into one mesh. Good for a crowd seen from a distance.
-function kit() {
+export function kit() {
   const parts = [], glass = [], m = new THREE.Matrix4(), c = new THREE.Color();
   return {
     at: new THREE.Matrix4(),
@@ -109,12 +109,12 @@ function kit() {
     build(group, winMat) { group.add(new THREE.Mesh(mergeGeometries(parts), atmo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })))); if (glass.length) group.add(new THREE.Mesh(mergeGeometries(glass), winMat)); }
   };
 }
-const box = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+export const box = (a, b, c) => new THREE.BoxGeometry(a, b, c);
 // The pointed front of a trailer.
 const nose = (h, k = 1) => { const s = new THREE.Shape([new THREE.Vector2(-1.2 * k, 0), new THREE.Vector2(1.2 * k, 0), new THREE.Vector2(0.35, -0.95 * k), new THREE.Vector2(-0.35, -0.95 * k)].reverse()); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -h / 2, 0); };
 
 // Fold a group's solid meshes into one mesh per material. Fewer draws, same picture.
-function fold(g) {
+export function fold(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map();
   g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.material.transparent) { if (!by.has(o.material)) by.set(o.material, []); by.get(o.material).push(o); } });
   for (const [mat, list] of by) {
@@ -316,7 +316,7 @@ function makeLake(look, glowTex, snowMat, dark) {
   } else if (look.houses === 'hauled') {
     const k = kit(); hauled(k, -10, -19, 0.6, '#a08d66', '#56684a'); hauled(k, 26, 20, 2.3, '#5f6e55', '#a08d66'); angler(k, 13, -33, -0.6, '#7a2f2b', '#e0a32a'); angler(k, -30, 8, 1.4, '#2b3f58', '#c8472b'); k.build(group, winMat);
   } else if (look.houses === 'tents') { flip(-8, -15, 0.5, '#b3372a', 1); tent(-7, -33, 0.2, '#2f5f8f', 2); flip(-21, -31, 1.1, '#2c4a68', 3); flip(17, 15, 2.2, '#b3372a', 4); }
-  else (look.houses === 'town' ? TOWN : look.houses === 'few' ? [[-13, -21, 0.7, '#b98f5a', '#d2ab74'], [27, 24, 2.2, '#8f7a55', '#4d6b52']] : VILLAGE).forEach((h, i) => house(...h, i + 1, { town: 'fine', few: 'ply' }[look.houses], { town: 1.12, few: 0.85 }[look.houses]));
+  else if (look.houses !== 'none') (look.houses === 'town' ? TOWN : look.houses === 'few' ? [[-13, -21, 0.7, '#b98f5a', '#d2ab74'], [27, 24, 2.2, '#8f7a55', '#4d6b52']] : VILLAGE).forEach((h, i) => house(...h, i + 1, { town: 'fine', few: 'ply' }[look.houses], { town: 1.12, few: 0.85 }[look.houses]));
 
   // Ice road, marked the usual way: old Christmas trees stuck in the snow.
   let trees = [];
@@ -339,7 +339,7 @@ function makeLake(look, glowTex, snowMat, dark) {
   trees = Array.from({ length: 14 }, (_, i) => ({ x: roadX(6 - i * 9) - 3.2, z: 6 - i * 9 }));
   }
   trees.push(...people);
-  const homes = group.children.filter(o => o.userData.house), door = homes[0], houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6);
+  const homes = group.children.filter(o => o.userData.house), door = homes[0] ?? new THREE.Object3D(), houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6);
   houseLamp.position.set(door.position.x * 0.71, 1.5, door.position.z * 0.83); group.add(houseLamp);
   const smokeCol = new THREE.Color();
   return {
@@ -373,7 +373,7 @@ export function makeScenery() {
   const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = near) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
   const bucket = new THREE.Group(); bucket.position.set(-0.98, 0.05, -1.5); near.add(bucket);
-  const pail = std('#e2e4e0', { side: THREE.DoubleSide, roughness: 0.45 });
+  const pail = near.userData.pail = std('#e2e4e0', { side: THREE.DoubleSide, roughness: 0.45 });
   add(new THREE.CylinderGeometry(0.15, 0.13, 0.36, 36, 1, true), pail, 0, 0.18, 0, 0, 0, 0, bucket); add(new THREE.CircleGeometry(0.147, 30).rotateX(-Math.PI / 2), std('#31566b', { roughness: 0.25 }), 0, 0.27, 0, 0, 0, 0, bucket);
   for (const y of [0.355, 0.3, 0.275]) add(new THREE.TorusGeometry(0.153, 0.005, 6, 36), pail, 0, y, 0, Math.PI / 2, 0, 0, bucket);
   add(new THREE.TorusGeometry(0.155, 0.0028, 6, 30, Math.PI), dark, 0, 0.3, 0, 1.75, 0.3, 0, bucket);
@@ -384,7 +384,7 @@ export function makeScenery() {
   add(new THREE.CylinderGeometry(0.075, 0.05, 0.03, 24, 1, true), steel, 0, 0.01, 0, 0, 0, 0, skim); add(new THREE.CylinderGeometry(0.006, 0.006, 0.42, 8), steel, 0.27, 0.03, 0, 0, 0, Math.PI / 2, skim); add(new THREE.CylinderGeometry(0.014, 0.014, 0.12, 10), std('#c8472b'), 0.52, 0.03, 0, 0, 0, Math.PI / 2, skim);
   // Tackle box
   const box = new THREE.Group(); box.position.set(-1.25, 0.1, -0.85); box.rotation.y = 0.6; near.add(box);
-  add(new THREE.BoxGeometry(0.4, 0.16, 0.22), std('#24463a'), 0, 0.09, 0, 0, 0, 0, box); add(new THREE.BoxGeometry(0.41, 0.05, 0.23), std('#1b352c'), 0, 0.19, 0, 0, 0, 0, box); add(new THREE.BoxGeometry(0.13, 0.02, 0.03), dark, 0, 0.235, 0, 0, 0, 0, box); for (const s of [-0.11, 0.11]) add(new THREE.BoxGeometry(0.035, 0.05, 0.012), steel, s, 0.155, 0.115, 0, 0, 0, box);
+  const lid = near.userData.box = std('#24463a'); add(new THREE.BoxGeometry(0.4, 0.16, 0.22), lid, 0, 0.09, 0, 0, 0, 0, box); add(new THREE.BoxGeometry(0.41, 0.05, 0.23), std('#1b352c'), 0, 0.19, 0, 0, 0, 0, box); add(new THREE.BoxGeometry(0.13, 0.02, 0.03), dark, 0, 0.235, 0, 0, 0, 0, box); for (const s of [-0.11, 0.11]) add(new THREE.BoxGeometry(0.035, 0.05, 0.012), steel, s, 0.155, 0.115, 0, 0, 0, box);
   // Lantern
   const lan = new THREE.Group(); lan.position.set(0.78, 0.075, -1.28); near.add(lan);
   add(new THREE.CylinderGeometry(0.062, 0.07, 0.07, 20), std('#7a2620'), 0, 0.035, 0, 0, 0, 0, lan); add(new THREE.CylinderGeometry(0.055, 0.062, 0.045, 20), std('#7a2620'), 0, 0.205, 0, 0, 0, 0, lan); add(new THREE.TorusGeometry(0.065, 0.003, 6, 24, Math.PI), dark, 0, 0.22, 0, 0, 0.4, 0, lan);

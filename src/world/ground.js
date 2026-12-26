@@ -30,13 +30,14 @@ function noiseTexture(size = 256) {
   return t;
 }
 
+let waves = 1;          // 0 where thousands of boots have packed the snow flat
 export function snowHeight(x, z) {
   const r = Math.hypot(x, z + 1.62);
   const k = Math.min(1, Math.max(0, (r - 1.0) / 3));
   const d = Math.sin(x * 0.55 + z * 0.21 + 1.1) * Math.sin(z * 0.38 - x * 0.12) * 0.09
     + Math.sin(x * 1.7 + z * 0.6) * Math.sin(z * 1.25 + 0.6) * 0.03;
   const lip = 0.05 * Math.exp(-(((r - 1.12) / 0.16) ** 2));
-  return (d + 0.05) * k + lip + 0.012;
+  return (d * waves + 0.05) * k + lip + 0.012;
 }
 
 let iceTex; const paneTexture = () => (iceTex ??= iceTexture());
@@ -184,6 +185,8 @@ export function makeGround() {
       iceLen = 0.05 + inches * 0.0088; wall.scale.y = iceLen / 0.24; wall.position.y = -iceLen / 2;
       const k = Math.min(1, Math.max(0, (inches - 9) / 25)); ice.color.setRGB(0.62 + 0.75 * k, 0.72 + 0.62 * k, 0.8 + 0.5 * k); ice.opacity = 0.86 + 0.14 * k;
     },
+    // Pack the snow flat, or let it drift again.
+    setFlat(on) { if (waves === (on ? 0 : 1)) return; waves = on ? 0 : 1; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, i < A ? 0 : snowHeight(x, z) * (Math.hypot(x, z + 1.62) > 200 ? 0 : 1)); } p.needsUpdate = true; geo.computeVertexNormals(); },
     group, uDrift, uSparkle, uAmb, uOff, uBare, setSlush, setFloat,
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },

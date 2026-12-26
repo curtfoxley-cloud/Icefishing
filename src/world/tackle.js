@@ -40,8 +40,12 @@ export const MITT_SKIN = (() => {
   return out;
 })();
 export const SLEEVE_SKIN = [0, 0.06, 0.12, 0.2, 0.3, 0.42, 0.56, 0.72, 0.9].flatMap(z => Array.from({ length: 12 }, (_, j) => new THREE.Vector3(Math.cos(j / 6 * Math.PI) * (0.046 + z * 0.012), Math.sin(j / 6 * Math.PI) * (0.046 + z * 0.012), z)));
+// Colors the angler can change: see GEAR in data/event.js.
+const skins = { mitts: [], rod: [] };
+export function dress(slot, color) { for (const m of skins[slot] ?? []) m.color.set(color); }
+const skin = (slot, m) => { skins[slot].push(m); if (skins[slot][0]) m.color.copy(skins[slot][0].color); return m; };
 export function makeMitt(flip = 1, reach = 0) {      // reach: a sleeve this long that bends at the wrist
-  const g = new THREE.Group(), hide = std('#b07a3e', { roughness: 0.85 }), knit = std('#7d2a22', { roughness: 1 }), wool = std('#26323f', { roughness: 1 });
+  const g = new THREE.Group(), hide = skin('mitts', std('#b07a3e', { roughness: 0.85 })), knit = std('#7d2a22', { roughness: 1 }), wool = std('#26323f', { roughness: 1 });
   const add = (geo, m, p, s, r = [0, 0, 0]) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = true; g.add(o); return o; };
   const ball = new THREE.SphereGeometry(1, 24, 18);
   add(ball, hide, [0, 0, -0.03], [0.047, 0.041, 0.066]); add(ball, hide, [0, -0.004, 0.025], [0.045, 0.039, 0.055]);
@@ -56,7 +60,7 @@ export function makeMitt(flip = 1, reach = 0) {      // reach: a sleeve this lon
 // A mitten closed around a mug that stands at the origin. Every part starts
 // outside `r`, the mug's radius, so the hand can never cut into the cup.
 export function makeGrip(r = 0.043) {
-  const g = new THREE.Group(), hide = std('#b07a3e', { roughness: 0.85 }), knit = std('#7d2a22', { roughness: 1 }), wool = std('#26323f', { roughness: 1 });
+  const g = new THREE.Group(), hide = skin('mitts', std('#b07a3e', { roughness: 0.85 })), knit = std('#7d2a22', { roughness: 1 }), wool = std('#26323f', { roughness: 1 });
   const wrap = (tube, tall, y, from, to) => {
     const R = r + tube + 0.001, m = new THREE.Mesh(new THREE.TorusGeometry(R, tube, 14, 30, Math.abs(to - from)).rotateX(-Math.PI / 2).rotateY(Math.min(from, to)), hide); m.scale.y = tall; m.position.y = y; m.castShadow = true; g.add(m);
     const tip = new THREE.Mesh(new THREE.SphereGeometry(tube, 18, 14), hide); tip.position.set(Math.cos(to) * R, y, -Math.sin(to) * R); tip.scale.y = tall; g.add(tip);
@@ -75,7 +79,7 @@ export class Rod {
     this.group = new THREE.Group(); this.holeZ = holeZ;
     this.base = V(0.31, 0.62, -0.62); this.len = 0.92;
     this.lift = 0.1; this.vel = 0; this.bend = 0; this.bendV = 0; this.spring = 0; this.springV = 0;
-    this.blank = new Tube(18, 7, std('#1c2b33', { roughness: 0.28, metalness: 0.2 })); this.group.add(this.blank.mesh);
+    this.blank = new Tube(18, 7, skin('rod', std('#1c2b33', { roughness: 0.28, metalness: 0.2 }))); this.group.add(this.blank.mesh);
     this.wire = new Tube(8, 5, std('#dfe5e8', { roughness: 0.3, metalness: 0.6 })); this.group.add(this.wire.mesh);
     this.lineMat = new THREE.MeshBasicMaterial({ color: '#2a3238', transparent: true, opacity: 0.8 });
     this.wet = new Tube(6, 4, new THREE.MeshBasicMaterial({ color: '#d5e6ea', transparent: true, opacity: 0.85 })); this.wet.mesh.castShadow = false; this.group.add(this.wet.mesh); this.qp = Array.from({ length: 7 }, () => V()); this.spun = 0; this.sag = 0; this.hang = 0.27;

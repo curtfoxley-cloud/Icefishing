@@ -1,0 +1,40 @@
+import { ENTRY, FEATS, GEAR } from '../data/event.js';
+import { CALENDAR } from '../data/event.js';
+import { SPECIES } from '../data/species.js';
+
+// EventProgressionManager: the record book, the badges and the gear you keep. It lives in
+// the save beside the journal, and saves from before the event simply have none.
+export function book(store) {
+  const E = store.event = (store.event && typeof store.event === 'object' ? store.event : {});
+  E.year ??= CALENDAR.first; E.salt ??= 1 + Math.floor(Math.random() * 1e6); E.cash ??= ENTRY.pocket; E.years ??= []; E.runs ??= []; E.feats ??= {}; E.gear ??= {}; E.wear ??= {}; E.raffles ??= []; E.met ??= false;
+  E.set = { length: 'usual', level: 'normal', porter: false, crowd: 'auto', holes: 1, full: true, ...E.set }; return E;
+}
+export const owns = (E, id) => !!GEAR[id]?.free || !!E.gear[id];
+export function give(E, id) { if (owns(E, id)) return false; E.gear[id] = true; return true; }
+export const worn = (E, slot) => GEAR[E?.wear?.[slot]]?.slot === slot && owns(E, E.wear[slot]) ? E.wear[slot] : `${slot}-plain`;
+
+// Write one finished event in the book. Returns what was new.
+export function finish(E, { year, run, rank, of, best, bestAt, prize, landed, weighed, personal }) {
+  const list = run ? E.runs : E.years, before = E.years.find(y => y.year === year - 1), news = { feats: [], gear: [], cash: prize?.cash ?? 0, record: !!best && !records(E).best.some(b => b.w >= best.w) };
+  const row = { year, rank: rank ?? null, of, landed, weighed, prize: prize?.name ?? null, ...(best && { species: best.species, length: best.length, w: best.w }) };
+  const i = list.findIndex(y => y.year === year); i < 0 ? list.push(row) : list.splice(i, 1, row); E.cash += news.cash;
+  const got = id => { if (!E.feats[id]) { E.feats[id] = year; news.feats.push(id); } }, win = id => give(E, id) && news.gear.push(id);
+  got('first'); win('mitts-jaycee'); if (best) { got('board'); win('rod-red'); if (best.w > 5) got('big'); if (bestAt >= 885) got('wait'); }
+  if (rank && rank <= 150) got('nice'); if (rank && rank <= 50) win('rod-blue'); if (rank && rank <= 10) { got('legend'); win('box-legend'); }
+  if (rank === 1) { got('king'); win('rod-gold'); if (!run && before?.rank === 1) got('again'); }
+  if (new Set(E.years.map(y => y.year)).size >= 3) win('box-event'); if (new Set([...E.years, ...E.runs].map(y => y.year)).size >= 5) got('annual'); if (personal) got('journal'); if (run && rank && rank <= 150) { got('run'); win('pail-run'); }
+  return news;
+}
+export function records(E) {
+  const all = [...E.years, ...E.runs], fish = all.filter(y => y.w), ranks = all.filter(y => y.rank).map(y => y.rank); let streak = 0, top = 0;
+  for (const y of [...E.years].sort((a, b) => a.year - b.year)) { streak = y.rank === 1 ? streak + 1 : 0; top = Math.max(top, streak); }
+  return { entered: all.length, finish: ranks.length ? Math.min(...ranks) : null, best: fish.sort((a, b) => b.w - a.w), weighed: all.reduce((a, y) => a + (y.weighed ?? 0), 0), prizes: all.filter(y => y.prize), wins: all.filter(y => y.rank === 1).length, streak: top };
+}
+
+// For moving a journal between copies: keep only what the game knows.
+export function tidy(d) {
+  if (!d || typeof d !== 'object') return undefined; const n = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo), yr = v => Math.round(n(v, CALENDAR.first, 9999));
+  const rows = l => (Array.isArray(l) ? l.slice(0, 500) : []).filter(y => y && Number.isFinite(y.year)).map(y => ({ year: yr(y.year), rank: Number.isFinite(y.rank) ? Math.round(n(y.rank, 1, 9999)) : null, of: Math.round(n(y.of, 0, 9999)), landed: Math.round(n(y.landed, 0, 999)), weighed: Math.round(n(y.weighed, 0, 999)), prize: typeof y.prize === 'string' ? y.prize.slice(0, 60) : null, ...(Object.hasOwn(SPECIES, y.species ?? '') && { species: y.species, length: n(y.length, 0, 99), w: n(y.w, 0, 199) }) }));
+  const keys = (o, table) => Object.fromEntries(Object.keys(o ?? {}).filter(k => Object.hasOwn(table, k)).map(k => [k, table === FEATS ? yr(o[k]) : true]));
+  return { year: yr(d.year), salt: Math.round(n(d.salt, 1, 1e6)), cash: Math.round(n(d.cash, 0, 1e7)), years: rows(d.years), runs: rows(d.runs), feats: keys(d.feats, FEATS), gear: keys(d.gear, GEAR), wear: Object.fromEntries(Object.entries(d.wear ?? {}).filter(([, v]) => Object.hasOwn(GEAR, v ?? ''))), met: !!d.met };
+}
