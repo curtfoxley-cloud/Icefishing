@@ -132,8 +132,8 @@ export class World {
     if (this.time === 'night') this.head.intensity = 9 * (1 - fill * 0.72);
   }
   // An event: put up its site, or take it down and go back to `lake`. The Extravaganza's site is
-  // built here. Other events bring their own.
-  openSite(lake, o, site) { this.setLake(lake); this.standAt(lake.look); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; }
+  // built here. Other events bring their own, and the way they face.
+  openSite(lake, o, site, view = 0) { this.setLake(lake); this.standAt(lake.look, view); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; }
   closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
   // Work from this hole. It moves to the origin, where the full hole is drawn.
   atHole(h, mine) { this.base.x = h.x; this.base.z = h.z - HOLE_Z; this.site.hideHoles(mine ? [h] : []); this.scenery.near.visible = mine; this.scenery.tracks.visible = false; this.sit(false); }
