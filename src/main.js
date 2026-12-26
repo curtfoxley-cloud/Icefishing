@@ -236,7 +236,7 @@ class Game {
     if (brew?.shaky) g.lift = clamp(inp.lift + b * 0.05 * Math.sin(this.t * 31) * (0.6 + 0.4 * Math.sin(this.t * 5)));
     if (act && F.atHole) F.land();
     if (F.slip > 0.15) { this.zip = (this.zip ?? 0) + dt * (9 + F.slip * 5); if (this.zip > 1) { this.zip %= 1; A.zing(); } this.hum = (this.hum ?? 0) - dt; if (this.hum <= 0) { this.input.buzz(30, clamp(0.25 + F.slip * 0.08), H); this.hum = 0.09; } } else this.spinSound(dt, inp.reel ? 12 : 0, 0.06);
-    if (F.strain > 0.1 && Math.random() < dt * 14) { A.tone({ f: 700 + F.strain * 900, dur: 0.07, gain: 0.05, type: 'triangle' }); this.input.buzz(25, 0.8, H); }
+    if (F.strain > 0.1 && Math.random() < dt * 14) { A.creak(F.strain); this.input.buzz(25, 0.8, H); }
     for (const e of F.drain()) {
       if (e.type === 'run' && F.fish.weight > 1.3 && this.fTips < 3) { this.ui.say('It is running. Let the drag work', 1.8); this.fTips++; }
       if (e.type === 'surface') { A.splash(0.45); this.world.ground.ripple(1); }
