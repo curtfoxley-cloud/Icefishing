@@ -22,3 +22,5 @@ Any of these can be added. A missing one is skipped, except the cannon, which th
 | `anthem` | The national anthem. The ceremony waits for it, up to 110 seconds |
 | `pa-welcome`, `pa-go` and so on | The announcer. The ids are in `PA` in `src/data/event.js` |
 | `pa-call-grill`, `pa-call-coffee`, `pa-call-bait`, `pa-call-outfit` | Vendors calling out |
+
+`cheer.mp3` and `clap.mp3` are applause from the SFX Kit by Wyzowl, released as CC0. They came from the `sfx-brain-kit` package on npm.
