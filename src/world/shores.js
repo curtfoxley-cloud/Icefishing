@@ -29,7 +29,7 @@ function duluth(H) {
   for (let layer = 0; layer < 3; layer++) {
     const k = [1, 0.7, 0.36][layer], q = g.createLinearGradient(0, H * (1 - 0.42 * k), 0, H); q.addColorStop(0, ['#838f9a', '#74818c', '#6b7984'][layer]); q.addColorStop(1, ['#a3b2be', '#98a8b4', '#b4c2cd'][layer]); g.fillStyle = q;
     g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 4) g.lineTo(x, H - hill(x / W) * k * (1 + (layer ? 0.06 * Math.sin(x * 0.013 + layer * 2) : 0))); g.lineTo(W, H); g.fill();
-    for (let i = 0; i < 2600; i++) { const x = rng.next() * W, h = hill(x / W) * k; if (h < 5) continue; const y = H - h * rng.range(layer ? 0.45 : 0.6, 1) + 3; spire(g, rng, x, y, rng.range(4, 9) * (layer ? 1 : 0.8), 118 - layer * 14, 0.2); }
+    for (let i = 0; i < 8000; i++) { const x = rng.next() * W, h = hill(x / W) * k; if (h < 5) continue; const y = H - h * rng.range(layer ? 0.45 : 0.6, 1) + 3; spire(g, rng, x, y, rng.range(4, 9) * (layer ? 1 : 0.8), 104 - layer * 10, 0.2); }
   }
   return [cv, null];
 }
