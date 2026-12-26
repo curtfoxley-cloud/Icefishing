@@ -7,6 +7,8 @@
 // look    what the world builds around you. See world/scenery.js
 //         `sun` puts the sun at a true bearing, in degrees, where the shore gives it away:
 //         at Duluth it comes up over the lake, behind you when you face the hill
+//         `reeds` is a line of dead reeds on a weed edge; `rocks` breaks granite through the ice
+//         `islands` are [bearing, distance, width, height, seed, tree size, rock]
 // rental  the fish house here belongs to a resort, which drills the holes before you come
 // spots   shallowest to deepest. `ice` is the range of thickness in inches; every new
 //         hole draws its own. `view` turns the horizon, in radians. `loons` marks the
@@ -65,6 +67,58 @@ export const LAKES = {
       { id: 'albans', name: 'St. Albans', depth: 21, bottom: 'sand', ground: 'on a sand break in St. Albans Bay', ice: [13, 20], view: 2.5 },
       { id: 'wayzata', name: 'Wayzata Bay', depth: 29, bottom: 'reef', ground: 'off a rock point in Wayzata Bay', ice: [12, 18], view: -2.2 },
       { id: 'crystal', name: 'Crystal Bay', depth: 38, bottom: 'mud', ground: 'over the basin in Crystal Bay', ice: [10, 16], view: -1.0 }
+    ]
+  },
+  leech: {
+    name: 'Leech Lake', at: [-94.4, 47.15], label: 'left',
+    about: 'Wooded points, wide bays and humps. Fish the edges.',
+    fish: { walleye: { water: [11, 28] }, perch: { rate: 1.3, habitat: { sand: 1.6, reef: 1.2 } }, pike: {}, crappie: { water: [14, 34], rate: 0.6 }, bluegill: { rate: 0.7 }, eelpout: { water: [24, 60], habitat: { reef: 1.5, mud: 1.2 }, rate: 1.4 }, whitefish: { water: [36, 60], rate: 0.8 } },
+    look: { shore: 'points', ridge: 0.8, road: true, houses: 'some', bare: 0.35, reeds: true, islands: [[-70, 190, 80, 24, 21, 0.86, 0.06], [62, 210, 70, 23, 22, 0.86, 0.06]] },
+    spots: [
+      { id: 'boy', name: 'Boy Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in sheltered Boy Bay', ice: [22, 30], view: 2.8, loons: true },
+      { id: 'goose', name: 'Goose Island', depth: 15, bottom: 'reef', ground: 'on a rock point by Goose Island', ice: [18, 26], view: 0.95, loons: true },
+      { id: 'edge', name: 'Sand edge', depth: 21, bottom: 'sand', ground: 'where sand meets rock on the main lake', ice: [16, 24], view: -0.9 },
+      { id: 'hump', name: 'Walker hump', depth: 27, bottom: 'reef', ground: 'on top of a hump in Walker Bay', ice: [14, 22], view: -2.0 },
+      { id: 'walker', name: 'Walker Bay', depth: 48, bottom: 'mud', ground: 'over deep mud in Walker Bay', ice: [12, 19], view: 1.55 }
+    ]
+  },
+  red: {
+    name: 'Upper Red Lake', at: [-94.75, 48.13], label: 'left',
+    about: 'Flat, shallow and huge. A town of fish houses. Walleye all day.',
+    fish: { walleye: { water: [6, 16], habitat: { reef: 1.5, sand: 1.2, mud: 1.1 }, rate: 1.3 }, pike: { water: [3, 13] }, perch: { water: [4, 14], rate: 0.8 }, crappie: { water: [9, 16], habitat: { mud: 1.3 }, rate: 0.35 } },
+    look: { shore: 'flats', ridge: 0, road: true, houses: 'wheels', bare: 0.15 },
+    spots: [
+      { id: 'reeds', name: 'Old reeds', depth: 5, bottom: 'weeds', ground: 'beside a dead reed bed', ice: [26, 34], view: 2.4 },
+      { id: 'river', name: 'River mouth', depth: 7, bottom: 'sand', ground: 'on sand off the river mouth', ice: [22, 30], view: 1.2 },
+      { id: 'first', name: 'First break', depth: 9, bottom: 'sand', ground: 'on the first drop from shore', ice: [22, 32], view: 0.1 },
+      { id: 'rocks', name: 'Rock pile', depth: 11, bottom: 'reef', ground: 'on a lone pile of rock', ice: [20, 30], view: -1.2 },
+      { id: 'flat', name: 'The big flat', depth: 14, bottom: 'mud', ground: 'on miles of flat mud', ice: [18, 28], view: -2.4 }
+    ]
+  },
+  vermilion: {
+    name: 'Lake Vermilion', at: [-92.35, 47.88], label: 'right',
+    about: '365 islands of granite and pine. Every bay hides a reef.',
+    fish: { walleye: { water: [13, 32] }, pike: { rate: 1.2 }, perch: {}, crappie: { rate: 0.6 }, bluegill: { rate: 0.8 }, eelpout: { rate: 0.7, water: [24, 50] }, whitefish: { water: [34, 60], rate: 0.8 } },
+    look: { shore: 'shield', ridge: 0, road: false, houses: 'cabins', bare: 0.2, rocks: true, islands: [[-24, 95, 62, 25, 31, 0.8, 0.24], [21, 150, 84, 32, 32, 0.8, 0.22], [64, 105, 74, 27, 33, 0.8, 0.26], [-82, 130, 96, 31, 34, 0.8, 0.22], [118, 100, 66, 26, 35, 0.8, 0.25], [171, 125, 90, 31, 36, 0.8, 0.22], [-135, 92, 58, 24, 37, 0.8, 0.26]] },
+    spots: [
+      { id: 'pike', name: 'Pike Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in shallow Pike Bay', ice: [20, 28], view: 0.1, loons: true },
+      { id: 'narrows', name: 'The narrows', depth: 15, bottom: 'sand', ground: 'on sand in a narrows between islands', ice: [12, 20], view: 1.5 },
+      { id: 'island', name: 'Island reef', depth: 24, bottom: 'reef', ground: 'on a granite reef off an island', ice: [16, 24], view: -0.75, loons: true },
+      { id: 'big', name: 'Big Bay', depth: 33, bottom: 'mud', ground: 'where rock turns to mud in Big Bay', ice: [14, 22], view: 2.65 },
+      { id: 'trench', name: 'The trench', depth: 47, bottom: 'mud', ground: 'in a deep cut between islands', ice: [12, 20], view: -2.1 }
+    ]
+  },
+  gull: {
+    name: 'Gull Lake', at: [-94.35, 46.45], label: 'right',
+    about: 'Resorts under tall red pines. Easy walking and good company.',
+    fish: { walleye: { water: [14, 35], rate: 0.8 }, pike: {}, crappie: { water: [13, 34], habitat: { reef: 1.4, sand: 1.2, mud: 1.2 } }, bluegill: { water: [5, 24], habitat: { weeds: 1.8, reef: 1.2 } }, perch: { rate: 0.6 }, eelpout: { rate: 0.6, water: [24, 55] } },
+    look: { shore: 'resorts', ridge: 0, road: true, houses: 'crowd', bare: 0 },
+    spots: [
+      { id: 'wilson', name: 'Wilson Bay', depth: 8, bottom: 'weeds', ground: 'over weed beds in Wilson Bay', ice: [16, 24], view: 1.3 },
+      { id: 'narrows', name: 'Gull Narrows', depth: 14, bottom: 'sand', ground: 'on sand near the Gull Narrows', ice: [10, 17], view: -0.9 },
+      { id: 'steamboat', name: 'Steamboat Bay', depth: 21, bottom: 'reef', ground: 'off a rocky point in Steamboat Bay', ice: [14, 21], view: 0.1 },
+      { id: 'hump', name: 'Main lake hump', depth: 30, bottom: 'reef', ground: 'on a hump in the main lake', ice: [12, 19], view: 2.5, loons: true },
+      { id: 'basin', name: 'The basin', depth: 38, bottom: 'mud', ground: 'over the main basin', ice: [11, 17], view: -2.2 }
     ]
   }
 };

@@ -67,10 +67,99 @@ function homes(H) {
   return [cv, lc];
 }
 
+// Red pine: a tall bare orange trunk with the green held up high.
+function redpine(g, rng, x, y, h, l) {
+  g.fillStyle = `rgba(${l * 1.0 | 0},${l * 0.74 | 0},${l * 0.62 | 0},1)`; const w = Math.max(1.4, h * 0.022); g.beginPath(); g.moveTo(x - w, y); g.lineTo(x - w * 0.4, y - h * 0.95); g.lineTo(x + w * 0.4, y - h * 0.95); g.lineTo(x + w, y); g.fill();
+  const n = 9; for (let i = 0; i < n; i++) {
+    const t = i / (n - 1), cy = y - h * (0.56 + 0.4 * t), r = h * (0.13 - 0.085 * t) * rng.range(0.7, 1.2), cx = x + rng.range(-1, 1) * r * 0.75;
+    g.fillStyle = gray(l * rng.range(0.7, 0.95)); g.beginPath(); g.ellipse(cx, cy, r, r * 0.42, 0, 0, 7); g.fill();
+    if (rng.chance(0.75)) { g.fillStyle = 'rgba(230,237,246,.62)'; g.beginPath(); g.ellipse(cx - r * 0.1, cy - r * 0.24, r * 0.72, r * 0.17, 0, 0, 7); g.fill(); }
+  }
+}
+// Birch and aspen: a pale trunk and a haze of twigs.
+function birch(g, rng, x, y, h, l) {
+  const lean = rng.range(-0.06, 0.06) * h; g.lineCap = 'round'; g.strokeStyle = `rgba(${l},${l * 1.01 | 0},${l * 1.03 | 0},.95)`; g.lineWidth = Math.max(1, h * 0.022); g.beginPath(); g.moveTo(x, y); g.lineTo(x + lean, y - h * 0.8); g.stroke();
+  g.strokeStyle = gray(l * 0.72, 0.6); g.lineWidth = 0.9; g.beginPath(); for (let i = 0; i < 13; i++) { const t = rng.range(0.4, 0.8), s = rng.chance(0.5) ? 1 : -1, bx = x + lean * t / 0.8, by = y - h * t, k = h * rng.range(0.1, 0.24); g.moveTo(bx, by); g.lineTo(bx + s * k * 0.45, by - k * 0.7); g.lineTo(bx + s * k * 0.5, by - k * 1.2); } g.stroke();
+}
+
+// A strip in true proportion: x and y are the same size on the lake, and `W` is how
+// wide the whole shore is at that size. The picture itself is squeezed to fit.
+function strip({ r, tall, px }) { const [c, g] = canvas(W, px), wide = Math.PI * 2 * r * px / tall; g.scale(W / wide, 1); return [c, g, wide]; }
+
+// Leech Lake: long wooded points, one behind the other, with open bays between them.
+function points(H, shore) {
+  const [cv, g, W] = strip(shore), rng = makeRng(85);
+  const land = (u, k) => Math.max(0, [0.2, 0.08, -0.12][k] + wave(u, [2, [0.42, 0.5, 0.5][k], 0.6 + k * 2.2], [3, [0.2, 0.3, 0.46][k], 2.1 + k * 1.3], [9, 0.05, k]));
+  for (let k = 0; k < 3; k++) {
+    const y0 = H * [0.93, 0.965, 1][k], l = [138, 104, 70][k], tall = [0.3, 0.55, 0.92][k];
+    for (let i = 0; i < W * 0.3; i++) {
+      const x = rng.next() * W, p = land(x / W, k); if (p < 0.06) continue;
+      const h = H * tall * Math.min(1, 0.45 + p) * Math.min(1, p * 5) * rng.range(0.55, 1), y = y0 - p * H * 0.05;
+      rng.chance(0.46) ? birch(g, rng, x, y, h * 0.8, l + 96) : rng.chance(0.3) ? redpine(g, rng, x, y, h, l) : spire(g, rng, x, y, h, l, 0.15);
+    }
+    g.fillStyle = ['#c3cfdc', '#d3dde8', '#e4ebf3'][k]; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) { const p = land(x / W, k); g.lineTo(x, p < 0.03 ? H : y0 - p * H * 0.06); } g.lineTo(W, H); g.fill();
+  }
+  return [cv, null];
+}
+
+// Upper Red Lake: almost nothing. A pencil line of brush, miles away.
+function flats(H, shore) {
+  const [cv, g, W] = strip(shore), rng = makeRng(96), land = u => Math.max(0, 0.36 + wave(u, [1, 0.3, 0.6], [4, 0.13, 2.6], [11, 0.08, 0.4]));
+  for (let i = 0; i < W * 1.2; i++) { const x = rng.next() * W, p = land(x / W); if (p < 0.05) continue; const h = H * p * rng.range(0.5, 1.2); if (rng.chance(0.35)) spire(g, rng, x, H, h, 96, 0.12); else { g.strokeStyle = gray(rng.range(100, 140), 0.75); g.lineWidth = 1.2; g.beginPath(); g.moveTo(x, H); g.lineTo(x + rng.range(-2, 2), H - h * 0.8); g.stroke(); } }
+  const [lc, l] = strip(shore); for (let i = 0; i < 26; i++) { const x = (0.08 + rng.normal() * 0.05 + (i % 3) * 0.31) * W; l.fillStyle = `rgba(255,${200 + rng.range(0, 40) | 0},150,1)`; l.fillRect((x + W) % W, H - rng.range(5, 10), 2.4, 2.4); }
+  return [cv, lc];
+}
+
+// Lake Vermilion: ridges of bare granite with snow on the ledges, spruce and birch
+// growing out of every crack.
+function shield(H, shore) {
+  const [cv, g, W] = strip(shore), rng = makeRng(107);
+  const land = (u, k) => Math.max(0.05, [0.52, 0.36, 0.2][k] + wave(u + k * 0.21, [3, [0.12, 0.13, 0.12][k], 1 + k], [5, 0.09, 2.3 * k], [11, 0.04, 0.7]));
+  for (let k = 0; k < 3; k++) {
+    const l = [124, 100, 76][k], top = x => H - H * land(x / W, k), q = g.createLinearGradient(0, H * 0.3, 0, H); q.addColorStop(0, ['#8d98a5', '#848c98', '#8b8f98'][k]); q.addColorStop(1, ['#a9b5c2', '#a7aeb9', '#a7a4a6'][k]); g.fillStyle = q;
+    g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 5) g.lineTo(x, top(x) + 4 * Math.sin(x * 0.11)); g.lineTo(W, H); g.fill();
+    // ledges: dark cracks, pink-gray faces, snow on every step
+    for (let i = 0; i < W * [0.12, 0.2, 0.3][k]; i++) { const x = rng.next() * W, t = top(x), y = t + (H - t) * rng.range(0.12, 1), w = rng.range(14, 60), h = rng.range(5, 16); g.fillStyle = rng.chance(0.4) ? `rgba(92,78,78,${0.3 + k * 0.2})` : `rgba(66,70,80,${0.3 + k * 0.2})`; g.beginPath(); g.moveTo(x, y); g.lineTo(x + w * 0.9, y + rng.range(-3, 3)); g.lineTo(x + w * rng.range(0.7, 1), y + h); g.lineTo(x + w * 0.1, y + h * rng.range(0.6, 1)); g.fill(); g.fillStyle = 'rgba(236,242,249,.9)'; g.beginPath(); g.moveTo(x - 4, y + 1); g.quadraticCurveTo(x + w * 0.5, y - rng.range(4, 8), x + w + 3, y + 1); g.lineTo(x + w * 0.5, y + 3); g.fill(); }
+    for (let i = 0; i < W * 0.3; i++) { const x = rng.next() * W, t = top(x), y = t + (H - t) * rng.next() ** 1.7 * 0.75 + 5, h = H * rng.range(0.13, 0.27) * (0.8 + k * 0.17); rng.chance(0.2) ? birch(g, rng, x, y, h * 0.85, l + 88) : rng.chance(0.12) ? redpine(g, rng, x, y, h * 1.25, l) : spire(g, rng, x, y, h, l, 0.13); }
+  }
+  return [cv, null];
+}
+
+// Gull Lake: lodges, cabins and stacked docks under big red pines.
+function resorts(H, shore) {
+  const [cv, g, W] = strip(shore), [lc, l] = strip(shore), rng = makeRng(118), rise = u => H * (0.13 + 0.05 * wave(u, [3, 0.8, 1], [7, 0.4, 2]));
+  const wood = (n, lum, lo, hi) => { for (let i = 0; i < n; i++) { const x = rng.next() * W, y = H - rise(x / W) * 0.7, h = H * rng.range(lo, hi); rng.chance(0.62) ? redpine(g, rng, x, y, h, lum) : rng.chance(0.5) ? birch(g, rng, x, y, h * 0.7, lum + 52) : spire(g, rng, x, y, h * 0.75, lum, 0.15); } };
+  wood(W * 0.13, 124, 0.55, 0.9);
+  const q = g.createLinearGradient(0, H * 0.74, 0, H); q.addColorStop(0, '#d2dce8'); q.addColorStop(1, '#eaf0f6'); g.fillStyle = q; g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 6) g.lineTo(x, H - rise(x / W)); g.lineTo(W, H); g.fill();
+  const pane = (x, y, w, h, on) => { g.fillStyle = '#33414d'; g.fillRect(x, y, w, h); if (on) { l.fillStyle = `rgba(255,${186 + rng.range(0, 34) | 0},112,1)`; l.fillRect(x, y, w, h); } };
+  const cabin = (x, y, w, h, wall, roof, k) => {
+    g.fillStyle = wall; g.fillRect(x, y - h, w, h); g.fillStyle = 'rgba(0,0,0,.16)'; for (let r = 3; r < h; r += 3) g.fillRect(x, y - r, w, 0.9);
+    g.fillStyle = roof; g.beginPath(); g.moveTo(x - 4, y - h + 1); g.lineTo(x + w / 2, y - h - k); g.lineTo(x + w + 4, y - h + 1); g.fill(); g.strokeStyle = '#f2f6fa'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 4, y - h); g.lineTo(x + w / 2, y - h - k - 1); g.lineTo(x + w + 4, y - h); g.stroke();
+  };
+  for (let x = 30, i = 0; x < W - 260; i++) {
+    const y = H - rise(x / W) * 0.62;
+    if (i % 9 === 4) {           // the big lodge: a log front, a wall of glass and two long wings
+      for (const [a, b] of [[0, 78], [128, 82]]) { g.fillStyle = '#6d4a33'; g.fillRect(x + a, y - 32, b, 32); g.fillStyle = '#39423f'; g.fillRect(x + a - 3, y - 41, b + 6, 10); g.fillStyle = '#f0f4f9'; g.fillRect(x + a - 3, y - 43, b + 6, 5); for (let k = 0; k < 7; k++) for (const r of [27, 12]) pane(x + a + 5 + k * 10.5, y - r, 5.5, 7, rng.chance(0.75)); }
+      cabin(x + 70, y, 66, 38, '#7d553a', '#39423f', 34); for (let k = 0; k < 5; k++) pane(x + 79 + k * 10, y - 34 - (2 - Math.abs(k - 2)) * 6, 7.5, 28 + (2 - Math.abs(k - 2)) * 6, true); g.fillStyle = '#6e6a66'; g.fillRect(x + 140, y - 72, 8, 40); x += 260;
+    } else {                     // a row of matching cabins
+      const n = rng.int(2, 5), wall = ['#7b3a2c', '#5e4633', '#3f5a4a', '#74553a'][i % 4]; for (let k = 0; k < n; k++) { const cx = x + k * 50, cy = H - rise(cx / W) * 0.66; cabin(cx, cy, 34, 16, wall, '#454b50', 12); pane(cx + 5, cy - 12, 7, 6, rng.chance(0.8)); pane(cx + 21, cy - 12, 7, 6, rng.chance(0.8)); g.fillStyle = '#e8e0cf'; g.fillRect(cx + 14.5, cy - 12, 5, 12); }
+      x += n * 50 + rng.range(20, 90);
+    }
+    const dx = x - rng.range(20, 60); g.fillStyle = '#8b7760'; for (let k = 0; k < 4; k++) g.fillRect(dx + k * 1.5, H - 6 - k * 3, 26, 1.8);      // dock sections stacked for winter
+    l.fillStyle = 'rgba(255,226,176,1)'; l.beginPath(); l.arc(dx + 34, H - 22, 2.2, 0, 7); l.fill(); g.fillStyle = '#4a4a4a'; g.fillRect(dx + 33.4, H - 21, 1.2, 17);
+  }
+  wood(W * 0.022, 88, 0.62, 0.98);
+  return [cv, lc];
+}
+
 export const SHORES = {
   duluth: { r: 900, tall: 210, y: 104, px: 512, haze: 0.42, paint: duluth },
   bog: { r: 520, tall: 27, y: 12.9, px: 112, haze: 0.5, paint: bog },
-  homes: { r: 330, tall: 42, y: 20.2, px: 330, haze: 0.4, paint: homes }
+  homes: { r: 330, tall: 42, y: 20.2, px: 330, haze: 0.4, paint: homes },
+  points: { r: 300, tall: 48, y: 23.2, px: 270, haze: 0.4, paint: points },
+  flats: { r: 1250, tall: 15, y: 7.1, px: 64, haze: 0.8, paint: flats },
+  shield: { r: 300, tall: 62, y: 30.2, px: 330, haze: 0.42, paint: shield },
+  resorts: { r: 300, tall: 48, y: 23.2, px: 270, haze: 0.36, paint: resorts }
 };
 
 // A tuft of dead wild rice, tan and bent, standing in the snow.

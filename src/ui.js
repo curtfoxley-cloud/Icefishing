@@ -85,7 +85,7 @@ export class UI {
   // The state, with a pin on every lake. Tap a pin to read about the lake.
   map(cur, journal, pick) {
     const lake = LAKES[cur], pins = $('pins'); if (!$('mn').firstElementChild) $('mn').innerHTML = MAP_SVG;
-    if (!pins.children.length) for (const l of Object.values(LAKES)) { const b = document.createElement('button'), [x, y] = spotOnMap(l.at); b.dataset.lake = l.id; b.className = l.label; b.style.left = x + '%'; b.style.top = y + '%'; b.append(document.createElement('i'), l.name); b.addEventListener('click', () => pick(l.id)); pins.append(b); }
+    if (!pins.children.length) for (const l of Object.values(LAKES)) { const b = document.createElement('button'), [x, y] = spotOnMap(l.at); b.dataset.lake = l.id; b.className = l.label; b.style.left = x + '%'; b.style.top = y + '%'; b.setAttribute('aria-label', l.name); b.append(document.createElement('i'), l.name.replace(/^Lake (?!of)| Lake$/g, '')); b.addEventListener('click', () => pick(l.id)); pins.append(b); }
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
     const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-facts').textContent = `${S[0].depth} to ${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches.`;
     this.who($('l-who'), Object.keys(lake.fish), journal);

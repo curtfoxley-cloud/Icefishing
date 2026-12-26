@@ -45,9 +45,12 @@ function forest(w, h, seed, { profile, density, size, rock = 0 }) {
     g.beginPath(); g.moveTo(0, h);
     for (let x = 0; x <= w; x += 6) g.lineTo(x, h - Math.max(0, profile(x / w)) * h * rock * (1 + 0.25 * Math.sin(x * 0.07) + 0.15 * Math.sin(x * 0.19)) - 2);
     g.lineTo(w, h); const q = g.createLinearGradient(0, h * (1 - rock * 1.3), 0, h);
-    q.addColorStop(0, '#e6edf6'); q.addColorStop(0.45, '#c9d4e2'); q.addColorStop(1, '#e2e9f2'); g.fillStyle = q; g.fill();
+    (rock > 0.18 ? ['#a5a4aa', '#8b878d', '#76727a'] : ['#e6edf6', '#c9d4e2', '#e2e9f2']).forEach((c, i) => q.addColorStop([0, 0.45, 1][i], c)); g.fillStyle = q; g.fill();
     g.globalCompositeOperation = 'source-atop';
     for (let i = 0; i < w / 14; i++) { const x = rng.next() * w, p = profile(x / w); if (p < 0.2) continue; g.fillStyle = `rgba(74,72,80,${rng.range(0.4, 0.85)})`; const y = h - p * h * rock * rng.range(0.15, 0.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rng.range(8, 26), y - rng.range(2, 8)); g.lineTo(x + rng.range(18, 44), y + rng.range(0, 6)); g.lineTo(x + 6, y + rng.range(4, 12)); g.fill(); }
+    if (rock > 0.18) for (let i = 0; i < w / 5; i++) {        // bare granite: snow only on the ledges
+      const x = rng.next() * w, p = profile(x / w); if (p < 0.12) continue; const y = h - p * h * rock * rng.range(0.05, 1.05), k = rng.range(12, 46); g.fillStyle = 'rgba(238,243,250,.92)'; g.beginPath(); g.moveTo(x - k * 0.5, y + 2); g.quadraticCurveTo(x, y - rng.range(4, 9), x + k * 0.5, y + 2); g.lineTo(x, y + 4); g.fill();
+    }
     g.globalCompositeOperation = 'source-over';
   }
   const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
@@ -81,6 +84,25 @@ export function glowTexture() {
   g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
 }
 
+// The islands on Lake of the Woods.
+const ISLANDS = [[-27, 330, 150, 27, 11, 0.86], [7, 520, 120, 24, 12, 0.8], [46, 270, 190, 30, 13, 0.86], [-88, 420, 260, 30, 14, 0.85], [98, 380, 160, 28, 15, 0.85], [168, 300, 300, 30, 16, 0.85]];
+
+// Many small painted parts, folded into one mesh. Good for a crowd seen from a distance.
+function kit() {
+  const parts = [], glass = [], m = new THREE.Matrix4(), c = new THREE.Color();
+  return {
+    at: new THREE.Matrix4(),
+    add(geo, color, x, y, z, ry = 0, rx = 0, rz = 0) {
+      const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.deleteAttribute('uv'); g.clearGroups(); g.applyMatrix4(m.makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z).premultiply(this.at));
+      if (!color) { glass.push(g); return; } c.set(color); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g);
+    },
+    build(group, winMat) { group.add(new THREE.Mesh(mergeGeometries(parts), atmo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })))); if (glass.length) group.add(new THREE.Mesh(mergeGeometries(glass), winMat)); }
+  };
+}
+const box = (a, b, c) => new THREE.BoxGeometry(a, b, c);
+// The pointed front of a trailer.
+const nose = (h, k = 1) => { const s = new THREE.Shape([new THREE.Vector2(-1.2 * k, 0), new THREE.Vector2(1.2 * k, 0), new THREE.Vector2(0.35, -0.95 * k), new THREE.Vector2(-0.35, -0.95 * k)].reverse()); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -h / 2, 0); };
+
 // Fold a group's solid meshes into one mesh per material. Fewer draws, same picture.
 function fold(g) {
   g.updateMatrixWorld(true); const inv = g.matrixWorld.clone().invert(), by = new Map();
@@ -102,7 +124,7 @@ function makeLake(look, glowTex, snowMat, dark) {
 
   const shore = SHORES[look.shore];
   if (shore) {
-    const [cv, lc] = shore.paint(shore.px), geo = new THREE.CylinderGeometry(shore.r, shore.r, shore.tall, 96, 1, true), far = new THREE.Mesh(geo, backdropMat(tex(cv), 1, shore.haze));
+    const [cv, lc] = shore.paint(shore.px, shore), geo = new THREE.CylinderGeometry(shore.r, shore.r, shore.tall, 96, 1, true), far = new THREE.Mesh(geo, backdropMat(tex(cv), 1, shore.haze));
     far.position.y = shore.y; far.renderOrder = -9; group.add(far); if (lc) lights(geo, lc, far);
   } else pines();
   if (look.shore === 'duluth') {
@@ -113,11 +135,11 @@ function makeLake(look, glowTex, snowMat, dark) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); sea = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); group.add(sea);
     // Sea smoke: the lake is warmer than the air, so it steams.
     const sm = document.createElement('canvas'); sm.width = 1024; sm.height = 64; const q = sm.getContext('2d'); for (let i = 0; i < 260; i++) { const x = rng.range(20, 1004), h = rng.range(14, 58), w = rng.range(5, 18), k = q.createLinearGradient(0, 64, 0, 64 - h); k.addColorStop(0, 'rgba(255,255,255,.3)'); k.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = k; q.beginPath(); q.ellipse(x, 64, w, h, rng.range(-0.2, 0.2), 0, 7); q.fill(); }
-    steam = new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 13, 64, 1, true, -1.3, 2.5), new THREE.MeshBasicMaterial({ map: tex(sm), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 })); steam.material.map.wrapS = THREE.RepeatWrapping; steam.material.map.repeat.x = 3; steam.position.y = 6.2; { const k = steam.geometry.attributes; for (let i = 0; i < k.position.count; i++) { const u = k.uv.getX(i); if (k.position.getY(i) > 0) k.position.setY(i, -6.5 + 13 * Math.min(1, u * 6, (1 - u) * 6)); } }     // it thins out at both ends steam.renderOrder = -7; group.add(steam);
+    steam = new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 13, 64, 1, true, -1.3, 2.5), new THREE.MeshBasicMaterial({ map: tex(sm), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 })); steam.material.map.wrapS = THREE.RepeatWrapping; steam.material.map.repeat.x = 3; steam.position.y = 6.2; { const k = steam.geometry.attributes; for (let i = 0; i < k.position.count; i++) { const u = k.uv.getX(i); if (k.position.getY(i) > 0) k.position.setY(i, -6.5 + 13 * Math.min(1, u * 6, (1 - u) * 6)); } }     /* it thins out at both ends */ steam.renderOrder = -7; group.add(steam);
   }
-  if (look.rice) {
-    const t = tex(riceTuft()), geo = mergeGeometries([0, 1.05, 2.1].map(a => { const q = new THREE.PlaneGeometry(1.05, 1.3).translate(0, 0.62, 0).rotateY(a), k = q.attributes.normal; for (let i = 0; i < k.count; i++) k.setXYZ(i, 0, 1, 0); return q; })), n = 300, m = new THREE.InstancedMesh(geo, atmo(new THREE.MeshLambertMaterial({ map: t, color: '#ffe6c0', alphaToCoverage: true, side: THREE.DoubleSide, forceSinglePass: true }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('void main() {', 'uniform vec3 uTree;\nvoid main() {').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*uTree*.5;\n#include <opaque_fragment>'); sh.uniforms.uTree = uTree; }), n);
-    for (let i = 0; i < n; i++) { const bed = i % 6, a = bed * 1.05 + 0.42 + rng.normal() * 0.2, d = 7.5 + (bed * 7 % 11) * 1.4 + Math.abs(rng.normal()) * 15, x = Math.sin(a) * d, z = -Math.cos(a) * d, s = rng.range(0.6, 1.15); M.compose(V(x, snowHeight(x, z) - 0.05, z), Q.setFromEuler(E.set(0, rng.range(0, 6), 0)), V(s, s * rng.range(0.7, 1.1), s)); m.setMatrixAt(i, M); }
+  if (look.rice || look.reeds) {
+    const t = tex(riceTuft()), geo = mergeGeometries([0, 1.05, 2.1].map(a => { const q = new THREE.PlaneGeometry(1.05, 1.3).translate(0, 0.62, 0).rotateY(a), k = q.attributes.normal; for (let i = 0; i < k.count; i++) k.setXYZ(i, 0, 1, 0); return q; })), n = look.reeds ? 170 : 300, m = new THREE.InstancedMesh(geo, atmo(new THREE.MeshLambertMaterial({ map: t, color: '#ffe6c0', alphaToCoverage: true, side: THREE.DoubleSide, forceSinglePass: true }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('void main() {', 'uniform vec3 uTree;\nvoid main() {').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*uTree*.5;\n#include <opaque_fragment>'); sh.uniforms.uTree = uTree; }), n);
+    for (let i = 0; i < n; i++) { const bed = i % 6, a = bed * 1.05 + 0.42 + rng.normal() * 0.2, d = 7.5 + (bed * 7 % 11) * 1.4 + Math.abs(rng.normal()) * 15, q = i / n * 2 - 1, x = look.reeds ? -34 + 13 * Math.sin(q * 5) + rng.normal() * 1.1 : Math.sin(a) * d, z = look.reeds ? q * 62 + rng.normal() * 1.6 : -Math.cos(a) * d, s = rng.range(0.6, 1.15); M.compose(V(x, snowHeight(x, z) - 0.05, z), Q.setFromEuler(E.set(0, rng.range(0, 6), 0)), V(s, s * rng.range(0.7, 1.1), s)); m.setMatrixAt(i, M); }
     m.frustumCulled = false; group.add(m);
   }
 
@@ -127,14 +149,19 @@ function makeLake(look, glowTex, snowMat, dark) {
     backdropMat(forest(2048, 96, 3, { density: 0.5, size: 0.8, profile: u => 0.5 + 0.28 * Math.sin(u * 12.6) + 0.2 * Math.sin(u * 31.4 + 2) }), 3));
   far.position.y = 14.2; far.renderOrder = -9; group.add(far);
 
-  const isl = (az, dist, width, height, seed, size) => {
-    const tex = forest(Math.min(2048, width * 9 | 0), 320, seed, { density: 0.12, size, rock: 0.14, profile: u => Math.pow(Math.sin(Math.PI * u), 0.55) * (0.72 + 0.2 * Math.sin(u * 9 + seed) + 0.12 * Math.sin(u * 23 + seed)) });
-    const m = new THREE.Mesh(new THREE.PlaneGeometry(width, height), backdropMat(tex));
+  for (const i of ISLANDS) isl(...i);
+  }
+  function isl(az, dist, width, height, seed, size, rock = 0.14) {
+    const tex = forest(Math.min(2048, width * 9 | 0), 320, seed, { density: 0.12, size, rock, profile: u => Math.pow(Math.sin(Math.PI * u), 0.55) * (0.72 + 0.2 * Math.sin(u * 9 + seed) + 0.12 * Math.sin(u * 23 + seed)) });
+    const m = new THREE.Mesh(new THREE.PlaneGeometry(width, height), backdropMat(tex, 1, shore?.haze ?? 1));
     const a = THREE.MathUtils.degToRad(az); m.position.set(Math.sin(a) * dist, height / 2 - 0.35, -Math.cos(a) * dist); m.rotation.y = -a; m.renderOrder = -8 + (900 - dist) / 1000;
     group.add(m);
-  };
-  isl(-27, 330, 150, 27, 11, 0.86); isl(7, 520, 120, 24, 12, 0.8); isl(46, 270, 190, 30, 13, 0.86);
-  isl(-88, 420, 260, 30, 14, 0.85); isl(98, 380, 160, 28, 15, 0.85); isl(168, 300, 300, 30, 16, 0.85);
+  }
+  for (const i of look.islands ?? []) isl(...i);
+  if (look.rocks) {             // granite that breaks the ice, each with its own cap of snow
+    const n = 64, stone = new THREE.InstancedMesh(new THREE.DodecahedronGeometry(1, 0), atmo(new THREE.MeshStandardMaterial({ color: '#77727a', roughness: 0.95, flatShading: true })), n), cap = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 5, 0, 7, 0, 1.5), snowMat, n);
+    for (let i = 0; i < n; i++) { const pile = i % 8, a = pile * 0.785 + 0.33 + rng.normal() * 0.09, d = 38 + (pile * 5 % 8) * 4 + rng.normal() * 2.4, x = Math.sin(a) * d, z = -Math.cos(a) * d, s = rng.range(0.35, 1.5), y = snowHeight(x, z); M.compose(V(x, y + s * 0.12, z), Q.setFromEuler(E.set(rng.range(-0.3, 0.3), rng.range(0, 6), rng.range(-0.3, 0.3))), V(s * 1.3, s * 0.75, s)); stone.setMatrixAt(i, M); M.compose(V(x, y + s * 0.52, z), Q.identity(), V(s * 0.98, s * 0.36, s * 0.8)); cap.setMatrixAt(i, M); }
+    group.add(stone, cap);
   }
 
   // Pressure ridge: slabs shoved up along a crooked line. Superior shoves harder.
@@ -198,10 +225,41 @@ function makeLake(look, glowTex, snowMat, dark) {
     for (const [px, pz, ry] of [[0, 1.11, 0], [1.11, 0, Math.PI / 2], [-1.11, 0, -Math.PI / 2]]) { const w = new THREE.Mesh(new THREE.PlaneGeometry(0.62, 0.42), winMat); w.position.set(px * 1.005, 1.05, pz * 1.005); w.rotation.set(0, ry, 0); w.rotateX(-0.11); w.translateZ(0.012); h.add(w); }
     glow(h, 9, 4.6, 1.1); set(h, x, z, rot, 1); fold(h);
   }
+  // A house on wheels, dropped down on the ice. Upper Red Lake grows whole towns of them.
+  const mark = (x, z) => { const o = new THREE.Object3D(); o.position.set(x, snowHeight(x, z) - 0.1, z); o.userData.house = true; group.add(o); return o; };
+  function wheelhouse(k, x, z, rot, wall, stripe, lamp) {
+    const o = mark(x, z); o.rotation.y = rot; o.updateMatrix(); k.at.copy(o.matrix);
+    k.add(box(2.4, 2.05, 5), wall, 0, 1.2, 0); k.add(nose(2.05), wall, 0, 1.2, 2.49); k.add(nose(0.34, 1.01), stripe, 0, 0.72, 2.49); k.add(nose(0.1, 1.02), '#e9eff6', 0, 2.28, 2.49); k.add(box(2.43, 0.34, 5.02), stripe, 0, 0.72, 0); k.add(box(2.42, 0.07, 5.02), stripe, 0, 1.95, 0); k.add(box(2.46, 0.1, 5.1), '#e9eff6', 0, 2.28, 0); k.add(box(0.1, 0.1, 1.5), '#2a2c31', 0, 0.3, 4.1);
+    for (const s of [-1, 1]) { k.add(box(0.12, 0.34, 1.5), '#22252a', s * 1.2, 0.3, -0.5); k.add(box(0.02, 0.5, 0.8), null, s * 1.222, 1.5, 1.2); k.add(box(0.02, 0.5, 0.8), null, s * 1.222, 1.5, -1.6); }
+    k.add(box(0.03, 1.62, 0.7), '#f4f4f2', 1.215, 1.12, 0); k.add(box(0.8, 0.45, 0.02), null, 0, 1.55, -2.512); k.add(box(3.1, 0.3, 5.8), '#eaf0f7', 0, 0.12, 0); if (lamp) glow(o, 11, 5.4, 1.4);
+  }
+  function truck(k, x, z, rot, color) {
+    const o = mark(x, z); o.rotation.y = rot; o.updateMatrix(); k.at.copy(o.matrix);
+    k.add(box(1.9, 0.62, 5.3), color, 0, 0.88, 0); k.add(box(1.76, 0.66, 1.9), color, 0, 1.5, 0.35); k.add(box(1.78, 0.42, 1.55), '#1f2a33', 0, 1.53, 0.35); k.add(box(1.6, 0.42, 1.94), '#1f2a33', 0, 1.53, 0.35); k.add(box(1.8, 0.08, 1.95), '#e9eff6', 0, 1.86, 0.35); k.add(box(1.6, 0.06, 1.75), '#e9eff6', 0, 1.2, -1.6); k.add(box(1.92, 0.16, 0.1), '#8d949b', 0, 0.72, 2.66);
+    for (const s of [-1, 1]) for (const q of [-1.6, 1.7]) k.add(new THREE.CylinderGeometry(0.4, 0.4, 0.26, 14), '#17191c', s * 0.86, 0.46, q, 0, 0, Math.PI / 2);
+  }
+  // Someone else out here, sitting on a bucket with a short rod.
+  const people = [];
+  function angler(k, x, z, rot, coat, hat) {
+    k.at.makeRotationY(rot).setPosition(x, snowHeight(x, z), z); people.push({ x, z });
+    k.add(new THREE.CylinderGeometry(0.16, 0.14, 0.36, 10), '#dfe2de', 0, 0.2, 0); k.add(new THREE.CapsuleGeometry(0.2, 0.4, 3, 9), coat, 0, 0.72, 0.03, 0, 0.16); k.add(new THREE.SphereGeometry(0.12, 9, 7), '#c79a80', 0, 1.17, 0.12); k.add(new THREE.SphereGeometry(0.145, 9, 6, 0, 7, 0, 1.7), hat, 0, 1.2, 0.09);
+    for (const s of [-1, 1]) { k.add(new THREE.CapsuleGeometry(0.075, 0.34, 2, 7), '#22282f', s * 0.13, 0.4, 0.24, 0, 1.45); k.add(new THREE.CapsuleGeometry(0.065, 0.34, 2, 7), '#22282f', s * 0.14, 0.22, 0.47); k.add(new THREE.CapsuleGeometry(0.06, 0.32, 2, 7), coat, s * 0.2, 0.78, 0.2, 0, 1.0); }
+    k.add(box(0.014, 0.014, 0.75), '#c8472b', 0.14, 0.72, 0.68, 0, 0.18); k.add(new THREE.CylinderGeometry(0.24, 0.3, 0.05, 12), '#c4d4e0', 0.14, 0.05, 1.05);
+  }
   const VILLAGE = [[-7.2, -13.5, 0.62, '#7c2f28', '#e6dfd0'], [9.5, -31, -0.35, '#2f4d3d', '#d9d2bd'], [-24, -40, 0.9, '#3b5368', '#dfe3e6'], [24, -52, 0.2, '#8a7a5c', '#4b3a2a'], [-9, -58, -0.5, '#54585e', '#c8472b'], [41, -46, 1.2, '#6d2c30', '#e8e0cf'], [20, 16, 2.4, '#38506a', '#e6e2d6'], [-19, 11, 1.9, '#4d5a3c', '#d9d2bd']];
   const TOWN = [[-8.5, -14, 0.5, '#d8d4c8', '#2c5a7a'], [6.5, -21, -0.5, '#2c5a7a', '#eef0ee'], [-15, -25, 0.3, '#a33b2c', '#f0e8d8'], [16, -34, 0.1, '#e0b23c', '#3a3a3a'], [-4, -37, -0.2, '#3f6b4c', '#eee8d6'], [27, -22, 1.3, '#6b7780', '#e8ecee'], [-27, -12, 1.5, '#7b4a7a', '#efe6ea'], [18, 14, 2.4, '#4a6f8c', '#eee8d6'], [-17, 13, 1.9, '#b8502e', '#eee8d6']];
-  if (look.houses === 'tents') [[-8, -15, 0.5, '#b3372a'], [-7, -33, 0.2, '#2f5f8f'], [-21, -31, 0.2, '#c96a1e'], [17, 15, 2.2, '#b3372a']].forEach((t, i) => tent(...t, i + 1));
-  else (look.houses === 'town' ? TOWN : look.houses === 'few' ? [[-13, -21, 0.7, '#6b4a34', '#d9d2bd'], [27, 24, 2.2, '#4d5a3c', '#d9d2bd']] : VILLAGE).forEach((h, i) => house(...h, i + 1));
+  if (look.houses === 'wheels') {
+    const k = kit(), C = [['#e8e8e4', '#a3342a'], ['#d9dce0', '#2d5580'], ['#4d555e', '#c9ced3'], ['#ece7da', '#3f6b4c'], ['#c9ced3', '#24282d'], ['#e8e8e4', '#d08a26']];
+    [[-9, -15.5, 0.7], [-17, -21, 0.9], [-12, -29, 0.4], [10, -34, -0.5], [-27, -33, 1.2], [26, -47, 0.3], [35, -40, 1.4], [30, -60, 0.1], [44, -55, 0.8], [-52, -62, 0.6], [-60, -52, 1.3], [-46, -76, 0.2], [18, 17, 2.4], [27, 23, 2.0], [16, 30, 2.7], [-20, 14, 1.9], [-31, 22, 1.4], [-3, -92, 0.4], [6, -99, 1.0], [70, 8, 0.5], [78, -4, 1.1], [-74, 4, 0.7], [-3, 74, 0.2], [9, 82, 0.9]].forEach(([x, z, a], i) => wheelhouse(k, x, z, a, ...C[i * 5 % 6], i < 16));
+    truck(k, -5.2, -20.5, 0.9, '#7c2620'); truck(k, 31, -51, 0.6, '#2c3e52'); truck(k, 14.5, 23, 2.2, '#8b9299'); truck(k, -22, -27, 0.5, '#33373b'); k.build(group, winMat);
+  } else if (look.houses === 'crowd') {
+    const k = kit(), coats = ['#c8562a', '#2b3f58', '#4c5a3c', '#7a2f2b', '#23272c', '#3d6b78', '#a88436'], hats = ['#c8472b', '#22272c', '#e0a32a', '#4c5a3c', '#e6e2d6'];
+    house(-13, -22, 0.6, '#7c2f28', '#e6dfd0', 1); house(24, -40, 0.2, '#3f5a4a', '#e6dfd0', 2); house(20, 17, 2.4, '#5e4633', '#d9d2bd', 3);
+    [[-7.5, -13, 0.4, '#b3372a'], [8, -22, 0.2, '#2f5f8f'], [-24, -34, 0.7, '#c96a1e'], [-2, -40, 0.1, '#2f5f8f'], [-18, 12, 1.9, '#b3372a']].forEach((t, i) => tent(...t, i + 2));
+    for (let i = 0; i < 30; i++) { const a = i * 2.399 + 0.5, d = 14 + (i * 7 % 30) * 1.5, x = Math.sin(a) * d, z = -Math.cos(a) * d; if (group.children.some(o => o.userData.house && Math.hypot(o.position.x - x, o.position.z - z) < 3.6)) continue; angler(k, x, z, rng.range(0, 6.3), coats[i % 7], hats[i * 3 % 5]); if (i % 4 === 0) angler(k, x + 1.7, z + 0.6, rng.range(0, 6.3), coats[(i + 3) % 7], hats[i % 5]); }
+    k.build(group, winMat);
+  } else if (look.houses === 'tents') [[-8, -15, 0.5, '#b3372a'], [-7, -33, 0.2, '#2f5f8f'], [-21, -31, 0.2, '#c96a1e'], [17, 15, 2.2, '#b3372a']].forEach((t, i) => tent(...t, i + 1));
+  else (look.houses === 'town' ? TOWN : look.houses === 'some' ? [[-14, -24, 0.7, '#3b5368', '#dfe3e6'], [12, -38, -0.3, '#7c2f28', '#e6dfd0'], [-31, -50, 0.5, '#8a7a5c', '#4b3a2a'], [23, 18, 2.3, '#2f4d3d', '#d9d2bd']] : look.houses === 'cabins' ? [[-10, -19, 0.6, '#6b4a34', '#c8a66a'], [25, 21, 2.2, '#7a5a3c', '#3f5a4a']] : look.houses === 'few' ? [[-13, -21, 0.7, '#6b4a34', '#d9d2bd'], [27, 24, 2.2, '#4d5a3c', '#d9d2bd']] : VILLAGE).forEach((h, i) => house(...h, i + 1));
 
   // Ice road, marked the usual way: old Christmas trees stuck in the snow.
   let trees = [];
@@ -223,6 +281,7 @@ function makeLake(look, glowTex, snowMat, dark) {
   group.add(cone, capI);
   trees = Array.from({ length: 14 }, (_, i) => ({ x: roadX(6 - i * 9) - 3.2, z: 6 - i * 9 }));
   }
+  trees.push(...people);
   const homes = group.children.filter(o => o.userData.house), door = homes[0], houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6);
   houseLamp.position.set(door.position.x * 0.71, 1.5, door.position.z * 0.83); group.add(houseLamp);
   const smokeCol = new THREE.Color();
