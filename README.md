@@ -52,6 +52,7 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 - `src/world/duluth.js` draws the Lift Bridge, the canal lights and the town, set out in real metres.
 - `src/voice` is where recordings go. Its README says how to name them. `npm run build` packs them in.
 - `npm run balance` plays the simulation with bots and prints catch rates and fight lengths. Add a lake id, such as `npm run balance superior`.
+- `npm run rates` plays 20 minutes with a jig and a second rod on every spot, time and weather, and prints how often fish come. Add a lake id for one lake. The aim is about 10 fish in 20 minutes.
 
 Lake depths and fish lists start from Minnesota DNR and Lake-Link pages, then bend to suit the game. Spot names are made up, except the bays on Lake Minnetonka. The state outline is US Census boundary data.
 

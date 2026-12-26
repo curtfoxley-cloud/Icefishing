@@ -45,7 +45,8 @@ export function makeShanty() {
   const panes = [], glass = new THREE.MeshBasicMaterial({ map: frostPane(), transparent: true, depthWrite: false, side: THREE.DoubleSide });
   const frame = (x, y, z, w, h, ry) => {
     const c = Math.cos(ry), s = Math.sin(ry), at = (a, b, gw, gh, d = 0.03) => put(box(gw, gh, d), trim, x + a * c, y + b, z - a * s, 0, ry);
-    at(0, h / 2 + 0.03, w + 0.14, 0.06, 0.12); at(0, -h / 2 - 0.03, w + 0.18, 0.05, 0.18); at(-w / 2 - 0.03, 0, 0.06, h, 0.12); at(w / 2 + 0.03, 0, 0.06, h, 0.12); at(0, 0, 0.022, h); at(0, 0, w, 0.022);
+    // The frame laps a little into the opening. Flush with it, the two woods flicker.
+    at(0, h / 2 + 0.025, w + 0.14, 0.06, 0.12); at(0, -h / 2 - 0.03, w + 0.18, 0.05, 0.18); at(-w / 2 - 0.025, 0, 0.06, h, 0.12); at(w / 2 + 0.025, 0, 0.06, h, 0.12); at(0, 0, 0.022, h); at(0, 0, w, 0.022);
     const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), glass); p.position.set(x, y, z); p.rotation.y = ry; p.renderOrder = 6; root.add(p); panes.push(p);
   };
   const W = R.x1 - R.x0, D = R.z1 - R.z0, sill = 0.98, hi = 0.62;
@@ -57,7 +58,7 @@ export function makeShanty() {
   const fl = new THREE.Shape([[R.x0, -R.z1], [R.x1, -R.z1], [R.x1, -R.z0], [R.x0, -R.z0]].map(p => new THREE.Vector2(...p))); fl.holes.push(new THREE.Path([[-0.5, 1.2], [-0.5, 2.04], [0.5, 2.04], [0.5, 1.2]].map(p => new THREE.Vector2(...p))));
   fl.holes.push(new THREE.Path().absarc(SECOND.x, -SECOND.z, 0.2, 0, Math.PI * 2, true));
   const fg = new THREE.ExtrudeGeometry(fl, { depth: 0.07, bevelEnabled: false, curveSegments: 24 }); fg.clearGroups(); { const uv = fg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.3, uv.getY(i) / 1.3); } put(fg, ply, 0, R.floor - 0.07, 0, -Math.PI / 2);
-  for (const [x, z, w, d] of [[0, -1.185, 1.1, 0.05], [0, -2.055, 1.1, 0.05], [-0.525, -1.62, 0.05, 0.9], [0.525, -1.62, 0.05, 0.9]]) put(box(w, 0.035, d), trim, x, R.floor + 0.012, z);
+  for (const [x, z, w, d] of [[0, -1.185, 1.1, 0.05], [0, -2.055, 1.1, 0.05], [-0.52, -1.62, 0.05, 0.9], [0.52, -1.62, 0.05, 0.9]]) put(box(w, 0.035, d), trim, x, R.floor + 0.012, z);
 
   put(new THREE.TorusGeometry(0.205, 0.014, 8, 36).rotateX(Math.PI / 2), trim, SECOND.x, R.floor + 0.004, SECOND.z);
 

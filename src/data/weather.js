@@ -32,6 +32,9 @@ const channels = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16));
 const blend = (a, b, k) => { const p = channels(a), q = channels(b); return '#' + p.map((v, i) => Math.round(v + (q[i] - v) * k).toString(16).padStart(2, '0')).join(''); };
 const lerp = (a, b, k) => a + (b - a) * k;
 
+// Northern lights are a treat: this share of nights has them, if the sky is clear enough.
+export const AURORA = 0.2;
+
 // Everything the world needs to draw one kind of weather. `open` is how exposed the
 // spot is: 1 is usual, less is sheltered.
 export function conditions(time, air, open = 1) {

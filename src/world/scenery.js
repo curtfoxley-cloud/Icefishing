@@ -29,6 +29,12 @@ function tree(g, rng, x, base, h, shade) {
     }
   }
 }
+// Drawing a tree takes hundreds of strokes, so a forest is stamped from a few of them.
+const stamps = {};
+function stamp(g, rng, x, base, h, shade) {
+  const S = 256, set = (stamps[shade] ??= Array.from({ length: 9 }, (_, i) => { const cv = document.createElement('canvas'); cv.width = S * 0.62; cv.height = S + 6; tree(cv.getContext('2d'), makeRng(shade * 31 + i), S * 0.31, S + 2, S - 2, shade); return cv; }));
+  const k = h / S, w = S * 0.62 * k * rng.range(0.88, 1.12), t = set[rng.int(0, 8)], flip = rng.chance(0.5) ? -1 : 1; g.save(); g.translate(x, base - h); g.scale(flip, 1); g.drawImage(t, -w / 2, 0, w, h * (S + 6) / S); g.restore();
+}
 function forest(w, h, seed, { profile, density, size, rock = 0 }) {
   const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
   const g = cv.getContext('2d'), rng = makeRng(seed);
@@ -38,7 +44,7 @@ function forest(w, h, seed, { profile, density, size, rock = 0 }) {
     for (const x of xs) {
       const p = profile(x / w); if (p <= 0.04) continue;
       const th = h * size * p * rng.range(0.5, 1) * (1 - layer * 0.13);
-      tree(g, rng, x, h - h * 0.03 - p * h * rock * (1 - layer * 0.4), th, 95 - layer * 26);
+      stamp(g, rng, x, h - h * 0.03 - p * h * rock * (1 - layer * 0.4), th, 95 - layer * 26);
     }
   }
   if (rock) {            // granite and snow at the waterline

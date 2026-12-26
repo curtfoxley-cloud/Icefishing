@@ -18,12 +18,12 @@ export const HOLE_Z = -1.62;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rad = THREE.MathUtils.degToRad;
 
 export class World {
-  constructor(canvas) {
+  constructor(canvas, lake = LAKES.lotw) {
     const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
     r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
     const phone = this.phone = matchMedia('(pointer: coarse)').matches; this.scale = Math.min(devicePixelRatio || 1, phone ? 1.3 : 1.75); this.frames = []; r.shadowMap.autoUpdate = false; this.odd = 0;
     const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(56, 1, 0.05, 2200); this.cam.rotation.order = 'YXZ'; s.add(this.cam);
-    this.sky = makeSky(); s.add(this.sky); this.ground = makeGround(); s.add(this.ground.group); this.scenery = makeScenery(); this.shanty = makeShanty(); this.setLake(LAKES.lotw, true); s.add(this.scenery.group);
+    this.sky = makeSky(); s.add(this.sky); this.ground = makeGround(); s.add(this.ground.group); this.scenery = makeScenery(); this.shanty = makeShanty(); this.setLake(lake, true); s.add(this.scenery.group);
     this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(phone ? 1024 : 1536, phone ? 1024 : 1536); const c = this.sun.shadow.camera; c.left = c.bottom = -7; c.right = c.top = 7; c.near = 1; c.far = 60; this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.012; this.sun.target.position.set(0, 0, -2.6); s.add(this.sun, this.sun.target);
     this.hemi = new THREE.HemisphereLight('#fff', '#fff', 1); s.add(this.hemi);
     this.head = new THREE.SpotLight('#dfeaff', 0, 26, 0.55, 0.75, 1.3); this.head.position.set(0, 0.12, 0); this.cam.add(this.head, this.head.target); this.head.target.position.set(0, -0.32, -1.5);
@@ -199,11 +199,11 @@ export class World {
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
   setSpot(spot) {
-    this.scenery.far.rotation.y = this.view = spot.view; const real = this.lake.look.sun?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
+    this.scenery.far.rotation.y = this.view = spot.view; if (!this.T) return; const real = this.lake.look.sun?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
     if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }
   }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.
-  lamps() { const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
+  lamps() { if (!this.T) return; const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
   // Step into the fish house, or back out on the open ice.
   goInside(on) {
     if (this.shanty.root.visible === on) return; this.shanty.root.visible = on; this.scenery.near.visible = this.scenery.tracks.visible = !on; const b = this.snow.userData; b.uMin.value.set(ROOM.x0, 0, ROOM.z0); b.uMax.value.set(ROOM.x1, on ? ROOM.top : -1, ROOM.z1);
@@ -212,6 +212,12 @@ export class World {
   setLake(lake, first) {
     if (this.lake === lake) return; this.lake = lake; this.scenery.setLake(lake.look); this.shanty.setRental(!!lake.rental); this.ground.uBare.value = lake.look.bare; this.blockView = null;
     if (!first) { this.scenery.apply(this.T); this.lamps(); this.dirty = true; }
+  }
+  // Build the shaders for what is on screen without holding up the page. The rest follow
+  // later, so nothing stalls the first time it shows.
+  async warm(all) {
+    const s = this.scene, kids = s.children; if (!all) s.children = kids.filter(o => o.visible);
+    const built = this.r.compileAsync(s, this.cam); s.children = kids; await built;
   }
   render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); }
 }

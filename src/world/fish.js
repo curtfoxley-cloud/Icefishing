@@ -74,7 +74,8 @@ function sample(pts, x) {
   return pts.at(-1)[1];
 }
 
-function paint(id, seed = 4) {
+// `plain` stops at the outline, for fish you have not met yet.
+function paint(id, plain, seed = 4) {
   const S = SHAPES[id], cv = document.createElement('canvas'); cv.width = W; cv.height = H;
   const g = cv.getContext('2d'), rng = makeRng(seed), top = x => sample(S.top, x), bot = x => sample(S.bot, x);
   // fins ------------------------------------------------------------------
@@ -136,7 +137,7 @@ function paint(id, seed = 4) {
   // body ------------------------------------------------------------------
   g.save(); g.beginPath(); g.moveTo(X(0), Y(top(0)));
   const end = S.top.at(-1)[0];
-  for (let x = 0; x <= end; x += .006) g.lineTo(X(x), Y(top(x) + .004)); for (let x = end; x >= 0; x -= .006) g.lineTo(X(x), Y(bot(x) - .004)); g.closePath(); g.clip();
+  for (let x = 0; x <= end; x += .006) g.lineTo(X(x), Y(top(x) + .004)); for (let x = end; x >= 0; x -= .006) g.lineTo(X(x), Y(bot(x) - .004)); g.closePath(); if (plain) { g.fill(); g.restore(); return cv; } g.clip();
   for (let px = 0; px < end * W + 4; px += 4) { const x = px / W, q = g.createLinearGradient(0, Y(top(x)), 0, Y(bot(x))); q.addColorStop(0, S.back); q.addColorStop(.3, S.back + 'dd'); q.addColorStop(.52, S.side); q.addColorStop(.78, S.belly); q.addColorStop(1, S.belly); g.fillStyle = S.side; g.fillRect(px, 0, 5, H); g.fillStyle = q; g.fillRect(px, 0, 5, H); }
   const blot = (x, y, a, b, r, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(X(x), Y(y), a, b, r, 0, 7); g.fill(); };
   g.filter = 'blur(5px)';
@@ -152,7 +153,9 @@ function paint(id, seed = 4) {
   if (id === 'laketrout') for (let i = 0; i < 430; i++) { const x = rng.range(.03, .86), y = rng.range(bot(x) * .55, top(x)); blot(x, y, rng.range(2.5, 6), rng.range(2, 4.5), rng.range(0, 3), 'rgba(226,224,200,.62)'); }
   if (id === 'pike') { g.filter = 'blur(1px)'; for (let r = 0; r < 8; r++) for (let i = 0; i < 24; i++) { const x = .2 + i * .028 + (r % 2) * .014 + rng.range(-.005, .005), t = top(x), b = bot(x), y = t * .84 + (b - t) * r * .098; blot(x, y, rng.range(8, 13), rng.range(3.2, 5), rng.range(-.15, .15), 'rgba(232,226,160,.74)'); } g.filter = 'none'; }
   else if (id !== 'eelpout') {                  // scales
-    for (let ix = .17; ix < end; ix += .0098) for (let k = 0, y = bot(ix); y < top(ix); y += .0078, k++) { const x = ix + (k % 2) * .0049; g.strokeStyle = 'rgba(20,18,8,.2)'; g.lineWidth = 1; g.beginPath(); g.arc(X(x), Y(y), 5, -1.2, 1.2); g.stroke(); if (rng.chance(id === 'walleye' ? .5 : .3) && y > bot(ix) * .55) { g.fillStyle = id === 'whitefish' || id === 'coho' ? 'rgba(255,255,255,.5)' : id === 'walleye' ? 'rgba(246,208,92,.4)' : 'rgba(255,240,190,.2)'; g.fillRect(X(x) - 2, Y(y) - 1.5, 4, 3); } }
+    const rows = new Path2D();        // one path for all of them: thousands of strokes took seconds on a phone
+    for (let ix = .17; ix < end; ix += .0098) for (let k = 0, y = bot(ix); y < top(ix); y += .0078, k++) { const x = ix + (k % 2) * .0049; rows.moveTo(X(x) + 5 * Math.cos(1.2), Y(y) - 5 * Math.sin(1.2)); rows.arc(X(x), Y(y), 5, -1.2, 1.2); if (rng.chance(id === 'walleye' ? .5 : .3) && y > bot(ix) * .55) { g.fillStyle = id === 'whitefish' || id === 'coho' ? 'rgba(255,255,255,.5)' : id === 'walleye' ? 'rgba(246,208,92,.4)' : 'rgba(255,240,190,.2)'; g.fillRect(X(x) - 2, Y(y) - 1.5, 4, 3); } }
+    g.strokeStyle = 'rgba(20,18,8,.2)'; g.lineWidth = 1; g.stroke(rows);
   }
   g.strokeStyle = 'rgba(30,26,12,.4)'; g.lineWidth = 2; g.beginPath(); for (let x = .2; x < end; x += .01) { const y = top(x) * .34 + bot(x) * .02; x === .2 ? g.moveTo(X(x), Y(y)) : g.lineTo(X(x), Y(y)); } g.stroke();
   // head: gill plate, mouth
@@ -171,6 +174,8 @@ function paint(id, seed = 4) {
 
 const cache = {};
 export function fishCanvas(id) { return (cache[id] ??= paint(id)); }
+export const fishOutline = id => paint(id, true);
+export const painted = id => !!cache[id];
 
 // The body at local x, as an upright oval: its middle, half its height, half its width.
 function oval(id, x) {

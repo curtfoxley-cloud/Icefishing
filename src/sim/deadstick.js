@@ -6,7 +6,7 @@ import { BAITS } from '../data/lures.js';
 // draws fewer fish than a jig. A fish holds real food longer, so you have time to get there.
 export class Deadstick {
   constructor({ zone, time, rng, difficulty, bait, air }) {
-    this.sim = new FishSim({ zone, time, rng, difficulty, air }); this.sim.patience = 4; this.sim.pace = 0.62;
+    this.sim = new FishSim({ zone, time, rng, difficulty, air }); this.sim.patience = 4; this.sim.pace = 0.5;
     this.goal = zone.depth - 1; this.drop = 6 * gear(zone.depth);
     this.lure = { live: true, kit: BAITS[bait], depth: 0, line: 0, flash: 0.55, energy: 1, still: 1 }; this.rest = 1.5;
   }

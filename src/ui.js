@@ -2,7 +2,7 @@ import { SPECIES, population } from './data/species.js';
 import { TIMES } from './data/times.js';
 import { WEATHER } from './data/weather.js';
 import { CLASSES, classMarks, biggerThan, rank, collected, TOTAL } from './progress.js';
-import { fishCanvas } from './world/fish.js';
+import { fishCanvas, fishOutline, painted } from './world/fish.js';
 import { LAKES, spotOf } from './data/lakes.js';
 import { LURES, BAITS, favorite } from './data/lures.js';
 import { MAP_SVG, spotOnMap } from './map.js';
@@ -14,7 +14,7 @@ export const pounds = w => { const oz = Math.max(1, Math.round(w * 16)); return 
 const NAMES = { touch: { act: 'Tap', reel: 'Reel', rod: 'Drag up and down on the right side' }, pad: { act: 'Press A', reel: 'X', rod: 'Push the right stick up' }, keys: { act: 'Press Space', reel: 'R', rod: 'Drag the mouse up, or hold W' } };
 export class UI {
   constructor() {
-    this.trace = $('trace'); this.g = this.trace.getContext('2d'); this.hist = []; this.sayT = 0; this.cache = {};
+    this.trace = $('trace'); this.g = this.trace.getContext('2d'); this.hist = []; this.thumbs = {}; this.todo = []; this.soon = []; this.sayT = 0; this.cache = {};
     this.fit = () => { const d = Math.min(devicePixelRatio || 1, 2), r = this.trace.getBoundingClientRect(); if (r.width) { this.trace.width = r.width * d; this.trace.height = r.height * d; } };
     addEventListener('resize', this.fit);
   }
@@ -66,13 +66,26 @@ export class UI {
     this.rank('c', R.after);
   }
   rank(p, k, points) { $(p + '-rank').textContent = k.name; $(p + '-next').textContent = k.next ? (points != null ? `${points} of ${k.next} points` : '') : 'Top rank'; $(p + '-bar').style.width = `${Math.max(2, k.k * 100)}%`; }
+  // Fish pictures are slow to paint, so they fill in one at a time after the page is up.
   thumb(id, known) {
-    const cv = document.createElement('canvas'); cv.width = 440; cv.height = 150; const g = cv.getContext('2d'); const c = fishCanvas(id); if (SPECIES[id].deep) g.drawImage(c, 70, 0, 300, 150); else g.drawImage(c, 0, 85, 1024, 349, 0, 0, 440, 150);
-    if (!known) { g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(190,212,228,.38)'; g.fillRect(0, 0, 440, 150); } return cv;
+    const cv = document.createElement('canvas'), key = id + known, done = this.thumbs[key]; cv.width = 440; cv.height = 150;
+    if (done) cv.getContext('2d').drawImage(done, 0, 0); else { this.todo.push({ cv, id, known, key }); this.paintNext(); } return cv;
   }
+  paintNext() {
+    if (this.painting || !this.awake) return; this.todo = this.todo.filter(j => j.cv.isConnected); const j = this.todo.shift(), id = !j && this.soon.find(s => !painted(s)); if (!j && !id) return; this.painting = true;
+    // With no picture waiting, paint the fish that live here, so the first bite does not hitch.
+    if (id) return setTimeout(() => { fishCanvas(id); this.painting = false; this.paintNext(); }, 250);
+    requestAnimationFrame(() => setTimeout(() => {
+      this.painting = false; let c = this.thumbs[j.key];
+      if (!c) { c = this.thumbs[j.key] = document.createElement('canvas'); c.width = 440; c.height = 150; const g = c.getContext('2d'), f = j.known ? fishCanvas(j.id) : fishOutline(j.id); if (SPECIES[j.id].deep) g.drawImage(f, 70, 0, 300, 150); else g.drawImage(f, 0, 85, 1024, 349, 0, 0, 440, 150); if (!j.known) { g.globalCompositeOperation = 'source-in'; g.fillStyle = 'rgba(190,212,228,.38)'; g.fillRect(0, 0, 440, 150); } }
+      j.cv.getContext('2d').drawImage(c, 0, 0); this.paintNext();
+    }));
+  }
+  wake() { this.awake = true; this.paintNext(); }
+  score(store) { document.querySelectorAll('.got').forEach(e => (e.textContent = `${collected(store.journal)} of ${TOTAL}`)); this.rank('j', rank(store.points), store.points); }
   journal(store) {
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
-    document.querySelectorAll('.got').forEach(e => (e.textContent = `${collected(store.journal)} of ${TOTAL}`)); this.rank('j', rank(store.points), store.points);
+    this.score(store);
     $('pages').replaceChildren(...Object.entries(SPECIES).map(([id, sp]) => {
       const e = store.journal[id], li = el('li'); li.tabIndex = 0; li.append(this.thumb(id, !!e), el('h3', '', e ? sp.name : 'Not caught yet'));
       const row = el('div', 'sizes'), marks = classMarks(id); CLASSES.forEach((c, i) => { const s = el('span', e?.sizes[i] ? 'on' : ''); s.append(el('b', '', e?.sizes[i] ? '★' : '☆'), el('i', '', e ? (i ? `${Math.ceil(marks[i])}″` : c) : '')); s.title = c; row.append(s); }); li.append(row);

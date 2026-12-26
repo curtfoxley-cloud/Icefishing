@@ -30,10 +30,15 @@ export class FishSim {
     this.spawnAt = rng.range(4, 10);
   }
 
+  // How good this water is right now. A spot full of fish that like the hour and the sky
+  // sends more of them past the hole than one that does not.
+  get richness() {
+    const k = `${this.time} ${this.air}`; if (this.richAt !== k) { this.richAt = k; this.rich = clamp((Object.values(population(this.zone, this.time, this.air)).reduce((a, b) => a + b, 0) / 3.2) ** 0.7, 0.42, 1.4); } return this.rich;
+  }
   // Slow swell between quiet water and a hot bite. Two periods that never line up.
   get activity() {
     const t = this.clock + this.phase;
-    return clamp(0.8 + 0.42 * Math.sin(t / 37) + 0.3 * Math.sin(t / 91 + 1.3), 0.25, 1.5) * (WEATHER[this.air]?.pace ?? 1);
+    return clamp(0.8 + 0.5 * Math.sin(t / 41) + 0.5 * Math.sin(t / 97 + 1.3), 0.12, 1.8) * this.richness * (WEATHER[this.air]?.pace ?? 1);
   }
 
   sizeFor(id) {
@@ -72,10 +77,10 @@ export class FishSim {
     const { rng } = this;
     this.clock += dt;
     this.quiet += dt;
-    this.spawnAt -= dt * this.activity * this.pace * this.diff.rate * (1 + clamp((this.quiet - 45) / 60, 0, 1.2));
+    this.spawnAt -= dt * this.activity * this.pace * this.diff.rate * (1 + clamp((this.quiet - 150) / 90, 0, 1.5));
     if (this.spawnAt <= 0) {
       if (this.fish.length < 9) this.spawnGroup(lure.kit);
-      this.spawnAt = -Math.log(1 - rng.next()) * 40 + 10;
+      this.spawnAt = -Math.log(1 - rng.next()) * 115 + 30;
     }
     for (const f of this.fish) this.think(f, dt, lure);
     this.fish = this.fish.filter(f => f.state !== 'gone');
@@ -217,7 +222,7 @@ export class FishSim {
   take(f) {
     f.state = 'gone';
     this.fish = this.fish.filter(x => x !== f);
-    for (const o of this.fish) if (o.species !== f.species || this.rng.chance(0.6)) this.leave(o, 14);
+    for (const o of this.fish) if (o.species !== f.species || this.rng.chance(0.75)) this.leave(o, 14);
     this.pulse.length = 0; this.tug = 0; this.quiet = 0;
   }
   drain() { const e = this.events; this.events = []; return e; }

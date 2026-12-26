@@ -1,7 +1,7 @@
 import { LAKES } from './data/lakes.js';
 import { COFFEE } from './data/coffee.js';
 import { PHRASES } from './data/phrases.js';
-import { WEATHER, WEATHER_IDS, conditions, between, rollWeather, reading } from './data/weather.js';
+import { WEATHER, WEATHER_IDS, conditions, between, rollWeather, reading, AURORA } from './data/weather.js';
 import { makeRng, clamp } from './sim/rng.js';
 import { FishSim, DIFFICULTY } from './sim/fishSim.js';
 import { Lure } from './sim/lure.js';
@@ -22,13 +22,13 @@ import { SPECIES } from './data/species.js';
 const $ = id => document.getElementById(id);
 
 class Game {
-  constructor() {
-    this.store = load(); this.set = this.store.settings; this.rng = makeRng();
-    this.world = new World($('view')); this.audio = new Audio(); this.ui = new UI(); this.input = new Input($('view'), document.body);
+  constructor(store) {
+    this.store = store; this.set = this.store.settings; this.rng = makeRng();
+    this.world = new World($('view'), LAKES[store.lake]); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.input = new Input($('view'), document.body);
     this.lake = LAKES[this.store.lake]; this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
-    this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time; this.air = this.store.landed ? rollWeather(this.rng, this.lake, this.time) : 'snow';
+    this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time; this.air = this.store.landed ? rollWeather(this.rng, this.lake, this.time) : 'snow'; this.aurora = this.rng.chance(AURORA);
     this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => this.state === 'run' || this.state === 'sit'; this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
-    document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setCoffee(this.store.coffee); this.setLake(this.lake.id); this.ui.journal(this.store);
+    document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setCoffee(this.store.coffee); this.setLake(this.lake.id); this.ui.score(this.store); this.quietSky = false; this.setAir(this.air);
   }
   wire() {
     for (const [id, n] of [['b-act', 'act'], ['b-reel', 'reel'], ['b-out', 'out'], ['b-loose', 'looser'], ['b-tight', 'tighter'], ['b-two', 'two']]) this.input.bind($(id), n);
@@ -54,11 +54,12 @@ class Game {
     if (busy) this.busyAt = now; return now - (this.busyAt ?? -1e4) < 350 ? 60 : 30;
   }
   applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); for (const s of [this.sim, this.two?.sim]) if (s) s.diff = DIFFICULTY[S.difficulty]; document.body.classList.toggle('flash', S.flasher); }
-  setTime(id) { this.time = id; this.store.time = id; save(this.store); document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); for (const s of [this.sim, this.two?.sim]) if (s) { s.time = id; s.fish = s.fish.filter(f => f.state !== 'roam'); } document.body.dataset.time = id; this.setAir(this.air); }
-  sky(air = this.air) { return conditions(this.time, air, this.spot.open ?? this.lake.open ?? 1); }
+  setTime(id) { if (id === 'night' && this.time !== id) this.aurora = this.rng.chance(AURORA); this.time = id; this.store.time = id; save(this.store); document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); for (const s of [this.sim, this.two?.sim]) if (s) { s.time = id; s.fish = s.fish.filter(f => f.state !== 'roam'); } document.body.dataset.time = id; this.setAir(this.air); }
+  sky(air = this.air) { const T = conditions(this.time, air, this.spot.open ?? this.lake.open ?? 1); if (!this.aurora) T.aurora = 0; return T; }
   // Change the weather at once, or let it move in over most of a minute.
   setAir(id, slow) {
-    this.air = id; const T = this.sky(); this.shift = slow ? { from: this.world.T, to: T, k: 0, step: 0 } : null; this.airLeft = this.rng.range(240, 480);
+    this.air = id; if (this.quietSky) return;        // still starting up: the sky is set once, at the end
+    const T = this.sky(); this.shift = slow ? { from: this.world.T, to: T, k: 0, step: 0 } : null; this.airLeft = this.rng.range(240, 480);
     if (!slow) { this.world.setTime(this.time, T); this.world.dirty = true; } for (const s of [this.sim, this.two?.sim]) if (s) s.air = id;
     this.audio.air = { blow: T.blow, muffle: id === 'heavy', sings: id === 'fog' }; for (const e of document.querySelectorAll('[data-air]')) e.textContent = reading(this.time, id); this.drawSpots();
   }
@@ -81,9 +82,9 @@ class Game {
   layTwo() { const on = this.store.bait !== 'off'; this.two = on ? new Deadstick({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.set.difficulty, bait: this.store.bait, air: this.air }) : null; this.world.setSecond(on); $('b-two').hidden = true; }
   clearTwo() { this.two = null; if (this.atTwo) { this.atTwo = false; this.world.lure.userData.pick(this.store.lure); } this.world.setSecond(false); $('b-two').hidden = true; }
   // The heaviest fish in the journal hangs on the wall.
-  goInside(on) { this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); this.world.goInside(on); this.audio.setInside(on); }
-  setLake(id) { const moved = this.lake.id !== id; this.lake = LAKES[id]; if (moved) this.air = rollWeather(this.rng, this.lake, this.time); this.store.lake = id; this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); this.checkIn(); }
-  setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.setAir(this.air); this.audio.loons = !!this.spot.loons; this.drawSpots(); }
+  goInside(on) { if (on) this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); this.world.goInside(on); this.audio.setInside(on); }
+  setLake(id) { const moved = this.lake.id !== id; this.lake = LAKES[id]; if (moved) { this.air = rollWeather(this.rng, this.lake, this.time); this.aurora = this.rng.chance(AURORA); } this.store.lake = id; this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); this.checkIn(); }
+  setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.setAir(this.air); this.ui.soon = Object.keys(this.spot.fish); this.ui.paintNext(); this.audio.loons = !!this.spot.loons; this.drawSpots(); }
   drawSpots() { this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.air, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.air, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
   open(id, from) { if (this.sheet) $(this.sheet).hidden = true; this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; } this.from = from; if (id === 'journal') this.ui.journal(this.store); if (id === 'map') this.showPin(this.lake.id); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {
@@ -111,7 +112,7 @@ class Game {
     if (!this.rented()) return this.go('drill');
     const G = this.world.ground; G.setDrilled(true); G.setFloat(1); G.setSlush(0.25); this.go('skim');
   }
-  toMenu() { this.pause(false); this.clearTwo(); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.journal(this.store); this.setAir(rollWeather(this.rng, this.lake, this.time, this.air)); $('menu').hidden = false; this.go('menu'); this.checkIn(); $('go').focus(); }
+  toMenu() { this.pause(false); this.clearTwo(); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.score(this.store); this.aurora = this.rng.chance(AURORA); this.setAir(rollWeather(this.rng, this.lake, this.time, this.air)); $('menu').hidden = false; this.go('menu'); this.checkIn(); $('go').focus(); }
   pause(on) { if (on && (this.state === 'menu')) return; this.paused = on; this.audio.suspend(on); $('pause').hidden = !on; if (on) { this.audio.setAuger(0, 0); $('resume').focus(); } else { this.close(); document.activeElement?.blur(); if (!$('card').hidden) $('c-go').focus(); } }
   // What the action button does right now
   prompt() {
@@ -272,12 +273,9 @@ const R = record(this.store, f, { time: this.time, air: this.air, lake: this.lak
 }
 
 Object.assign(Game.prototype, FlagUp);
-const game = window.__game = new Game();
-game.L = LAKES;
-
 // Phones get hot when a game draws as fast as the screen allows. This one draws 60
 // frames a second while something needs it, 30 while you wait, and none when paused.
-let last = performance.now(), slot = 1e3, drawn = false;
+let game, last = performance.now(), slot = 1e3, drawn = false;
 function frame(now) {
   if (!game.manual) requestAnimationFrame(frame);
   const gap = now - last; slot = Math.min(slot * 1.002, Math.max(4, now - (frame.at ?? now - 16))); frame.at = now;
@@ -286,4 +284,17 @@ function frame(now) {
   const due = Math.ceil((1000 / fps - 2.5) / slot) * slot; if (gap < 250) game.world.tune(gap > due * 1.3);
   last = now; game.update(Math.min(0.05, gap / 1000)); game.world.render(); drawn = true;
 }
-requestAnimationFrame(t => { last = t - 40; document.body.classList.add('ready'); frame(t); });
+
+// Start in steps, and let the loading screen draw between them.
+const rest = () => new Promise(done => requestAnimationFrame(() => setTimeout(done)));
+const wait = ms => new Promise(done => setTimeout(done, ms));
+async function start() {
+  const step = async k => { $('l-bar').style.transform = `scaleX(${k})`; await rest(); };
+  await Promise.race([document.fonts.load('700 1em "National Park"'), wait(600)]); await step(0.2);
+  const store = load(), g = new Game(store); g.L = LAKES; await step(0.6);
+  g.update(0.04); await Promise.race([g.world.warm(), wait(8000)]); await step(0.9);
+  g.world.render(); await step(1);
+  game = window.__game = g; document.body.classList.add('ready'); requestAnimationFrame(t => { last = t - 40; frame(t); });
+  await wait(700); $('load').remove(); g.ui.wake(); await g.world.warm(true);
+}
+start().catch(e => { console.error(e); $('l-say').textContent = 'The game could not start. Close it and open it again'; });

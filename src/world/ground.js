@@ -48,7 +48,7 @@ export function iceDecal() {
 }
 function iceTexture() {
   const S = 1024, cv = document.createElement('canvas'); cv.width = cv.height = S;
-  const g = cv.getContext('2d'), rng = makeRng(5);
+  const g = cv.getContext('2d', { willReadFrequently: true }), rng = makeRng(5);
   g.fillStyle = 'rgba(38,76,96,.56)'; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 130; i++) {              // trapped bubbles and frost clouds
     const x = rng.next() * S, y = rng.next() * S, r = rng.range(20, 130), a = rng.range(0.02, 0.1);
@@ -73,7 +73,7 @@ function iceTexture() {
   // Snow blown over the rim. The clear part ends raggedly.
   const im = g.getImageData(0, 0, S, S), px = im.data;
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
-    const dx = (x - S / 2) / (S / 2), dy = (y - S / 2) / (S / 2), r = Math.hypot(dx, dy), t = Math.atan2(dy, dx);
+    const dx = (x - S / 2) / (S / 2), dy = (y - S / 2) / (S / 2), r = Math.hypot(dx, dy); if (r < 0.53) continue; const t = Math.atan2(dy, dx);
     const edge = 0.8 + 0.07 * Math.sin(t * 3 + 1) + 0.05 * Math.sin(t * 7 + 2) + 0.022 * Math.sin(t * 13 + r * 9);
     const s = Math.min(1, Math.max(0, (r - edge + 0.12) / 0.26)), k = (y * S + x) * 4;
     if (s > 0) for (const [c, v] of [[0, 224], [1, 232], [2, 243], [3, 255]]) px[k + c] += (v - px[k + c]) * s;
