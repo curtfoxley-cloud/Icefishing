@@ -19,8 +19,13 @@ Any of these can be added. A missing one is skipped, except the cannon, which th
 | `crowd` | A large outdoor crowd, talking. It loops |
 | `cheer`, `clap` | A big cheer, and a smaller one |
 | `cannon` | The starting cannon |
-| `anthem` | The national anthem. The ceremony waits for it, up to 110 seconds |
+| `anthem` | The national anthem. The ceremony waits for it, up to 110 seconds. A Quick event starts at `ANTHEM.second` in `src/data/event.js` |
 | `pa-welcome`, `pa-go` and so on | The announcer. The ids are in `PA` in `src/data/event.js` |
 | `pa-call-grill`, `pa-call-coffee`, `pa-call-bait`, `pa-call-outfit` | Vendors calling out |
 
-`cheer.mp3` and `clap.mp3` are applause from the SFX Kit by Wyzowl, released as CC0. They came from the `sfx-brain-kit` package on npm.
+Where the recordings come from:
+
+- `anthem.mp3` is The United States Air Force Band with singers, from [TheStarSpangledBanner](https://archive.org/details/TheStarSpangledBanner) on the Internet Archive. It is a public domain work of the U.S. government.
+- `crowd.mp3` mixes two outdoor picnics from [SSE Library: CROWDS](https://archive.org/details/SSE_Library_CROWDS), released as CC0 by the USC film archive. `cheer.mp3` uses two outdoor cheers from the same library.
+- `cannon.mp3` is a black powder blast over a heavier one, from [SSE Library: EXPLOSIONS](https://archive.org/details/SSE_Library_EXPLOSIONS), also CC0. The echo is the same recording, played back softer and lower.
+- `clap.mp3`, and the applause under `cheer.mp3`, are from the SFX Kit by Wyzowl, released as CC0. They came from the `sfx-brain-kit` package on npm.

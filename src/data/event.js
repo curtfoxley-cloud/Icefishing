@@ -123,6 +123,8 @@ export const SLED = 6;                                           // things that 
 export const RUN = { lures: 2, bait: 9, money: 25, kit: ['chisel', 'flasher', 'chair'], cool: 1.94 };     // heat lost over the fishing hours
 
 // Said over the speakers, and shown on screen. A recording in src/voice named pa-<id> plays with it.
+// Where the second half of the anthem recording starts, in seconds. A Quick event has no time for all of it.
+export const ANTHEM = { second: 34.05 };
 export const PA = {
   morning: [['welcome', 'Good morning, Gull Lake! Welcome to the Extravaganza'], ['gate', 'Have your ticket out at the gate, folks'], ['auger', 'Augers stay home today. The holes are all drilled'], ['bait', 'Bait fish have to be four inches or shorter'], ['kids', 'Lost a mitten? It is at the information booth. So are nine others'], ['truck', 'Come see the grand prize by the stage'], ['raffle', 'Raffle tickets are five dollars at the information booth']],
   opening: [['jaycees', 'Every person in a vest today is a volunteer. Give them a wave'], ['causes', 'Your ticket helps good causes all over town'], ['ages', 'We have anglers from eight to eighty-eight on the ice today']],

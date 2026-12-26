@@ -1,4 +1,4 @@
-import { GEAR, KIT, FORMATS, PA, RAFFLE, RULES, RUN, SLOTS, VENDORS } from '../data/event.js';
+import { ANTHEM, GEAR, KIT, FORMATS, PA, RAFFLE, RULES, RUN, SLOTS, VENDORS } from '../data/event.js';
 import { LAKES } from '../data/lakes.js';
 import { WEATHER } from '../data/weather.js';
 import { SPECIES } from '../data/species.js';
@@ -52,7 +52,7 @@ export const ShowUp = {
   // Take the site down and put the ordinary lake back.
   endShow() {
     const S = this.show; if (!S) return; if (S.run && !S.done && S.C.t >= RULES.start) { finish(S.E, { year: S.y.year, run: true, rank: null, of: S.C.board.rows.length, landed: S.landed, weighed: 0 }); S.E.year++; }
-    this.show = null; delete document.body.dataset.ev; document.body.classList.remove('onehole'); this.pills({}); $('mark').hidden = $('toss').hidden = true; $('pa').classList.remove('in'); this.world.closeSite(); this.world.scenery.near.visible = true; this.audio.fair?.(false); const h = this.home; this.lake = h.lake; this.spot = h.spot; this.world.setLake(h.lake); this.pail = [];
+    this.show = null; delete document.body.dataset.ev; document.body.classList.remove('onehole'); this.pills({}); $('mark').hidden = $('toss').hidden = true; $('pa').classList.remove('in'); this.world.closeSite(); this.world.scenery.near.visible = true; this.audio.fair?.(false); this.audio.hushVoice(); this.audio.hushFair(false); delete this.audio.clips?.anthem; const h = this.home; this.lake = h.lake; this.spot = h.spot; this.world.setLake(h.lake); this.pail = [];
     this.setMode(h.mode); this.setTime(h.time); this.setSpot(h.spot.id); this.home = null; save(this.store);
   },
   // ---- the clock ----
@@ -200,7 +200,7 @@ export const ShowUp = {
   // ---- the start and the finish ----
   startCeremony() {
     const S = this.show; if (this.sheet) this.close(); S.opened = true; S.stood = this.state === 'stroll' || this.state === 'toss'; S.spotAt = this.where(); this.clearTwo(); this.pills({}); $('mark').hidden = $('toss').hidden = true; S.beat = 0; S.C.t = RULES.ceremony; this.dropping = false; this.lure.reset(); this.world.site.arrive(RULES.start); this.go('ceremony'); this.ui.hush(); this.announce(PA.before[0]);
-    this.audio.clip('anthem').then(b => { if (this.show === S) S.song = b ? Math.min(b.duration, 110) : 0; });
+    this.audio.clip('anthem').then(b => { if (this.show === S) if (!b) return; S.from = b.duration + 28 > S.clock.secs('ceremony') ? ANTHEM.second : 0; S.song = Math.min(b.duration - S.from, 110); });
   },
   on_ceremony(dt, inp, act, g) {
     const S = this.show, T = this.t, site = this.world.site, song = S.song || 13, free = Math.max(0, S.clock.secs('ceremony') - 28 - song), a = 6 + free * 0.6, b = a + song, c = b + 4.5 + free * 0.3, d = c + 10, e = d + 7.5 + free * 0.1, talk = a - 6, P = this.world.portrait, step = (k, at, fn) => { if (T >= at && !(S.beat & (1 << k))) { S.beat |= 1 << k; fn(); } }, k = (x, y) => clamp((T - x) / (y - x)), ease = u => u * u * (3 - 2 * u), mix = (p, q, u) => p.map((v, i) => v + (q[i] - v) * u);
@@ -208,7 +208,7 @@ export const ShowUp = {
     const shots = [[[46, 30, 70], [30, 19, 46], [0, 0, 0], [0, 1, -6], 50], [[-4, 2.9, 4], [4, 2.7, 3], [0, 2.4, -14], [0, 2.4, -14], 50], [[-52, 5, 40], [-40, 4, 46], [-60, 0.5, 70], [-62, 0.5, 74], 46], [[24, 2.2, 5], [10, 2.2, 4], [18, 1.5, 14], [4, 1.5, 14], 52]], n = Math.max(1, Math.round(a / 9)), i = Math.min(n - 1, Math.floor(T / a * n));
     if (T < a) cut(...shots[i % shots.length], k(a * i / n, a * (i + 1) / n)); else if (T < b) cut([-1, 2.1, -1.5], [-3, 1.9, -5], [-5.8, 6.2, -19], [-6, 7.6, -19], 48, k(a, b)); else if (T < c) cut([-70, 9, 84], [-52, 8, 70], [0, 1, 0], [0, 1, 0], 46, k(b, c)); else if (T < d) cut([5.4, 1.9, -5.2], [6.2, 1.5, -7.2], [8.8, 1.2, -10.8], [8.6, 1.1, -10.2], 50, k(c, d)); else if (T < d + 2.6) cut([12.6, 1.8, -5], [13.2, 2.1, -3.8], [9, 1.4, -9.2], [8.6, 1.8, -8.8], 58, k(d, d + 2.6)); else cut([20, 15, 40], [34, 26, 70], [6, 0, 4], [0, 0, -4], 54, k(d + 2.6, e));
     S.C.t = RULES.ceremony + (T < c ? 14 * k(0, c) : 14 + k(c, d)); if (T >= d) S.C.t = RULES.start; site.stand = T > a - 1 && T < d + 3 ? 1 : 0;
-    PA.opening.forEach((l, i) => { if (talk > (i + 1) * 7) step(8 + i, i * 7 + 6, () => this.announce(l)); }); step(0, a - 0.6, () => { this.announce(PA.before[1]); }); step(1, a + 0.6, () => { if (S.song) this.audio.voice('anthem'); this.audio.hushFair?.(true); }); step(2, a + 5.6, () => { if (!S.song) this.ui.say('Thousands of people go quiet', 5, '', 'Only the flag and the wind'); }); step(3, b, () => { site.cheer = 0.9; this.audio.hushFair?.(false); this.audio.cheer?.(0.8); });
+    PA.opening.forEach((l, i) => { if (talk > (i + 1) * 7) step(8 + i, i * 7 + 6, () => this.announce(l)); }); step(0, a - 0.6, () => { this.announce(PA.before[1]); }); step(1, a + 0.6, () => { if (S.song) this.audio.voice('anthem', S.from); this.audio.hushFair?.(true); }); step(2, a + 5.6, () => { if (!S.song) this.ui.say('Thousands of people go quiet', 5, '', 'Only the flag and the wind'); }); step(3, b, () => { site.cheer = 0.9; this.audio.hushFair?.(false); this.audio.cheer?.(0.8); });
     if (T >= c && T < d) { const n = Math.ceil(d - T); if (n !== S.count) { S.count = n; this.ui.say(String(n), 1.4, 'big huge'); if (n <= 3) this.input.buzz(30, 0.4, this.set.haptics); } }
     step(4, d, () => { site.fire(); this.audio.cannon?.(1); this.world.shake = 2.5; this.input.buzz([220, 60, 120], 1, this.set.haptics); this.ui.say('Lines down!', 2.6, 'big huge'); this.paintBoard(); }); step(5, d + 0.7, () => { site.cheer = 1; this.audio.cheer?.(1); }); step(6, d + 2.7, () => { site.jig = 1; this.announce(PA.go); });
     if (T > 1 && S.E.met && S.E.years.length && act && !this.fading && T < d - 0.2) { this.t = d - 0.3; S.beat |= 15 | 7 << 8; if (this.audio.saying) this.audio.hushVoice(); }
