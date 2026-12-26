@@ -43,9 +43,9 @@ export class Audio {
   async fair(on) {
     if (!on) { this.bed?.s.stop(); this.bed?.g.disconnect(); this.bed = null; this.wantBed = false; return; } this.wantBed = true; const b = await this.clip('crowd'); if (!b || !this.wantBed || this.bed) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.amb); s.start(0, Math.random() * b.duration); this.bed = { s, g };
   }
-  fairAt({ x, z }, live) { if (!this.bed) return; const k = 1 / (1 + (Math.hypot(x, z) / 38) ** 2); this.bed.g.gain.setTargetAtTime((this.hushed ? 0.03 : 0.2 + 0.7 * k) * (live ? 0.8 : 1), this.ctx.currentTime, 0.7); }
+  fairAt({ x, z }, live) { if (!this.bed) return; const k = 1 / (1 + (Math.hypot(x, z) / 38) ** 2); this.bed.g.gain.setTargetAtTime((this.hushed ? 0.03 : 0.11 + 0.39 * k) * (live ? 0.8 : 1), this.ctx.currentTime, 0.7); }
   hushFair(on) { this.hushed = on; }
-  async cheer(k) { const b = await this.clip(k > 0.7 ? 'cheer' : 'clap'); if (!b) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; g.gain.value = 0.7 * k; s.connect(g).connect(this.out); s.start(); }
+  async cheer(k) { const b = await this.clip(k > 0.7 ? 'cheer' : 'clap'); if (!b) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; g.gain.value = 0.55 * k; s.connect(g).connect(this.out); s.start(); }
   // A black powder cannon: a hard crack, a push of low air, and the echo off the far shore.
   async cannon(k) {
     if (!this.ctx) return; const b = await this.clip('cannon'); if (b) { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; g.gain.value = k; s.connect(g).connect(this.out); s.start(); return; }
