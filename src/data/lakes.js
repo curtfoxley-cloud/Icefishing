@@ -5,6 +5,8 @@
 //         together that their pins are spread out to be read and tapped
 // fish    the species in the lake. Each entry can override `water` or `habitat` from
 //         species.js, and `rate` says how common the fish is here (1 is usual)
+// short   a shorter name for the map
+// roam    a school that travels between spots. See sim/roam.js
 // open    how hard the wind blows here: 1 is usual, less is sheltered. A spot can have its own
 // air     how common each kind of weather is, against the usual
 // look    what the world builds around you. See world/scenery.js
@@ -20,7 +22,8 @@
 //         { homes, rise, tall, clay }]; `marks` are landmarks from world/marks.js, [name, bearing,
 //         distance, turn]; `folk` is [share of the neighbors who came, how far they spread, bearing
 //         they moved to, mirrored]; `reeds` is [bearing, distance]; `rice` is [nearest, half-width of
-//         the open lane]; `rocks` is one pile at [bearing, distance]; `roadAt` turns the ice road
+//         the open lane]; `rocks` is one pile at [bearing, distance]; `roadAt` turns the ice road;
+//         `city` is blocks of far-off fish houses, [bearing, distance, houses]
 // house   the fish house here: `style` is a name from world/houses.js, and `is` finishes
 //         "The fish house is...". `rental` means a resort drills the holes before you come
 // spots   shallowest to deepest. `ice` is the range of thickness in inches; every new
@@ -279,6 +282,58 @@ export const LAKES = {
         scene: { off: [0, 0.4], rise: 1.1, bare: 0.5, folk: [0.6, 1.2, 0, 1] } },
       { id: 'basin', name: 'Deep basin', depth: 57, bottom: 'mud', ground: 'over the deepest part of the lake', ice: [9, 14], view: -2.4,
         scene: { rise: 0.72, bare: 0.6, ridge: 0.6, folk: [0.3, 2, 30, 0] } }
+    ]
+  },
+  millelacs: {
+    name: 'Mille Lacs Lake', open: 1.3, air: { windy: 1.4 }, at: [-93.65, 46.22], label: 'right',
+    about: 'A city on the ice. Thousands of houses, plowed streets, and walleye.',
+    // Most walleye here are young and short of 17 inches, so most go back.
+    fish: {
+      walleye: { size: { median: 14, spread: 0.23, min: 9, max: 31 }, rate: 1.15 }, perch: { size: { median: 9.6, spread: 0.16, max: 13.5 }, rate: 1.05 }, tullibee: { water: [18, 42], rate: 0.95, size: { median: 11.3, max: 17 } },
+      pike: { water: [5, 24], habitat: { weeds: 2.8, sand: 1.4 }, rate: 0.95, size: { median: 27, spread: 0.2, min: 18, max: 45.5 } }, smallmouth: { water: [8, 30], rate: 1.5, size: { median: 13 } }, eelpout: { water: [18, 42], rate: 0.75, size: { median: 20 } },
+      muskie: { rate: 0.5 }, crappie: { water: [6, 16], habitat: { weeds: 1.4 }, rate: 0.12 }, rockbass: { rate: 0.6 }, bluegill: { rate: 0.12 }, bass: { rate: 0.2 }
+    },
+    house: { style: 'suite', is: 'a big resort rental with nine holes', rental: true },
+    look: { shore: 'basin', ridge: 0, road: true, houses: 'city', city: [[-20, 46, 180], [80, 60, 100], [180, 55, 100]], bare: 0.08 },
+    spots: [
+      { id: 'wahkon', name: 'Wahkon Bay', depth: 10, bottom: 'weeds', ground: 'on the edge of the weeds', ice: [18, 28], view: 2.6, open: 0.9,
+        scene: { reeds: [58, 30], banks: [[-34, 120, 190, 21, 131, { homes: 5 }], [66, 170, 190, 20, 132, { homes: 3 }]], city: [[20, 62, 90], [150, 70, 80]], road: false, folk: [0.5, 1.2, 40, 1] } },
+      { id: 'garrison', name: 'Garrison rocks', depth: 15, bottom: 'reef', ground: 'on a rock reef off Garrison', ice: [16, 26], view: 1.6,
+        scene: { rocks: [24, 40], banks: [[-12, 96, 190, 20, 133, { homes: 4 }]], marks: [['bigfish', -7, 66, 10]], city: [[80, 60, 110], [-120, 70, 80]], road: false, folk: [0.4, 1.3, 90, 0] } },
+      { id: 'main', name: 'Main street', depth: 20, bottom: 'sand', ground: 'on sand, right off the main road', ice: [18, 28], view: 0,
+        scene: { city: [[-6, 42, 230], [92, 50, 130], [180, 55, 120]] } },
+      { id: 'gravel', name: 'Gravel bar', depth: 24, bottom: 'reef', ground: 'on a hump of gravel', ice: [16, 26], view: -1.1,
+        scene: { city: [[-50, 60, 140], [62, 56, 120], [170, 90, 80]], marks: [['marker', 12, 58]], folk: [0.6, 1.2, 0, 1], roadAt: 14 } },
+      { id: 'flat', name: 'Mud flat', depth: 28, bottom: 'mud', ground: 'on top of a big mud flat', ice: [15, 25], view: -2.2,
+        scene: { city: [[-30, 84, 170], [100, 110, 90]], rise: 0.8, ridge: 0.8, folk: [0.55, 1.5, 0, 0] } },
+      { id: 'hole', name: 'Off the flat', depth: 38, bottom: 'mud', ground: 'in the deep, where the mud flat drops off', ice: [14, 24], view: 3.0,
+        scene: { city: [[34, 150, 170], [-130, 170, 100]], rise: 0.6, ridge: 1.1, road: false, folk: [0.2, 1.9, 0, 1] } }
+    ]
+  },
+  winnie: {
+    name: 'Lake Winnibigoshish', short: 'Big Winnie', open: 1.4, air: { windy: 1.9, fog: 0.7 }, at: [-94.2, 47.55], label: 'left',
+    about: 'Big, windy and empty. Come for the jumbo perch.',
+    // Perch travel in big schools here. When one moves off, go look for it. See sim/roam.js
+    roam: { fish: 'perch', word: 'perch', spots: ['mallard', 'ravens', 'timber', 'moses'] },
+    fish: {
+      perch: { size: { median: 10, spread: 0.13, min: 6, max: 14.5 }, water: [8, 24], rate: 1.25 }, walleye: { size: { median: 15.8, max: 30 }, water: [14, 30], rate: 1.05 }, pike: { water: [5, 25], habitat: { weeds: 2.2, sand: 1.6, mud: 1.2 }, rate: 1.1, size: { median: 27, spread: 0.19, max: 42 } },
+      eelpout: { water: [24, 60] }, crappie: { water: [9, 22], habitat: { mud: 1.2 }, rate: 0.3 }, tullibee: { water: [26, 60], rate: 0.8 }, whitefish: { water: [26, 60], rate: 0.35 }, muskie: { rate: 0.35, size: { median: 40, max: 56 } }, bluegill: { rate: 0.15 }, rockbass: { rate: 0.4 }, sauger: { rate: 0.1 }
+    },
+    house: { style: 'dayshack', is: 'a plain rented day shack, already warm', rental: true },
+    look: { shore: 'forest', ridge: 0, road: true, houses: 'lone', bare: 0.3 },
+    spots: [
+      { id: 'mallard', name: 'Mallard Point', depth: 12, bottom: 'weeds', ground: 'on the outside edge of the weeds', ice: [18, 24], view: 2.2, loons: true,
+        scene: { banks: [[-32, 96, 170, 24, 141, { sand: 1, rise: 0.16 }]], reeds: [50, 32], road: false, folk: [1, 1, 60, 0] } },
+      { id: 'ravens', name: 'Ravens Point', depth: 16, bottom: 'sand', ground: 'on sand and gravel', ice: [17, 23], view: 0.9,
+        scene: { banks: [[42, 110, 190, 25, 142, { sand: 1, rise: 0.18 }]], marks: [['nest', 16, 104]], folk: [1, 1, 0, 0] } },
+      { id: 'timber', name: 'Old timber', depth: 19, bottom: 'mud', ground: 'by timber on the bottom', ice: [16, 22], view: -0.6,
+        scene: { banks: [[8, 150, 210, 21, 143, { sand: 1, rise: 0.12 }]], stumps: true, road: false, folk: [1, 1.4, -50, 0] } },
+      { id: 'moses', name: 'Moses Bar', depth: 22, bottom: 'sand', ground: 'on the edge of a long bar', ice: [15, 21], view: -1.7,
+        scene: { rise: 0.85, ridge: 0.7, folk: [1, 1.2, 0, 1] } },
+      { id: 'center', name: 'Center Bar', depth: 26, bottom: 'reef', ground: 'on the hard edge of Center Bar', ice: [15, 21], view: -2.6,
+        scene: { rise: 0.6, ridge: 1, ridgeAt: 24, bare: 0.45, road: false, folk: [1, 2.2, 150, 0] } },
+      { id: 'hole', name: 'The deep hole', depth: 48, bottom: 'mud', ground: 'in the deepest water you can reach', ice: [14, 20], view: 3.1,
+        scene: { off: [20, 0.3], bare: 0.4, road: false, folk: [1, 1.6, 40, 1] } }
     ]
   }
 };

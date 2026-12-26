@@ -106,6 +106,26 @@ export function kit() {
     build(group, winMat) { if (!parts.length) return; group.add(new THREE.Mesh(mergeGeometries(parts), atmo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })))); if (glass.length) group.add(new THREE.Mesh(mergeGeometries(glass), winMat)); }
   };
 }
+// Hundreds of far-off boxes in one mesh, without building a geometry for each. A color of null
+// makes a lit window. The boxes have no bottoms.
+function blocks() {
+  const wall = { p: [], n: [], c: [] }, glass = { p: [], n: [] }, c = new THREE.Color(), FACES = [[0, 0, 1], [0, 0, -1], [1, 0, 0], [-1, 0, 0], [0, 1, 0]];
+  return {
+    add(color, x, y, z, w, h, d, ry) {
+      const to = color ? wall : glass, C = Math.cos(ry), S = Math.sin(ry); if (color) c.set(color);
+      for (const [nx, ny, nz] of FACES) {
+        const u = ny ? [1, 0, 0] : [nz, 0, -nx], v = ny ? [0, 0, -1] : [0, 1, 0];
+        for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
+          const px = (nx + u[0] * a + v[0] * b) * w / 2, py = (ny + u[1] * a + v[1] * b) * h / 2, pz = (nz + u[2] * a + v[2] * b) * d / 2;
+          to.p.push(x + px * C + pz * S, y + py, z - px * S + pz * C); to.n.push(nx * C + nz * S, ny, nz * C - nx * S); if (color) to.c.push(c.r, c.g, c.b);
+        }
+      }
+    },
+    build(group, winMat) {
+      for (const [o, mat] of [[wall, () => atmo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 }))], [glass, () => winMat]]) { if (!o.p.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(o.p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(o.n, 3)); if (o.c) g.setAttribute('color', new THREE.Float32BufferAttribute(o.c, 3)); group.add(new THREE.Mesh(g, mat())); }
+    }
+  };
+}
 export const box = (a, b, c) => new THREE.BoxGeometry(a, b, c);
 // The pointed front of a trailer.
 const nose = (h, k = 1) => { const s = new THREE.Shape([new THREE.Vector2(-1.2 * k, 0), new THREE.Vector2(1.2 * k, 0), new THREE.Vector2(0.35, -0.95 * k), new THREE.Vector2(-0.35, -0.95 * k)].reverse()); return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(-Math.PI / 2).translate(0, -h / 2, 0); };
@@ -329,6 +349,33 @@ function makePlace(look, glowTex, snowMat, dark) {
     for (const s of [-1, 1]) { k.add(new THREE.CapsuleGeometry(0.075, 0.34, 2, 7), '#22282f', s * 0.13, 0.4, 0.24, 0, 1.45); k.add(new THREE.CapsuleGeometry(0.065, 0.34, 2, 7), '#22282f', s * 0.14, 0.22, 0.47); k.add(new THREE.CapsuleGeometry(0.06, 0.32, 2, 7), coat, s * 0.2, 0.78, 0.2, 0, 1.0); }
     k.add(box(0.014, 0.014, 0.75), '#c8472b', 0.14, 0.72, 0.68, 0, 0.18); k.add(new THREE.CylinderGeometry(0.24, 0.3, 0.05, 12), '#c4d4e0', 0.14, 0.05, 1.05);
   }
+  // A house on skids for rent by the day: white tin, a green roof, and a door at the end.
+  function skid(k, x, z, rot, wall, roof, lamp) {
+    const at = lay(x, z, rot); if (!at) return; [x, z, rot] = at;
+    const o = mark(x, z); o.rotation.y = rot; o.updateMatrix(); k.at.copy(o.matrix);
+    k.add(box(2.6, 2.1, 5.2), wall, 0, 1.3, 0); for (const s of [-1, 1]) { k.add(box(1.5, 0.07, 5.6), roof, s * 0.68, 2.58, 0, 0, 0, s * -0.38); k.add(box(1.42, 0.12, 5.5), '#e9eff6', s * 0.69, 2.66, 0, 0, 0, s * -0.38); k.add(box(0.18, 0.24, 6), '#5d4a36', s * 0.9, 0.14, 0); for (const q of [-1.5, 0.2, 1.7]) { k.add(box(0.03, 0.62, 0.86), '#f4f4f2', s * 1.305, 1.55, q); k.add(box(0.03, 0.5, 0.74), null, s * 1.315, 1.55, q); } }
+    k.add(box(2.5, 0.5, 5.18), wall, 0, 2.45, 0); k.add(box(0.8, 1.65, 0.05), roof, -0.4, 1.12, 2.62); k.add(box(0.5, 0.5, 0.05), null, 0.65, 1.6, 2.61); k.add(new THREE.CylinderGeometry(0.07, 0.07, 0.9, 8), '#3a3d41', 0.6, 3.0, -1.2); if (lamp) glow(o, 12, 6, 1.4);
+  }
+  // Blocks of fish houses a long way off, in rows along plowed streets: [bearing, distance, houses].
+  function city(list) {
+    const b = blocks(), W = ['#e8e8e4', '#c9ced3', '#7c2f28', '#2f4d3d', '#3b5368', '#ece7da', '#a33b2c', '#8a7a5c', '#4d555e', '#d0a23c', '#2c5a7a', '#54585e'], T = ['#2c3e52', '#7c2620', '#8b9299', '#33373b', '#d9dce0'];
+    for (const [az, dist, count] of list) {
+      const rows = Math.max(3, Math.round(count / 24)), per = Math.ceil(count / rows), a = rad(az), c = Math.cos(a), s = Math.sin(a), put = (u, v) => [c * u + s * v, s * u - c * v];
+      for (let i = 0; i < rows; i++) {
+        const v = dist + i * 15, len = per * 7.6 * (1 + i * 0.09);
+        for (const q of [-1, 1]) { const [x, z] = put(0, v + q * 4.4); b.add('#dfe8f1', x, 0.24, z, len, 0.62, 1.1, -a); }                          // what the plow pushed aside
+        for (let j = 0; j < per; j++) {
+          if (rng.chance(0.12)) continue; const big = rng.chance(0.4), [x, z] = put((j + 0.5 + rng.range(-0.3, 0.3)) / per * len - len / 2, v + 8 + rng.range(-1.6, 1.6)), ry = -a + rng.normal() * 0.18 + (big ? Math.PI / 2 : 0), w = big ? 2.6 : 2.4, d = big ? rng.range(5, 7) : rng.range(2.8, 4), h = rng.range(2.0, 2.9), wall = W[rng.int(0, W.length - 1)];
+          b.add(wall, x, 0.25 + h / 2, z, w, h, d, ry); b.add('#eaf0f7', x, 0.35 + h, z, w + 0.2, 0.2, d + 0.2, ry); if (rng.chance(0.75)) b.add(null, x, 1.5, z, w * 0.36, 0.55, d + 0.08, ry); if (rng.chance(0.7)) b.add(null, x, 1.5, z, w + 0.08, 0.55, d * 0.32, ry); if (!big) b.add('#2a2c31', x, 0.9 + h, z, 0.16, 0.9, 0.16, ry);
+          if (rng.chance(0.42)) { const t = T[rng.int(0, T.length - 1)], [p, q] = put((j + 0.5) / per * len - len / 2 + 4.2, v + 6.4), ty = ry + rng.range(-0.3, 0.3); b.add(t, p, 0.85, q, 1.9, 0.75, 5, ty); b.add(t, p, 1.5, q, 1.7, 0.6, 2, ty); b.add('#e9eff6', p, 1.84, q, 1.7, 0.08, 2, ty); }
+        }
+        for (let j = -1; j <= 1; j++) { const [x, z] = put(j * len * 0.36, v - 4.6); b.add('#5d656c', x, 2.6, z, 0.14, 5.2, 0.14, 0); b.add(null, x, 5.2, z, 0.6, 0.28, 0.6, 0); }
+      }
+      // The glow of the whole town on the haze above it
+      const g = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color: '#7a4316', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0 })), [x, z] = put(0, dist + rows * 9); g.position.set(x, 5, z); g.scale.set(per * 11, 34, 1); g.renderOrder = -7.9; lit.push(g); group.add(g);
+    }
+    b.build(group, winMat);
+  }
   const VILLAGE = [[-7.2, -13.5, 0.62, '#7c2f28', '#e6dfd0'], [9.5, -31, -0.35, '#2f4d3d', '#d9d2bd'], [-24, -40, 0.9, '#3b5368', '#dfe3e6'], [24, -52, 0.2, '#8a7a5c', '#4b3a2a'], [-9, -58, -0.5, '#54585e', '#c8472b'], [41, -46, 1.2, '#6d2c30', '#e8e0cf'], [20, 16, 2.4, '#38506a', '#e6e2d6'], [-19, 11, 1.9, '#4d5a3c', '#d9d2bd']];
   const TOWN = [[-8.5, -14, 0.5, '#d8d4c8', '#2c5a7a'], [6.5, -21, -0.5, '#2c5a7a', '#eef0ee'], [-15, -25, 0.3, '#a33b2c', '#f0e8d8'], [16, -34, 0.1, '#e0b23c', '#3a3a3a'], [-4, -37, -0.2, '#3f6b4c', '#eee8d6'], [27, -22, 1.3, '#6b7780', '#e8ecee'], [-27, -12, 1.5, '#7b4a7a', '#efe6ea'], [18, 14, 2.4, '#4a6f8c', '#eee8d6'], [-17, 13, 1.9, '#b8502e', '#eee8d6']];
   if (look.houses === 'wheels') {
@@ -355,8 +402,16 @@ function makePlace(look, glowTex, snowMat, dark) {
     truck(k, -9.5, -26, 0.9, '#8b9299'); truck(k, 16, -21, -0.32, '#c98a1e'); const at = lay(16, -21, -0.32); if (at) { k.at.makeRotationY(at[2]).setPosition(at[0], snowHeight(at[0], at[1]) - 0.1, at[1]); k.add(box(2.5, 0.75, 0.12), '#d9b23a', 0, 0.5, 3.15, 0, -0.18); } k.build(group, winMat);
   } else if (look.houses === 'hauled') {
     const k = kit(); hauled(k, -10, -19, 0.6, '#a08d66', '#56684a'); hauled(k, 26, 20, 2.3, '#5f6e55', '#a08d66'); angler(k, 13, -33, -0.6, '#7a2f2b', '#e0a32a'); angler(k, -30, 8, 1.4, '#2b3f58', '#c8472b'); k.build(group, winMat);
+  } else if (look.houses === 'city') {          // Mille Lacs: skid houses, sleepers and trucks close by, and a town behind them
+    const k = kit(); skid(k, -9.5, -17, 0.55, '#eceae2', '#2f5a41', true); skid(k, -19, -24, 0.8, '#eceae2', '#2f5a41', true); skid(k, 28, -40, 0.3, '#eceae2', '#2f5a41', true); skid(k, 24, 19, 2.3, '#eceae2', '#2f5a41', true);
+    wheelhouse(k, 7, -34, -0.4, '#d9dce0', '#2d5580', true); wheelhouse(k, -13, -39, 0.5, '#4d555e', '#c9ced3', true); wheelhouse(k, -30, -40, 1.1, '#ece7da', '#a3342a', true); wheelhouse(k, 36, -28, 1.2, '#e8e8e4', '#d08a26', true); wheelhouse(k, -22, 15, 1.8, '#c9ced3', '#24282d', true);
+    truck(k, -4.6, -22, 0.7, '#2c3e52'); truck(k, 3, -39.5, -0.3, '#7c2620'); truck(k, -24.5, -31, 1.0, '#d9dce0'); truck(k, 29, 25, 2.2, '#33373b'); angler(k, -14.5, -14, 0.9, '#c8562a', '#22272c'); angler(k, 2.5, -27, -0.4, '#2b3f58', '#e0a32a'); k.build(group, winMat);
+  } else if (look.houses === 'lone') {          // Big Winnie: one more rental, a long way from yours
+    const k = kit(); skid(k, -17, -30, 0.7, '#cfd6c4', '#6b4a34', true); truck(k, -12.5, -33, 0.4, '#8b9299'); k.build(group, winMat);
   } else if (look.houses === 'tents') { flip(-8, -15, 0.5, '#b3372a', 1); tent(-7, -33, 0.2, '#2f5f8f', 2); flip(-21, -31, 1.1, '#2c4a68', 3); flip(17, 15, 2.2, '#b3372a', 4); }
   else if (look.houses !== 'none') (look.houses === 'town' ? TOWN : look.houses === 'few' ? [[-13, -21, 0.7, '#b98f5a', '#d2ab74'], [27, 24, 2.2, '#8f7a55', '#4d6b52']] : VILLAGE).forEach((h, i) => house(...h, i + 1, { town: 'fine', few: 'ply' }[look.houses], { town: 1.12, few: 0.85 }[look.houses]));
+
+  if (look.city) city(look.city);
 
   // Ice road, marked the usual way: old Christmas trees stuck in the snow.
   let trees = [];

@@ -53,6 +53,14 @@ export const MARKS = {
   },
   // The spar that warns summer boats off a reef: white, with orange bands.
   marker(k, box) { k.add(tube(0.9, 1.5, 1.6, 8), '#8f8b83', 0, 0.7, 0); k.add(tube(0.95, 0.95, 0.2, 8), SNOW, 0, 1.55, 0); k.add(tube(0.2, 0.22, 4.2, 9), '#f1efe8', 0, 3.6, 0); for (const y of [2.5, 4.7]) k.add(tube(0.225, 0.225, 0.4, 9), '#e8691c', 0, y, 0); k.add(tube(0.02, 0.24, 0.4, 9), SNOW, 0, 5.85, 0); },
+  // The giant walleye that a town put up by the lake.
+  bigfish(k, box) {
+    k.add(box(12, 1.6, 5), '#8f8b83', 0, 0.8, 0); k.add(box(12.2, 0.3, 5.2), SNOW, 0, 1.7, 0); for (const x of [-2.4, 2.4]) k.add(tube(0.25, 0.3, 2, 8), '#5d656c', x, 2.7, 0);
+    const ball = (a, b, c) => new THREE.SphereGeometry(1, 16, 10).scale(a, b, c), fin = (pts, d = 0.2) => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: d, bevelEnabled: false }).translate(0, 0, -d / 2);
+    k.add(ball(5, 1.5, 1.05), '#a08a3c', 0, 4.9, 0); k.add(ball(4.6, 1.1, 0.95), '#e9e2c4', 0.1, 4.45, 0.02); k.add(ball(4.6, 0.8, 0.8), '#6d6430', -0.1, 5.75, 0);
+    k.add(fin([[-4.4, 5.2], [-7, 6.9], [-6.2, 4.9], [-7, 3], [-4.4, 4.5]]), '#b79a45', 0, 0, 0); k.add(fin([[1.8, 6.1], [1, 7.9], [-0.9, 7.2], [-1.2, 6.2]]), '#7c7136', 0, 0, 0); k.add(fin([[-1.8, 6], [-2.2, 7.1], [-3.4, 6.6], [-3.6, 5.7]]), '#7c7136', 0, 0, 0); k.add(fin([[2.2, 4.1], [1, 2.8], [0.6, 3.8]]), '#d9a94a', 0, 0, 0.7);
+    for (const s of [-1, 1]) { k.add(ball(0.34, 0.34, 0.16), '#e8ecee', 3.6, 5.35, s * 0.66); k.add(ball(0.18, 0.18, 0.12), '#15181b', 3.65, 5.35, s * 0.76); } k.add(box(1.4, 0.12, 1.5), '#5a5228', 4.3, 4.75, 0);
+  },
   // An eagle's nest in the top of a dead pine.
   nest(k, box, rng) { k.add(tube(0.22, 0.5, 17, 8), '#8d867e', 0, 8.5, 0); for (let i = 0; i < 9; i++) { const y = 7 + i, a = i * 2.4, n = 2.6 - i * 0.16; k.add(tube(0.05, 0.12, n, 5), '#8d867e', Math.cos(a) * n / 2, y, Math.sin(a) * n / 2, -a, 0, Math.PI / 2 - 0.3); } k.add(tube(1.5, 0.7, 1.2, 9), '#5a4a38', 0, 15.6, 0); k.add(tube(1.4, 1.5, 0.3, 9), SNOW, 0, 16.3, 0); k.add(new THREE.SphereGeometry(0.34, 8, 6).scale(1, 1.6, 1), '#2f2620', 0.7, 17, 0.2); k.add(new THREE.SphereGeometry(0.2, 8, 6), '#f4f1ea', 0.7, 17.65, 0.24); }
 };

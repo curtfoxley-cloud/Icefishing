@@ -124,6 +124,58 @@ export const HOUSES = {
     }
   },
 
+  // Mille Lacs: the biggest rental on the ice. Nine holes, bunks, a cookstove, a hockey
+  // game, and the hot tub that everybody has heard about and nobody has seen.
+  suite: {
+    room: { x0: -1.95, x1: 1.95, z0: -3.7, z1: 1.75, top: 2.32, floor: 0.16 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, trim = solid('#5a3d26'), oak = '#7a5636', wall = b.skin(b.boards('#c79a62', 'rgba(84,50,20,.5)', 8, 31, { across: true, knots: 0.55, grain: 0.8, vary: 0.6 }));
+      const [cv, g] = b.canvas(256, 256); for (let i = 0; i < 16; i++) { g.fillStyle = (i + (i >> 2)) & 1 ? '#5f6b63' : '#6f7b72'; g.fillRect((i & 3) * 64, (i >> 2) * 64, 64, 64); } g.strokeStyle = 'rgba(20,26,22,.5)'; for (let i = 0; i <= 4; i++) { g.strokeRect(-1, i * 64, 258, 0.5); g.strokeRect(i * 64, -1, 0.5, 258); }
+      b.shell({ wall, roof: b.skin(b.boards('#e2d3b4', 'rgba(110,84,46,.45)', 6, 12, { knots: 0.2, grain: 0.4, vary: 0.3 })), floor: b.skin(b.texture(cv, true), { cast: false }), trim, front: [0.12, 1.0, 1.35, 0.66], left: [-1.2, 1.0, 1.2, 0.6], right: [-2.75, 1.05, 0.8, 0.5], bars: 'cross', door: '#2f5a41', beams: [-2.7, -1.0, 0.7], beam: trim, scale: 1.3 });
+      for (const x of [R.x0 + 0.02, R.x1 - 0.02]) put(box(0.07, R.top - F, 0.07), trim, x, (R.top + F) / 2, R.z0 + 0.02);
+      // The hot tub: cedar staves, two hoops, and water that steams
+      const tx = -1.28, tz = -3.04; for (let i = 0; i < 22; i++) { const a = i / 22 * PI * 2; put(box(0.166, 0.66, 0.045), ['#9c6238', '#8a5430', '#a86d40'][i % 3], tx + Math.sin(a) * 0.55, F + 0.33, tz + Math.cos(a) * 0.55, 0, a); } for (const y of [0.16, 0.52]) put(new THREE.TorusGeometry(0.578, 0.011, 6, 40).rotateX(PI / 2), HOOK, tx, F + y, tz); put(new THREE.TorusGeometry(0.55, 0.045, 8, 40).rotateX(PI / 2), '#a86d40', tx, F + 0.68, tz);
+      b.mesh(new THREE.CircleGeometry(0.52, 36), new THREE.MeshBasicMaterial({ color: '#4fb0bd' }), tx, F + 0.58, tz, 0, -PI / 2); for (const [x, z, s] of [[0.12, 0.1, 0.09], [-0.2, 0.16, 0.06], [0.24, -0.14, 0.07], [-0.08, -0.2, 0.05]]) put(new THREE.TorusGeometry(s, 0.006, 5, 20).rotateX(PI / 2), '#d6f1f2', tx + x, F + 0.587, tz + z);
+      put(box(0.5, 0.05, 0.26), oak, tx + 0.35, F + 0.24, tz + 0.72, 0, 0.45); put(box(0.42, 0.22, 0.2), oak, tx + 0.35, F + 0.11, tz + 0.72, 0, 0.45); put(new THREE.SphereGeometry(0.05, 12, 8).scale(1.3, 0.8, 1), '#e8b52c', tx - 0.12, F + 0.62, tz + 0.05); put(new THREE.SphereGeometry(0.03, 10, 8), '#e8b52c', tx - 0.06, F + 0.68, tz + 0.05); put(cyl(0.004, 0.012, 0.025, 6), '#d9622a', tx - 0.025, F + 0.675, tz + 0.05, 0, 0, -PI / 2);
+      sign(b, 'NO WAKE', 0.5, 0.17, tx, 1.62, R.z0 + 0.02, 0, { board: '#e8e2d0', ink: '#a3342a', font: 'bold 92px Arial,sans-serif' });
+      // The kitchen: cupboards and a cookstove under the corner
+      put(box(1.02, 0.8, 0.46), oak, 1.42, F + 0.4, R.z0 + 0.24); put(box(1.06, 0.035, 0.5), '#d8d2c2', 1.42, F + 0.82, R.z0 + 0.26); put(box(0.5, 0.78, 0.03), '#e9e7e0', 1.2, F + 0.41, R.z0 + 0.48); put(box(0.38, 0.28, 0.012), DARK, 1.2, F + 0.36, R.z0 + 0.5); put(cyl(0.01, 0.01, 0.4, 8), HOOK, 1.2, F + 0.57, R.z0 + 0.52, 0, 0, PI / 2);
+      const y = F + 0.838, z = R.z0 + 0.27; put(box(0.48, 0.02, 0.4), '#e9e7e0', 1.2, y + 0.01, z); for (const [x, q] of [[1.09, -0.09], [1.31, -0.09], [1.09, 0.1], [1.31, 0.1]]) put(new THREE.TorusGeometry(0.066, 0.008, 6, 20).rotateX(PI / 2), DARK, x, y + 0.028, z + q); for (let i = 0; i < 4; i++) put(cyl(0.016, 0.016, 0.02, 12), DARK, 1.05 + i * 0.1, F + 0.72, R.z0 + 0.505, PI / 2);
+      put(cyl(0.12, 0.1, 0.04, 22), DARK, 1.31, y + 0.05, z + 0.1); put(box(0.18, 0.02, 0.03), DARK, 1.47, y + 0.06, z + 0.16, 0, -0.4); put(cyl(0.075, 0.09, 0.13, 20), '#2f5d8a', 1.09, y + 0.1, z - 0.09); put(new THREE.TorusGeometry(0.06, 0.007, 6, 18, PI), DARK, 1.09, y + 0.17, z - 0.09); thermos(b, 1.68, y, z - 0.08, '#a3342a'); mug(b, 1.62, y, z + 0.1, '#e8e2d0'); mug(b, 1.78, y, z + 0.08, '#2f5a41');
+      // A gas furnace under the window
+      put(box(0.5, 0.62, 0.16), '#8d857a', 0.12, F + 0.42, R.z0 + 0.09); put(box(0.4, 0.3, 0.02), DARK, 0.12, F + 0.46, R.z0 + 0.175); b.embers(0.34, 0.24, 0.12, F + 0.46, R.z0 + 0.19); for (let i = 0; i < 5; i++) put(box(0.38, 0.008, 0.008), HOOK, 0.12, F + 0.36 + i * 0.05, R.z0 + 0.2); for (let i = 0; i < 4; i++) put(box(0.38, 0.012, 0.01), '#6d665c', 0.12, F + 0.16 + i * 0.03, R.z0 + 0.175);
+      // Hockey on the television
+      put(box(0.05, 0.52, 0.86), DARK, R.x1 - 0.05, 1.66, -1.35); b.picture(0.78, 0.44, 512, R.x1 - 0.08, 1.66, -1.35, -PI / 2, (g, W, H) => {
+        g.fillStyle = '#e9f1f6'; g.fillRect(0, 0, W, H); g.fillStyle = '#2b3a4a'; g.fillRect(0, 0, W, H * 0.2); for (let i = 0; i < 170; i++) { g.fillStyle = ['#8a4a3a', '#3d5a7a', '#c9b48a', '#4c5a3c', '#1c242c'][i % 5]; g.fillRect(i * 41 % W, (i * 17 % 40) / 40 * H * 0.17, 9, 8); } g.fillStyle = '#d9b23a'; g.fillRect(0, H * 0.25, W, 6); g.fillStyle = '#b3302a'; g.fillRect(W * 0.62, H * 0.27, 7, H); g.strokeStyle = '#2f5d9a'; g.lineWidth = 6; g.beginPath(); g.ellipse(W * 0.3, H * 0.72, 86, 34, 0, 0, 7); g.stroke();
+        for (const [x, y, c] of [[0.2, 0.6, '#1f4d3a'], [0.36, 0.72, '#a3302a'], [0.5, 0.5, '#1f4d3a'], [0.72, 0.64, '#a3302a'], [0.84, 0.46, '#1f4d3a']]) { const X = x * W, Y = y * H; g.fillStyle = '#20262c'; g.fillRect(X - 8, Y + 20, 7, 24); g.fillRect(X + 5, Y + 20, 7, 24); g.fillStyle = c; g.fillRect(X - 13, Y - 12, 27, 34); g.beginPath(); g.arc(X, Y - 19, 9, 0, 7); g.fill(); g.strokeStyle = '#6b4a2e'; g.lineWidth = 4; g.beginPath(); g.moveTo(X + 8, Y); g.lineTo(X + 32, Y + 42); g.stroke(); }
+        g.fillStyle = 'rgba(16,22,30,.85)'; g.fillRect(16, H - 44, 210, 32); g.fillStyle = '#fff'; g.font = 'bold 22px Arial,sans-serif'; g.textBaseline = 'middle'; g.fillText('HOME 3  AWAY 2', 26, H - 27);
+      }).material.emissive.set('#8f9aa3');
+      // Bunks on the right, a long bench on the left, and seven more holes
+      for (const [y, c] of [[0.36, '#a3342a'], [1.22, '#2f5a41']]) { put(box(0.66, 0.06, 1.84), oak, R.x1 - 0.33, F + y, 0.8); put(box(0.62, 0.12, 1.78), c, R.x1 - 0.33, F + y + 0.09, 0.8); put(box(0.46, 0.1, 0.32), '#e9e4d6', R.x1 - 0.33, F + y + 0.19, 1.48); } for (const z of [-0.12, 1.7]) put(box(0.06, 1.55, 0.06), oak, R.x1 - 0.68, F + 0.77, z); put(box(0.03, 0.05, 1.8), oak, R.x1 - 0.68, F + 1.45, 0.8);
+      bench(b, -1, 0.55, 2.1, oak, '#7c2f28'); rodRack(b, -1, 0.3, ['#2f5a41', '#a3342a', '#4a7f9c', '#d08a26', DARK], trim); coat(b, -1, 1.25, ['#3f6b52', null, '#2a3a30', '#c9a36a'], 1.45);
+      for (const [x, z] of [[-1.25, -1.0], [-1.25, -1.9], [-0.95, -0.3], [1.15, -1.0], [1.15, -1.95], [0.85, -0.3], [0.62, -2.6]]) lid(b, x, z, '#2f5a41'); tackleBox(b, -1.66, -0.75, '#a3342a', '#6d2a22'); pail(b, 1.62, -0.62, '#e8e8e4', '#2f5a41');
+      const lamp = hangLamp(b, 0.34, 1.86, -1.85, '#2f5a41'); return { lamp: near(lamp), bright: 1.15, trophy: [0.12, 2.05, R.z0 + 0.02, 0.9], board: '#4a3220', cover: cover(b, '#2f5a41') };
+    }
+  },
+
+  // Big Winnie: a plain day shack. White walls, two benches and six holes. Someone from the
+  // resort came by at dawn to light the heater.
+  dayshack: {
+    room: { x0: -1.2, x1: 1.2, z0: -2.75, z1: 0.95, top: 2.06, floor: 0.12 },
+    build(b) {
+      const { put, box, cyl, R, solid } = b, F = R.floor, trim = solid('#6b7f74'), pine = '#b08a5c', wall = b.skin(b.boards('#d5dcd2', 'rgba(96,110,100,.4)', 2, 41, { knots: 0, grain: 0.25, vary: 0.25 }));
+      b.shell({ wall, roof: b.skin(b.boards('#c9b48f', 'rgba(100,76,40,.5)', 3, 42, { knots: 0.3, grain: 0.6, vary: 0.4 })), floor: b.skin(b.boards('#7d776c', 'rgba(40,36,30,.6)', 4, 43, { knots: 0.1, grain: 0.5 }), { cast: false }), trim, front: [-0.1, 1.0, 0.95, 0.5], left: [-1.3, 1.0, 0.75, 0.48], right: [-1.3, 1.0, 0.75, 0.48], bars: 'slide', door: '#6b7f74', beams: [-1.9, -0.5], beam: b.skin(b.boards(pine, 'rgba(60,32,12,.5)', 2, 44)) });
+      for (const x of [R.x0 + 0.02, R.x1 - 0.02]) put(box(0.07, R.top - F, 0.07), trim, x, (R.top + F) / 2, R.z0 + 0.02);
+      buddy(b, 0.88, -2.42, -0.5, '#a3342a'); put(cyl(0.12, 0.12, 0.34), '#e4e6e2', 1.02, F + 0.17, -1.95); put(cyl(0.035, 0.05, 0.08), HOOK, 1.02, F + 0.38, -1.95);
+      bench(b, -1, -0.1, 1.7, pine, '#4a5d6b'); bench(b, 1, -0.1, 1.7, pine, '#4a5d6b'); put(box(0.7, 0.03, 0.18), trim, -0.72, F + 0.86, R.z0 + 0.1); const y = F + 0.876, z = R.z0 + 0.1; thermos(b, -0.95, y, z, '#4a7f9c'); mug(b, -0.74, y, z, '#e8e8e4'); mug(b, -0.58, y, z, '#d08a26');
+      // Rattle reels: a spool on the wall for each spare hole, with a bell in it
+      for (const [s, z] of [[-1, -1.95], [-1, -0.45], [1, -1.95], [1, -0.45]]) { const x = s < 0 ? R.x0 : R.x1, k = -s; put(box(0.03, 0.16, 0.1), pine, x + k * 0.015, 0.95, z); put(cyl(0.06, 0.06, 0.05, 20), '#d9b23a', x + k * 0.07, 0.95, z, 0, 0, PI / 2); for (const q of [0.04, 0.1]) put(cyl(0.075, 0.075, 0.008, 20), '#a3342a', x + k * q, 0.95, z, 0, 0, PI / 2); }
+      for (const [x, z] of [[-0.78, -1.2], [0.72, -1.25], [-0.62, -0.42], [0.62, -0.42]]) lid(b, x, z, '#c9b48f', '#4a4f4a');
+      sign(b, '14', 0.26, 0.22, 0.72, 1.62, R.z0 + 0.02, 0, { board: '#e8e2d0', ink: '#2b3a34', font: 'bold 300px Arial,sans-serif' }); pail(b, -0.98, -2.35, '#d9b23a'); tackleBox(b, 0.98, -1.35, '#4a5d6b', '#33424c');
+      return { lamp: near(hangLamp(b, 0.3, 1.74, -1.5, null)), trophy: [-0.1, 1.84, R.z0 + 0.02, 0.72], board: '#8a6a44', cover: cover(b, '#c9b48f', '#4a4f4a') };
+    }
+  },
+
   // Superior: a flip-over on a sled. It goes up in a minute and comes home every night,
   // because the ice out here moves.
   flipover: {

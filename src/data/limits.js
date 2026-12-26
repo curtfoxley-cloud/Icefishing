@@ -36,6 +36,9 @@ const HERE = {
   fish: [{ of: ['walleye'], as: 'walleye', n: 3, min: 13, slot: [13, 17], over: [26, 1] }, PIKE_NE, BASS_NE, { of: ['crappie'], as: 'crappie', n: 5 }, { of: ['bluegill', 'pumpkinseed'], as: 'sunfish', n: 5 }],
   pike: [PIKE_NE, BASS_NE],
   minnetonka: [],
+  // Mille Lacs sets its own rules each season. These run from December 1, 2026 to February 28, 2027.
+  millelacs: [{ of: ['walleye'], as: 'walleye', n: 2, min: 17, over: [20, 1] }, { of: ['pike'], as: 'pike', n: 5, back: [30, 99] }, { of: ['perch'], as: 'perch', n: 10 }, { of: ['eelpout'], as: 'eelpout', shut: 'Catch and release only on Mille Lacs' }, { of: ['tullibee'], as: 'tullibee', n: 5 }, { of: ['bass'], as: 'largemouth bass', n: 3 }],
+  winnie: [{ of: ['walleye', 'sauger'], as: 'walleye and sauger', n: 6, back: [18, 23], over: [23, 1, 'walleye'] }, { of: ['bluegill', 'pumpkinseed'], as: 'sunfish', n: 5 }],
   // The harbor is border water, shared with Wisconsin. The big lake has its own trout and salmon rules.
   superior: [
     { of: ['laketrout'], as: 'lake trout', n: 3 }, { of: ['coho', 'chinook'], as: 'salmon', n: 5, min: 10 }, { of: ['walleye'], as: 'walleye', n: 2, min: 15 }, { of: ['pike'], as: 'pike', n: 2 },
@@ -56,7 +59,7 @@ export function judge(lake, fish, pail) {
   if (fish.wild) return { ok: false, why: 'Wild, not stocked. It goes back' };
   const min = r.min?.[id] ?? (typeof r.min === 'number' ? r.min : 0), group = pail.filter(f => r.of.includes(f.id)), same = group.filter(f => f.id === id);
   if (len < min) return { ok: false, why: `Under ${min} inches. It goes back` };
-  if (r.back && about(r, id) && len >= r.back[0] && len <= r.back[1]) return { ok: false, why: `${r.back[0]} to ${r.back[1]} inches goes back here` };
+  if (r.back && about(r, id) && len >= r.back[0] && len <= r.back[1]) return { ok: false, why: r.back[1] > 90 ? `${r.back[0]} inches and up goes back here` : `${r.back[0]} to ${r.back[1]} inches goes back here` };
   if (r.slot && len > r.slot[1] && len <= r.over[0]) return { ok: false, why: `Over ${r.slot[1]}, up to ${r.over[0]} inches goes back` };
   if (group.length >= r.n) return { ok: false, why: `Full limit: ${r.n} ${r.as}` };
   if (r.most?.[id] && same.length >= r.most[id]) return { ok: false, why: `Full limit: ${r.most[id]} ${one}` };
@@ -66,6 +69,6 @@ export function judge(lake, fish, pail) {
 // One line of rules for the lake map: the fish people come for.
 export function headline(lake) {
   const r = ruleFor(lake, lake === 'superior' ? 'laketrout' : 'walleye'), id = r.of[0]; if (lake === 'superior') return 'You may keep 3 lake trout, 5 salmon and 2 walleye.';
-  return `You may keep ${r.n} ${r.as}${r.most ? `, but only ${r.most[id]} can be ${plural(id)}` : ''}. ${r.back ? `Walleye from ${r.back[0]} to ${r.back[1]} inches go back. ` : ''}${r.slot ? `Keep them from ${r.slot[0]} to ${r.slot[1]} inches. ` : ''}Only ${r.over[1]} can be over ${r.over[0]} inches.`;
+  return `You may keep ${r.n} ${r.as}${r.most ? `, but only ${r.most[id]} can be ${plural(id)}` : ''}. ${r.back ? `Walleye from ${r.back[0]} to ${r.back[1]} inches go back. ` : ''}${r.min && !r.slot && !r.back ? `They must be ${r.min} inches or longer. ` : ''}${r.slot ? `Keep them from ${r.slot[0]} to ${r.slot[1]} inches. ` : ''}Only ${r.over[1]} can be over ${r.over[0]} inches.`;
 }
 export const tally = pail => Object.entries(pail.reduce((o, f) => { const k = plural(f.id); o[k] = (o[k] ?? 0) + 1; return o; }, {})).map(([k, n]) => `${n} ${k}`).join(', ');
