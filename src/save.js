@@ -2,14 +2,16 @@ import { emptyEntry, stars } from './progress.js';
 import { SPECIES } from './data/species.js';
 import { LAKES } from './data/lakes.js';
 import { LURES, BAITS } from './data/lures.js';
-const KEY = 'icebound.v1';
+const KEY = 'icebound.v1', app = window.IceApp;
+// The Android app keeps the save itself. Everywhere else it is in the browser's storage.
+const box = app ? { getItem: k => app.get(k), setItem: (k, v) => app.set(k, v) } : { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) };
 const base = { settings: { assist: true, difficulty: 'normal', text: 1, look: 1, fps: 'auto', haptics: 1, master: 0.8, ambient: 0.8, motion: true, flasher: true }, journal: {}, points: 0, landed: 0, time: 'morning', mode: 'jig', lake: 'lotw', spots: {}, coffee: 'dark', lure: 'spoon', bait: 'shiner' };
 export function load() {
-  let s = {}; try { s = JSON.parse(localStorage.getItem(KEY)) ?? {}; } catch { /* first visit, or storage is off */ }
+  let s = {}; try { s = JSON.parse(box.getItem(KEY)) ?? {}; } catch { /* first visit, or storage is off */ }
   const out = { ...structuredClone(base), ...s, settings: { ...base.settings, ...s.settings }, journal: { ...s.journal }, spots: { ...(s.spot && { lotw: s.spot }), ...s.spots } };
   if (!LAKES[out.lake]) out.lake = 'lotw'; if (!LURES[out.lure]) out.lure = 'spoon'; if (!BAITS[out.bait]) out.bait = 'shiner';
   // Saves from the first prototype held only a best fish per species.
   if (!s.journal && s.bests) for (const [id, b] of Object.entries(s.bests)) if (SPECIES[id]) { const e = out.journal[id] = emptyEntry(), n = stars(id, b.length); e.count = 1; e.sizes[n - 1] = true; e.best = { length: b.length, weight: b.weight, time: b.time }; out.points += 100; }
   delete out.bests; delete out.spot; return out;
 }
-export function save(s) { try { localStorage.setItem(KEY, JSON.stringify(s)); } catch { /* storage is off: play on without it */ } }
+export function save(s) { try { box.setItem(KEY, JSON.stringify(s)); } catch { /* storage is off: play on without it */ } }

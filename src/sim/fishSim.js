@@ -22,6 +22,7 @@ export class FishSim {
     this.events = [];
     this.clock = 0;
     this.quiet = 0;          // seconds since a fish so much as touched the lure
+    this.wake = 1;           // how fast a dry spell runs out. More than 1 for a short contest
     this.dry = 45;           // seconds since one was hooked
     this.phase = rng.range(0, 100);
     this.tug = 0;            // load the fish adds to the spring bobber, signed
@@ -84,7 +85,7 @@ export class FishSim {
   update(dt, lure) {
     const { rng } = this;
     this.clock += dt;
-    this.quiet += dt; this.dry += dt;
+    this.quiet += dt; this.dry += dt * this.wake;
     this.spawnAt -= dt * Math.max(this.activity, 0.9 * this.luck) * this.pace * this.diff.rate * (1 + 2.2 * this.luck + clamp((this.quiet - 150) / 90));
     if (this.spawnAt <= 0) {
       if (this.fish.length < 9) this.spawnGroup(lure);

@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>North Country: Icebound</title>
-<meta name="claude:search" content="A first-person ice fishing game set on eight Minnesota lakes: Lake of the Woods, Lake Superior off Duluth, Rice Lake, Minnetonka, Leech, Upper Red, Vermilion and Gull. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
+<meta name="claude:search" content="A first-person ice fishing game set on ten Minnesota lakes, from Lake of the Woods and Lake Superior off Duluth to Leech, Vermilion and Gull. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Take part in the Extravaganza, a big contest with thousands of anglers on Gull Lake. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0c1826">
 <style>/*CSS*/</style>
@@ -11,7 +11,7 @@
 <body data-state="menu">
 <canvas id="view" aria-label="The frozen lake, seen from beside your fishing hole"></canvas>
 
-<div id="load" role="status"><div><b>North Country<br>Icebound</b><svg viewBox="0 0 120 60" aria-hidden="true"><path d="M0 34h46v20H0zM74 34h46v20H74z" fill="#dfeaf3"/><path d="M46 40h28v14H46z" fill="#2f6d8f"/><g id="l-drill"><path d="M57 4h6v44h-6z" fill="#ff6a2b"/><path d="M50 22l20-6v5l-20 6zM50 32l20-6v5l-20 6zM50 42l20-6v5l-20 6z" fill="#ff6a2b"/></g></svg><p id="l-say">Walking out on the ice</p><span><i id="l-bar"></i></span></div></div>
+<div id="load" role="status"><div><b>North Country<br>Icebound</b><svg viewBox="0 0 120 60" aria-hidden="true"><path d="M0 34h46v20H0zM74 34h46v20H74z" fill="#dfeaf3"/><path d="M46 40h28v14H46z" fill="#2f6d8f"/><g id="l-drill"><path d="M57 4h6v44h-6z" fill="#ff6a2b"/><path d="M50 22l20-6v5l-20 6zM50 32l20-6v5l-20 6zM50 42l20-6v5l-20 6z" fill="#ff6a2b"/></g></svg><p id="l-say">Walking out on the ice</p><span><i id="l-bar"></i></span><small id="l-ver"></small></div></div>
 
 <main id="menu" data-menu>
   <header><h1>North Country<br>Icebound</h1><p id="where"></p></header>
@@ -23,6 +23,7 @@
     <button id="go" class="main">Walk out and fish</button>
     <div class="row"><button data-open="map">Lake map</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
   </section>
+  <button id="b-ev"><b>Extravaganza</b> <span>The big contest on Gull Lake</span></button>
   <div class="spots" id="spots" role="group" aria-label="Where to fish"></div>
 </main>
 
@@ -33,6 +34,10 @@
   <p id="say" role="status"><span id="say-t"></span><small id="say-s"></small></p>
   <div id="tens" hidden><div class="bar"><div id="tfill"></div><i id="tdrag"></i></div><p><span>Line tension</span><b id="tword">Good</b></p></div>
   <p id="mark" hidden></p>
+  <div id="evh"><p><b id="ev-t"></b> <span id="ev-l"></span></p><p id="ev-b"></p><p id="ev-f"></p><div class="meter" id="ev-m" hidden><i></i></div></div>
+  <p id="pa" role="status"><span id="pa-t"></span></p>
+  <div id="toss" hidden><i></i></div>
+  <div id="dos" hidden><button id="b-d1"><span></span><kbd class="p">Y</kbd><kbd class="k">G</kbd></button><button id="b-d2"><span></span><kbd class="p">B</kbd><kbd class="k">C</kbd></button><button id="b-d3"><span></span><kbd class="p">View</kbd><kbd class="k">T</kbd></button></div>
   <button id="b-two" hidden>Second rod<kbd class="p">Y</kbd><kbd class="k">G</kbd></button>
   <div id="tackle"><p><b id="t-name"></b><span id="t-hint"></span></p><div><div id="lures" role="group" aria-label="Lure"></div><button id="b-bait">Second rod<b id="t-bait"></b><kbd class="p">Y</kbd><kbd class="k">G</kbd></button></div><kbd class="p">LT and RT change the lure</kbd><kbd class="k">Q and E change the lure</kbd></div>
   <div id="left"><button id="b-out">Let out<kbd class="p">LB</kbd><kbd class="k">F</kbd></button><button id="b-reel"><span id="reel-l">Reel</span><kbd class="p">X</kbd><kbd class="k">R</kbd></button></div>
@@ -56,6 +61,7 @@
   <h2 class="now">Taking a break<small data-air></small></h2>
   <p id="pail" class="dim" hidden></p>
   <button id="resume" class="main">Back to fishing</button>
+  <div class="row evonly"><button data-ev-open="map">Event map</button><button data-ev-open="board">Leaderboard</button><button data-ev-open="rules">Rules</button></div>
   <div class="row"><button data-open="map">Change lake</button><button data-open="move">Change spot</button></div>
   <div class="row"><button id="leave">Main menu</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div>
   <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
@@ -97,6 +103,8 @@
   <header><h2>Fishing journal</h2><p><b class="got"></b> sizes found</p><div class="rank"><p><b id="j-rank"></b><span id="j-next"></span></p><div class="meter"><i id="j-bar"></i></div></div><button data-close class="main">Done</button></header>
   <ul id="pages"></ul>
 </div></div>
+
+<div id="ev" class="sheet" data-menu hidden><div></div></div>
 
 <div id="map" class="sheet" data-menu hidden><div>
   <div id="state"><div id="mn"></div><div id="pins" role="group" aria-label="Lakes"></div></div>

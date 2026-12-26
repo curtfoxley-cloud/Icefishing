@@ -14,15 +14,19 @@ import { makeShanty } from './shanty.js';
 import { snowHeight } from './ground.js';
 import { makeSecond, SECOND } from './second.js';
 import { clamp, lerp } from '../sim/rng.js';
+import { makeSite } from './site.js';
+import { makeTote } from './tote.js';
+import { dress } from './tackle.js';
 
+import { boot } from '../boot.js';
 export const HOLE_Z = -1.62;
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rad = THREE.MathUtils.degToRad;
 
 export class World {
   constructor(canvas, lake = LAKES.lotw) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
-    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap;
-    const phone = this.phone = matchMedia('(pointer: coarse)').matches; this.scale = Math.min(devicePixelRatio || 1, phone ? 1.3 : 1.75); this.frames = []; r.shadowMap.autoUpdate = false; this.odd = 0;
+    const plain = this.plain = boot.simple; boot.mark('opening the graphics'); const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: !plain, powerPreference: 'default' }); boot.watch(r); boot.mark('building the lake');
+    r.toneMapping = THREE.ACESFilmicToneMapping; r.shadowMap.enabled = !plain; r.shadowMap.type = THREE.PCFShadowMap;
+    const phone = this.phone = matchMedia('(pointer: coarse)').matches; this.scale = Math.min(devicePixelRatio || 1, plain ? 0.75 : phone ? 1.3 : 1.75); this.frames = []; r.shadowMap.autoUpdate = false; this.odd = 0;
     const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(56, 1, 0.05, 2200); this.cam.rotation.order = 'YXZ'; s.add(this.cam);
     this.sky = makeSky(); s.add(this.sky); this.ground = makeGround(); s.add(this.ground.group); this.scenery = makeScenery(); this.shanty = makeShanty(); this.setLake(lake, true); s.add(this.scenery.group);
     this.sun = new THREE.DirectionalLight('#fff', 1); this.sun.castShadow = true; this.sun.shadow.mapSize.set(phone ? 1024 : 1536, phone ? 1024 : 1536); const c = this.sun.shadow.camera; c.left = c.bottom = -7; c.right = c.top = 7; c.near = 1; c.far = 60; this.sun.shadow.bias = -0.0006; this.sun.shadow.normalBias = 0.012; this.sun.target.position.set(0, 0, -2.6); s.add(this.sun, this.sun.target);
@@ -31,12 +35,12 @@ export class World {
     this.rod = new Rod(HOLE_Z); s.add(this.rod.group); this.rod.group.visible = false;
     this.auger = new Auger(HOLE_Z); s.add(this.auger.group); this.auger.group.visible = false;
     this.lure = makeLure(); s.add(this.lure); this.lure.visible = false;
-    this.second = makeSecond(HOLE_Z); s.add(this.second.root); this.seat = { x: 0, z: 0 };
+    this.second = makeSecond(HOLE_Z); s.add(this.second.root); this.seat = { x: 0, z: 0 }; this.base = { x: 0, z: 0 }; this.site = null;
     this.snow = makeSnowfall(); s.add(this.snow); this.bits = new Bits(); s.add(this.bits.mesh); this.breath = new Breath(this.cam);
     this.hands = [makeHand(-1), makeHand(1)]; for (const m of this.hands) { m.visible = false; s.add(m); } this.arms = [new Arm(-1), new Arm(1)]; for (const a of this.arms) s.add(a.mesh);
     s.add(this.shanty.root); this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
-    this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
-    this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
+    this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.lean = 0; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
+    boot.mark('setting up the reflections'); this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
     this.resize(); addEventListener('resize', () => { this.resize(); this.dirty = true; });
   }
   resize() {
@@ -63,7 +67,8 @@ export class World {
     this.ground.light(id === 'night' ? 0.4 : id === 'morning' ? 0.75 : 1, new THREE.Color(T.mid).lerp(new THREE.Color(T.zenith), 0.4));
     this.snow.show(T.snow); this.snow.visible = T.snow > 0; this.snow.userData.uSize.value = T.flake; this.setGust(T.gust); this.snow.userData.uCol.value.set(id === 'night' ? '#8ea4c4' : '#ffffff'); this.bits.uCol.value.set(id === 'night' ? '#8fa6b8' : '#e8f2f8');
     this.head.intensity = T.headlamp * 9; this.shanty.apply(T, id); this.lamps(); this.rod.lineMat.color.set(id === 'night' ? '#9fb2c2' : '#27303a'); this.second.line.material.color.copy(this.rod.lineMat.color);
-    if (moving) return;
+    if (moving) return; if (this.plain) { this.hemi.intensity *= 1.35; return; }     // no reflections: more light from the sky instead
+    boot.mark('drawing the reflections');
     this.env?.dispose(); const tm = this.r.toneMapping; this.r.toneMapping = THREE.NoToneMapping; this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 10); this.r.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = 0.42;
   }
   // Flakes ride the wind. Moving the start as the speed changes keeps them from jumping.
@@ -84,22 +89,26 @@ export class World {
     // attached, and slowly enough to hide uneven touch events.
     const L = this.look, A = this.aim; A.x += g.look.x; A.y = clamp(A.y + g.look.y, -0.75, 0.95);
     if (g.recenter || g.face) { const turn = Math.round(A.x / (2 * Math.PI)) * 2 * Math.PI; A.x -= turn; L.x -= turn; const q = Math.exp(-dt * (g.face ? 7 : 2.2)); A.x *= q; A.y *= q; }
-    const near = 1 - Math.exp(-dt * 38); L.x += (A.x - L.x) * near; L.y += (A.y - L.y) * near;
+    this.lean += ((g.standing && !g.running ? 1 : 0) - this.lean) * k; const near = 1 - Math.exp(-dt * 38); L.x += (A.x - L.x) * near; L.y += (A.y - L.y) * near;
     const sw = g.motion ? 1 : 0; this.shake *= Math.exp(-dt * 5);
     const j = (g.rumble * 0.0022 + this.shake * 0.012) * sw;
-    cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand));
+    cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand) - 0.72 * this.lean);
     const P = g.player; if (P) {
       const st = (g.stride ?? 0) * Math.PI, sp = clamp((g.speed ?? 0) / 6) * sw; cam.position.x += P.x; cam.position.z += P.z; const h = Math.hypot(P.x, P.z) > 0.01 ? snowHeight(P.x, P.z) : 0; this.floor = (this.floor ?? h) + (h - (this.floor ?? h)) * Math.min(1, dt * 9); cam.position.y += this.floor + Math.abs(Math.sin(st)) * 0.075 * sp;
       cam.position.x += Math.cos(cam.rotation.y) * Math.sin(st) * 0.03 * sp; cam.position.z -= Math.sin(cam.rotation.y) * Math.sin(st) * 0.03 * sp;
       this.sun.target.position.set(P.x, 0, P.z - 2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position);
     }
     this.roll += (((g.running ? Math.sin((g.stride ?? 0) * Math.PI) * 0.008 + clamp((g.slide ?? 0) * 0.12, -0.09, 0.09) + (g.woozy ?? 0) * 0.11 * Math.sin(t * 1.35 + 0.8) : 0) * sw) - this.roll) * Math.min(1, dt * 7);
-    const base = g.menu ? 0.02 : g.far ? -0.13 : lerp(this.portrait ? -0.36 : -0.3, -0.56, this.stand);
+    const base = g.menu ? 0.02 : g.far ? -0.13 : lerp(this.portrait ? -0.36 : -0.3, -0.56, this.stand) - 0.2 * this.lean;
     this.pitch = (this.pitch ?? base) + (base - (this.pitch ?? base)) * k;
     cam.rotation.set(this.pitch + L.y, (g.menu ? -0.06 + Math.sin(t * 0.05) * 0.05 * sw : 0) + L.x, this.roll);
     if (this.yard.root.visible && this.yard.update(dt, t, g.flags, this.T.lantern, g.cup) === 'landed') this.brown.burst(this.yard.loose.position.x, 0.05, this.yard.loose.position.z, 24, 0.5, 0.9, 0.013, 0.1); this.brown.update(dt); if (!g.cup) this.yard.held.visible = false;
     this.rod.setHand(!!g.hand);
     const fov = (this.portrait ? 66 : 55) + (g.running ? 5 * clamp((g.speed ?? 0) / 6) * sw : 0) + (g.focus ? -5 * g.focus : 0); this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    // A film shot, in site metres: { at: [x, y, z], to: [x, y, z], fov }.
+    const C = g.cine; if (C) { cam.position.set(C.at[0] - this.base.x, C.at[1], C.at[2] - this.base.z); cam.lookAt(C.to[0] - this.base.x, C.to[1], C.to[2] - this.base.z); if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = this.fov = C.fov; cam.updateProjectionMatrix(); } this.sun.target.position.set(C.to[0] - this.base.x, 0, C.to[2] - this.base.z); this.sun.position.copy(this.sunDir).add(this.sun.target.position); this.filmed = true; }
+    else if (this.filmed && !P) { this.filmed = false; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); }
+    this.site?.update(dt, t, cam, this.halfWidth()); this.carry(dt, g);
     this.sky.position.copy(cam.position); cam.updateMatrixWorld();
 
     this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm * 34, dt, g.rpm);
@@ -122,6 +131,16 @@ export class World {
     if (this.fish) for (const m of this.fish.userData.mats) m.emissiveIntensity = fill * { morning: 0.34, day: 0.2, night: 0.2 }[this.time];
     if (this.time === 'night') this.head.intensity = 9 * (1 - fill * 0.72);
   }
+  // The Extravaganza: put up its site, or take it down and go back to `lake`.
+  openSite(lake, o) { this.setLake(lake); this.ground.setFlat(true); this.site = makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blockView = null; }
+  closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
+  // Work from this hole. It moves to the origin, where the full hole is drawn.
+  atHole(h, mine) { this.base.x = h.x; this.base.z = h.z - HOLE_Z; this.site.hideHoles(mine ? [h] : []); this.scenery.near.visible = mine; this.scenery.tracks.visible = false; this.sit(false); }
+  // What the angler carries on foot: a pail with a fish in it, and the contest ticket.
+  carry(dt, g) {
+    if (!g.tote && !this.tote?.root.visible) return; const T = this.tote ??= makeTote(this.cam); T.root.visible = !!g.tote; if (g.tote) T.update(dt, this.clock, g.tote, this.portrait, g.motion ? clamp((g.speed ?? 0) / 5) : 0, (g.stride ?? 0) * Math.PI);
+  }
+  dress(gear) { for (const [slot, color] of Object.entries(gear)) { dress(slot, color); this.scenery.near.userData[slot]?.color.set(color); if (slot === 'pail') this.pailColor = color; } this.tote?.paint(this.pailColor); }
   faceHole() { this.look.x = this.look.y = this.aim.x = this.aim.y = 0; }
   // Radians per pixel. At speed 1 the scene moves a little faster than the finger.
   lookScale(speed) { const v = this.cam.fov * Math.PI / 180, h = 2 * Math.atan(Math.tan(v / 2) * this.cam.aspect); return { x: h / innerWidth * 1.25 * speed, y: v / innerHeight * 1.25 * speed }; }
@@ -147,9 +166,11 @@ export class World {
       return 0;
     }
     f.userData.tint('#ffffff');
+    // On the scale at the weigh-in tent.
+    if (P.mode === 'lay') { f.position.set(P.at[0] - this.base.x, P.at[1] + len * 0.05, P.at[2] - this.base.z); f.rotation.set(-0.95, P.yaw, 0, 'YXZ'); return 1; }
     // On a wide screen the whole fish fits to the left of the catch card.
-    const wide = 2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, room = 0.945 - Math.min(330 / innerWidth, 0.4), d = this.portrait ? Math.max(0.5, 0.33 + len * 1.9) : Math.max(0.5, 0.38 + len * 0.6, len * 1.04 / (wide * (room - 0.03))), hx = this.portrait ? 0 : (Math.min(0.42, room - len * 0.52 / (wide * d)) - 0.5) * wide * d, hy = (this.portrait ? 0.14 : 0) * d;
-    const hold = V(hx, hy, -d).applyMatrix4(cam.matrixWorld), qh = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1 + Math.sin(t * 0.7) * 0.05, Math.PI + 0.18 + Math.sin(t * 0.55) * 0.16 + clamp(P.turn ?? 0, -0.85, 0.85) / (1 + Math.max(0, len - 0.6)), -0.04)));
+    const wide = 2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, room = 0.945 - Math.min(330 / innerWidth, 0.4), d = this.portrait ? Math.max(0.5, 0.33 + len * 1.9) : Math.max(0.5, 0.38 + len * 0.6, len * 1.04 / (wide * (room - 0.075))), hx = this.portrait ? 0 : (Math.min(0.42, room - len * 0.52 / (wide * d)) - 0.5) * wide * d, hy = (this.portrait ? 0.14 : 0) * d;
+    const hold = V(hx, hy, -d).applyMatrix4(cam.matrixWorld), qh = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1 + Math.sin(t * 0.7) * 0.05, Math.PI + 0.18 + Math.sin(t * 0.55) * 0.16 + clamp(P.turn ?? 0, -0.6, 0.6) / (1 + Math.max(0, len - 0.6)), -0.04)));
     const ease = x => x * x * (3 - 2 * x), line = ease(clamp(P.k / 0.16)), rise = ease(clamp((P.k - 0.08) / 0.42)), e = ease(clamp((P.k - 0.45) / 0.55));
     const q0 = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2), p0 = V(0, lerp(-len * 0.62, len * 0.52 + 0.05, rise), HOLE_Z), from = this.from ?? { p: p0, q: q0 };
     f.position.lerpVectors(from.p, p0, line).lerp(hold, e); f.quaternion.slerpQuaternions(from.q, q0, line).slerp(qh, e);
@@ -175,19 +196,19 @@ export class World {
   // Give every hand in sight an arm that reaches back to the angler's shoulder.
   sleeves() {
     const [L, R] = this.arms, cam = this.cam, own = (this.mine ??= [V(), V(), V(), V()]); L.mesh.visible = R.mesh.visible = false;
-    const wear = (hand, onCam) => {
-      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * 0.2, -0.3, 0.02); out.set(s * 0.75, -1, 0.1);
+    const wear = (hand, onCam, ahead = 0, low = 0) => {
+      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * 0.2, -0.3 - low, 0.02 - ahead); out.set(s * 0.75, -1, 0.1);
       if (onCam) { sh.applyMatrix4(cam.matrixWorld); out.transformDirection(cam.matrixWorld); } else sh.add(cam.position); a.wear(hand, sh, out);
     };
-    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m)); else wear(this.rod.mitt); }
-    if (this.yard.root.visible && this.yard.held.visible) wear(this.yard.mitt, true); this.hands.forEach(m => { if (m.visible) wear(m, true); });
+    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m, false, -0.12)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m, false, 0.06)); else wear(this.rod.mitt); }
+    if (this.yard.root.visible && this.yard.held.visible) wear(this.yard.mitt, true); const low = clamp((this.fishLen - 0.5) / 0.4) * 0.22 + clamp((this.fishLen - 1.1) / 0.5) * 0.25; this.hands.forEach(m => { if (m.visible) wear(m, true, 0, low); });
   }
   // Set out the second rod, or put it away.
   setSecond(on) { this.second.root.visible = on; this.shanty.cover.visible = !on; this.sit(false); }
   // Slide over to the second hole, or back. The hole you use is always at the origin.
   sit(there) {
-    const x = this.seat.x = there ? SECOND.x : 0, z = this.seat.z = there ? SECOND.z - HOLE_Z : 0, S = this.scenery, b = this.snow.userData, R = this.shanty.room, inside = this.shanty.inside, floor = inside ? R.floor : 0;
-    S.far.position.set(-x, 0, -z); S.near.position.set(-x, 0, -0.4 - z); S.tracks.position.set(-x, 0, -z); this.shanty.root.position.set(-x, 0, -z); this.ground.uOff.value.set(x, z); b.uMin.value.set(R.x0 - x, 0, R.z0 - z); b.uMax.value.set(R.x1 - x, inside ? R.top : -1, R.z1 - z);
+    const x = this.seat.x = there ? SECOND.x : 0, z = this.seat.z = there ? SECOND.z - HOLE_Z : 0, S = this.scenery, b = this.snow.userData, R = this.shanty.room, inside = this.shanty.inside, floor = inside ? R.floor : 0, bx = this.base.x + x, bz = this.base.z + z;
+    this.site?.place(bx, bz); S.far.position.set(-bx, 0, -bz); S.near.position.set(-x, 0, -0.4 - z); S.tracks.position.set(-x, 0, -z); this.shanty.root.position.set(-x, 0, -z); this.ground.uOff.value.set(bx, bz); b.uMin.value.set(R.x0 - x, 0, R.z0 - z); b.uMax.value.set(R.x1 - x, inside ? R.top : -1, R.z1 - z);
     this.second.place(there ? -SECOND.x : SECOND.x, there ? 2 * HOLE_Z - SECOND.z : SECOND.z, floor); this.dirty = true;
   }
   // Turn the far scenery so each spot has its own view of the lake.
@@ -202,7 +223,7 @@ export class World {
   // Lay out the flag-up yard around the tip-up in play, or put the jigging spot back.
   openYard(on, tips, k) {
     const Y = this.yard, S = this.scenery; Y.root.visible = on; S.tracks.visible = !on && !this.shanty.root.visible; if (on) Y.place(tips, k); else { Y.origin.x = Y.origin.z = 0; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); Y.held.visible = false; }
-    const { x, z } = Y.origin; S.far.position.set(-x, 0, -z); S.near.position.set(-x, on ? snowHeight(-x, -z) - 0.05 : 0, -0.4 - z); this.ground.uOff.value.set(x, z);
+    if (this.site) { S.tracks.visible = false; return this.sit(false); } const { x, z } = Y.origin; S.far.position.set(-x, 0, -z); S.near.position.set(-x, on ? snowHeight(-x, -z) - 0.05 : 0, -0.4 - z); this.ground.uOff.value.set(x, z);
   }
   tossMug(P) {
     const c = this.cam, at = V(0.17, -0.12, -0.45).applyMatrix4(c.matrixWorld), v = V(-0.5 + Math.random() * 0.5, 3.0, -4.6).applyQuaternion(c.quaternion); this.yard.spill(at, v);

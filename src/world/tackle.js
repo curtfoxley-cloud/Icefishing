@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { atmo } from './atmo.js';
-import { makeHand, lay } from './hands.js';
+import { makeHand, lay, mittMaterials } from './hands.js';
 import { clamp } from '../sim/rng.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -32,12 +32,17 @@ class Tube {
 
 const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
 
+// Colors the angler can change: see GEAR in data/event.js.
+const skins = { mitts: [mittMaterials()[0]], rod: [] };
+export function dress(slot, color) { for (const m of skins[slot] ?? []) m.color.set(color); }
+const skin = (slot, m) => { skins[slot].push(m); if (skins[slot][0]) m.color.copy(skins[slot][0].color); return m; };
+
 export class Rod {
   constructor(holeZ) {
     this.group = new THREE.Group(); this.holeZ = holeZ;
     this.base = V(0.31, 0.62, -0.62); this.len = 0.92;
     this.lift = 0.1; this.vel = 0; this.bend = 0; this.bendV = 0; this.spring = 0; this.springV = 0;
-    this.blank = new Tube(18, 7, std('#1c2b33', { roughness: 0.28, metalness: 0.2 })); this.group.add(this.blank.mesh);
+    this.blank = new Tube(18, 7, skin('rod', std('#1c2b33', { roughness: 0.28, metalness: 0.2 }))); this.group.add(this.blank.mesh);
     this.wire = new Tube(8, 5, std('#dfe5e8', { roughness: 0.3, metalness: 0.6 })); this.group.add(this.wire.mesh);
     this.lineMat = new THREE.MeshBasicMaterial({ color: '#2a3238', transparent: true, opacity: 0.8 });
     this.wet = new Tube(6, 4, new THREE.MeshBasicMaterial({ color: '#d5e6ea', transparent: true, opacity: 0.85 })); this.wet.mesh.castShadow = false; this.group.add(this.wet.mesh); this.qp = Array.from({ length: 7 }, () => V()); this.spun = 0; this.sag = 0; this.hang = 0.27;
@@ -54,7 +59,7 @@ export class Rod {
     for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0075, 10), blk); o.rotation.z = Math.PI / 2; const a = i / 6 * 6.283; o.position.set(-0.0125, Math.cos(a) * 0.026, Math.sin(a) * 0.026); reel.add(o); }
     const crank = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.062), al); crank.position.set(-0.02, 0, 0.012); reel.add(crank); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 12, 10), blk); knob.position.set(-0.03, 0, 0.038); reel.add(knob);
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.042, 0.02), blk); foot.position.set(0, -0.027, -0.012); h.add(foot);
-    this.mitt = makeHand(1, 0.0145, 0.6); lay(this.mitt, V(0, 0, 0.1), V(0, 0, -1), V(0.3, 1, 0), 0.0145, 0.6); h.add(this.mitt);
+    this.mitt = makeHand(1, 0.0145, 'rod'); lay(this.mitt, V(0, 0, 0.115), V(0, 0, -1), V(-1, -0.35, 0), 0.0145); h.add(this.mitt);
     this.pts = Array.from({ length: 19 }, () => V()); this.wp = Array.from({ length: 9 }, () => V()); this.lp = Array.from({ length: 13 }, () => V());
     this.rodParts = [...this.group.children]; this.hands = [makeHand(1, 0.005), makeHand(-1, 0.005)]; for (const m of this.hands) { m.visible = false; this.group.add(m); } this.byHand = false; this.haul = 0;
     this.tip = V(); this.dir = V(); this.end = V(0, -0.05, holeZ); this.crank = 0;
@@ -65,7 +70,7 @@ export class Rod {
     this.haul += this.spun * dt * 0.42; const strain = clamp(load / 9, 0, 1), w = Math.sin(this.haul * 2) * 0.012;
     this.tip.set(0.03 + w, 0.66 + this.lift * 0.16 - strain * 0.07, -0.98 + strain * 0.05);
     const dir = this.tmp ??= V(); dir.subVectors(this.end, this.tip).normalize();
-    this.hands.forEach((m, i) => { const u = (((this.haul / 6.283 + i * 0.5) % 1) + 1) % 1, s = u < 0.62 ? 1 - u / 0.62 : (u - 0.62) / 0.38, off = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI) * 0.06; const sd = i ? -1 : 1, at = this.at ??= V(); at.copy(this.tip).addScaledVector(dir, 0.02 + s * 0.27); at.x += sd * off; lay(m, at, this.up ??= V(0, 1, 0.25), (this.palm ??= V()).set(-sd, -0.1, -0.5), 0.005); });
+    this.hands.forEach((m, i) => { const u = (((this.haul / 6.283 + i * 0.5) % 1) + 1) % 1, s = u < 0.62 ? 1 - u / 0.62 : (u - 0.62) / 0.38, off = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI) * 0.06; const sd = i ? -1 : 1, at = this.at ??= V(); at.copy(this.tip).addScaledVector(dir, 0.02 + s * 0.27); at.x += sd * off; lay(m, at, this.up ??= V(0, 1, 0.25), (this.palm ??= V()).set(-sd, -0.1, 0.45), 0.005); });
   }
   // load: pounds on the line. wiggle: signed push on the spring bobber.
   update(dt, { lift, load, spring, slack, reel }) {
@@ -148,7 +153,7 @@ export class Auger {
     const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; head.add(o); return o; };
     add(new THREE.CylinderGeometry(0.036, 0.05, 0.08, 20), blk, 0, 0.02, 0); add(new THREE.BoxGeometry(0.16, 0.13, 0.17), red, 0, 0.12, -0.01); add(new THREE.BoxGeometry(0.17, 0.035, 0.18), blk, 0, 0.2, -0.01); add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 20), blk, 0, 0.13, 0.085, Math.PI / 2);
     add(new THREE.BoxGeometry(0.05, 0.05, 0.07), std('#d9dcd8'), 0.05, 0.235, -0.03); add(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 12), gr, -0.1, 0.1, -0.04, 0, 0, Math.PI / 2);
-    for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 10), blk, s * 0.17, 0.09, 0.02, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14), blk, s * 0.29, 0.09, 0.02, 0, 0, Math.PI / 2); const m = makeHand(s, 0.018, 0.2); lay(m, V(s * 0.29, 0.09, 0.02), V(-s, 0, 0), V(0, -1, -0.5), 0.018, 0.2); head.add(m); this.hands.push(m); }
+    for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 10), blk, s * 0.17, 0.09, 0.02, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14), blk, s * 0.29, 0.09, 0.02, 0, 0, Math.PI / 2); const m = makeHand(s, 0.018); lay(m, V(s * 0.29, 0.09, 0.02), V(-s, 0, 0), V(0, -1, -0.45), 0.018); head.add(m); this.hands.push(m); }
     this.spin = 0;
   }
   set(depth, rpm, dt, shake) { this.spin -= rpm * dt; this.bit.rotation.y = this.spin; this.group.position.y = -depth + 0.01; this.head.position.x = Math.sin(this.spin * 3.1) * shake * 0.004; this.head.rotation.z = Math.sin(this.spin * 2.3) * shake * 0.012; }

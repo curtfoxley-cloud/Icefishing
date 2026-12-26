@@ -1,0 +1,14 @@
+<!doctype html>
+<!-- Shows how much of WebView works when the game draws nothing. ?text is words and boxes, ?3d adds a WebGL picture. -->
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;background:#0c1826;color:#fff;font:700 40px sans-serif}i{display:block;height:9vh}canvas{width:100%;height:40vh}</style>
+Checking the screen
+<i style="background:#e33"></i><i style="background:#3b3"></i><i style="background:#36e"></i><i style="background:linear-gradient(90deg,#000,#ff0)"></i>
+<script>
+if (location.search === '?3d') {
+  document.body.textContent = ''; const c = document.body.appendChild(document.createElement('canvas')), g = c.getContext('webgl2'), p = g.createProgram();
+  for (const [t, s] of [[g.VERTEX_SHADER, '#version 300 es\nout vec2 u;void main(){u=vec2(gl_VertexID%2,gl_VertexID/2);gl_Position=vec4(u*2.-1.,0,1);}'], [g.FRAGMENT_SHADER, '#version 300 es\nprecision mediump float;in vec2 u;out vec4 o;void main(){o=vec4(u,.5,1);}']]) { const h = g.createShader(t); g.shaderSource(h, s); g.compileShader(h); g.attachShader(p, h); }
+  g.linkProgram(p); g.useProgram(p); const draw = () => { g.drawArrays(g.TRIANGLE_STRIP, 0, 4); requestAnimationFrame(draw); }; draw();
+}
+setTimeout(() => IceApp.ready('probe'), 500);
+</script>

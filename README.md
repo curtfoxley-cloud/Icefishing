@@ -8,6 +8,20 @@ There are three ways to fish. **Open ice** is one rod and one hole. **Fish house
 
 While your line is up you can pick one of five lures. Each fish has its own taste, so the lure changes what bites. A second rod soaks a shiner or a waxworm in its own hole. When its bobber dips, grab it. The flasher shows the bottom, your lure and the fish under you. You can turn it off in Settings.
 
+## The Extravaganza
+
+The Brainerd Jaycees Ice Fishing Extravaganza is a contest on Hole-in-the-Day Bay, on Gull Lake. Tap **Extravaganza** on the main menu. Buy a ticket, pick one of about 5,000 numbered holes, pack your sled and check in at the gate. The cannon fires at noon and again at 3 PM. Only your heaviest fish counts, and you have to get it to the weigh-in tent alive. A Standard event takes 30 real minutes from the parking lot to the awards, with 18 of them to fish. Quick takes 20 and Championship takes 45, with the same shares. The shares are in `STAGES` in `src/data/event.js`.
+
+You can also practice on Friday, walk around as a guest, or try the Extravaganza Run. The Run has one hole, two lures, a little bait and cold hands. Every year has its own weather, ice, layout, crowd and prizes.
+
+- `src/data/event.js` holds the calendar, rules, prizes, vendors, gear and speaker lines. Change the event here when the real one changes.
+- `src/event` holds the contest. `contest.js` and `holes.js` have no graphics, and `npm run event` tests them. `play.js` is the part you play. `screens.js` draws the pages.
+- `src/world/site.js` builds the bay and `src/world/crowd.js` draws the people.
+
+Where the spec's systems live: ExtravaganzaManager, ContestantManager, NPCContestantSimulation, EventRulesEngine, EventLeaderboard and WeighInManager are in `contest.js`. EventCalendar and the year's prizes are in `calendar.js`. ContestAreaManager and FishingHoleAssignment are in `holes.js`. EventProgressionManager is `book.js`. EventRegistration, PrizeManager and EventVendorManager are pages in `screens.js`. EventAudioManager is part of `src/audio.js`.
+
+The event's name, place and rules are real. Its sponsors, vendors, prizes, good causes and anglers are made up. Nothing in the game gives money to a real charity.
+
 ## Run it
 
 ```
@@ -20,6 +34,8 @@ npm run build      # writes dist/icebound.html
 ## Install it
 
 **Android.** `tools/build-android.sh` writes `dist/icebound.apk`. It is a small native app around the same HTML file. It has no internet permission. The script's comments list what it needs.
+
+**Keep how the Android app starts.** Versions 0.11.0 to 0.11.4 ran on a Galaxy S21+ with WebView 159 but showed a blank screen, while the same page drew fine in the phone's browser. 0.11.5 fixed it. It loads the page from its file, hides the system bars through the WebView, builds no shaders in the background, and does not fade the 3D picture in. Those changed together, so we don't know which one mattered. Do not bring the old way back as the default without trying it on a real phone. `WAYS` in `MainActivity.java` lists the ways to start. The app looks at its own screen after each start, and moves to the next way if it is blank. The save is kept by the app (`IceApp.get` and `IceApp.set`), not by the page.
 
 **Steam Deck.** `tools/build-deck.sh` writes `dist/deck/Icebound-SteamDeck.AppImage`. It wraps the same file with Electron. In Desktop Mode, make it executable and add it to Steam as a non-Steam game.
 
@@ -40,6 +56,8 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 | Second rod | Tap Second rod | Y | G |
 | Look around | Drag sideways anywhere, or any way on the left side | Left stick | Right-drag, or A and D |
 | Run (flag up) | Hold Run, drag to steer | Hold A or left stick, right stick to steer | Hold Space or W, A and D to steer |
+| Walk (Extravaganza) | Hold Walk, drag to steer | Left stick | Hold W, A and D to steer |
+| Extra buttons (Extravaganza) | Tap them | Y, B, View | G, C, T |
 | Pause | Pause button | Menu | Esc |
 
 ## Layout
@@ -49,7 +67,7 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 - `src/data/limits.js` holds what you may keep on each lake, from the 2026 Minnesota winter rules. Check it each year. `npm run limits` tests it.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.
-- `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized, except the loons and any recordings you add. The loons are a public domain recording by the U.S. Fish and Wildlife Service. They call only at spots marked `loons` in `src/data/lakes.js`.
+- `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized, except the loons, the Extravaganza's crowd, cannon and anthem, and any recordings you add. The loons are a public domain recording by the U.S. Fish and Wildlife Service. They call only at spots marked `loons` in `src/data/lakes.js`.
 - `src/world/duluth.js` draws the Lift Bridge, the canal lights and the town, set out in real metres.
 - `src/voice` is where recordings go. Its README says how to name them. `npm run build` packs them in.
 - `npm run balance` plays the simulation with bots and prints catch rates and fight lengths. Add a lake id, such as `npm run balance superior`.

@@ -2,13 +2,14 @@ import { SPECIES } from './data/species.js';
 import { LAKES } from './data/lakes.js';
 import { TIMES } from './data/times.js';
 import { WEATHER } from './data/weather.js';
+import { tidy } from './event/book.js';
 import { LURES } from './data/lures.js';
 
 // Moves a journal between copies of the game as a line of text. Each copy keeps its own
 // save, so this is the only way from the browser to the app.
 const MARK = 'ICEBOUND1:';
 const text = s => btoa(String.fromCharCode(...new TextEncoder().encode(s))), plain = s => new TextDecoder().decode(Uint8Array.from(atob(s), c => c.charCodeAt(0)));
-export const pack = s => MARK + text(JSON.stringify({ journal: s.journal, points: s.points, landed: s.landed }));
+export const pack = s => MARK + text(JSON.stringify({ journal: s.journal, points: s.points, landed: s.landed, ...(s.event && { event: tidy(s.event) }) }));
 
 const num = (v, max) => (Number.isFinite(v) && v >= 0 ? Math.min(v, max) : 0), pick = (table, k) => (Object.hasOwn(table, k ?? '') ? k : undefined);
 // Reads a code and returns only what the game knows how to use, or null.
@@ -25,5 +26,5 @@ export function unpack(code) {
     for (const k of ['depth', 'down', 'ice']) if (Number.isFinite(b[k])) best[k] = num(b[k], 999); if (Number.isFinite(b.on)) best.on = b.on;
     journal[id] = { count: Math.max(1, Math.round(num(e.count, 1e6))), sizes: [0, 1, 2, 3, 4].map(i => !!e.sizes[i]), best, shallow: Number.isFinite(e.shallow) ? num(e.shallow, 999) : null, deep: Number.isFinite(e.deep) ? num(e.deep, 999) : null };
   }
-  return { journal, points: Math.round(num(d.points, 1e7)), landed: Math.round(num(d.landed, 1e7)) };
+  return { journal, points: Math.round(num(d.points, 1e7)), landed: Math.round(num(d.landed, 1e7)), ...(d.event && { event: tidy(d.event) }) };
 }

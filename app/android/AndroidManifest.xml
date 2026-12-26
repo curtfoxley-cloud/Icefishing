@@ -5,7 +5,7 @@
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-feature android:glEsVersion="0x00030000" android:required="true"/>
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
-  <application android:label="Icebound" android:icon="@mipmap/icon" android:theme="@style/Game" android:allowBackup="true" android:appCategory="game" android:isGame="true" android:hardwareAccelerated="true">
+  <application android:label="Icebound" android:icon="@mipmap/icon" android:theme="@style/Game" android:allowBackup="true" android:appCategory="game" android:hardwareAccelerated="true">
     <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:screenOrientation="fullUser" android:resizeableActivity="true"
       android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale">
       <intent-filter>
@@ -13,5 +13,8 @@
         <category android:name="android.intent.category.LAUNCHER"/>
       </intent-filter>
     </activity>
+    <!-- In a process of its own, so it still works when the game's graphics are stuck. -->
+    <activity android:name=".HelpActivity" android:exported="false" android:process=":help" android:screenOrientation="fullUser"
+      android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|uiMode|density|fontScale"/>
   </application>
 </manifest>
