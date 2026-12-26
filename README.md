@@ -12,6 +12,8 @@ The journal has a second page of 21 optional challenges, each done once. They pa
 
 There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
 
+Changing spots starts a short snowmobile ride, about ten seconds. "Go right there" skips it. The ride is in `src/ride.js` and the machine is in `src/world/sled.js`. It is built the first time you ride.
+
 The camera lives in `src/world/below.js`. It draws a second small scene into the `#lens` box, and it is only built the first time you use it. Each lake in `src/data/lakes.js` sets the color of its water and how far you can see with `water`. A spot can set `litter: 'wood'` for stumps in place of rocks.
 
 ## The Extravaganza

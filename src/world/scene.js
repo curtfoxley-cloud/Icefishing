@@ -6,6 +6,7 @@ import { makeSky, sky } from './atmo.js';
 import { makeGround, HOLE_R } from './ground.js';
 import { makeScenery } from './scenery.js';
 import { Rod, Auger, makeLure } from './tackle.js';
+import { Sled } from './sled.js';
 import { Arm, fishHold, makeHand } from './hands.js';
 import { makeSnowfall, Bits, Breath } from './particles.js';
 import { makeFish } from './fish.js';
@@ -99,7 +100,7 @@ export class World {
     this.lean += ((g.standing && !g.running ? 1 : 0) - this.lean) * k; const near = 1 - Math.exp(-dt * 38); L.x += (A.x - L.x) * near; L.y += (A.y - L.y) * near;
     const sw = g.motion ? 1 : 0; this.shake *= Math.exp(-dt * 5);
     const j = (g.rumble * 0.0022 + this.shake * 0.012) * sw;
-    cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand) - 0.72 * this.lean);
+    cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + (g.ride ? 0.27 : 0) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand) - 0.72 * this.lean);
     const P = g.player; if (P) {
       const st = (g.stride ?? 0) * Math.PI, sp = clamp((g.speed ?? 0) / 6) * sw; cam.position.x += P.x; cam.position.z += P.z; const h = Math.hypot(P.x, P.z) > 0.01 ? snowHeight(P.x, P.z) : 0; this.floor = (this.floor ?? h) + (h - (this.floor ?? h)) * Math.min(1, dt * 9); cam.position.y += this.floor + Math.abs(Math.sin(st)) * 0.075 * sp;
       cam.position.x += Math.cos(cam.rotation.y) * Math.sin(st) * 0.03 * sp; cam.position.z -= Math.sin(cam.rotation.y) * Math.sin(st) * 0.03 * sp;
@@ -111,10 +112,11 @@ export class World {
     cam.rotation.set(this.pitch + L.y, (g.menu ? -0.06 + Math.sin(t * 0.05) * 0.05 * sw : 0) + L.x, this.roll);
     if (this.yard.root.visible && this.yard.update(dt, t, g.flags, this.T.lantern, g.cup) === 'landed') this.brown.burst(this.yard.loose.position.x, 0.05, this.yard.loose.position.z, 24, 0.5, 0.9, 0.013, 0.1); this.brown.update(dt); if (!g.cup) this.yard.held.visible = false;
     this.rod.setHand(!!g.hand);
-    const fov = (this.portrait ? 66 : 55) + (g.running ? 5 * clamp((g.speed ?? 0) / 6) * sw : 0) + (g.focus ? -5 * g.focus : 0); this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
+    const fov = (this.portrait ? 66 : 55) + (g.running ? 5 * clamp((g.speed ?? 0) / 6) * sw : 0) + (g.ride ? 9 * clamp(g.ride.speed / 15) * sw : 0) + (g.focus ? -5 * g.focus : 0); this.fov += (fov - this.fov) * (1 - Math.exp(-dt * 3)); if (Math.abs(cam.fov - this.fov) > 0.01) { cam.fov = this.fov; cam.updateProjectionMatrix(); }
     // A film shot, in site metres: { at: [x, y, z], to: [x, y, z], fov }.
     const C = g.cine; if (C) { cam.position.set(C.at[0] - this.base.x, C.at[1], C.at[2] - this.base.z); cam.lookAt(C.to[0] - this.base.x, C.to[1], C.to[2] - this.base.z); if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = this.fov = C.fov; cam.updateProjectionMatrix(); } this.sun.target.position.set(C.to[0] - this.base.x, 0, C.to[2] - this.base.z); this.sun.position.copy(this.sunDir).add(this.sun.target.position); this.filmed = true; }
     else if (this.filmed && !P) { this.filmed = false; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); }
+    if (g.ride) { cam.rotation.z += g.ride.lean * 0.45 * sw; this.sled.set(g.ride, t); }
     this.site?.update(dt, t, cam, this.halfWidth()); this.carry(dt, g);
     this.sky.position.copy(cam.position); cam.updateMatrixWorld();
 
@@ -201,6 +203,11 @@ export class World {
       m.quaternion.copy(f.quaternion).multiply(q.setFromAxisAngle(up, Math.PI - Math.atan((sway(x + e) - sway(x - e)) / (2 * e))));
     });
   }
+  // Get on the snowmobile, or off. It is built for the first ride. The headlamp reaches farther on it.
+  saddle(on) {
+    if (on && !this.sled) { this.sled = new Sled(); this.scene.add(this.sled.group); } if (!this.sled) return; if (on) { this.stand = this.lean = 0; this.pitch = -0.13; }
+    this.sled.group.visible = on; this.head.distance = on ? 60 : 26; this.head.intensity = this.T.headlamp * (on ? 60 : 9); this.head.target.position.y = on ? 0.12 : -0.32;
+  }
   // Give every hand in sight an arm that reaches back to the angler's shoulder.
   sleeves() {
     const [L, R] = this.arms, cam = this.cam, own = (this.mine ??= [V(), V(), V(), V()]); L.mesh.visible = R.mesh.visible = false;
@@ -208,7 +215,7 @@ export class World {
       const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * (0.2 + wide), -0.3 - low, 0.02 - ahead); out.set(s * 0.75, -1, 0.1);
       if (onCam) { sh.applyMatrix4(cam.matrixWorld); out.transformDirection(cam.matrixWorld); } else sh.add(cam.position); a.wear(hand, sh, out);
     };
-    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m, false, -0.12, 0, this.auger.kind !== 'hand' ? 0 : m.userData.side < 0 ? 0.42 : 0.1)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m, false, 0.06)); else wear(this.rod.mitt); }
+    if (this.sled?.group.visible) this.sled.hands.forEach(m => wear(m, true, -0.05, 0.1, 0.06)); if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m, false, -0.12, 0, this.auger.kind !== 'hand' ? 0 : m.userData.side < 0 ? 0.42 : 0.1)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m, false, 0.06)); else wear(this.rod.mitt); }
     if (this.yard.root.visible && this.yard.held.visible) wear(this.yard.mitt, true); const low = clamp((this.fishLen - 0.5) / 0.4) * 0.22 + clamp((this.fishLen - 1.1) / 0.5) * 0.25; this.hands.forEach(m => { if (m.visible) wear(m, true, 0, low); });
   }
   // Set out the second rod, or put it away.

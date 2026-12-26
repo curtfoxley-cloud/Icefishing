@@ -30,7 +30,7 @@ class Tube {
   }
 }
 
-const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
+export const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
 
 // Colors the angler can change: see GEAR in data/event.js.
 const skins = { mitts: [mittMaterials()[0]], rod: [] };

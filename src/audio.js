@@ -68,9 +68,9 @@ export class Audio {
   plug(node, to, on) { if (!!node.plugged === on) return; node.plugged = on; on ? node.connect(to) : node.disconnect(to); }
   echo() { if (!this.verb) return; this.plug(this.verb, this.vg, true); this.echoUntil = this.ctx.currentTime + 18; }
   setAuger(rpm, bite) {                     // rpm 0..1, bite 0..1
-    if (!this.ctx) return; const t = this.ctx.currentTime, a = this.auger; if (rpm > 0.02 && !a.o) this.spinUp(a); if (!a.o) return; if (this.kind === 'hand') return this.scrape(rpm, bite); const E = this.kind === 'electric', f = E ? 52 + rpm * 46 - bite * 16 : 34 + rpm * 62 - bite * 14;
-    a.o.frequency.setTargetAtTime(f, t, 0.05); a.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); a.lp.frequency.setTargetAtTime(E ? 260 + rpm * 240 : 320 + rpm * 1100, t, 0.06);
-    a.g.gain.setTargetAtTime(rpm > 0.02 ? (0.12 + rpm * 0.2) * (E ? 0.5 : 1) : 0, t, 0.07); a.ng.gain.setTargetAtTime(bite * 0.75, t, 0.05); a.nb.frequency.setTargetAtTime(1300 + rpm * 900 + Math.random() * 300, t, 0.05); if (rpm <= 0.02) this.spinDown(a);
+    if (!this.ctx) return; const t = this.ctx.currentTime, a = this.auger; if (rpm > 0.02 && !a.o) this.spinUp(a); if (!a.o) return; if (this.kind === 'hand') return this.scrape(rpm, bite); const E = this.kind === 'electric', Z = this.kind === 'sled', f = Z ? 30 + rpm * 74 : E ? 52 + rpm * 46 - bite * 16 : 34 + rpm * 62 - bite * 14;
+    a.o.frequency.setTargetAtTime(f, t, 0.05); a.o2.frequency.setTargetAtTime(f * 0.5, t, 0.05); a.lp.frequency.setTargetAtTime(Z ? 240 + rpm * 420 : E ? 260 + rpm * 240 : 320 + rpm * 1100, t, 0.06);
+    a.g.gain.setTargetAtTime(rpm > 0.02 ? (0.12 + rpm * 0.2) * (E ? 0.5 : Z ? 0.7 : 1) : 0, t, 0.07); a.ng.gain.setTargetAtTime(bite * 0.75, t, 0.05); a.nb.frequency.setTargetAtTime(1300 + rpm * 900 + Math.random() * 300, t, 0.05); if (rpm <= 0.02) this.spinDown(a);
   }
   // No motor at all: the blades shave the ice, louder on the pull of each turn.
   scrape(rpm, bite) {
