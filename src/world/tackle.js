@@ -147,12 +147,19 @@ export class Rod {
   }
 }
 
+// One small model for each lure. All of them hang from the origin.
 export function makeLure() {
-  const g = new THREE.Group();
-  const gold = new THREE.MeshStandardMaterial({ color: '#e0a934', metalness: 0.55, roughness: 0.22, emissive: '#6b4300', emissiveIntensity: 0.35 });
-  const body = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), gold); body.scale.set(0.009, 0.026, 0.0045); g.add(body);
-  const red = new THREE.Mesh(new THREE.SphereGeometry(0.005, 10, 8), new THREE.MeshStandardMaterial({ color: '#d8391b', roughness: 0.3 })); red.position.y = -0.031; g.add(red);
-  const hook = new THREE.Mesh(new THREE.TorusGeometry(0.007, 0.0011, 6, 14, 3.9), new THREE.MeshStandardMaterial({ color: '#333', metalness: 0.7, roughness: 0.3 })); hook.position.y = -0.041; hook.rotation.z = 2.2; g.add(hook);
+  const g = new THREE.Group(), kinds = {};
+  const m = (color, o = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.3, ...o }), wireM = m('#333', { metalness: 0.7 });
+  const gold = m('#e0a934', { metalness: 0.55, roughness: 0.22, emissive: '#6b4300', emissiveIntensity: 0.35 }), red = m('#d8391b'), ball = new THREE.SphereGeometry(1, 16, 12);
+  const kind = id => { const k = kinds[id] = new THREE.Group(); k.visible = false; g.add(k); return (geo, mat, p, s = [1, 1, 1], r = [0, 0, 0]) => { const o = new THREE.Mesh(geo, mat); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); k.add(o); }; };
+  const hook = (add, y, x = 0) => add(new THREE.TorusGeometry(0.007, 0.0011, 6, 14, 3.9), wireM, [x, y, 0], [1, 1, 1], [0, 0, 2.2]);
+  let a = kind('spoon'); a(ball, gold, [0, 0, 0], [0.009, 0.026, 0.0045]); a(ball, red, [0, -0.031, 0], [0.005, 0.005, 0.005]); hook(a, -0.041);
+  a = kind('rattle'); a(new THREE.CapsuleGeometry(0.0085, 0.036, 6, 14), m('#ff6a2b', { emissive: '#6b1c00', emissiveIntensity: 0.4 }), [0, 0, 0]); for (const y of [-0.008, 0.01]) a(new THREE.CylinderGeometry(0.0089, 0.0089, 0.005, 14), m('#17202a'), [0, y, 0]); hook(a, -0.037);
+  a = kind('minnow'); a(ball, m('#9be04a', { emissive: '#2c4a08', emissiveIntensity: 0.4 }), [0, 0.01, 0], [0.01, 0.01, 0.01]); a(ball, m('#aebfcc', { metalness: 0.4 }), [0.012, -0.012, 0], [0.026, 0.0075, 0.005], [0, 0, -0.35]); a(new THREE.ConeGeometry(0.008, 0.014, 10), m('#8fa2b0'), [0.041, -0.022, 0], [1, 1, 0.3], [0, 0, 1.2]); hook(a, -0.014, -0.004);
+  a = kind('waxie'); a(ball, m('#ff5a9a', { emissive: '#5a0f2c', emissiveIntensity: 0.4 }), [0, 0.012, 0], [0.007, 0.007, 0.007]); a(ball, m('#f1e2b4'), [0.007, -0.005, 0], [0.0045, 0.012, 0.0045], [0, 0, 0.6]); hook(a, -0.004, -0.002);
+  a = kind('swimmer'); a(ball, m('#58a9d8', { metalness: 0.3 }), [0, 0.003, 0], [0.034, 0.0095, 0.008]); a(ball, m('#eef4f8'), [0, -0.0015, 0], [0.032, 0.0075, 0.0072]); a(new THREE.ConeGeometry(0.011, 0.016, 10), m('#d9ecf5', { transparent: true, opacity: 0.8 }), [0.037, 0.003, 0], [1, 1, 0.25], [0, 0, 1.57]); hook(a, -0.018);
+  g.userData.pick = id => { for (const k in kinds) kinds[k].visible = k === id; }; g.userData.pick('spoon');
   return g;
 }
 

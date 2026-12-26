@@ -6,6 +6,8 @@ This is an early build. It has four lakes, eleven kinds of fish, and morning, da
 
 There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. On Lake of the Woods it is a resort rental, and the holes are drilled before you get there. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
 
+While your line is up you can pick one of five lures. Each fish has its own taste, so the lure changes what bites. A second rod soaks a shiner or a waxworm in its own hole. When its bobber dips, grab it. The flasher shows the bottom, your lure and the fish under you. You can turn it off in Settings.
+
 ## Run it
 
 ```
@@ -24,6 +26,8 @@ npm run build      # writes dist/icebound.html
 | Reel | Hold Reel | X | R |
 | Let line out | Hold Let out | LB | F |
 | Drag looser, tighter | − and + | LT, RT | Q, E |
+| Change lure (line up) | Tap a lure | LT, RT | Q, E |
+| Second rod | Tap Second rod | Y | G |
 | Look around | Drag sideways anywhere, or any way on the left side | Left stick | Right-drag, or A and D |
 | Run (flag up) | Hold Run, drag to steer | Hold A or left stick, right stick to steer | Hold Space or W, A and D to steer |
 | Pause | Pause button | Menu | Esc |

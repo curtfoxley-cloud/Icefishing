@@ -13,6 +13,8 @@ import { UI } from './ui.js';
 import { load, save } from './save.js';
 import { FlagUp } from './flagup.js';
 import { record } from './progress.js';
+import { LURES, LURE_IDS, BAIT_IDS } from './data/lures.js';
+import { Deadstick } from './sim/deadstick.js';
 import { SPECIES } from './data/species.js';
 
 const $ = id => document.getElementById(id);
@@ -22,12 +24,12 @@ class Game {
     this.store = load(); this.set = this.store.settings; this.rng = makeRng();
     this.world = new World($('view')); this.audio = new Audio(); this.ui = new UI(); this.input = new Input($('view'), document.body);
     this.lake = LAKES[this.store.lake]; this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
-    this.side = 0; this.pull = 0; this.click = 0; this.quiet = 0; this.time = this.store.time;
+    this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time;
     this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => this.state === 'run' || this.state === 'sit'; this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
     document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setCoffee(this.store.coffee); this.setLake(this.lake.id); this.ui.journal(this.store);
   }
   wire() {
-    for (const [id, n] of [['b-act', 'act'], ['b-reel', 'reel'], ['b-out', 'out'], ['b-loose', 'looser'], ['b-tight', 'tighter']]) this.input.bind($(id), n);
+    for (const [id, n] of [['b-act', 'act'], ['b-reel', 'reel'], ['b-out', 'out'], ['b-loose', 'looser'], ['b-tight', 'tighter'], ['b-two', 'two']]) this.input.bind($(id), n);
     document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setTime(b.dataset.time); }));
     document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setMode(b.dataset.mode); }));
     document.querySelectorAll('[data-coffee]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setCoffee(b.dataset.coffee); }));
@@ -42,16 +44,23 @@ class Game {
   still() { return this.paused || document.hidden; }
   wantFps(now) {
     const mode = this.set.fps, w = this.world; if (mode === 'cool' || w.tired) return 30; if (mode === 'smooth') return 60;
-    const busy = ['fight', 'run', 'kneel', 'land'].includes(this.state) || this.input.active() || w.turning() || this.nib > 0 || this.sim?.striker || (this.state === 'drill' && this.rpm > 0.05) || this.fading > 0 || (this.state === 'fish' && this.dropping);
+    const busy = ['fight', 'run', 'kneel', 'land'].includes(this.state) || this.input.active() || w.turning() || this.nib > 0 || this.sim?.striker || this.two?.striker || this.state === 'swap' || (this.state === 'drill' && this.rpm > 0.05) || this.fading > 0 || (this.state === 'fish' && this.dropping);
     if (busy) this.busyAt = now; return now - (this.busyAt ?? -1e4) < 350 ? 60 : 30;
   }
-  applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); if (this.sim) this.sim.diff = DIFFICULTY[S.difficulty]; }
-  setTime(id) { this.time = id; this.store.time = id; save(this.store); this.world.setTime(id); this.world.dirty = true; document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); $('air').textContent = `${TIMES[id].clock}, ${TIMES[id].air}`; this.drawSpots(); if (this.sim) { this.sim.time = id; this.sim.fish = this.sim.fish.filter(f => f.state !== 'roam'); } document.body.dataset.time = id; }
+  applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); for (const s of [this.sim, this.two?.sim]) if (s) s.diff = DIFFICULTY[S.difficulty]; document.body.classList.toggle('flash', S.flasher); }
+  setTime(id) { this.time = id; this.store.time = id; save(this.store); this.world.setTime(id); this.world.dirty = true; document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); $('air').textContent = `${TIMES[id].clock}, ${TIMES[id].air}`; this.drawSpots(); for (const s of [this.sim, this.two?.sim]) if (s) { s.time = id; s.fish = s.fish.filter(f => f.state !== 'roam'); } document.body.dataset.time = id; }
   setMode(m) { this.mode = m; this.store.mode = m; save(this.store); document.querySelectorAll('[data-mode]').forEach(b => b.setAttribute('aria-pressed', b.dataset.mode === m)); document.body.dataset.mode = m; this.goInside(m === 'house'); this.checkIn(); }
   // A resort house comes with its holes drilled. The menu shows that, and says it on the button.
   rented() { return this.mode === 'house' && !!this.lake.rental; }
   checkIn() { $('m-go').textContent = this.mode === 'flag' ? 'Set flags here' : this.rented() ? 'Fish here' : 'Drill here'; if (this.state === 'menu' || !this.state) this.world.ground.setDrilled(this.rented()); }
   setCoffee(id) { this.store.coffee = COFFEE[id] ? id : 'dark'; save(this.store); document.querySelectorAll('[data-coffee]').forEach(b => b.setAttribute('aria-pressed', b.dataset.coffee === this.store.coffee)); if (this.flags) { this.drunk = 0; this.world.yard.brew(COFFEE[this.store.coffee].color); this.ui.say(COFFEE[this.store.coffee].hint, 4); } }
+  setLure(id) { this.store.lure = id; this.lure.kit = LURES[id]; this.world.lure.userData.pick(id); save(this.store); this.drawTackle(); }
+  setBait(id) { this.store.bait = id; save(this.store); this.layTwo(); this.drawTackle(); }
+  drawTackle() { this.ui.tackle(this.store.lure, this.store.bait, id => this.setLure(id), () => this.nextBait()); }
+  nextBait() { this.setBait(BAIT_IDS[(BAIT_IDS.indexOf(this.store.bait) + 1) % BAIT_IDS.length]); }
+  // Set the second rod over its own hole, with fresh bait.
+  layTwo() { const on = this.store.bait !== 'off'; this.two = on ? new Deadstick({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.set.difficulty, bait: this.store.bait }) : null; this.world.setSecond(on); $('b-two').hidden = true; }
+  clearTwo() { this.two = null; if (this.atTwo) { this.atTwo = false; this.world.lure.userData.pick(this.store.lure); } this.world.setSecond(false); $('b-two').hidden = true; }
   // The heaviest fish in the journal hangs on the wall.
   goInside(on) { this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); this.world.goInside(on); this.audio.setInside(on); }
   setLake(id) { this.lake = LAKES[id]; this.store.lake = id; this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); this.checkIn(); }
@@ -62,13 +71,13 @@ class Game {
   close() { if (!this.sheet) return; $(this.sheet).hidden = true; this.sheet = null; this.next = null; this.from?.focus(); }
   go(s) { this.state = s; this.t = 0; this.prompt(); }
   begin() {
-    this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.set.difficulty });
+    this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth, LURES[this.store.lure]); this.clearTwo(); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.set.difficulty });
     this.count ??= 0; this.broke = 0; this.dropping = false; this.depthMemo = null; this.cut = 0; this.rpm = 0; this.scoops = 0; this.ui.hist.length = 0; this.world.faceHole(); this.fight = null; this.world.setFish(null);
     document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.goInside(this.mode === 'house'); this.world.openYard(false);
     if (!this.rented()) return this.go('drill');
     const G = this.world.ground; G.setDrilled(true); G.setFloat(1); G.setSlush(0.25); this.go('skim');
   }
-  toMenu() { this.pause(false); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.journal(this.store); $('menu').hidden = false; this.go('menu'); this.checkIn(); $('go').focus(); }
+  toMenu() { this.pause(false); this.clearTwo(); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.journal(this.store); $('menu').hidden = false; this.go('menu'); this.checkIn(); $('go').focus(); }
   pause(on) { if (on && (this.state === 'menu')) return; this.paused = on; this.audio.suspend(on); $('pause').hidden = !on; if (on) { this.audio.setAuger(0, 0); $('resume').focus(); } else { this.close(); document.activeElement?.blur(); if (!$('card').hidden) $('c-go').focus(); } }
   // What the action button does right now
   prompt() {
@@ -102,8 +111,12 @@ class Game {
     }
     if (this.flags) { this.mark(dt); g.flags = this.flags.tips; g.hand = ['fight', 'land'].includes(this.state); g.player ??= this.run; if (['fight', 'land', 'catch'].includes(this.state)) this.flagEvents(dt, false); }
     W.update(dt, g);
-    if (['ready', 'fish', 'fight', 'land'].includes(this.state)) { this.ui.text('ft', this.fight ? `${Math.max(0, this.fight.line).toFixed(0)}` : this.lure.depth.toFixed(this.lure.depth < 9.95 ? 1 : 0)); this.ui.depth(dt, this.fight ? { depth: Math.min(this.fight.line, this.spot.depth), bottom: this.spot.depth } : this.lure); }
+    if (['ready', 'fish', 'fight', 'land'].includes(this.state)) { this.ui.text('ft', this.fight ? `${Math.max(0, this.fight.line).toFixed(0)}` : this.lure.depth.toFixed(this.lure.depth < 9.95 ? 1 : 0)); const at = this.fight ? { depth: Math.min(this.fight.line, this.spot.depth), bottom: this.spot.depth } : this.lure; if (this.set.flasher) this.ui.flasher(dt, at, this.fight ? [] : this.echoes()); else this.ui.depth(dt, at); }
   }
+
+  // What the flasher hears. Its beam is a cone, so deep fish show from farther out.
+  // Big fish close to the middle come back strong. It cannot tell you the species.
+  echoes() { return this.sim.fish.map(f => ({ depth: f.depth, power: clamp(1.15 - Math.hypot(f.x, f.z) / (2.6 + f.depth * 0.17)) * clamp(0.42 + f.length / 38, 0, 1) })).filter(e => e.power > 0.04); }
 
   on_drill(dt, inp, act, g) {
     const A = this.audio, G = this.world.ground, start = this.t > 0.8;
@@ -121,9 +134,26 @@ class Game {
   }
   on_skim(dt, inp, act) {
     if (act && (this.skimT ?? 0) <= 0) { this.skimT = 0.36; this.scoops++; this.audio.skim(); this.world.ground.setFloat(1 - this.scoops / 3); this.world.ground.ripple(0.8); this.world.bits.burst(0.05, 0.02, -1.62, 16, 0.9, 1.5, 0.017, 0.1); this.input.buzz(25, 0.3, this.set.haptics); }
-    if ((this.skimT = (this.skimT ?? 0) - dt) <= 0 && this.scoops >= 3) { this.audio.crunch(0, 0.25); this.go('ready'); }
+    if ((this.skimT = (this.skimT ?? 0) - dt) <= 0 && this.scoops >= 3) { this.audio.crunch(0, 0.25); this.layTwo(); this.setLure(this.store.lure); this.go('ready'); }
   }
-  on_ready(dt, inp, act, g) { g.rod = true; if (act || inp.out) { this.dropping = !inp.out || act; this.go('fish'); this.ui.hush(); this.world.ground.ripple(0.7); this.audio.splash(0.25); } }
+  // Watch the second rod. Returns true when you go to it.
+  watchTwo(dt, inp, g) {
+    const D = this.two; if (!D) return false; const A = this.audio, H = this.set.haptics, btn = $('b-two');
+    for (const e of D.update(dt)) {
+      if (e.type === 'nibble') A.tick(0.06);
+      if (e.type === 'strike') { A.thump(0.28); this.input.buzz([40, 50, 40], 0.7, H); this.ui.say(`Second rod! ${this.input.device === 'touch' ? 'Tap the button' : this.input.device === 'pad' ? 'Y to grab it' : 'G to grab it'}`, 3, 'big'); }
+      if (e.type === 'dropped') { this.ui.say('It stole the bait off your second rod', 2.6); D.rebait(); }
+    }
+    if (btn.hidden === !!D.striker) btn.hidden = !D.striker;
+    g.second = { tug: D.tug, wet: D.rest <= 0 };
+    if (!D.striker || !inp.hits.has('two')) return false;
+    this.back = this.state; const f = D.grab(); $('b-two').hidden = true; this.dropping = false; A.setHook(); this.ui.hush(); this.go('swap'); this.fade(() => { this.atTwo = true; this.world.sit(true); this.world.lure.userData.pick(this.store.bait === 'shiner' ? 'minnow' : 'waxie'); this.world.faceHole(); this.hooked(f, {}, D.lure.depth); }); return true;
+  }
+  on_swap(dt, inp, act, g) { g.rod = !this.atTwo && this.back === 'fish'; g.lureDepth = this.lure.depth; }
+  on_ready(dt, inp, act, g) {
+    const step = inp.hits.has('tighter') - inp.hits.has('looser'); if (step) { this.setLure(LURE_IDS[(LURE_IDS.indexOf(this.store.lure) + step + LURE_IDS.length) % LURE_IDS.length]); this.audio.tick(0.08); }
+    if (inp.hits.has('two') && !this.two?.striker) this.nextBait(); if (this.watchTwo(dt, inp, g)) return; this.sim.update(dt, this.lure); this.sim.drain(); if (this.sim.striker) this.sim.leave(this.sim.striker, 6);
+    g.rod = true; if (act || inp.out) { this.dropping = !inp.out || act; this.go('fish'); this.ui.hush(); this.world.ground.ripple(0.7); this.audio.splash(0.25); } }
 
   on_fish(dt, inp, act, g) {
     const { sim, lure, audio: A } = this, S = this.set; let out = inp.out;
@@ -131,6 +161,7 @@ class Game {
       const goal = this.depthMemo ?? this.spot.depth; out = 1;
       if (inp.reel || lure.line >= goal - 0.05) { this.dropping = false; this.prompt(); } else if (act) { this.dropping = false; act = false; this.prompt(); }
     }
+    if (this.watchTwo(dt, inp, g)) return; if (inp.reel && !this.dropping && lure.line <= 0) { sim.fish.forEach(f => f.state === 'strike' && sim.leave(f, 6)); this.go('ready'); g.rod = true; return; }
     const dep0 = lure.depth; lure.update(dt, inp.lift, inp.reel, out); this.spinSound(dt, inp.reel ? 11 : out && lure.depth > dep0 ? 15 : 0, 0.05);
     if (lure.touched) { A.bottom(); this.input.buzz(22, 0.35, S.haptics); this.tip('bottom', `Bottom at ${this.spot.depth} feet. Reel up a foot or two`, 6); }
     if (!this.dropping && !inp.reel && !inp.out && lure.line > 2) this.depthMemo = lure.line;
@@ -151,6 +182,7 @@ class Game {
       if (r.reason === 'missed') this.gotAway('You missed it', f?.weight); else if (r.reason === 'early') this.ui.say('Too soon. Wait for the pull', 1.8); else this.ui.hush();
     }
     this.quiet = sim.quiet;
+    if (this.t > 45) this.tip('swap', 'Want another lure? Reel all the way up', 5);
     if (lure.line > 3 && !lure.onBottom && !this.dropping) {
       if (this.tip('jig', `${this.ui.name(this.input.device, 'rod')} to lift the jig, then let it fall`, 7)) this.tipAt = this.t; else if (this.tips.jig && this.t - (this.tipAt ?? 0) > 16) this.tip('pause', 'Jig a few times, then hold still. Most fish hit on the pause', 7);
     }
@@ -159,8 +191,8 @@ class Game {
   }
   spinSound(dt, rate, vol) { if (!rate) return; this.click += dt * rate; if (this.click > 1) { this.click %= 1; this.audio.clickReel(vol); } }
 
-  hooked(fish, g) {
-    this.fight = new Fight({ fish, depth: this.lure.depth, rng: this.rng, difficulty: DIFFICULTY[this.set.difficulty] }); this.caughtAt = this.lure.depth; this.world.setFish(fish.species, fish.length); this.jerk = 0; $('b-act').classList.remove('hot');
+  hooked(fish, g, depth = this.lure.depth) {
+    this.fight = new Fight({ fish, depth, rng: this.rng, difficulty: DIFFICULTY[this.set.difficulty] }); this.caughtAt = depth; this.world.setFish(fish.species, fish.length); this.jerk = 0; $('b-act').classList.remove('hot');
     this.go('fight'); this.ui.show('tens', true); this.input.buzz(120, 1, this.set.haptics); this.fTips = 0; g.rod = true; g.lift = 1; g.load = 2; g.fishOn = true; g.spring = { still: 1, tug: 0 };
     this.ui.say(fish.weight > 5 ? 'That is a good one' : 'Hooked', 1.6, fish.weight > 5 ? 'big' : '');
   }
@@ -185,13 +217,13 @@ class Game {
     if (F.line < 3 && run && Math.random() < dt * 5) { this.world.ground.ripple(0.6); }
     this.ui.tension(F.tension, this.drag, F.strain, LINE_TEST);
     if (F.result === 'landed') { this.ui.show('tens', false); A.splash(1); this.world.ground.ripple(1); this.world.bits.burst(0, 0.02, -1.62, 60, 0.6, 1.9, 0.014, 0.12); this.input.buzz([60, 40, 60], 0.8, H); this.ui.hush(); this.go('land'); }
-    else if (F.result) { this.ui.show('tens', false); A.snap(); this.gotAway(F.result === 'broke' ? 'The line parted. You tied on a fresh jig' : 'It threw the hook. Keep the line tight', F.fish.weight); this.input.buzz(60, 0.5, H); this.reset(); }
+    else if (F.result) { this.ui.show('tens', false); A.snap(); this.gotAway(F.result === 'broke' ? 'The line parted. You tied on a new one' : 'It threw the hook. Keep the line tight', F.fish.weight); this.input.buzz(60, 0.5, H); this.reset(); }
   }
   on_land(dt, inp, act, g) {
     const k = clamp(this.t / 1.7), f = this.fight.fish; g.rod = k < 0.5; g.lift = 1; g.load = 1.5; g.fishOn = true; g.lureDepth = 9; g.fishPose = { mode: 'out', k, beat: 16 * (1 - k) + 5, bend: 0.17 - k * 0.09, curl: 0 };
     if (k > 0.2 && k < 0.8 && Math.random() < dt * 30) { const p = this.world.fish.position; this.world.bits.burst(p.x, p.y, p.z, 1, 0.12, 0.1, 0.009, 0.05); }
     if (k >= 1) {
-const R = record(this.store, f, { time: this.time, lake: this.lake.id, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now() }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; save(this.store);
+const R = record(this.store, f, { time: this.time, lake: this.lake.id, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now(), ...(this.flags ? {} : this.atTwo ? { on2: `${this.store.bait} on the second rod` } : { lure: this.store.lure }) }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; save(this.store);
       this.ui.catch(f, R); this.ui.text('count', this.flags ? `${this.count} landed, ${this.spills} spilled` : `${this.count} landed`); $('card').hidden = false; $('c-go').focus({ preventScroll: true }); this.audio.landed(R.stars === 5 || R.up); this.go('catch'); this.flopAt = 0.7;
     }
   }
@@ -200,7 +232,9 @@ const R = record(this.store, f, { time: this.time, lake: this.lake.id, spot: thi
     this.spinCatch = (this.spinCatch ?? 0) * Math.exp(-dt * 0.8) + inp.look.x * 1.6; g.look = { x: 0, y: 0 }; g.fishPose = { mode: 'out', k: 1, beat: 3 + wild * 26, bend: 0.025 + wild * 0.15, curl: 0.06 * Math.sin(this.t * 0.8), turn: this.spinCatch }; g.lureDepth = 9; g.fishOn = true;
   }
   release() { if (this.state !== 'catch') return; $('card').hidden = true; document.activeElement?.blur(); this.audio.splash(0.6); this.world.ground.ripple(1); this.world.bits.burst(0, 0.01, -1.62, 30, 0.5, 1.2, 0.013, 0.1); this.reset(); }
-  reset() { this.fight = null; this.world.setFish(null); this.lure.reset(); this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.dropping = false; this.input.lift = REST; if (this.flags) { this.flags.reset(this.flags.tips[this.active]); this.leaveTip(); } else this.go('ready'); }
+  reset() {
+    this.fight = null; this.world.setFish(null); if (this.atTwo) { this.go('swap'); return this.fade(() => { this.atTwo = false; this.world.sit(false); this.world.lure.userData.pick(this.store.lure); this.world.faceHole(); this.two?.rebait(); this.input.lift = REST; this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.go(this.back); }); }
+    this.lure.reset(); this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.dropping = false; this.input.lift = REST; if (this.flags) { this.flags.reset(this.flags.tips[this.active]); this.leaveTip(); } else this.go('ready'); }
 }
 
 Object.assign(Game.prototype, FlagUp);

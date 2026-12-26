@@ -4,6 +4,8 @@ import { LAKES } from '../src/data/lakes.js';
 import { FishSim, DIFFICULTY } from '../src/sim/fishSim.js';
 import { Lure } from '../src/sim/lure.js';
 import { Fight } from '../src/sim/fight.js';
+import { LURES, BAITS } from '../src/data/lures.js';
+import { Deadstick } from '../src/sim/deadstick.js';
 import { makeRng } from '../src/sim/rng.js';
 
 // npm run balance [lake]
@@ -28,8 +30,8 @@ function fight(fish, rng, bot) {
   }
   return { r: f.result ?? 'timeout', t };
 }
-function run(jig, time, minutes, seed, height = 1.2, react = 0.45, bot = 'good') {
-  const rng = makeRng(seed), sim = new FishSim({ zone, time, rng }), lure = new Lure(zone.depth);
+function run(jig, time, minutes, seed, height = 1.2, react = 0.45, bot = 'good', kit = LURES.spoon) {
+  const rng = makeRng(seed), sim = new FishSim({ zone, time, rng }), lure = new Lure(zone.depth, kit);
   const out = { nibble: 0, strike: 0, hooked: 0, landed: 0, lost: 0, by: {}, gaps: [], fights: {} };
   let last = 0, wait = -1;
   for (let t = 0; t < minutes * 60; t += dt) {
@@ -65,6 +67,19 @@ for (const time of ['morning', 'day', 'night']) for (const jig of ['good', 'clum
   const gaps = all.flatMap(o => o.gaps).sort((a, b) => a - b);
   console.log(time.padEnd(8), jig.padEnd(8), `per ${M} min: nibbles ${s('nibble')} strikes ${s('strike')} hooked ${s('hooked')} landed ${s('landed')} lost ${s('lost')}  gap p50/p90 ${Math.round(gaps[gaps.length >> 1])}/${Math.round(gaps[gaps.length * 0.9 | 0])}s`, JSON.stringify(by));
 }
+// What each lure brings in, over every spot and time
+const share = by => { const all = Object.values(by).reduce((a, b) => a + b, 0); return Object.entries(by).sort((a, b) => b[1] - a[1]).map(([k, v]) => `${k} ${Math.round(v / all * 100)}%`).join(', '); };
+console.log('');
+for (const [id, kit] of Object.entries(LURES)) {
+  const by = {}; let n = 0, c = 0; for (const s of spots) for (const time of ['morning', 'day', 'night']) for (let i = 0; i < 4; i++) { zone = s; const o = run('good', time, M, 500 + i, 1.2, 0.45, 'good', kit); n += o.landed; c++; for (const k in o.by) by[k] = (by[k] ?? 0) + o.by[k]; }
+  console.log(id.padEnd(8), `landed ${(n / c).toFixed(1)}  `, share(by));
+}
+// The second rod alone, picked up two seconds after every bite
+for (const bait of ['shiner', 'waxworm']) {
+  const by = {}; let n = 0, c = 0; for (const s of spots) for (const time of ['morning', 'day', 'night']) for (let i = 0; i < 6; i++) { const d = new Deadstick({ zone: s, time, rng: makeRng(700 + i), bait }); c++; for (let t = 0; t < M * 60; t += dt) { d.update(dt); if (d.striker?.strikeT > 2) { const f = d.grab(); by[f.species] = (by[f.species] ?? 0) + 1; n++; d.rebait(35); } } }
+  console.log(bait.padEnd(8), `hooked ${(n / c).toFixed(1)}  `, share(by));
+}
+zone = spots[2];
 for (const bot of ['good', 'mash']) {
   const o = {}; for (let i = 0; i < 40; i++) for (const [k, v] of Object.entries(run('good', i % 2 ? 'morning' : 'night', 20, 900 + i, 1.2, 0.45, bot).fights)) (o[k] ??= []).push(...v);
   console.log('\nfight bot:', bot);

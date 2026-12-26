@@ -3,6 +3,7 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { makeRng } from '../sim/rng.js';
 import { glowTexture } from './scenery.js';
 import { fishCanvas } from './fish.js';
+import { SECOND } from './second.js';
 
 // The inside of a fish house, built around the hole and the angler. Its walls hide
 // most of the lake, and they are drawn first, so it costs less than sitting outside.
@@ -54,8 +55,11 @@ export function makeShanty() {
   put(box(0.82, 1.74, 0.05), red, 0.5, R.floor + 0.89, R.z1 - 0.03); put(new THREE.SphereGeometry(0.03, 12, 10), steel, 0.2, 1.0, R.z1 - 0.08);
   // The floor stops short of the ice, and leaves an opening to fish through.
   const fl = new THREE.Shape([[R.x0, -R.z1], [R.x1, -R.z1], [R.x1, -R.z0], [R.x0, -R.z0]].map(p => new THREE.Vector2(...p))); fl.holes.push(new THREE.Path([[-0.5, 1.2], [-0.5, 2.04], [0.5, 2.04], [0.5, 1.2]].map(p => new THREE.Vector2(...p))));
-  const fg = new THREE.ExtrudeGeometry(fl, { depth: 0.07, bevelEnabled: false }); fg.clearGroups(); { const uv = fg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.3, uv.getY(i) / 1.3); } put(fg, ply, 0, R.floor - 0.07, 0, -Math.PI / 2);
+  fl.holes.push(new THREE.Path().absarc(SECOND.x, -SECOND.z, 0.2, 0, Math.PI * 2, true));
+  const fg = new THREE.ExtrudeGeometry(fl, { depth: 0.07, bevelEnabled: false, curveSegments: 24 }); fg.clearGroups(); { const uv = fg.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.3, uv.getY(i) / 1.3); } put(fg, ply, 0, R.floor - 0.07, 0, -Math.PI / 2);
   for (const [x, z, w, d] of [[0, -1.185, 1.1, 0.05], [0, -2.055, 1.1, 0.05], [-0.525, -1.62, 0.05, 0.9], [0.525, -1.62, 0.05, 0.9]]) put(box(w, 0.035, d), trim, x, R.floor + 0.012, z);
+
+  put(new THREE.TorusGeometry(0.205, 0.014, 8, 36).rotateX(Math.PI / 2), trim, SECOND.x, R.floor + 0.004, SECOND.z);
 
   // Heater in the left corner, with a wall of glowing tiles.
   const hx = -1.08, hz = -2.55; put(box(0.42, 0.5, 0.26), dark, hx, R.floor + 0.33, hz, 0, 0.55); put(box(0.46, 0.03, 0.3), steel, hx, R.floor + 0.595, hz, 0, 0.55); for (const s of [-0.14, 0.14]) put(box(0.05, 0.1, 0.22), dark, hx + s * Math.cos(0.55), R.floor + 0.04, hz - s * Math.sin(0.55)); put(cyl(0.05, 0.05, R.top - 0.7), dark, hx - 0.05, (R.top + 0.75) / 2, hz - 0.06); put(cyl(0.11, 0.11, 0.3), mat('#dfe3e2'), -1.24, R.floor + 0.15, -1.95); put(cyl(0.035, 0.05, 0.08), steel, -1.24, R.floor + 0.34, -1.95);
@@ -81,11 +85,12 @@ export function makeShanty() {
   // What a resort adds: capped spare holes, a second bench, a rack of jig sticks,
   // and the tracked rig that brought you out, parked past the front window.
   const cap = mat('#d8d4c8'), foam = mat('#4a7f9c');
-  for (const [x, z] of [[0.84, -2.3], [0.8, -0.8], [-0.8, -0.8]]) { put(cyl(0.175, 0.175, 0.02, 30), dark, x, R.floor + 0.01, z); put(cyl(0.15, 0.155, 0.035, 30), cap, x, R.floor + 0.032, z); put(new THREE.TorusGeometry(0.04, 0.008, 6, 16, Math.PI), steel, x, R.floor + 0.048, z, 0, 0.5); }
+  const lidOn = (x, z) => { put(cyl(0.175, 0.175, 0.02, 30), dark, x, R.floor + 0.01, z); put(cyl(0.15, 0.155, 0.035, 30), cap, x, R.floor + 0.032, z); put(new THREE.TorusGeometry(0.04, 0.008, 6, 16, Math.PI), steel, x, R.floor + 0.048, z, 0, 0.5); }; lidOn(0.8, -0.8); lidOn(-0.8, -0.8);
   put(box(0.42, 0.05, 1.3), pine, R.x0 + 0.21, R.floor + 0.42, 0.2); put(box(0.42, 0.07, 1.2), mat('#6d2f33'), R.x0 + 0.21, R.floor + 0.48, 0.2); for (const z of [-0.4, 0.78]) put(box(0.36, 0.4, 0.05), pine, R.x0 + 0.2, R.floor + 0.2, z);
   for (const y of [1.12, 1.5]) put(box(0.04, 0.05, 0.72), trim, R.x0 + 0.02, y, -0.45);
   [red, foam, dark, blaze].forEach((m, i) => { const z = -0.72 + i * 0.18; put(cyl(0.013, 0.015, 0.2, 10), mat('#c79a63'), R.x0 + 0.06, 1.12, z); put(cyl(0.003, 0.005, 0.52, 6), dark, R.x0 + 0.06, 1.48, z); put(cyl(0.035, 0.035, 0.022, 16), m, R.x0 + 0.09, 1.18, z, 0, 0, Math.PI / 2); });
   bake(rent);
+  const cover = new THREE.Group(); root.add(cover); lidOn(0, 0); put(cyl(0.2, 0.2, 0.012, 30), dark, 0, R.floor + 0.004, 0); bake(cover); cover.position.set(SECOND.x, 0, SECOND.z);
   const rig = new THREE.Group(); { const body = mat('#c98a1e'), sash = mat('#1c2733'), s = new THREE.Shape(); s.moveTo(-2.1, 0.55); s.lineTo(-2.1, 1.0); s.quadraticCurveTo(-1.9, 1.25, -1.25, 1.32); s.quadraticCurveTo(-0.95, 1.95, -0.3, 2.0); s.lineTo(1.3, 1.95); s.quadraticCurveTo(2.1, 1.8, 2.15, 0.55); s.closePath();
     put(new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.12, bevelSegments: 3, curveSegments: 10 }), body, 0, 0, -0.75);
     for (const x of [-0.55, 0.05, 0.65, 1.25]) for (const z of [-0.88, 0.88]) put(cyl(0.19, 0.19, 0.03, 22), sash, x, 1.55, z, Math.PI / 2);
@@ -104,7 +109,7 @@ export function makeShanty() {
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: '#ff6a20', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.4 })); halo.position.copy(tiles.position).add(V(0.05, 0, 0.08)); halo.scale.setScalar(1.05); root.add(halo);
   let warm = 1, best = null;
   return {
-    root,
+    root, cover,
     // Resort houses have painted panel walls. Other houses keep the bare pine.
     setRental(on) { rent.visible = on; pine.map = on ? panel : knotty; },
     apply(T, id) { warm = { morning: 1.5, day: 1.0, night: 2.6 }[id]; glass.color.set(id === 'night' ? '#3d5470' : id === 'morning' ? '#ffd9c0' : '#ffffff'); glass.opacity = id === 'night' ? 0.5 : 0.85; },

@@ -3,7 +3,9 @@ import { TIMES } from './data/times.js';
 import { CLASSES, classMarks, biggerThan, rank, collected, TOTAL } from './progress.js';
 import { fishCanvas } from './world/fish.js';
 import { LAKES, spotOf } from './data/lakes.js';
+import { LURES, BAITS, favorite } from './data/lures.js';
 import { MAP_SVG, spotOnMap } from './map.js';
+import { clamp } from './sim/rng.js';
 const $ = id => document.getElementById(id);
 export const inches = n => { const q = Math.round(n * 4), w = q >> 2, f = ['', '¼', '½', '¾'][q & 3]; return `${w}${f}″`; };
 export const pounds = w => { const oz = Math.max(1, Math.round(w * 16)); return oz < 16 ? `${oz} oz` : `${oz >> 4} lb${oz & 15 ? ` ${oz & 15} oz` : ''}`; };
@@ -21,9 +23,30 @@ export class UI {
   say(msg, secs = 4, kind = '', sub = '') { this.text('say-t', msg); this.text('say-s', sub); $('say').className = kind; $('say').classList.add('in'); this.sayT = secs; }
   hush() { this.sayT = 0; $('say').classList.remove('in'); }
   update(dt) { if (this.sayT > 0 && (this.sayT -= dt) <= 0) $('say').classList.remove('in'); }
+  fitted() { const c = this.trace; if (c.clientWidth && Math.abs(c.width - c.clientWidth * Math.min(devicePixelRatio || 1, 2)) > 2) this.fit(); }
+  // The flasher. The top of the dial is the ice and depth runs clockwise to the bottom.
+  // Fish are bars: wider for a stronger echo. The lure is the thin line with the arrow.
+  flasher(dt, lure, echoes) {
+    this.acc = (this.acc ?? 0) + dt; if (this.acc < 0.066) return; this.acc = 0; this.fitted();
+    const { g } = this, c = this.trace, w = c.width, R = w / 2, ring = R * 0.72, wide = R * 0.27, span = Math.PI * 1.86, top = -Math.PI / 2 + 0.2, a = ft => top + clamp(ft / (lure.bottom * 1.07)) * span, ft = lure.bottom * 1.07 / span;
+    const arc = (from, to, color, width = wide, r = ring) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(R, R, r, from, to); g.stroke(); };
+    g.clearRect(0, 0, w, w); g.fillStyle = 'rgba(9,18,29,.8)'; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill(); arc(top, top + span, 'rgba(226,240,250,.08)');
+    const step = lure.bottom > 45 ? 20 : lure.bottom > 14 ? 5 : 2; for (let f = step; f < lure.bottom - step * 0.3; f += step) arc(a(f) - 0.012, a(f) + 0.012, 'rgba(226,240,250,.4)', R * 0.07, R * 0.95);
+    arc(top - 0.05, top + 0.03, 'rgba(226,240,250,.8)');
+    for (const e of [...echoes].sort((p, q) => p.power - q.power)) { const k = clamp(e.power * (0.88 + Math.random() * 0.24)), half = Math.max(0.035, (0.12 + k * 0.32) / ft / 1.4); arc(a(e.depth) - half, a(e.depth) + half, k > 0.6 ? '#ff5a3c' : k > 0.28 ? '#ffd23f' : '#4fb7e0', wide * (0.45 + 0.55 * k)); }
+    arc(a(lure.bottom), a(lure.bottom * 1.07), '#a8794b');
+    const l = a(lure.depth), x = Math.cos(l), y = Math.sin(l); arc(l - 0.022, l + 0.022, '#fff', wide * 1.1);
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(R + x * R * 0.85, R + y * R * 0.85); for (const s of [-1, 1]) g.lineTo(R + x * R - s * y * R * 0.09, R + y * R + s * x * R * 0.09); g.fill();
+    g.textAlign = 'center'; g.fillStyle = '#f2f7fb'; g.font = `750 ${R * 0.46}px "National Park",sans-serif`; g.fillText(lure.depth.toFixed(lure.depth < 9.95 ? 1 : 0), R, R * 1.06); g.fillStyle = '#c3d3e0'; g.font = `600 ${R * 0.2}px "National Park",sans-serif`; g.fillText(`of ${lure.bottom} ft`, R, R * 1.32);
+  }
+  // Lures and the second rod, picked while the line is up.
+  tackle(lure, bait, pick, turn) {
+    const box = $('lures'); if (!box.children.length) for (const [id, L] of Object.entries(LURES)) { const b = document.createElement('button'); b.dataset.lure = id; b.setAttribute('aria-label', L.name); b.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${L.icon}</svg>`; b.addEventListener('click', () => { b.blur(); pick(id); }); box.append(b); $('b-bait').onclick ??= () => { $('b-bait').blur(); turn(); }; }
+    for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.lure === lure); $('t-name').textContent = LURES[lure].name; $('t-hint').textContent = LURES[lure].hint; $('t-bait').textContent = BAITS[bait].name;
+  }
   // Last nine seconds of the lure's travel, so the player can see their own cadence.
   depth(dt, lure) {
-    this.acc = (this.acc ?? 0) + dt; if (this.acc < 0.066) return; this.acc = 0; this.hist.push(lure.depth); if (this.hist.length > 135) this.hist.shift();
+    this.acc = (this.acc ?? 0) + dt; if (this.acc < 0.066) return; this.acc = 0; this.fitted(); this.hist.push(lure.depth); if (this.hist.length > 135) this.hist.shift();
     const { g } = this, c = this.trace, w = c.width, h = c.height, d = w / (c.clientWidth || w), y = v => (0.05 + 0.86 * v / lure.bottom) * h, n = this.hist.length;
     g.clearRect(0, 0, w, h); g.fillStyle = 'rgba(214,190,150,.34)'; g.fillRect(0, y(lure.bottom), w, h); g.fillStyle = 'rgba(226,240,250,.75)'; g.fillRect(0, y(0) - 2 * d, w, 2 * d);
     g.strokeStyle = 'rgba(226,240,250,.16)'; g.lineWidth = d; const mark = lure.bottom > 40 ? 20 : 6; for (let f = mark; f < lure.bottom; f += mark) { g.beginPath(); g.moveTo(0, y(f)); g.lineTo(w, y(f)); g.stroke(); }
@@ -53,7 +76,7 @@ export class UI {
       const e = store.journal[id], li = el('li'); li.tabIndex = 0; li.append(this.thumb(id, !!e), el('h3', '', e ? sp.name : 'Not caught yet'));
       const row = el('div', 'sizes'), marks = classMarks(id); CLASSES.forEach((c, i) => { const s = el('span', e?.sizes[i] ? 'on' : ''); s.append(el('b', '', e?.sizes[i] ? '★' : '☆'), el('i', '', e ? (i ? `${Math.ceil(marks[i])}″` : c) : '')); s.title = c; row.append(s); }); li.append(row);
       if (e) {
-        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), b.ice && `${b.ice}″ ice`].filter(Boolean).join(', ')), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`));
+        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? LURES[b.lure]?.name.toLowerCase()].filter(Boolean).join(', ')), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', `Best lure: ${LURES[favorite(id)].name.toLowerCase()}`));
       } else li.append(el('p', 'dim', sp.clue));
       return li;
     }));

@@ -10,7 +10,8 @@ export const gear = bottom => Math.max(1, bottom / 34);
 // The lure hangs from the rod tip. It is dragged up by a tight line and
 // falls on its own when the line goes slack.
 export class Lure {
-  constructor(bottom) {
+  constructor(bottom, kit) {
+    this.kit = kit;
     this.bottom = bottom; this.gear = gear(bottom);
     this.reset();
   }
@@ -30,7 +31,7 @@ export class Lure {
     const want = this.line - lift * LIFT_FT;
     const prev = this.depth;
     if (want < this.depth) this.depth += (want - this.depth) * Math.min(1, dt * 22);
-    else this.depth = Math.min(want, this.depth + (out ? DROP * this.gear : SINK) * dt);
+    else this.depth = Math.min(want, this.depth + (out ? DROP * this.gear : SINK * (this.kit?.sink ?? 1)) * dt);
     this.depth = clamp(this.depth, 0, this.bottom);
     this.slack = Math.max(0, want - this.depth);
     const hit = this.depth >= this.bottom - 0.001;

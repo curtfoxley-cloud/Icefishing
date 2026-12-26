@@ -24,6 +24,8 @@ export class FishSim {
     this.tug = 0;            // load the fish adds to the spring bobber, signed
     this.striker = null;
     this.pulse = [];
+    this.patience = 1;       // stretches how long a fish holds on
+    this.pace = 1;           // how often fish come by
     this.spawnAt = rng.range(4, 10);
   }
 
@@ -43,9 +45,10 @@ export class FishSim {
 
   makeFish(id) { return { id: nextId++, species: id, sp: SPECIES[id], ...this.sizeFor(id) }; }
 
-  spawnGroup() {
+  // The lure decides who turns toward the hole, so taste weighs on what swims by.
+  spawnGroup(kit) {
     const { rng, zone, time } = this;
-    const odds = population(zone, time), ids = Object.keys(odds), w = ids.map(id => odds[id]);
+    const odds = population(zone, time), ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     const id = ids[i], sp = SPECIES[id];
@@ -68,9 +71,9 @@ export class FishSim {
     const { rng } = this;
     this.clock += dt;
     this.quiet += dt;
-    this.spawnAt -= dt * this.activity * this.diff.rate * (1 + clamp((this.quiet - 45) / 60, 0, 1.2));
+    this.spawnAt -= dt * this.activity * this.pace * this.diff.rate * (1 + clamp((this.quiet - 45) / 60, 0, 1.2));
     if (this.spawnAt <= 0) {
-      if (this.fish.length < 9) this.spawnGroup();
+      if (this.fish.length < 9) this.spawnGroup(lure.kit);
       this.spawnAt = -Math.log(1 - rng.next()) * 40 + 10;
     }
     for (const f of this.fish) this.think(f, dt, lure);
@@ -81,6 +84,7 @@ export class FishSim {
   think(f, dt, lure) {
     const { rng, sp } = { rng: this.rng, sp: f.sp };
     f.t += dt;
+    const taste = lure.kit?.taste[f.species] ?? 1, call = lure.kit?.call ?? 1;
     const r = Math.hypot(f.x, f.z), dz = lure.depth - f.depth;
     if (f.state === 'roam' || f.state === 'leave') {
       f.x += Math.cos(f.dir) * f.speed * dt;
@@ -88,10 +92,14 @@ export class FishSim {
       f.left -= dt;
       if (r > SIGHT + 5) { f.state = 'gone'; return; }
       if (f.left > 0 || lure.depth < 2) return;
-      const range = 6 + lure.flash * 5;
+      const range = 6 + lure.flash * 5 * call;
       const see = clamp(1 - Math.hypot(r, dz * 1.5) / range);
-      const p = see * (0.12 + Math.min(lure.flash, 2.2) * 0.75) * f.mood * (this.striker ? 0.3 : 1);
-      if (rng.chance(p * dt * 1.15)) { f.state = 'approach'; f.interest = 0.25 + 0.2 * rng.next(); f.t = 0; }
+      const p = see * (0.12 + Math.min(lure.flash, 2.2) * 0.75) * f.mood * taste * call * (this.striker ? 0.3 : 1);
+      if (rng.chance(p * dt * 1.15)) {
+        // A fish that does not care for this lure looks once and swims on.
+        if (f.no && f.no === lure.kit) return;
+        if (!rng.chance(taste)) { f.no = lure.kit; return; }
+        f.state = 'approach'; f.interest = 0.25 + 0.2 * rng.next(); f.t = 0; }
       return;
     }
     // Swim toward the lure. The far edge of a school hangs back.
@@ -116,13 +124,15 @@ export class FishSim {
     if (Math.abs(dz) > 7) { this.leave(f, 5); return; }
     const [lo, hi] = sp.energy, e = lure.energy;
     let gain;
-    if (e > hi) gain = -0.35 * Math.min(3, (e - hi) / hi) * (0.5 + sp.wary) * this.diff.wary;
+    if (lure.live) gain = 0.16;
+    else if (e > hi) gain = -0.35 * Math.min(3, (e - hi) / hi) * (0.5 + sp.wary) * this.diff.wary;
     else if (e >= lo) gain = 0.3;
     else gain = lerp(-0.09 * (0.6 + sp.wary), 0.3, e / lo);
     // Going still after good movement is what turns a looker into an eater.
     const [pa, pb] = sp.pause;
-    const paused = lure.still >= pa && lure.still <= pb && lure.flash > lo * 0.3;
-    if (paused && near) gain = 0.34;
+    const paused = lure.live || lure.still >= pa && lure.still <= pb && lure.flash > lo * 0.3;
+    if (paused && near) gain = lure.live ? 0.17 : 0.34;
+    if (gain > 0) gain *= clamp(Math.sqrt(taste), 0.5, 1.3);
     f.interest += gain * f.mood * dt;
     if (f.interest <= 0) { this.leave(f, 10); return; }
     if (!near) return;
@@ -148,7 +158,7 @@ export class FishSim {
 
   strike(f) {
     f.state = 'strike';
-    f.window = f.sp.strike.window * this.diff.window;
+    f.window = f.sp.strike.window * this.diff.window * this.patience;
     f.strikeT = 0;
     this.striker = f;
     this.quiet = 0;

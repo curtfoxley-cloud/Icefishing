@@ -10,6 +10,7 @@ import { makeFish } from './fish.js';
 import { makeYard } from './yard.js';
 import { makeShanty, ROOM } from './shanty.js';
 import { snowHeight } from './ground.js';
+import { makeSecond, SECOND } from './second.js';
 import { clamp, lerp } from '../sim/rng.js';
 
 export const HOLE_Z = -1.62;
@@ -28,6 +29,7 @@ export class World {
     this.rod = new Rod(HOLE_Z); s.add(this.rod.group); this.rod.group.visible = false;
     this.auger = new Auger(HOLE_Z); s.add(this.auger.group); this.auger.group.visible = false;
     this.lure = makeLure(); s.add(this.lure); this.lure.visible = false;
+    this.second = makeSecond(HOLE_Z); s.add(this.second.root); this.seat = { x: 0, z: 0 };
     this.snow = makeSnowfall(); s.add(this.snow); this.bits = new Bits(); s.add(this.bits.mesh); this.breath = new Breath(this.cam);
     this.hands = [makeMitt(-1), makeMitt(1)]; for (const m of this.hands) { m.visible = false; this.cam.add(m); }
     s.add(this.shanty.root); this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
@@ -56,7 +58,7 @@ export class World {
     this.r.toneMappingExposure = T.exposure; this.scenery.apply(T); this.ground.uDrift.value = T.drift; this.ground.uAmb.value.set(T.mid).lerp(new THREE.Color(T.zenith), 0.45).multiplyScalar(0.42); this.ground.uSparkle.value = id === 'night' ? 0.5 : 1;
     this.ground.light(id === 'night' ? 0.4 : id === 'morning' ? 0.75 : 1, new THREE.Color(T.mid).lerp(new THREE.Color(T.zenith), 0.4));
     this.snow.userData.uAmt.value = T.snow; this.snow.userData.uWind.value = id === 'day' ? 1.4 : 0.45; this.snow.userData.uCol.value.set(id === 'night' ? '#8ea4c4' : '#ffffff'); this.bits.uCol.value.set(id === 'night' ? '#8fa6b8' : '#e8f2f8');
-    this.head.intensity = T.headlamp * 9; this.shanty.apply(T, id); this.lamps(); this.rod.lineMat.color.set(id === 'night' ? '#9fb2c2' : '#27303a');
+    this.head.intensity = T.headlamp * 9; this.shanty.apply(T, id); this.lamps(); this.rod.lineMat.color.set(id === 'night' ? '#9fb2c2' : '#27303a'); this.second.line.material.color.copy(this.rod.lineMat.color);
     this.env?.dispose(); const tm = this.r.toneMapping; this.r.toneMapping = THREE.NoToneMapping; this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 10); this.r.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = 0.42;
   }
   setFish(id, inches) {
@@ -95,6 +97,7 @@ export class World {
 
     this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm * 34, dt, g.rpm);
     this.rod.group.visible = g.rod; if (g.rod) this.rod.update(dt, { lift: g.lift, load: g.load, spring: g.spring, slack: g.slack, reel: g.reelSpin });
+    if (this.second.root.visible) this.second.update(dt, g.second ?? {});
     const fill = this.poseFish(dt, g), mouth = this.fish?.visible ? this.mouth() : null;
 
     // The lure hangs under the tip, then sinks through the hole at true scale.
@@ -144,6 +147,14 @@ export class World {
     f.position.lerpVectors(from.p, p0, line).lerp(hold, e); f.quaternion.slerpQuaternions(from.q, q0, line).slerp(qh, e);
     if (e > 0.75) { const two = len > 0.34, h = len * 0.1 + (two ? 0.018 : 0.045), y = hy - h + (1 - (e - 0.75) * 4) * -0.25; this.hands.forEach((m, i) => { m.visible = two || i === 1; m.position.set(hx + (two ? (i ? 1 : -1) * len * 0.19 : 0.01), y, -d + 0.02); m.rotation.set(0.95, (two ? (i ? 1 : -1) : 0.6) * 0.45, 0); }); }
     return e;
+  }
+  // Set out the second rod, or put it away.
+  setSecond(on) { this.second.root.visible = on; this.shanty.cover.visible = !on; this.sit(false); }
+  // Slide over to the second hole, or back. The hole you use is always at the origin.
+  sit(there) {
+    const x = this.seat.x = there ? SECOND.x : 0, z = this.seat.z = there ? SECOND.z - HOLE_Z : 0, S = this.scenery, b = this.snow.userData, floor = this.shanty.root.visible ? ROOM.floor : 0;
+    S.far.position.set(-x, 0, -z); S.near.position.set(-x, 0, -0.4 - z); S.tracks.position.set(-x, 0, -z); this.shanty.root.position.set(-x, 0, -z); this.ground.uOff.value.set(x, z); b.uMin.value.set(ROOM.x0 - x, 0, ROOM.z0 - z); b.uMax.value.set(ROOM.x1 - x, floor ? ROOM.top : -1, ROOM.z1 - z);
+    this.second.place(there ? -SECOND.x : SECOND.x, there ? 2 * HOLE_Z - SECOND.z : SECOND.z, floor); this.dirty = true;
   }
   // Turn the far scenery so each spot has its own view of the lake.
   houseSpots() { this.scenery.far.updateMatrixWorld(); const o = this.yard.origin; return this.scenery.homes.map(h => { const p = h.getWorldPosition(V(0, 0, 0)); return { x: p.x + o.x, z: p.z + o.z }; }); }

@@ -31,6 +31,8 @@
   <p id="say" role="status"><span id="say-t"></span><small id="say-s"></small></p>
   <div id="tens" hidden><div class="bar"><div id="tfill"></div><i id="tdrag"></i></div><p><span>Line tension</span><b id="tword">Good</b></p></div>
   <p id="mark" hidden></p>
+  <button id="b-two" hidden>Second rod<kbd class="p">Y</kbd><kbd class="k">G</kbd></button>
+  <div id="tackle"><p><b id="t-name"></b><span id="t-hint"></span></p><div><div id="lures" role="group" aria-label="Lure"></div><button id="b-bait">Second rod<b id="t-bait"></b><kbd class="p">Y</kbd><kbd class="k">G</kbd></button></div><kbd class="p">LT and RT change the lure</kbd><kbd class="k">Q and E change the lure</kbd></div>
   <div id="left"><button id="b-out">Let out<kbd class="p">LB</kbd><kbd class="k">F</kbd></button><button id="b-reel"><span id="reel-l">Reel</span><kbd class="p">X</kbd><kbd class="k">R</kbd></button></div>
   <div id="right">
     <div id="dragbox"><button id="b-loose" aria-label="Loosen drag">−<kbd class="p">LT</kbd><kbd class="k">Q</kbd></button><p>Drag<b id="dragv">4 lb</b></p><button id="b-tight" aria-label="Tighten drag">+<kbd class="p">RT</kbd><kbd class="k">E</kbd></button></div>
@@ -57,6 +59,7 @@
 <div id="settings" class="sheet" data-menu hidden><div>
   <h2>Settings</h2>
   <label>Bite help<input type="checkbox" data-set="assist" id="s-a"></label>
+  <label>Flasher<input type="checkbox" data-set="flasher" id="s-r"></label>
   <label>Difficulty<select data-set="difficulty" id="s-d"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
   <label>Frame rate<select data-set="fps" id="s-f"><option value="cool">Coolest phone</option><option value="auto">Balanced</option><option value="smooth">Smoothest</option></select></label>
   <label>Text size<input type="range" min="0.9" max="1.5" step="0.1" data-set="text" id="s-t"></label>
@@ -67,8 +70,8 @@
   <label>Camera sway<input type="checkbox" data-set="motion" id="s-m"></label>
   <dl>
     <div class="t"><dt>Jig</dt><dd>Drag on the right side</dd><dt>Set the hook</dt><dd>Swipe up fast</dd><dt>Look around</dt><dd>Drag sideways, or on the left side</dd></div>
-    <div class="p"><dt>Jig</dt><dd>Right stick</dd><dt>Look around</dt><dd>Left stick</dd><dt>Set hook, land</dt><dd>A</dd><dt>Reel, let out</dt><dd>X, LB</dd><dt>Drag</dt><dd>LT, RT</dd></div>
-    <div class="k"><dt>Jig</dt><dd>Drag the mouse, or W</dd><dt>Look around</dt><dd>Right-drag, or A and D</dd><dt>Set hook, land</dt><dd>Space</dd><dt>Reel, let out</dt><dd>R, F</dd><dt>Drag</dt><dd>Q, E</dd></div>
+    <div class="p"><dt>Jig</dt><dd>Right stick</dd><dt>Look around</dt><dd>Left stick</dd><dt>Set hook, land</dt><dd>A</dd><dt>Reel, let out</dt><dd>X, LB</dd><dt>Drag, lure</dt><dd>LT, RT</dd><dt>Second rod</dt><dd>Y</dd></div>
+    <div class="k"><dt>Jig</dt><dd>Drag the mouse, or W</dd><dt>Look around</dt><dd>Right-drag, or A and D</dd><dt>Set hook, land</dt><dd>Space</dd><dt>Reel, let out</dt><dd>R, F</dd><dt>Drag, lure</dt><dd>Q, E</dd><dt>Second rod</dt><dd>G</dd></div>
   </dl>
   <button data-close class="main">Done</button>
 </div></div>
