@@ -1,6 +1,8 @@
 // Which button the arrow keys, the D-pad and the stick go to next. It goes by where things
 // sit on the screen, so a press to the right never lands on something below.
-const box = e => { const r = e.getBoundingClientRect(); return { l: r.left, r: r.right, t: r.top, b: r.bottom, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 }; };
+// A button bar pinned to the bottom of a long page counts as below everything still to scroll to.
+const below = e => { const bar = e.closest('.row'), page = bar && getComputedStyle(bar).position === 'sticky' && bar.parentElement; return page ? Math.max(0, page.scrollHeight - page.scrollTop - page.clientHeight) : 0; };
+const box = e => { const r = e.getBoundingClientRect(), d = below(e); return { l: r.left, r: r.right, t: r.top + d, b: r.bottom + d, x: (r.left + r.right) / 2, y: (r.top + r.bottom) / 2 + d }; };
 const isPin = e => !!e.dataset.lake, dot = e => box(e.firstElementChild);
 
 // Lake pins crowd each other and their names stick out to one side, so only the dots count.
