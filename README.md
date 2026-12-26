@@ -8,6 +8,8 @@ There are three ways to fish. **Open ice** is one rod and one hole. **Fish house
 
 While your line is up you can pick one of five lures. Each fish has its own taste, so the lure changes what bites. A second rod soaks a shiner or a waxworm in its own hole. When its bobber dips, grab it. The flasher shows the bottom, your lure and the fish under you. The button beside it (or T, or View on a gamepad) swaps it for the underwater camera, which shows the lure and any fish that come to look. Press again to turn both off. Settings has the same choice.
 
+The journal has a second page of 21 optional challenges, each done once. They pay points and gear in new colors. They live in `src/data/goals.js`, and `npm run goals` checks that every one can be finished. A trip starts on the main menu and ends when you go back there.
+
 The camera lives in `src/world/below.js`. It draws a second small scene into the `#lens` box, and it is only built the first time you use it. Each lake in `src/data/lakes.js` sets the color of its water and how far you can see with `water`. A spot can set `litter: 'wood'` for stumps in place of rocks.
 
 ## The Extravaganza

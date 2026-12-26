@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "build": "node tools/build.mjs",
+    "goals": "node test/goals.mjs",
     "fights": "node test/oldtimer.mjs",
     "roam": "node test/roam.mjs",
     "baits": "node test/baits.mjs",

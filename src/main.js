@@ -20,7 +20,11 @@ import { FlagUp } from './flagup.js';
 import { boot } from './boot.js';
 import { ShowUp } from './event/play.js';
 import { book } from './event/book.js';
-import { record } from './progress.js';
+import { rank, record } from './progress.js';
+import { newTrip, note, progress, settle } from './goals.js';
+import { GOALS } from './data/goals.js';
+import { GEAR } from './data/event.js';
+import { h } from './event/screens.js';
 import { LURES, LURE_IDS, rig } from './data/lures.js';
 import { BAITS, FLAG, MINNOWS, TWO } from './data/bait.js';
 import { Deadstick } from './sim/deadstick.js';
@@ -33,7 +37,7 @@ const $ = id => document.getElementById(id);
 class Game {
   constructor(store) {
     this.store = store; this.set = this.store.settings; this.rng = makeRng();
-    book(this.store); this.world = new World($('view'), LAKES[store.lake]); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.input = new Input($('view'), document.body);
+    book(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); this.world = new World($('view'), LAKES[store.lake]); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.input = new Input($('view'), document.body);
     this.lake = LAKES[this.store.lake]; this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
     this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time; this.air = this.store.landed ? rollWeather(this.rng, this.lake, this.time) : 'snow'; this.aurora = this.rng.chance(AURORA);
     this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden || !!this.sheet; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => ['run', 'sit', 'stroll'].includes(this.state); this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
@@ -44,6 +48,7 @@ class Game {
     document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setTime(b.dataset.time); }));
     document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setMode(b.dataset.mode); }));
     const pick = id => { this.audio.start(); this.setHard(id); this.ui.say(id === 'old' ? 'Old Timer. The fish fight dirty' : 'Easygoing. Take your time', 3); };
+    document.querySelectorAll('[data-page]').forEach(b => b.addEventListener('click', () => { this.page(b.dataset.page); $('journal').firstElementChild.scrollTop = 0; }));
     document.querySelectorAll('[data-hard]').forEach(b => b.addEventListener('click', () => pick(b.dataset.hard))); $('hard').addEventListener('click', () => pick(this.set.difficulty === 'old' ? 'normal' : 'old'));
     document.querySelectorAll('[data-coffee]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setCoffee(b.dataset.coffee); }));
     $('y-copy').addEventListener('click', () => this.copyJournal()); $('y-load').addEventListener('click', () => this.loadJournal()); $('y-code').addEventListener('input', () => this.calm()); $('y-code').addEventListener('focus', () => $('y-code').select());
@@ -137,7 +142,7 @@ class Game {
   perchHere() { return perchReady() && this.lake.id === 'winnie'; }
   setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.setAir(this.air); this.ui.soon = Object.keys(this.spot.fish); this.ui.paintNext(); this.audio.loons = !!this.spot.loons; this.drawSpots(); }
   drawSpots() { if (this.show || this.perch) return; this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.air, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.air, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
-  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; } this.from = from; if (id === 'journal') this.ui.journal(this.store); if (id === 'map') this.showPin(this.lake.id); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'map') this.showPin(this.lake.id); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {
     const t = $('y-code'); t.value = pack(this.store); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { /* leave it selected */ } }
     $('y-say').textContent = ok ? 'Copied. Paste it into the other copy of the game' : 'Hold your finger on the code, then choose Copy';
@@ -148,7 +153,7 @@ class Game {
     const n = collected(j.journal), was = collected(this.store.journal);
     if (was && !this.sure) { this.sure = true; $('y-load').textContent = 'Yes, replace mine'; return void ($('y-say').textContent = `This code has ${n} sizes and ${j.points} points. Yours has ${was} sizes and ${this.store.points} points. Replace yours?`); }
     try { localStorage.setItem('icebound.v1.old', JSON.stringify(this.store)); } catch { /* storage is off */ }
-    Object.assign(this.store, j); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
+    Object.assign(this.store, j); settle(this.store); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
   }
   calm() { this.sure = false; $('y-load').textContent = 'Load this code'; }
   // The Back button on a phone. False means there is nothing to back out of.
@@ -175,7 +180,7 @@ class Game {
     for (const s of [this.sim, this.two?.sim]) if (s) { s.setCrowd(c); if (move === 'gone') for (const f of s.fish) if (f.species === fish && f.state !== 'strike') s.leave(f, 30); }
     if (move === 'gone') this.ui.say(`The ${word} moved off`, 6, '', 'Try another spot to find them'); else this.ui.say(`The ${word} are back`, 4);
   }
-  toMenu() { this.pause(false); this.world.peek = null; this.endShow(); this.endPerch(); this.pail = []; this.clearTwo(); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.roam = null; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.score(this.store); this.aurora = this.rng.chance(AURORA); this.setAir(rollWeather(this.rng, this.lake, this.time, this.air)); $('menu').hidden = false; this.go('menu'); this.checkIn(); $('go').focus(); }
+  toMenu() { this.pause(false); this.trip = newTrip(); this.world.peek = null; this.endShow(); this.endPerch(); this.pail = []; this.clearTwo(); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.roam = null; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.score(this.store); this.aurora = this.rng.chance(AURORA); this.setAir(rollWeather(this.rng, this.lake, this.time, this.air)); $('menu').hidden = false; this.go('menu'); this.checkIn(); $('go').focus(); }
   pause(on) { if (on && (this.state === 'menu' || this.entering || this.state === 'results')) return; this.paused = on; this.leaving = false; $('leave').textContent = 'Main menu'; this.audio.suspend(on); $('pause').hidden = !on; $('pail').hidden = !this.pail.length; $('pail').textContent = `In the pail: ${tally(this.pail)}`; if (on) { this.audio.setAuger(0, 0); $('resume').focus(); } else { this.close(); document.activeElement?.blur(); if (!$('card').hidden) $('c-go').focus(); } }
   // What the action button does right now
   prompt() {
@@ -334,7 +339,7 @@ class Game {
     const k = clamp(this.t / 1.7), f = this.fight.fish; g.rod = k < 0.5; g.lift = 1; g.load = 1.5; g.fishOn = true; g.lureDepth = 9; g.fishPose = { mode: 'out', k, beat: 16 * (1 - k) + 5, bend: 0.17 - k * 0.09, curl: 0 };
     if (k > 0.2 && k < 0.8 && Math.random() < dt * 30) { const p = this.world.fish.position; this.world.bits.burst(p.x, p.y, p.z, 1, 0.12, 0.1, 0.009, 0.05); }
     if (k >= 1) {
-      const R = record(this.store, f, { time: this.time, air: this.air, lake: this.lake.id, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now(), ...(this.flags ? {} : this.atTwo ? { on2: `${BAITS[this.store.bait].word} on the second rod` } : { lure: this.store.lure, tip: this.jigBait }) }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; save(this.store);
+      const R = record(this.store, f, { time: this.time, air: this.air, lake: this.lake.id, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now(), ...(this.flags ? {} : this.atTwo ? { on2: `${BAITS[this.store.bait].word} on the second rod` } : { lure: this.store.lure, tip: this.jigBait }) }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; this.scoreGoals(f, R); save(this.store);
       this.ui.catch(f, R); if (this.show) { const S = this.show; S.landed++; if (R.best) S.personal = true; if (S.C.t >= 720) S.C.caught(f); this.verdict = { ok: this.lawShow(f) }; } else { $('c-keep').textContent = 'Keep it'; $('c-keep').className = ''; $('c-go').className = 'main'; this.ui.law(this.verdict = this.perch ? lawPerch(f, this.pail) : judge(this.lake.id, f, this.pail)); } this.ui.text('count', this.flags ? `${this.count} landed, ${this.spills} spilled` : `${this.count} landed`); $('card').hidden = false; $($('c-keep').classList.contains('main') && !$('c-keep').hidden ? 'c-keep' : 'c-go').focus({ preventScroll: true }); this.audio.landed(R.stars === 5 || R.up); this.go('catch'); this.flopAt = 0.7;
     }
   }
@@ -342,9 +347,27 @@ class Game {
     const f = this.fight.fish, wild = clamp(1 - (this.t % 6 - this.flopAt) / 0.7) * (this.t % 6 > this.flopAt ? 1 : 0); if (wild > 0.95 && !this.flopped) { this.flopped = true; this.audio.flop(0.12 + Math.min(0.3, f.weight * 0.05)); this.input.buzz(30, 0.4, this.set.haptics); } if (wild < 0.1) this.flopped = false;
     this.spinCatch = (this.spinCatch ?? 0) * Math.exp(-dt * 0.8) + inp.look.x * 1.6; g.look = { x: 0, y: 0 }; g.fishPose = { mode: 'out', k: 1, beat: 3 + wild * 26, bend: 0.025 + wild * 0.15, curl: 0.06 * Math.sin(this.t * 0.8), turn: this.spinCatch }; g.lureDepth = 9; g.fishOn = true;
   }
+  // Count this fish toward the challenges, and add any that it finished to the card.
+  scoreGoals(f, R) {
+    const s = this.store, rod = this.flags ? 'flag' : this.atTwo ? 'second' : 'jig'; note(s, this.trip, f, { lake: this.lake.id, time: this.time, air: this.air, screen: this.flags ? null : this.eyes, rod, bait: this.flags ? s.under : this.atTwo ? s.bait : this.jigBait, clean: this.fight.worst < 0.15, old: this.hardness() === 'old' });
+    const won = settle(s, this.trip); const pay = won.reduce((a, g) => a + g.pts, 0); R.total += pay; if (won.length > 2) R.rows.push([`${won.length} challenges`, pay]); else for (const g of won) R.rows.push([`Challenge: ${g.name}`, g.pts]);
+    $('c-than').hidden = won.length > 0 && innerHeight < 480;
+    if (won.length) { const now = rank(s.points); R.up ||= now.n > R.after.n; R.after = now; } this.prize = won.filter(g => g.gear).map(g => GEAR[g.gear].name).join(', ');
+  }
+  // Say what a challenge paid, once the fish is off your hands
+  showPrize() { if (this.prize) this.ui.say('New gear', 4, '', `${this.prize}. Pick it under Challenges in your journal`); this.prize = ''; }
+  // The two sides of the journal: the fish, and the challenges with the gear they pay
+  page(id) {
+    this.pageNow = id; document.querySelectorAll('[data-page]').forEach(b => b.setAttribute('aria-pressed', b.dataset.page === id)); $('pages').hidden = id !== 'fish'; $('goals').hidden = id === 'fish'; if (id === 'fish') return;
+    const s = this.store, E = book(s), rows = Object.entries(GOALS).map(([k, g]) => ({ k, g, ...progress(k, s, this.trip), done: s.goals[k] })).sort((a, b) => !!a.done - !!b.done);
+    const box = $('journal').firstElementChild, top = box.scrollTop;
+    $('goals').replaceChildren(h('p', null, `${rows.filter(q => q.done).length} of ${rows.length} done. Do them or don't. The fish won't mind.`),
+      h('ul.goals', null, rows.map(({ g, n, of, done }) => h(`li${done ? '.done' : ''}`, null, h('b', null, `${done ? '★' : '☆'} ${g.name}`), h('span', null, g.text), h('small', null, [done ? 'Done' : of > 1 && `${n} of ${of}`, `${g.pts} points`, g.gear && GEAR[g.gear].name].filter(Boolean).join(', ')), !done && of > 1 && h('.meter', null, h('i', { style: `width:${n / of * 100}%` }))))),
+      h('h3', null, 'Your gear'), this.gearList(E, () => this.page('goals'))); box.scrollTop = top;
+  }
   // Into the pail. The day's pail empties when you head back to the main menu.
-  keep() { if (this.show) return this.keepShow(); if (this.state !== 'catch' || !this.verdict?.ok) return; const f = this.fight.fish; this.pail.push({ id: f.species, length: f.length, weight: f.weight }); $('card').hidden = true; document.activeElement?.blur(); this.audio.thump(0.5); this.audio.flop(0.35); this.reset(); this.ui.say('In the pail', 3, '', tally(this.pail)); }
-  release() { if (this.state !== 'catch') return; $('card').hidden = true; document.activeElement?.blur(); this.audio.splash(0.6); this.world.ground.ripple(1); this.world.bits.burst(0, 0.01, -1.62, 30, 0.5, 1.2, 0.013, 0.1); this.reset(); }
+  keep() { if (this.show) return this.keepShow(); if (this.state !== 'catch' || !this.verdict?.ok) return; const f = this.fight.fish; this.pail.push({ id: f.species, length: f.length, weight: f.weight }); $('card').hidden = true; document.activeElement?.blur(); this.audio.thump(0.5); this.audio.flop(0.35); this.reset(); this.prize ? this.showPrize() : this.ui.say('In the pail', 3, '', tally(this.pail)); }
+  release() { if (this.state !== 'catch') return; $('card').hidden = true; document.activeElement?.blur(); this.audio.splash(0.6); this.world.ground.ripple(1); this.world.bits.burst(0, 0.01, -1.62, 30, 0.5, 1.2, 0.013, 0.1); this.reset(); this.showPrize(); }
   reset() {
     this.fight = null; this.world.setFish(null); if (this.atTwo) { this.go('swap'); return this.fade(() => { this.atTwo = false; this.world.sit(false); this.world.lure.userData.pick(this.store.lure, this.jigBait); this.world.faceHole(); this.two?.rebait(); this.input.lift = REST; this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.go(this.back); }); }
     this.lure.reset(); this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.dropping = false; this.input.lift = REST; if (this.flags) { this.flags.reset(this.flags.tips[this.active]); this.leaveTip(); } else this.go('ready'); }
