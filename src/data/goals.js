@@ -12,7 +12,7 @@ const got = (s, ...ids) => ids.some(id => s.journal[id]?.count), kinds = s => Ob
 const trophies = s => Object.values(s.journal).filter(e => e.sizes[4]).length;
 export const GOALS = {
   walleye: { name: 'First walleye', text: 'Land a walleye', pts: 50, at: s => +got(s, 'walleye') },
-  ten: { name: 'Ten through the ice', text: 'Land ten fish, any kind, any day', of: 10, pts: 50, gear: 'pail-red', at: s => s.landed },
+  ten: { name: 'Ten through the ice', text: 'Land ten fish, any kind, any day', of: 10, pts: 50, gear: 'auger-electric', at: s => s.landed },
   perch: { name: 'Perch supper', text: 'Land five perch in one trip', of: 5, pts: 75, at: (s, t) => t.kind.perch ?? 0 },
   mixed: { name: 'Mixed bag', text: 'Land three kinds of fish in one trip', of: 3, pts: 75, gear: 'box-tan', at: (s, t) => Object.keys(t.kind).length },
   dark: { name: 'After dark', text: 'Land a fish at night', pts: 50, gear: 'mitts-night', at: s => s.tally.night },
@@ -29,7 +29,7 @@ export const GOALS = {
   old: { name: 'Hold on tight', text: 'Land a fish over 5 pounds on Old Timer', pts: 150, gear: 'mitts-old', at: s => s.tally.old },
   half: { name: 'Around the state', text: 'Land a fish on six lakes', of: 6, pts: 150, at: s => s.tally.lakes.length },
   all: { name: 'Every lake', text: `Land a fish on all ${Object.keys(LAKES).length} lakes`, of: Object.keys(LAKES).length, pts: 300, gear: 'box-map', at: s => s.tally.lakes.length },
-  dozen: { name: 'A dozen kinds', text: 'Land 12 kinds of fish', of: 12, pts: 150, at: kinds },
+  dozen: { name: 'A dozen kinds', text: 'Land 12 kinds of fish', of: 12, pts: 150, gear: 'pail-red', at: kinds },
   every: { name: 'The whole book', text: `Land all ${Object.keys(SPECIES).length} kinds of fish`, of: Object.keys(SPECIES).length, pts: 500, gear: 'pail-copper', at: kinds },
   wall: { name: 'Wall hangers', text: 'Land a trophy of three kinds', of: 3, pts: 300, gear: 'rod-copper', at: trophies }
 };

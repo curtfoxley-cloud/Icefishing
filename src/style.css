@@ -98,6 +98,7 @@ input[type=range]{width:48%;height:40px;accent-color:var(--orange)}input[type=ch
 #settings dl div{display:none;grid-template-columns:auto 1fr;gap:4px 16px;color:var(--dim)}dd{margin:0;color:var(--ink);text-align:right}
 [data-dev=touch] dl .t,[data-dev=pad] dl .p,[data-dev=keys] dl .k{display:grid}
 
+#hud #b-aug{display:none}[data-state=drill]:not(.boring) #hud #b-aug:not([hidden]){display:flex;gap:10px;align-items:center;position:absolute;left:var(--pad);bottom:max(20px,env(safe-area-inset-bottom));min-height:54px;padding:0 18px;font-weight:650}#b-aug small{color:var(--dim);font-size:.95rem}
 #tackle,#b-two{display:none}[data-state=ready] #tackle{display:block}
 #tackle{position:absolute;left:var(--pad);bottom:max(18px,env(safe-area-inset-bottom));max-width:calc(100% - 170px);text-shadow:0 1px 6px rgba(8,18,32,.85)}#tackle p{margin-bottom:7px}#tackle p b{display:block;font-size:1.15rem}#tackle p span{font-weight:550}
 #tackle>div{display:flex;flex-wrap:wrap;gap:10px}#lures{display:flex;gap:3px;background:var(--glass);border-radius:14px;padding:3px}

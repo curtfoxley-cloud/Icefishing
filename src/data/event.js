@@ -100,17 +100,24 @@ export const VENDORS = [
 
 // Looks you keep for good, here and on every other lake. `win` says how you get one.
 export const GEAR = {
+  'auger-plain': { slot: 'auger', name: 'Gas auger', color: '#b9331d', free: true, does: 'Quick and loud' }, 'auger-hand': { slot: 'auger', name: 'Hand auger', color: '#8f999f', free: true, does: 'Slow and quiet. Fish come around sooner' }, 'auger-electric': { slot: 'auger', name: 'Electric auger', color: '#d9a21f', does: 'Quick and quiet', win: 'Challenge: Ten through the ice' },
   'mitts-plain': { slot: 'mitts', name: 'Leather choppers', color: '#b07a3e', free: true }, 'mitts-blaze': { slot: 'mitts', name: 'Blaze orange mitts', color: '#e8622a', win: 'Sold at North Country Outfitters' }, 'mitts-green': { slot: 'mitts', name: 'Pine green mitts', color: '#3f6b4c', win: 'Sold at North Country Outfitters' }, 'mitts-jaycee': { slot: 'mitts', name: 'Extravaganza mitts', color: '#2f5f9a', win: 'Take part once' },
   'mitts-night': { slot: 'mitts', name: 'Midnight mitts', color: '#2b3350', win: 'Challenge: After dark' }, 'mitts-storm': { slot: 'mitts', name: 'Storm gray mitts', color: '#7f8b96', win: 'Challenge: Storm watch' }, 'mitts-old': { slot: 'mitts', name: 'Old Timer mitts', color: '#6b3f22', win: 'Challenge: Hold on tight' },
   'rod-plain': { slot: 'rod', name: 'Black rod', color: '#1c2b33', free: true }, 'rod-red': { slot: 'rod', name: 'Contest red rod', color: '#a02a1e', win: 'Weigh in a fish' }, 'rod-blue': { slot: 'rod', name: 'Ice blue rod', color: '#3f8fc0', win: 'Finish in the top 50' }, 'rod-gold': { slot: 'rod', name: 'Gold champion rod', color: '#d6a32c', win: 'Win the Extravaganza' },
   'rod-birch': { slot: 'rod', name: 'Birch rod', color: '#d8c7a4', win: 'Challenge: Feel your way' }, 'rod-pike': { slot: 'rod', name: 'Pike green rod', color: '#4f7a3f', win: 'Challenge: Gator' }, 'rod-copper': { slot: 'rod', name: 'Copper rod', color: '#b3683a', win: 'Challenge: Wall hangers' },
   'pail-plain': { slot: 'pail', name: 'White pail', color: '#e2e4e0', free: true }, 'pail-blue': { slot: 'pail', name: 'Event pail', color: '#3d7ab8', win: 'Sold at North Country Outfitters' }, 'pail-run': { slot: 'pail', name: 'Black pail of the Run', color: '#33383d', win: 'Finish the Extravaganza Run in the top 150' },
-  'pail-red': { slot: 'pail', name: 'Red pail', color: '#a83a2c', win: 'Challenge: Ten through the ice' }, 'pail-copper': { slot: 'pail', name: 'Copper pail', color: '#b87445', win: 'Challenge: The whole book' },
+  'pail-red': { slot: 'pail', name: 'Red pail', color: '#a83a2c', win: 'Challenge: A dozen kinds' }, 'pail-copper': { slot: 'pail', name: 'Copper pail', color: '#b87445', win: 'Challenge: The whole book' },
   'pail-perch': { slot: 'pail', name: 'Perch pail', color: '#b9a52e', win: 'Have a good day at the Perch Power Hour' },
   'box-tan': { slot: 'box', name: 'Tan tackle box', color: '#a58a5c', win: 'Challenge: Mixed bag' }, 'box-map': { slot: 'box', name: 'Lake blue tackle box', color: '#35719c', win: 'Challenge: Every lake' },
   'box-plain': { slot: 'box', name: 'Green tackle box', color: '#24463a', free: true }, 'box-event': { slot: 'box', name: 'Extravaganza tackle box', color: '#c84a24', win: 'Enter three years' }, 'box-legend': { slot: 'box', name: 'Local Legend box', color: '#7a2f6b', win: 'Finish in the top 10' }
 };
-export const SLOTS = { mitts: 'Mitts', rod: 'Rod', pail: 'Pail', box: 'Tackle box' };
+// How each auger drills. pace: inches a second. turn: how fast it spins. wait: how long the
+// fish have been without a meal when you start, in seconds. A quiet auger does not scare
+// them off, so they come around sooner.
+export const AUGERS = {
+  'auger-plain': { pace: 4.7, turn: 34, wait: 45, sound: 'gas' }, 'auger-hand': { pace: 2.3, turn: 9.5, wait: 105, sound: 'hand' }, 'auger-electric': { pace: 5.6, turn: 30, wait: 105, sound: 'electric' }
+};
+export const SLOTS = { auger: 'Auger', mitts: 'Mitts', rod: 'Rod', pail: 'Pail', box: 'Tackle box' };
 
 export const FEATS = {
   first: ['First Timer', 'Take part in the Extravaganza'], board: ['On the Board', 'Weigh in your first fish'], nice: ['Minnesota Nice', 'Finish in the top 150'], big: ['Big Fish Energy', 'Weigh in a fish over 5 pounds'], wait: ['The Long Wait', 'Catch your best fish in the last 15 minutes'],

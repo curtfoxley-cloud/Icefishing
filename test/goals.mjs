@@ -28,6 +28,6 @@ assert.deepEqual(Object.values(GEAR).filter(g => g.win?.startsWith('Challenge: '
 // A save from before the challenges
 const old = tidyGoals({ journal: { eelpout: { count: 2, sizes: [true, false, false, false, false], best: { length: 18, weight: 2, lake: 'lotw', time: 'night' } }, walleye: { count: 9, sizes: [true, true, false, false, false], best: { length: 16, weight: 1.6, lake: 'gull', time: 'day', tip: 'fathead' } } }, points: 500, landed: 11 });
 assert.deepEqual(settle(old).map(g => g.id).sort(), ['dark', 'lawyer', 'ten', 'walleye']); assert.equal(old.points, 725); assert.deepEqual(settle(old), []);
-const back = unpack(pack(old)); assert.deepEqual(back.goals, old.goals); assert.deepEqual(back.tally, old.tally); assert(back.event.gear['pail-red']);
+const back = unpack(pack(old)); assert.deepEqual(back.goals, old.goals); assert.deepEqual(back.tally, old.tally); assert(back.event.gear['auger-electric']);
 const bad = tidyGoals({ journal: {}, goals: { nope: 1, walleye: 'x' }, tally: { baits: 'abc', lakes: ['moon', 'gull', 'gull'] } }); assert.deepEqual(bad.goals, {}); assert.deepEqual(bad.tally.lakes, ['gull']); assert.deepEqual(bad.tally.baits, []);
 console.log(`${Object.keys(GOALS).length} challenges check out`);

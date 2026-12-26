@@ -117,7 +117,7 @@ export class World {
     this.site?.update(dt, t, cam, this.halfWidth()); this.carry(dt, g);
     this.sky.position.copy(cam.position); cam.updateMatrixWorld();
 
-    this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm * 34, dt, g.rpm);
+    this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm, dt, g.rpm);
     this.rod.group.visible = g.rod; if (g.rod) this.rod.update(dt, { lift: g.lift, load: g.load, spring: g.spring, slack: g.slack, reel: g.reelSpin });
     if (this.second.root.visible) this.second.update(dt, g.second ?? {});
     const fill = this.poseFish(dt, g); this.sleeves(); const mouth = this.fish?.visible ? this.mouth() : null;
@@ -203,11 +203,11 @@ export class World {
   // Give every hand in sight an arm that reaches back to the angler's shoulder.
   sleeves() {
     const [L, R] = this.arms, cam = this.cam, own = (this.mine ??= [V(), V(), V(), V()]); L.mesh.visible = R.mesh.visible = false;
-    const wear = (hand, onCam, ahead = 0, low = 0) => {
-      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * 0.2, -0.3 - low, 0.02 - ahead); out.set(s * 0.75, -1, 0.1);
+    const wear = (hand, onCam, ahead = 0, low = 0, wide = 0) => {
+      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * (0.2 + wide), -0.3 - low, 0.02 - ahead); out.set(s * 0.75, -1, 0.1);
       if (onCam) { sh.applyMatrix4(cam.matrixWorld); out.transformDirection(cam.matrixWorld); } else sh.add(cam.position); a.wear(hand, sh, out);
     };
-    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m, false, -0.12)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m, false, 0.06)); else wear(this.rod.mitt); }
+    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m, false, -0.12, 0, this.auger.kind !== 'hand' ? 0 : m.userData.side < 0 ? 0.42 : 0.1)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m, false, 0.06)); else wear(this.rod.mitt); }
     if (this.yard.root.visible && this.yard.held.visible) wear(this.yard.mitt, true); const low = clamp((this.fishLen - 0.5) / 0.4) * 0.22 + clamp((this.fishLen - 1.1) / 0.5) * 0.25; this.hands.forEach(m => { if (m.visible) wear(m, true, 0, low); });
   }
   // Set out the second rod, or put it away.

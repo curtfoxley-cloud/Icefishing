@@ -101,7 +101,7 @@ export const Screens = {
   },
   // Everything you can wear or carry. Tap one you own to use it.
   gearList(E, after) {
-    return h('.gear', null, Object.entries(SLOTS).map(([slot, n]) => h('div', { role: 'group', 'aria-label': n }, h('span', null, n), Object.entries(GEAR).filter(([, g]) => g.slot === slot).sort((a, b) => !!b[1].free - !!a[1].free).map(([id, g]) => { const ok = owns(E, id); return h('button', { disabled: !ok, 'aria-pressed': worn(E, slot) === id, on: () => { E.wear[slot] = id; save(this.store); this.dressUp(); after(); } }, h('i', { style: `background:${g.color}` }), h('span', null, g.name, !ok && h('small', null, g.win))); }))));
+    return h('.gear', null, Object.entries(SLOTS).map(([slot, n]) => h('div', { role: 'group', 'aria-label': n }, h('span', null, n), Object.entries(GEAR).filter(([, g]) => g.slot === slot).sort((a, b) => !!b[1].free - !!a[1].free).map(([id, g]) => { const ok = owns(E, id); return h('button', { disabled: !ok, 'aria-pressed': worn(E, slot) === id, on: () => { E.wear[slot] = id; save(this.store); this.dressUp(); after(); } }, h('i', { style: `background:${g.color}` }), h('span', null, g.name, (!ok || g.does) && h('small', null, ok ? g.does : g.win))); }))));
   },
   // Every year, every badge and everything you have won.
   ev_book(E) {

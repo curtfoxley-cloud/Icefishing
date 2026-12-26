@@ -19,11 +19,11 @@ import { load, save } from './save.js';
 import { FlagUp } from './flagup.js';
 import { boot } from './boot.js';
 import { ShowUp } from './event/play.js';
-import { book } from './event/book.js';
+import { book, owns, worn } from './event/book.js';
 import { rank, record } from './progress.js';
 import { newTrip, note, progress, settle } from './goals.js';
 import { GOALS } from './data/goals.js';
-import { GEAR } from './data/event.js';
+import { AUGERS, GEAR } from './data/event.js';
 import { h } from './event/screens.js';
 import { LURES, LURE_IDS, rig } from './data/lures.js';
 import { BAITS, FLAG, MINNOWS, TWO } from './data/bait.js';
@@ -44,7 +44,7 @@ class Game {
     document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setHard(this.set.difficulty); this.setCoffee(this.store.coffee); this.setLake(this.lake.id); this.ui.score(this.store); this.dressUp(); this.quietSky = false; this.setAir(this.air);
   }
   wire() {
-    for (const [id, n] of [['b-act', 'act'], ['b-reel', 'reel'], ['b-out', 'out'], ['b-loose', 'looser'], ['b-tight', 'tighter'], ['b-two', 'two'], ['b-d1', 'do1'], ['b-d2', 'do2'], ['b-d3', 'do3'], ['b-view', 'view']]) this.input.bind($(id), n);
+    for (const [id, n] of [['b-act', 'act'], ['b-reel', 'reel'], ['b-out', 'out'], ['b-loose', 'looser'], ['b-tight', 'tighter'], ['b-two', 'two'], ['b-d1', 'do1'], ['b-d2', 'do2'], ['b-d3', 'do3'], ['b-view', 'view'], ['b-aug', 'two']]) this.input.bind($(id), n);
     document.querySelectorAll('[data-time]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setTime(b.dataset.time); }));
     document.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.setMode(b.dataset.mode); }));
     const pick = id => { this.audio.start(); this.setHard(id); this.ui.say(id === 'old' ? 'Old Timer. The fish fight dirty' : 'Easygoing. Take your time', 3); };
@@ -166,7 +166,7 @@ class Game {
     this.herd();
     this.count ??= 0; this.broke = 0; this.dropping = false; this.depthMemo = null; this.cut = 0; this.rpm = 0; this.scoops = 0; this.ui.hist.length = 0; this.world.faceHole(); this.fight = null; this.world.setFish(null);
     document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.goInside(this.mode === 'house'); this.world.openYard(false);
-    if (!this.rented()) return this.go('drill');
+    if (!this.rented()) { this.setAuger(); return this.go('drill'); }
     const G = this.world.ground; G.setDrilled(true); G.setFloat(1); G.setSlush(0.25); this.go('skim');
   }
   // Some lakes have a school that travels. A new trip starts a new one.
@@ -223,19 +223,25 @@ class Game {
   // Big fish close to the middle come back strong. It cannot tell you the species.
   echoes() { return this.sim.fish.map(f => ({ depth: f.depth, power: clamp(1.15 - Math.hypot(f.x, f.z) / (2.6 + f.depth * 0.17)) * clamp(0.42 + f.length / 38, 0, 1) })).filter(e => e.power > 0.04); }
 
+  // The next auger you own. Only before the first cut.
+  get auger() { return worn(this.store.event, 'auger'); }
+  setAuger(id = this.auger) {
+    this.store.event.wear.auger = id; $('b-aug').firstElementChild.textContent = GEAR[id].name; this.world.auger.pick(id.slice(6), AUGERS[id].turn); this.audio.kind = AUGERS[id].sound; if (this.sim) this.sim.dry = AUGERS[id].wait;
+  }
+  swapAuger() { const own = Object.keys(AUGERS).filter(id => owns(this.store.event, id)), id = own[(own.indexOf(this.auger) + 1) % own.length]; this.setAuger(id); save(this.store); this.audio.tick(0.1); this.ui.say(GEAR[id].name, 3, '', GEAR[id].does); }
   on_drill(dt, inp, act, g) {
-    const A = this.audio, G = this.world.ground, start = this.t > 0.8;
+    const A = this.audio, G = this.world.ground, start = this.t > 0.8, K = AUGERS[this.auger]; document.body.classList.toggle('boring', this.cut > 0.1 || !!this.broke); if (inp.hits.has('two') && this.cut <= 0.1 && !this.broke) this.swapAuger();
     if (!this.broke) {
-      this.rpm += ((inp.act && start ? 1 : 0) - this.rpm) * Math.min(1, dt * (inp.act ? 3.4 : 5)); const bite = this.rpm > 0.3 ? this.rpm * (0.8 + 0.2 * Math.sin(this.t * 7)) : 0;
-      const inch = this.cut | 0; this.cut += bite * dt * 4.7; A.setAuger(this.rpm, bite * (this.cut > 0.4 ? 1 : 0)); G.setSlush(Math.min(1, this.cut / 20));
-      if (bite > 0.2) { if (Math.random() < dt * 60) this.world.bits.burst(0, 0.03, -1.62, 3, 0.5, 0.9, 0.012, 0.14); this.buzzT = (this.buzzT ?? 0) - dt; if (this.buzzT <= 0) { this.input.buzz(40, 0.25, this.set.haptics); this.buzzT = 0.12; } if ((this.cut | 0) !== inch || this.ui.sayT > 9) this.ui.say(`${this.cut | 0} inches`, 3); }
+      this.rpm += ((inp.act && start ? 1 : 0) - this.rpm) * Math.min(1, dt * (inp.act ? 3.4 : 5)); const bite = this.rpm > 0.3 ? this.rpm * (K.sound === 'hand' ? 0.75 + 0.45 * Math.sin(this.t * 6.2) : 0.8 + 0.2 * Math.sin(this.t * 7)) : 0;
+      const inch = this.cut | 0; this.cut += bite * dt * K.pace; A.setAuger(this.rpm, bite * (this.cut > 0.4 ? 1 : 0)); G.setSlush(Math.min(1, this.cut / 20));
+      if (bite > 0.2) { if (Math.random() < dt * 60) this.world.bits.burst(0, 0.03, -1.62, 3, 0.5, 0.9, 0.012, 0.14); this.buzzT = (this.buzzT ?? 0) - dt; if (this.buzzT <= 0) { this.input.buzz(40, 0.25, this.set.haptics); this.buzzT = 0.12; } if ((this.cut | 0) !== inch || this.ui.sayT > 9) this.ui.say((this.cut | 0) === 1 ? '1 inch' : `${this.cut | 0} inches`, 3); }
       if (this.cut >= this.iceIn) { this.broke = 0.0001; G.setDrilled(true); G.setFloat(1); G.setSlush(clamp(this.iceIn / 24, 0.4, 1)); G.ripple(1); A.breakthrough(); this.world.shake = 1; this.world.bits.burst(0, 0.02, -1.62, 90, 0.75, 2.1, 0.02, 0.13); this.input.buzz([90, 40, 60], 1, this.set.haptics); this.ui.say(this.iceIn < 13 ? `Through. Only ${this.iceIn} inches` : this.iceIn > 28 ? `Through at last. ${this.iceIn} inches` : `Through. ${this.iceIn} inches of ice`, 2.8); }
       g.auger = this.cut * 0.0235;
     } else {
       this.broke += dt; this.rpm *= Math.exp(-dt * 2.4); A.setAuger(this.rpm, 0); const k = clamp((this.broke - 0.7) / 0.9); g.auger = this.iceIn * 0.0235 - k * k * 2.6;
       if (this.broke > 1.65) { this.broke = 0; A.setAuger(0, 0); g.auger = null; A.crunch(0, 0.2); this.go('skim'); }
     }
-    g.rpm = this.rpm; g.rumble = this.rpm;
+    g.rpm = this.rpm; g.rumble = this.rpm * (K.sound === 'gas' ? 1 : K.sound === 'electric' ? 0.45 : 0.15);
   }
   on_skim(dt, inp, act) {
     if (this.show) { this.skimT = (this.skimT ?? 0) - dt; return this.chisel(act); }

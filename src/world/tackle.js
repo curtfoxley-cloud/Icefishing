@@ -149,22 +149,46 @@ export function makeLure() {
   return g;
 }
 
+const CRANK = 0.18, UP = V(0, 1, 0);                              // how far the crank swings, in meters
 export class Auger {
+  at = V(); palm = V();
   constructor(holeZ) {
     const g = this.group = new THREE.Group(); g.position.set(0, 0, holeZ);
     const steel = std('#c23a22', { metalness: 0.3, roughness: 0.4 }), blk = std('#1b1e21', { roughness: 0.55 }), red = std('#b9331d', { roughness: 0.4 }), gr = std('#8f999f', { metalness: 0.6, roughness: 0.35 });
-    this.hands = []; this.bit = new THREE.Group(); g.add(this.bit);
+    this.bit = new THREE.Group(); g.add(this.bit); this.turn = 34;
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 1.0, 14), gr); shaft.position.y = 0.5; shaft.castShadow = true; this.bit.add(shaft);
     const pos = [], idx = [], T = 5.5, N = 170, R = 0.137, L = 0.86;
     for (let i = 0; i <= N; i++) { const a = i / N * T * 6.283, y = i / N * L; pos.push(Math.cos(a) * 0.016, y + 0.012, Math.sin(a) * 0.016, Math.cos(a) * R, y, Math.sin(a) * R); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     const fg = new THREE.BufferGeometry(); fg.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); fg.setIndex(idx); fg.computeVertexNormals();
     const fl = new THREE.Mesh(fg, std('#cf4326', { side: THREE.DoubleSide, metalness: 0.25, roughness: 0.38 })); fl.castShadow = true; this.bit.add(fl);
     const head = this.head = new THREE.Group(); head.position.y = 1.0; g.add(head);
-    const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; head.add(o); return o; };
+    const into = to => (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; to.add(o); return o; };
+    this.into = into; this.blk = blk; this.steel = gr; const bars = [], motor = new THREE.Group(); head.add(motor); this.tops = { plain: motor }; this.grips = { plain: bars, electric: bars }; let add = into(motor);
     add(new THREE.CylinderGeometry(0.036, 0.05, 0.08, 20), blk, 0, 0.02, 0); add(new THREE.BoxGeometry(0.16, 0.13, 0.17), red, 0, 0.12, -0.01); add(new THREE.BoxGeometry(0.17, 0.035, 0.18), blk, 0, 0.2, -0.01); add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 20), blk, 0, 0.13, 0.085, Math.PI / 2);
     add(new THREE.BoxGeometry(0.05, 0.05, 0.07), std('#d9dcd8'), 0.05, 0.235, -0.03); add(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 12), gr, -0.1, 0.1, -0.04, 0, 0, Math.PI / 2);
-    for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 10), blk, s * 0.17, 0.09, 0.02, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14), blk, s * 0.29, 0.09, 0.02, 0, 0, Math.PI / 2); const m = makeHand(s, 0.018); lay(m, V(s * 0.29, 0.09, 0.02), V(-s, 0, 0), V(0, -1, -0.45), 0.018); head.add(m); this.hands.push(m); }
-    this.spin = 0;
+    this.bars = new THREE.Group(); head.add(this.bars); add = into(this.bars);
+    for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 10), blk, s * 0.17, 0.09, 0.02, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14), blk, s * 0.29, 0.09, 0.02, 0, 0, Math.PI / 2); const m = makeHand(s, 0.018); lay(m, V(s * 0.29, 0.09, 0.02), V(-s, 0, 0), V(0, -1, -0.45), 0.018); this.bars.add(m); bars.push(m); }
+    this.kind = 'plain'; this.spin = 0;
   }
-  set(depth, rpm, dt, shake) { this.spin -= rpm * dt; this.bit.rotation.y = this.spin; this.group.position.y = -depth + 0.01; this.head.position.x = Math.sin(this.spin * 3.1) * shake * 0.004; this.head.rotation.z = Math.sin(this.spin * 2.3) * shake * 0.012; }
+  get hands() { return this.grips[this.kind]; }
+  // Swap the top end. The other two are built the first time you pick them up.
+  pick(kind, turn) {
+    this.turn = turn; if (!this.tops[kind]) this[kind](); this.kind = kind; for (const [k, o] of Object.entries(this.tops)) o.visible = k === kind; this.bars.visible = kind !== 'hand';
+  }
+  // A drill motor with a battery on top
+  electric() {
+    const top = this.tops.electric = new THREE.Group(), add = this.into(top), shell = std('#d9a21f', { roughness: 0.45 }), blk = this.blk; this.head.add(top);
+    add(new THREE.CylinderGeometry(0.036, 0.046, 0.07, 20), blk, 0, 0.015, 0); add(new THREE.CylinderGeometry(0.066, 0.058, 0.11, 24), shell, 0, 0.1, 0); add(new THREE.CylinderGeometry(0.068, 0.068, 0.014, 24), blk, 0, 0.16, 0);
+    add(new THREE.BoxGeometry(0.1, 0.06, 0.13), blk, 0, 0.196, 0); add(new THREE.BoxGeometry(0.102, 0.014, 0.132), shell, 0, 0.206, 0); for (let i = 0; i < 3; i++) add(new THREE.BoxGeometry(0.012, 0.006, 0.004), std('#9fe08a'), -0.02 + i * 0.02, 0.182, 0.067);
+  }
+  // A crank. The left hand leans on the knob, and the right hand goes around with the grip.
+  hand() {
+    const top = this.tops.hand = new THREE.Group(), C = this.crank = new THREE.Group(), add = this.into(C), blk = this.blk, bar = this.steel, r = 0.012, q = Math.PI / 2; this.head.add(top); top.add(C); top.position.y = -0.05;
+    add(new THREE.CylinderGeometry(0.024, 0.024, 0.06, 16), bar, 0, 0.0, 0); add(new THREE.CylinderGeometry(r, r, CRANK, 10), bar, CRANK / 2, 0.03, 0, 0, 0, q); add(new THREE.CylinderGeometry(r, r, 0.17, 10), bar, CRANK, 0.115, 0); add(new THREE.CylinderGeometry(0.019, 0.019, 0.13, 14), blk, CRANK, 0.115, 0); add(new THREE.CylinderGeometry(r, r, CRANK, 10), bar, CRANK / 2, 0.2, 0, 0, 0, q); add(new THREE.CylinderGeometry(r, r, 0.07, 10), bar, 0, 0.235, 0);
+    for (const y of [0.03, 0.2]) add(new THREE.SphereGeometry(r, 10, 8), bar, CRANK, y, 0); this.into(top)(new THREE.CylinderGeometry(0.026, 0.026, 0.1, 16), blk, 0, 0.27, 0, 0, 0, q);
+    const L = makeHand(-1, 0.026), R = this.cranker = makeHand(1, 0.019); lay(L, V(0, 0.27, 0), V(1, 0, 0), V(0, -1, -0.35), 0.026); top.add(L, R); this.grips.hand = [L, R];
+  }
+  set(depth, rpm, dt, still) {
+    const hand = this.kind === 'hand', shake = hand ? 0 : this.kind === 'electric' ? still * 0.4 : still; this.spin -= rpm * this.turn * dt; if (hand) { this.crank.rotation.y = this.spin; const x = Math.cos(this.spin) * CRANK, z = -Math.sin(this.spin) * CRANK; lay(this.cranker, this.at.set(x, 0.115, z), UP, this.palm.set(-0.8, 0, -0.6), 0.019); }
+    this.bit.rotation.y = this.spin; this.group.position.y = -depth + 0.01; this.head.position.x = Math.sin(this.spin * 3.1) * shake * 0.004; this.head.rotation.z = Math.sin(this.spin * 2.3) * shake * 0.012; }
 }
