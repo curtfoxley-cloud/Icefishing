@@ -29,7 +29,22 @@ export class Audio {
     if (!CLIPS[id] || !this.ctx) return null; this.clips ??= {};
     try { return this.clips[id] ??= await this.ctx.decodeAudioData(Uint8Array.from(atob(CLIPS[id]), ch => ch.charCodeAt(0)).buffer); } catch (e) { console.warn(`Clip ${id} would not play`, e); return null; }
   }
-  async voice(id) { const b = await this.clip(id); if (!b) return; const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.out); s.start(); }
+  async voice(id) { const b = await this.clip(id); if (!b) return; const s = this.ctx.createBufferSource(); s.buffer = b; s.connect(this.out); s.start(); this.saying = s; s.onended = () => { if (this.saying === s) this.saying = null; }; }
+  hushVoice() { try { this.saying?.stop(); } catch { /* already over */ } this.saying = null; }
+  // ---- the Extravaganza ----
+  // The crowd is a recording in src/voice named `crowd`. With none there, the bay stays quiet.
+  async fair(on) {
+    if (!on) { this.bed?.s.stop(); this.bed?.g.disconnect(); this.bed = null; this.wantBed = false; return; } this.wantBed = true; const b = await this.clip('crowd'); if (!b || !this.wantBed || this.bed) return; const c = this.ctx, s = c.createBufferSource(), g = c.createGain(); s.buffer = b; s.loop = true; g.gain.value = 0; s.connect(g).connect(this.amb); s.start(0, Math.random() * b.duration); this.bed = { s, g };
+  }
+  fairAt({ x, z }, live) { if (!this.bed) return; const k = 1 / (1 + (Math.hypot(x, z) / 38) ** 2); this.bed.g.gain.setTargetAtTime((this.hushed ? 0.03 : 0.2 + 0.7 * k) * (live ? 0.8 : 1), this.ctx.currentTime, 0.7); }
+  hushFair(on) { this.hushed = on; }
+  async cheer(k) { const b = await this.clip(k > 0.7 ? 'cheer' : 'clap'); if (!b) return; const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; g.gain.value = 0.7 * k; s.connect(g).connect(this.out); s.start(); }
+  // A black powder cannon: a hard crack, a push of low air, and the echo off the far shore.
+  async cannon(k) {
+    if (!this.ctx) return; const b = await this.clip('cannon'); if (b) { const s = this.ctx.createBufferSource(), g = this.ctx.createGain(); s.buffer = b; g.gain.value = k; s.connect(g).connect(this.out); s.start(); }
+    else { this.hiss({ f: 1800, f2: 260, q: 0.4, dur: 0.16, gain: 1.4 * k, attack: 0.001, wet: 1.4 }); this.hiss({ f: 150, f2: 45, q: 0.5, dur: 1.1, gain: 2.2 * k, attack: 0.004, wet: 1.8, type: 'lowpass' }); this.hiss({ f: 420, f2: 90, q: 0.6, dur: 0.5, gain: 1.1 * k, attack: 0.003, wet: 1.2 }); }
+    for (const [at, v] of [[0.62, 0.32], [1.25, 0.2], [2.1, 0.1]]) this.hiss({ f: 260, f2: 70, q: 0.5, dur: 1.3, gain: v * k, at, attack: 0.05, wet: 1.6, type: 'lowpass' });
+  }
   setVolumes(v) { this.vol = v; if (!this.ctx) return; this.out.gain.setTargetAtTime(v.master, this.ctx.currentTime, 0.05); this.amb.gain.setTargetAtTime(v.ambient * (this.inside ? 0.45 : 1), this.ctx.currentTime, 0.05); this.hum(!!this.inside); }
   suspend(on) { if (this.ctx) on ? this.ctx.suspend() : this.ctx.resume(); }
   src(loop) { const s = this.ctx.createBufferSource(); s.buffer = this.noise; s.loop = loop; return s; }

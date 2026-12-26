@@ -21,6 +21,23 @@ export const PLACES = {
 export const LOT = { x: 1.5, z: 153 }, CANNON = { x: 8.2, z: -10.5 };
 const WALLS = [[-17.6, -5, 4.4, 3.4], [16.6, -4, 2.2, 2.6], [0, -15.5, 6, 3], [11.4, -15.6, 3, 0.7], [-20, 14, 2.7, 1.8], [-11.5, 14, 2.7, 1.8], [11.5, 14, 2.7, 1.8], [20, 14, 2.7, 1.8], [-11.2, -17.2, 1.7, 2.9], [-17, -17.4, 1.6, 2.2], [8.2, -10.5, 0.9, 1.3], [-5.4, 124.4, 1.2, 0.8], [5.4, 124.4, 1.2, 0.8], [0, 3.4, 0.5, 0.5]];
 
+// Where to head next to get from a to b: b itself, or the first corner on the shortest way
+// around the tents.
+const G = 0.5, solid = (x, z, g) => WALLS.some(w => Math.abs(x - w[0]) < w[2] + g && Math.abs(z - w[1]) < w[3] + g);
+function clear(a, b) {
+  const dx = b.x - a.x, dz = b.z - a.z;
+  return !WALLS.some(([cx, cz, w, d]) => { let t0 = 0, t1 = 1; for (const [p, v, c, r] of [[a.x, dx, cx, w + G], [a.z, dz, cz, d + G]]) { if (Math.abs(v) < 1e-6) { if (Math.abs(p - c) >= r) return false; continue; } const i = (c - r - p) / v, j = (c + r - p) / v; t0 = Math.max(t0, Math.min(i, j)); t1 = Math.min(t1, Math.max(i, j)); } return t0 < t1 - 1e-6; });
+}
+let nodes;
+export function wayTo(a, b) {
+  if (clear(a, b)) return b; const far = (p, q) => Math.hypot(p.x - q.x, p.z - q.z);
+  if (!nodes) { nodes = WALLS.flatMap(([x, z, w, d]) => [-1, 1].flatMap(i => [-1, 1].map(j => ({ x: x + i * (w + 0.85), z: z + j * (d + 0.85) })))).filter(n => !solid(n.x, n.z, 0.6)); for (const n of nodes) n.to = nodes.filter(m => m !== n && clear(n, m)); }
+  // Work back from b, so every corner knows how far it still is.
+  for (const n of nodes) { n.left = clear(n, b) ? far(n, b) : Infinity; n.done = false; }
+  for (;;) { let n = null; for (const m of nodes) if (!m.done && m.left < (n?.left ?? Infinity)) n = m; if (!n) break; n.done = true; for (const m of n.to) m.left = Math.min(m.left, n.left + far(n, m)); }
+  let best = b, bd = Infinity; for (const n of nodes) { const d = far(a, n) + n.left; if (d < bd && far(a, n) > 0.4 && clear(a, n)) { bd = d; best = n; } } return best;
+}
+
 // All lettering goes on one sheet, so every sign on the site is one draw.
 function signs() {
   const S = 2048, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), parts = []; let x = 0, y = 0, row = 0;
@@ -76,7 +93,7 @@ export function makeSite({ holes, people, year, phone, busy = 1 }) {
   // Weigh-in tent: open on the side that faces Center Ice
   const peak = (x, z, w, d, h, wall, top) => { at(hub, x, z); for (const a of [-1, 1]) for (const b of [-1, 1]) hub.add(cyl(0.05, 0.05, h, 6), '#9aa3aa', a * w / 2, h / 2, b * d / 2); hub.add(cone(w + 0.5, d + 0.5, 1.5), top, 0, h + 0.72, 0); hub.add(box(w + 0.35, 0.34, d + 0.35), wall, 0, h - 0.14, 0); };
   peak(-17, -5, 8.4, 7.2, 2.7, '#f4f6f8', '#ffffff'); at(hub, -17, -5); hub.add(box(0.05, 2.6, 7.2), '#dfe7ee', -4.2, 1.3, 0); for (const s of [-1, 1]) hub.add(box(8.4, 2.6, 0.05), '#dfe7ee', 0, 1.3, s * 3.6); hub.add(box(0.9, 0.86, 5), '#8f7450', 3.3, 0.45, 0); hub.add(box(1.02, 0.05, 5.1), '#c9ab7c', 3.3, 0.9, 0);
-  hub.add(box(0.5, 0.16, 0.5), '#cfd6dc', 3.3, 1.02, -0.9); hub.add(box(0.1, 0.5, 0.1), '#8d969d', 3.05, 1.3, -0.9); hub.add(box(0.12, 0.34, 0.52), '#1e2a33', 3.08, 1.62, -0.9); hub.add(cyl(0.7, 0.7, 0.75, 20), '#2f6f9a', 1.2, 0.4, 1.9); hub.add(cyl(0.64, 0.64, 0.04, 20), '#7cc0dc', 1.2, 0.76, 1.9); hub.add(cyl(0.7, 0.7, 0.75, 20), '#2f6f9a', -0.4, 0.4, 1.9); hub.add(cyl(0.64, 0.64, 0.04, 20), '#7cc0dc', -0.4, 0.76, 1.9);
+  hub.add(box(0.5, 0.16, 0.5), '#cfd6dc', 3.3, 1.02, -0.9); hub.add(box(0.1, 0.5, 0.1), '#8d969d', 3.05, 1.3, -0.9); hub.add(box(0.1, 0.4, 0.6), '#1e2a33', 3.09, 1.62, -0.9); hub.add(cyl(0.7, 0.7, 0.75, 20), '#2f6f9a', 1.2, 0.4, 1.9); hub.add(cyl(0.64, 0.64, 0.04, 20), '#7cc0dc', 1.2, 0.76, 1.9); hub.add(cyl(0.7, 0.7, 0.75, 20), '#2f6f9a', -0.4, 0.4, 1.9); hub.add(cyl(0.64, 0.64, 0.04, 20), '#7cc0dc', -0.4, 0.76, 1.9);
   for (const z of [-2.2, 2.2]) for (let i = 0; i < 4; i++) { at(hub, -11.8 + i * 1.6, -5 + z * 1.05); hub.add(cyl(0.035, 0.035, 0.95, 6), '#d9442f', 0, 0.48, 0); if (i < 3) hub.add(box(1.6, 0.05, 0.015), '#f0c23c', 0.8, 0.9, 0); }
   S.add(6.6, 0.8, plate('#b8301f', '#fff', [['WEIGH-IN', 0.8]]), [-12.5, 2.9, -5], Math.PI / 2, { px: 60 });
 
@@ -123,8 +140,8 @@ export function makeSite({ holes, people, year, phone, busy = 1 }) {
   S.add(14.6, 1.5, (g, w, h) => { g.fillStyle = '#173a56'; g.fillRect(0, 0, w, h); words(g, 'WELCOME TO THE EXTRAVAGANZA', w / 2, h * 0.42, h * 0.5, '#fff', 850, w * 0.95); words(g, 'HAVE YOUR TICKET OUT  •  AUGERS STAY HOME', w / 2, h * 0.8, h * 0.22, '#ffd27a', 800); }, [0, 4.6, gz], 0, { px: 80 });
   for (const s of [-1, 1]) for (let x = 9; x < outX + 6; x += 3) { at(far, s * x, gz); far.add(box(0.06, 1.25, 0.06), '#8a7a5c', 0, 0.62, 0); far.add(box(3, 0.08, 0.02), '#ff7a1c', s * 1.5, 1.05, 0); far.add(box(3, 0.08, 0.02), '#ff7a1c', s * 1.5, 0.8, 0); far.add(box(3, 0.08, 0.02), '#ff7a1c', s * 1.5, 0.55, 0); far.add(box(3, 0.08, 0.02), '#ff7a1c', s * 1.5, 0.3, 0); }
   const paint = ['#7c2620', '#2c4a68', '#8b9299', '#e4e6e4', '#3f5a4a', '#59616a', '#b88a2e', '#a3342a']; let n = 0;
-  for (const z of [141, 150, 166, 175]) for (let x = -66; x <= 66; x += 4.4) { if (Math.abs(x) < 7 || !rng.chance(here ? 0.86 : 0.2)) continue; at(far, x, z, (z === 141 || z === 166 ? 0 : Math.PI) + rng.range(-0.05, 0.05)); const c = paint[rng.int(0, 7)]; if (rng.chance(0.6)) { far.add(box(1.9, 0.62, 5.1), c, 0, 0.9, 0); far.add(box(1.72, 0.66, 1.9), c, 0, 1.5, 0.4); far.add(box(1.76, 0.4, 1.55), '#2b3a47', 0, 1.53, 0.4); far.add(box(1.6, 0.05, 1.75), '#eef3f9', 0, 1.24, -1.5); } else { far.add(box(1.84, 0.7, 4.5), c, 0, 0.82, 0); far.add(box(1.66, 0.62, 2.9), '#2b3a47', 0, 1.42, -0.3); far.add(box(1.62, 0.1, 2.8), c, 0, 1.77, -0.3); far.add(box(1.5, 0.04, 2.6), '#eef3f9', 0, 1.84, -0.3); } for (const s of [-1, 1]) for (const q of [-1.5, 1.6]) far.add(cyl(0.38, 0.38, 0.24, 8), '#22262a', s * 0.84, 0.42, q, 0, 0, Math.PI / 2); n++; }
-  for (const [x, z, r] of [[-11, 133, 1.4], [13, 134.5, 1.75]]) { at(far, x, z, r); far.add(box(2.4, 2.1, 9), '#e8b322', 0, 1.65, 0); far.add(box(2.44, 0.6, 7.6), '#2b3a47', 0, 2, -0.3); far.add(box(2.3, 0.08, 8.8), '#eef3f9', 0, 2.73, 0); for (const s of [-1, 1]) for (const q of [-2.8, 3]) far.add(cyl(0.5, 0.5, 0.3, 12), '#22262a', s * 1.1, 0.5, q, 0, 0, Math.PI / 2); }
+  for (const z of [142, 151, 167, 176]) for (let x = -66; x <= 66; x += 4.4) { if (Math.abs(x) < 7 || !rng.chance(here ? 0.86 : 0.2)) continue; at(far, x, z, (z === 142 || z === 167 ? 0 : Math.PI) + rng.range(-0.05, 0.05)); const c = paint[rng.int(0, 7)]; if (rng.chance(0.6)) { far.add(box(1.9, 0.62, 5.1), c, 0, 0.9, 0); far.add(box(1.72, 0.66, 1.9), c, 0, 1.5, 0.4); far.add(box(1.76, 0.4, 1.55), '#2b3a47', 0, 1.53, 0.4); far.add(box(1.6, 0.05, 1.75), '#eef3f9', 0, 1.24, -1.5); } else { far.add(box(1.84, 0.7, 4.5), c, 0, 0.82, 0); far.add(box(1.66, 0.62, 2.9), '#2b3a47', 0, 1.42, -0.3); far.add(box(1.62, 0.1, 2.8), c, 0, 1.77, -0.3); far.add(box(1.5, 0.04, 2.6), '#eef3f9', 0, 1.84, -0.3); } for (const s of [-1, 1]) for (const q of [-1.5, 1.6]) far.add(cyl(0.38, 0.38, 0.24, 8), '#22262a', s * 0.84, 0.42, q, 0, 0, Math.PI / 2); n++; }
+  for (const [x, z, r] of [[-11, 133, 1.4], [14, 132, 1.65]]) { at(far, x, z, r); far.add(box(2.4, 2.1, 9), '#e8b322', 0, 1.65, 0); far.add(box(2.44, 0.6, 7.6), '#2b3a47', 0, 2, -0.3); far.add(box(2.3, 0.08, 8.8), '#eef3f9', 0, 2.73, 0); for (const s of [-1, 1]) for (const q of [-2.8, 3]) far.add(cyl(0.5, 0.5, 0.3, 12), '#22262a', s * 1.1, 0.5, q, 0, 0, Math.PI / 2); }
   for (let i = 0; i < 9; i++) { at(far, 18 + i * 2.3, 131 + (i % 2) * 0.6, 0.2 + rng.range(-0.2, 0.2)); const c = PEN[i % 5]; far.add(box(0.44, 0.24, 1.9), '#22262a', 0, 0.24, -0.45); far.add(box(0.36, 0.2, 1.15), '#2d3237', 0, 0.56, -0.55); far.add(box(0.62, 0.34, 1), c, 0, 0.54, 0.75, 0, 0.16); far.add(box(0.46, 0.3, 0.03), '#9fc0d6', 0, 0.98, 0.5, 0, -0.5); for (const s of [-0.46, 0.46]) far.add(box(0.13, 0.04, 1.15), '#22262a', s, 0.06, 0.95); }
   S.add(3.6, 1, plate('#f4f6f8', '#173a56', [['SHUTTLE STOP', 0.4], ['NO SLEDS PAST HERE', 0.3, '#b8301f']]), [-4.6, 2.2, 133], 0.2, { px: 50 }); post(far, -4.6, 132.9, 2.7);
   // Made-up sponsors on the fence
@@ -133,7 +150,7 @@ export function makeSite({ holes, people, year, phone, busy = 1 }) {
   hub.build(root, win); far.build(root, win); root.children[0].castShadow = true; root.children[0].receiveShadow = true; root.add(S.build());
 
   // Packed trails, darker than the snow, and every hole
-  const path = document.createElement('canvas'); path.width = 128; path.height = 512; { const g = path.getContext('2d'); for (let i = 0; i < 1500; i++) { const x = 64 + rng.normal() * 27, y = rng.next() * 512; g.fillStyle = `rgba(${rng.chance(0.5) ? '122,150,180' : '170,190,212'},${rng.range(0.08, 0.34)})`; g.beginPath(); g.ellipse(x, y, rng.range(1.2, 2.6), rng.range(2.5, 5.5), rng.range(-0.5, 0.5), 0, 7); g.fill(); } }
+  const path = document.createElement('canvas'); path.width = 128; path.height = 512; { const g = path.getContext('2d'); for (let i = 0; i < 1500; i++) { const x = 64 + rng.normal() * 27, y = rng.next() * 512; g.fillStyle = `rgba(${rng.chance(0.5) ? '122,150,180' : '170,190,212'},${rng.range(0.12, 0.42)})`; g.beginPath(); g.ellipse(x, y, rng.range(1.2, 2.6), rng.range(2.5, 5.5), rng.range(-0.5, 0.5), 0, 7); g.fill(); } }
   const pt = tex(path), trails = new THREE.Group(), pm = atmo(new THREE.MeshLambertMaterial({ map: pt, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })); pt.wrapS = pt.wrapT = THREE.RepeatWrapping;
   { const strips = [[0, 72, 11.5, 170, 0], [0, -70, 11.5, 96, 0], [78, 0, 11.5, 106, 1], [-78, 0, 11.5, 106, 1], [-15, -4, 26, 34, 0], [15, -4, 26, 34, 0], [0, 6, 30, 32, 1]].map(([x, z, w, l, turn]) => { const g = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2), uv = g.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * Math.max(1, Math.round(w / 12)), uv.getY(i) * l / 20); if (turn) g.rotateY(Math.PI / 2); return g.translate(x, 0, z); }); const m = new THREE.Mesh(mergeGeometries(strips), pm); m.position.y = FLOOR + 0.004; m.renderOrder = 1; trails.add(m); } root.add(trails);
   const hg = new THREE.InstancedMesh(new THREE.PlaneGeometry(1.05, 1.05).rotateX(-Math.PI / 2), atmo(new THREE.MeshLambertMaterial({ map: holeTexture(), transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 })), holes.list.length), M = new THREE.Matrix4();
@@ -143,6 +160,9 @@ export function makeSite({ holes, people, year, phone, busy = 1 }) {
   // The leaderboard is a real board: it is painted again when the standings move.
   const bc = document.createElement('canvas'); bc.width = 768; bc.height = 560; const bt = tex(bc), board = new THREE.Mesh(new THREE.PlaneGeometry(5.6, 4.08), new THREE.MeshBasicMaterial({ map: bt })); board.position.set(11.4, 3.1, -15.2); root.add(board);
   { const k = kit(); k.at.makeTranslation(11.4, 0, -15.3); k.add(box(5.9, 4.4, 0.12), '#1b2630', 0, 3.1, 0); for (const s of [-1, 1]) k.add(box(0.16, 5.2, 0.16), '#8a939b', s * 2.6, 2.6, -0.1); k.build(root, win); }
+  // The digits on the scale, and one beanbag.
+  const sc = document.createElement('canvas'); sc.width = 256; sc.height = 160; const sct = tex(sc), dial = new THREE.Mesh(new THREE.PlaneGeometry(0.5, 0.31).rotateY(Math.PI / 2), new THREE.MeshBasicMaterial({ map: sct })), sack = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.06, 0.16), new THREE.MeshLambertMaterial({ color: '#d9442f' })); dial.position.set(-13.85, 1.62, -5.9); sack.visible = false; root.add(dial, sack);
+  const read = s => { const g = sc.getContext('2d'); g.fillStyle = '#0c1614'; g.fillRect(0, 0, 256, 160); g.fillStyle = '#ff5a3c'; g.textAlign = 'center'; g.font = `800 104px ${FONT}`; g.fillText(s, 128, 106); g.font = `700 28px ${FONT}`; g.fillStyle = '#c3d3e0'; g.fillText('POUNDS', 128, 144); sct.needsUpdate = true; }; read('0.00');
   const flag = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 1.9, 14, 4).translate(1.8, 0, 0), atmo(new THREE.MeshLambertMaterial({ map: flagTexture(), side: THREE.DoubleSide }), sh => { sh.vertexShader = sh.vertexShader.replace('#include <begin_vertex>', 'vec3 transformed=position;float fw=position.x/3.6;transformed.z+=sin(position.x*2.2-uTime*4.6)*.24*fw;transformed.y-=fw*fw*.35;transformed.x*=.94;'); })); flag.position.set(-7.5, 9.2, -18.6); root.add(flag);
   const puff = Array.from({ length: 9 }, () => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: '#dfe6ec', transparent: true, depthWrite: false, opacity: 0 })); s.visible = false; root.add(s); return s; }), fire = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: '#ffa040', transparent: true, depthWrite: false, opacity: 0.85 })); fire.position.set(0, 1.15, 3.4); root.add(fire); let shot = -1;
 
@@ -162,26 +182,27 @@ export function makeSite({ holes, people, year, phone, busy = 1 }) {
   // Walkers keep to the aisles. Runners take a fish from their hole to the tent.
   const lane = () => { const a = rng.int(0, 3), o = rng.range(-4.6, 4.6), d = rng.range(-1, 1); return [[[o, 22], [o + d, 122]], [[o, -22], [o + d, -112]], [[27, o], [124, o + d]], [[-27, o], [-124, o + d]]][a]; };
   const walkers = Array.from({ length: Math.round((phone ? 26 : 46) * (here ? 1 : 0.2)) }, (_, i) => { const L = i % 4 === 0 ? [[rng.range(-9, 9), 7.6], [rng.range(-24, 24), rng.range(5.5, 8.4)]] : i % 4 === 1 && here ? [[rng.range(-4, 4), 150], [rng.range(-4, 4), 30]] : lane(); return person(0, 0, 0, { idle: true, stands: true, walk: rng.range(0.85, 1.25), a: L[0], b: L[1], s: rng.next(), dir: rng.chance(0.5) ? 1 : -1, rank: 0 }); }), runners = [];
-  const eye = { x: 0, z: 0 }, off = { x: 0, z: 0 }; let sorted = 0, present = -1;
+  const moved = [], eye = { x: 0, z: 0 }, off = { x: 0, z: 0 }; let sorted = 0, present = -1;
   mood.uCheer.value = mood.uStand.value = mood.uJig.value = 0;
   return {
     root, board, crowd, off, walls: WALLS, seats,
     // Everything is drawn from the hole in play, which stays at the origin.
     place(x, z) { off.x = x; off.z = z; root.position.set(-x, 0, -z); crowd.at = null; },
     // The real hole is drawn in full, so its flat picture has to go.
-    hideHoles(list) { holes.list.forEach((h, i) => { if (h.hid !== list.includes(h)) { h.hid = list.includes(h); M.makeRotationY(h.n); if (h.hid) M.makeScale(0, 0, 0); M.setPosition(h.x, 0, h.z); hg.setMatrixAt(i, M); hg.instanceMatrix.needsUpdate = true; } }); },
+    hideHoles(list) { for (const p of seats) p.gone = list.some(h => Math.hypot(p.x - h.x, p.z - h.z) < 2.7); present = -1; holes.list.forEach((h, i) => { if (h.hid !== list.includes(h)) { h.hid = list.includes(h); M.makeRotationY(h.n); if (h.hid) M.makeScale(0, 0, 0); M.setPosition(h.x, 0, h.z); hg.setMatrixAt(i, M); hg.instanceMatrix.needsUpdate = true; } }); },
     set share(v) { crowd.share = v; crowd.at = null; }, get share() { return crowd.share; },
     // Anglers arrive through the morning.
-    arrive(t) { const k = Math.floor(t / 4); if (k === present) return; present = k; for (const p of seats) p.away = busy < 0.5 ? p.rank > busy * 0.35 : p.due > t; crowd.at = null; },
+    arrive(t) { const k = Math.floor(t / 4); if (k === present) return; present = k; for (const p of seats) p.away = p.gone || (busy < 0.5 ? p.rank > busy * 0.35 : p.due > t); crowd.at = null; },
     runner(hole, tent) { if (runners.length > (phone ? 4 : 8)) return; const p = person(hole.x, hole.z, 0, { idle: true, stands: true, walk: 1.9, rank: 0 }); const side = hole.x < 0 ? -1 : 1; p.path = [[hole.x, hole.z + 1.6], [side * 3.5, hole.z + 1.6], [side * 3, Math.sign(hole.z) * 6], [PLACES.scale.x + 1, PLACES.scale.z]]; if (Math.abs(hole.z) > 24 || hole.x > 0) { runners.push(p); } },
     get cheer() { return mood.uCheer.value; }, set cheer(v) { mood.uCheer.value = Math.max(mood.uCheer.value, v); }, set stand(v) { mood.uStand.value = v; }, set jig(v) { mood.uJig.value = v; },
-    fire() { shot = 0; },
+    fire() { shot = 0; }, read, bag(p) { sack.visible = !!p; if (p) { sack.position.set(p[0], p[1] + 0.03, p[2]); sack.rotation.y = p[0] * 3; } },
     paint(draw) { draw(bc.getContext('2d'), 768, 560); bt.needsUpdate = true; },
     // Keep a walker out of tables and tents, and out of laps.
     block(P) {
-      const x = P.x + off.x, z = P.z + off.z; let nx = x, nz = z;
-      for (const [cx, cz, w, d] of WALLS) { const dx = nx - cx, dz = nz - cz, ox = w + 0.45 - Math.abs(dx), oz = d + 0.45 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) nx += Math.sign(dx || 1) * ox; else nz += Math.sign(dz || 1) * oz; } }
-      for (const p of crowd.people) { if (p.away || p.rank > crowd.share) continue; const dx = nx - p.x, dz = nz - p.z; if (Math.abs(dx) < 0.55 && Math.abs(dz) < 0.55) { const d = Math.hypot(dx, dz) || 0.01; if (d < 0.55) { nx += dx / d * (0.55 - d); nz += dz / d * (0.55 - d); } } }
+      const near = 0.8; let nx = P.x + off.x, nz = P.z + off.z;
+      for (const [cx, cz, w, d] of WALLS) { const dx = nx - cx, dz = nz - cz, ox = w + 0.45 - Math.abs(dx), oz = d + 0.45 - Math.abs(dz); if (ox > 0 && oz > 0) { if (ox < oz) { nx += Math.sign(dx || 1) * ox; nz += Math.sign(dz || 1) * 0.022; } else { nz += Math.sign(dz || 1) * oz; nx += Math.sign(dx || 1) * 0.022; } } }
+      for (const p of crowd.people) { if (p.away || p.rank > crowd.share) continue; const r = p.stands ? near : 0.56, dx = nx - p.x, dz = nz - p.z; if (Math.abs(dx) < r && Math.abs(dz) < r) { const d = Math.hypot(dx, dz) || 0.01; if (d < r && p.stands) { if (!p.home) { p.home = { x: p.x, z: p.z }; moved.push(p); } const k = (r - d) / d; p.x -= (dx - dz * 0.5) * k; p.z -= (dz + dx * 0.5) * k; crowd.at = null; }      // ope, let me squeeze past ya
+        else if (d < r) { const k = (r - d) / d; nx += (dx - dz * 0.6) * k; nz += (dz + dx * 0.6) * k; } } }
       const fence = 124.4; if (Math.abs(nx) > 7.2 && Math.abs(nz - fence) < 0.7) nz = fence + Math.sign(nz - fence || 1) * 0.7; nx = clamp(nx, -outX - 8, outX + 8); nz = clamp(nz, -outZ - 8, 182); P.x = nx - off.x; P.z = nz - off.z;
     },
     update(dt, t, cam, half) {
@@ -189,6 +210,7 @@ export function makeSite({ holes, people, year, phone, busy = 1 }) {
       eye.x = cam.position.x + off.x; eye.z = cam.position.z + off.z; const yaw = cam.rotation.y; if (crowd.stale(eye, yaw) && t - sorted > 0.12) { sorted = t; crowd.sort(eye, yaw, half); st.sort(eye, phone ? 16 : 30); }
       for (const w of walkers) { const [ax, az] = w.a, [bx, bz] = w.b, L = Math.hypot(bx - ax, bz - az), go = mood.uStand.value > 0.5 ? 0 : 1; w.walk = go ? (w.pace ??= w.walk) : 0; w.s += w.dir * dt * (w.pace ?? 1) * 1.3 * go / L; if (w.s > 1 || w.s < 0) { w.s = clamp(w.s); w.dir *= -1; } w.x = ax + (bx - ax) * w.s; w.z = az + (bz - az) * w.s; w.yaw = Math.atan2((bx - ax) * w.dir, (bz - az) * w.dir); }
       for (const r of runners) { const q = r.path[0]; if (!q) { r.done = true; continue; } const dx = q[0] - r.x, dz = q[1] - r.z, d = Math.hypot(dx, dz), s = 3.6 * dt; if (d < s + 0.1) { r.path.shift(); continue; } r.x += dx / d * s; r.z += dz / d * s; r.yaw = Math.atan2(dx, dz); } for (let i = runners.length; i--;) if (runners[i].done) runners.splice(i, 1);
+      for (let i = moved.length; i--;) { const p = moved[i], dx = p.home.x - p.x, dz = p.home.z - p.z, d = Math.hypot(dx, dz); if (Math.hypot(eye.x - p.home.x, eye.z - p.home.z) < 1.8) continue; if (d < 0.04) { p.x = p.home.x; p.z = p.home.z; p.home = null; moved.splice(i, 1); } else { p.x += dx / d * Math.min(d, dt * 0.9); p.z += dz / d * Math.min(d, dt * 0.9); } crowd.at = null; }
       crowd.move([...walkers, ...runners]);
       fire.scale.setScalar(0.75 + 0.12 * Math.sin(t * 13) * Math.sin(t * 5.1));
       if (shot >= 0) { shot += dt; puff.forEach((s, i) => { const k = clamp(shot / (2.6 + i * 0.35)); s.visible = k < 1; const r = 1.1 + i * 0.42 + k * 3.4; s.position.set(CANNON.x + Math.sin(0.5) * r, 1.3 + k * (0.9 + i * 0.16), CANNON.z + Math.cos(0.5) * r); s.scale.setScalar(0.7 + k * (3.4 + i * 0.3)); s.material.opacity = 0.8 * (1 - k) * Math.min(1, shot * 9); s.material.color.set(shot < 0.09 ? '#ffd9a0' : '#dfe6ec'); }); if (shot > 7) { shot = -1; puff.forEach(s => (s.visible = false)); } }

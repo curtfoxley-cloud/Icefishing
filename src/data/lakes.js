@@ -224,4 +224,5 @@ export const LAKES = {
   }
 };
 for (const [id, lake] of Object.entries(LAKES)) { lake.id = id; for (const s of lake.spots) { s.lake = id; s.fish = lake.fish; } }
-export const spotOf = (lake, id) => LAKES[lake ?? 'lotw']?.spots.find(s => s.id === id);
+// The Extravaganza is fished on Gull, on a bay with no spot of its own.
+export const spotOf = (lake, id) => (id === 'extravaganza' ? { name: 'the Extravaganza' } : LAKES[lake ?? 'lotw']?.spots.find(s => s.id === id));

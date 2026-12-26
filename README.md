@@ -8,6 +8,20 @@ There are three ways to fish. **Open ice** is one rod and one hole. **Fish house
 
 While your line is up you can pick one of five lures. Each fish has its own taste, so the lure changes what bites. A second rod soaks a shiner or a waxworm in its own hole. When its bobber dips, grab it. The flasher shows the bottom, your lure and the fish under you. You can turn it off in Settings.
 
+## The Extravaganza
+
+The Brainerd Jaycees Ice Fishing Extravaganza is a contest on Hole-in-the-Day Bay, on Gull Lake. Tap **Extravaganza** on the main menu. Buy a ticket, pick one of about 5,000 numbered holes, pack your sled and check in at the gate. The cannon fires at noon and again at 3 PM. Only your heaviest fish counts, and you have to get it to the weigh-in tent alive. The three hours take 10, 20 or 40 real minutes.
+
+You can also practice on Friday, walk around as a guest, or try the Extravaganza Run. The Run has one hole, two lures, nine baits and cold hands. Every year has its own weather, ice, layout, crowd and prizes.
+
+- `src/data/event.js` holds the calendar, rules, prizes, vendors, gear and speaker lines. Change the event here when the real one changes.
+- `src/event` holds the contest. `contest.js` and `holes.js` have no graphics, and `npm run event` tests them. `play.js` is the part you play. `screens.js` draws the pages.
+- `src/world/site.js` builds the bay and `src/world/crowd.js` draws the people.
+
+Where the spec's systems live: ExtravaganzaManager, ContestantManager, NPCContestantSimulation, EventRulesEngine, EventLeaderboard and WeighInManager are in `contest.js`. EventCalendar and the year's prizes are in `calendar.js`. ContestAreaManager and FishingHoleAssignment are in `holes.js`. EventProgressionManager is `book.js`. EventRegistration, PrizeManager and EventVendorManager are pages in `screens.js`. EventAudioManager is part of `src/audio.js`.
+
+The event's name, place and rules are real. Its sponsors, vendors, prizes, good causes and anglers are made up. Nothing in the game gives money to a real charity.
+
 ## Run it
 
 ```
@@ -40,6 +54,8 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 | Second rod | Tap Second rod | Y | G |
 | Look around | Drag sideways anywhere, or any way on the left side | Left stick | Right-drag, or A and D |
 | Run (flag up) | Hold Run, drag to steer | Hold A or left stick, right stick to steer | Hold Space or W, A and D to steer |
+| Walk (Extravaganza) | Hold Walk, drag to steer | Left stick | Hold W, A and D to steer |
+| Extra buttons (Extravaganza) | Tap them | Y, B, View | G, C, T |
 | Pause | Pause button | Menu | Esc |
 
 ## Layout

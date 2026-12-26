@@ -1,7 +1,7 @@
 import { clamp } from './sim/rng.js';
 
 // Touch, mouse, keyboard and gamepad all end up as the same handful of values.
-const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyR: 'reel', KeyX: 'reel', KeyF: 'out', Space: 'act', Enter: 'act', KeyQ: 'looser', KeyE: 'tighter', KeyG: 'two' };
+const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyR: 'reel', KeyX: 'reel', KeyF: 'out', Space: 'act', Enter: 'act', KeyQ: 'looser', KeyE: 'tighter', KeyG: 'two', KeyC: 'back', KeyT: 'skip' };
 export const REST = 0.12;
 
 export class Input {
@@ -84,7 +84,7 @@ export class Input {
         this.look.x -= ax(0) * dt * 1.7; if (this.running()) out.fwd = Math.max(0, -ax(1)); else this.look.y -= ax(1) * dt * 1.2; if (this.running()) this.look.x -= ax(2) * dt * 1.2; this.look.x -= ax(2) * dt * 0.9;
         if (this.device === 'pad') stick = clamp(REST - ax(3) * (ax(3) < 0 ? 0.88 : 0.12), 0, 1);
         out.reel = Math.max(b(2), b(12)); out.out = Math.max(b(4), b(13)); out.act = b(0) > 0.5; out.looser = b(6); out.tighter = b(7);
-        if (edge(0)) this.hits.add('act'); if (edge(1)) this.hits.add('back'); if (edge(2)) this.hits.add('reel'); if (edge(3)) this.hits.add('two'); if (edge(6) || edge(14)) this.hits.add('looser'); if (edge(7) || edge(15)) this.hits.add('tighter');
+        if (edge(0)) this.hits.add('act'); if (edge(1)) this.hits.add('back'); if (edge(2)) this.hits.add('reel'); if (edge(3)) this.hits.add('two'); if (edge(8)) this.hits.add('skip'); if (edge(6) || edge(14)) this.hits.add('looser'); if (edge(7) || edge(15)) this.hits.add('tighter');
       }
       this.prevPad = gp.buttons.map(x => x.value); this.gp = gp;
     } else this.gp = null;

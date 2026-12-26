@@ -73,7 +73,7 @@ export class Contest {
   // Move the clock to `t` and weigh in everyone who got there by then.
   to(t) {
     this.t = Math.max(this.t, t);
-    while (this.next < this.queue.length && this.queue[this.next].t <= Math.min(this.t, this.line)) { const q = this.queue[this.next++], top = this.leader, r = this.board.add(q.who, q.fish, q.t); if (r.better && r.rank === 1) this.news.push({ type: 'lead', row: r.row, old: top }); else if (r.better && r.rank <= 5) this.news.push({ type: 'high', row: r.row, rank: r.rank }); }
+    while (this.next < this.queue.length && this.queue[this.next].t <= Math.min(this.t, this.line)) { const q = this.queue[this.next++], top = this.leader, r = this.board.add(q.who, q.fish, q.t); if (r.better) this.news.push({ type: 'weigh', row: r.row, rank: r.rank }); if (r.better && r.rank === 1) this.news.push({ type: 'lead', row: r.row, old: top }); else if (r.better && r.rank <= 5) this.news.push({ type: 'high', row: r.row, rank: r.rank }); }
   }
   drain() { const n = this.news; this.news = []; return n; }
   name(who) { const p = this.byId.get(who); return who === PLAYER ? 'You' : `${p.name}, ${p.town}`; }

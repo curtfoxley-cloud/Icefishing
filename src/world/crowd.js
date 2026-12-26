@@ -30,6 +30,7 @@ function body(detail) {
     P.push(limb(cap(0.085, seg), [s * 0.12, 0.48, 0.04, s * 0.14, 0.48, 0.4], [s * 0.1, 0.88, 0, s * 0.11, 0.5, 0.01], '#37424e', 0, leg)); P.push(limb(cap(0.075, seg), [s * 0.14, 0.44, 0.42, s * 0.15, 0.12, 0.48], [s * 0.11, 0.48, 0.01, s * 0.12, 0.12, 0], '#37424e', 0, leg)); P.push(limb(cap(0.07, seg), [s * 0.15, 0.07, 0.46, s * 0.15, 0.07, 0.62], [s * 0.12, 0.07, 0, s * 0.13, 0.07, 0.14], '#5a4634', 0, leg));
   } else P.push(limb(() => new THREE.CylinderGeometry(0.15, 0.17, 1, 4, 1, true).scale(1, 1, 1), [0, 0, 0.2, 0, 0.5, 0.1], [0, 0, 0, 0, 0.94, 0], '#37424e', 0, 0));
   if (detail) P.push(limb(len => new THREE.CylinderGeometry(0.16, 0.14, len, detail > 1 ? 14 : 7), [0, 0, 0, 0, 0.38, 0], [0.55, 0, -0.1, 0.55, 0.38, -0.1], '#e4e6e2', 0, BUCKET));
+  if (detail > 1) { const face = (g, x, y, z, c) => P.push(limb(() => g.clone(), [x, 1.17 + y - 0.01, 0.09 + z, x, 1.17 + y + 0.01, 0.09 + z], [x, 1.61 + y - 0.01, 0.03 + z, x, 1.61 + y + 0.01, 0.03 + z], c, 0, 0)); for (const s of [-1, 1]) face(new THREE.SphereGeometry(0.0125, 6, 5), s * 0.042, 0.012, 0.103, '#231c18'); face(new THREE.SphereGeometry(0.021, 7, 6), 0, -0.012, 0.114, '#cf8f74'); face(new THREE.BoxGeometry(0.05, 0.01, 0.012), 0, -0.05, 0.1, '#9a5a4a'); }
   if (detail > 1) { P.push(limb(() => new THREE.BoxGeometry(0.1, 0.13, 0.012), [0.07, 0.86, 0.222, 0.07, 0.9, 0.23], [0.07, 1.2, 0.2, 0.07, 1.24, 0.2], '#ffb01f', 0, 0)); P.push(limb(() => new THREE.TorusGeometry(0.115, 0.045, 6, 14).rotateX(Math.PI / 2), [0, 1.05, 0.06, 0, 1.08, 0.065], [0, 1.47, 0.02, 0, 1.5, 0.02], '#fff', HAT, 0)); }
   if (detail) P.push(limb(len => new THREE.CylinderGeometry(0.008, 0.012, len, 4), [0.15, 0.7, 0.4, 0.05, 0.86, 1.05], [0.28, 0.86, 0.1, 0.28, 0.2, 0.2], '#c8472b', VEST, ARM_R));       // the rod. People without one hide it
   return mergeGeometries(P);
@@ -42,7 +43,7 @@ const POSE = `
   if(aTag.y>.5&&aTag.y<2.5){float s=aTag.y<1.5?-1.:1.;vec3 at=mix(vec3(s*.22,1.,.03),vec3(s*.24,1.42,0.),st);
     float a=-hop*(2.5+.3*sin(uTime*11.+aMood.x*9.));if(aMood.z>0.)a+=s*sin(uTime*aMood.z*5.+aMood.x)*.5;else if(s>0.)a-=uJig*(1.-st)*max(0.,sin(uTime*(2.+aMood.x*.3)+aMood.x*5.))*.16;q=pitch(q,at,a);}
   if(aTag.y>2.5&&aTag.y<4.5&&aMood.z>0.){float s=aTag.y<3.5?1.:-1.;q=pitch(q,vec3(0.,.92,0.),s*sin(uTime*aMood.z*5.+aMood.x)*.5);}
-  if(aTag.y>4.5&&(aMood.z!=0.||aCoat.a>.5)||(aTag.x>2.5&&(aCoat.a>.5||st>.5)))q=vec3(0.,-1.,0.);
+  if(aTag.y>4.5&&(aMood.z!=0.||(aCoat.a>.5&&aMood.y>.5))||(aTag.x>2.5&&(aCoat.a>.5||st>.5)))q=vec3(0.,-1.,0.);
   if(aTag.y<4.5){q.y+=hop*st*abs(sin(uTime*8.+aMood.x*6.))*.14;q.x+=sin(uTime*.9+aMood.x*3.)*.012*q.y;}
   float yc=cos(aPos.z),ys=sin(aPos.z);`;
 function material() {
