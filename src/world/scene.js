@@ -132,7 +132,7 @@ export class World {
     if (this.time === 'night') this.head.intensity = 9 * (1 - fill * 0.72);
   }
   // The Extravaganza: put up its site, or take it down and go back to `lake`.
-  openSite(lake, o) { this.setLake(lake); this.ground.setFlat(true); this.site = makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blockView = null; }
+  openSite(lake, o) { this.setLake(lake); this.standAt(lake.look); this.ground.setFlat(true); this.site = makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; }
   closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
   // Work from this hole. It moves to the origin, where the full hole is drawn.
   atHole(h, mine) { this.base.x = h.x; this.base.z = h.z - HOLE_Z; this.site.hideHoles(mine ? [h] : []); this.scenery.near.visible = mine; this.scenery.tracks.visible = false; this.sit(false); }
@@ -211,11 +211,10 @@ export class World {
     this.site?.place(bx, bz); S.far.position.set(-bx, 0, -bz); S.near.position.set(-x, 0, -0.4 - z); S.tracks.position.set(-x, 0, -z); this.shanty.root.position.set(-x, 0, -z); this.ground.uOff.value.set(bx, bz); b.uMin.value.set(R.x0 - x, 0, R.z0 - z); b.uMax.value.set(R.x1 - x, inside ? R.top : -1, R.z1 - z);
     this.second.place(there ? -SECOND.x : SECOND.x, there ? 2 * HOLE_Z - SECOND.z : SECOND.z, floor); this.dirty = true;
   }
-  // Turn the far scenery so each spot has its own view of the lake.
   houseSpots() { this.scenery.far.updateMatrixWorld(); const o = this.yard.origin; return this.scenery.homes.map(h => { const p = h.getWorldPosition(V(0, 0, 0)); return { x: p.x + o.x, z: p.z + o.z }; }); }
-  // Things a runner has to go around, in lake coordinates. The scenery only turns when the spot changes.
+  // Things a runner has to go around, in lake coordinates. They only move when the spot changes.
   obstacles() {
-    if (this.blockView !== this.scenery.far.rotation.y) { const a = this.blockView = this.scenery.far.rotation.y, c = Math.cos(a) * this.scenery.far.scale.x, s = Math.sin(a) * this.scenery.far.scale.x, c1 = Math.cos(a), s1 = Math.sin(a); this.blocks = [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ x: t.x * c + t.z * s1, z: -t.x * s + t.z * c1, r: 0.95 }))]; }
+    this.blocks ??= [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ ...t, r: 0.95 }))];
     return this.blocks;
   }
   turning() { return Math.abs(this.aim.x - this.look.x) + Math.abs(this.aim.y - this.look.y) > 0.0015; }
@@ -229,12 +228,14 @@ export class World {
     const c = this.cam, at = V(0.17, -0.12, -0.45).applyMatrix4(c.matrixWorld), v = V(-0.5 + Math.random() * 0.5, 3.0, -4.6).applyQuaternion(c.quaternion); this.yard.spill(at, v);
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
+  // Build what stands around a spot: the lake's own look, with the spot's scene laid over it.
+  standAt(look, view = 0, inside = false) { this.scenery.stand(look, view, inside); this.view = view; this.blocks = null; this.ground.uBare.value = look.bare; if (this.T) { this.scenery.apply(this.T); this.lamps(); } this.dirty = true; }
   setSpot(spot) {
-    this.scenery.far.rotation.y = this.view = spot.view; this.scenery.inside(!!spot.inside); this.bearings = spot.sun ?? this.lake.look.sun; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
+    if (this.spot !== spot) { this.spot = spot; this.standAt({ ...this.lake.look, ...spot.scene }, spot.view, !!spot.inside); } this.bearings = spot.sun ?? this.lake.look.sun; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
     if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }
   }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.
-  lamps() { if (!this.T) return; const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
+  lamps() { if (!this.T) return; const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; if (this.scenery.houseLamp) this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
   // No snow falls inside the walls.
   keepDry() { const R = this.shanty.room, b = this.snow.userData; b.uMin.value.set(R.x0, 0, R.z0); b.uMax.value.set(R.x1, this.shanty.inside ? R.top : -1, R.z1); }
   // Step into the fish house, or back out on the open ice.
@@ -243,8 +244,8 @@ export class World {
     this.lamps(); this.dirty = true;
   }
   setLake(lake, first) {
-    if (this.lake === lake) return; this.lake = lake; this.bearings = lake.look.sun; this.scenery.setLake(lake.look); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.ground.uBare.value = lake.look.bare; this.blockView = null;
-    if (!first) { this.scenery.apply(this.T); this.lamps(); this.dirty = true; }
+    if (this.lake === lake) return; this.lake = lake; this.bearings = lake.look.sun; this.scenery.setLake(lake.look); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.spot = null; this.blocks = null;
+    if (!first) this.dirty = true;
   }
   // Build the shaders for what is on screen without holding up the page. The rest follow
   // later, so nothing stalls the first time it shows.
