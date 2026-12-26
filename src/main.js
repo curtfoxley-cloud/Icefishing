@@ -226,7 +226,7 @@ class Game {
   // The next auger you own. Only before the first cut.
   get auger() { return worn(this.store.event, 'auger'); }
   setAuger(id = this.auger) {
-    this.store.event.wear.auger = id; $('b-aug').firstElementChild.textContent = GEAR[id].name; this.world.auger.pick(id.slice(6), AUGERS[id].turn); this.audio.kind = AUGERS[id].sound; if (this.sim) this.sim.dry = AUGERS[id].wait;
+    this.store.event.wear.auger = id; $('b-aug').firstElementChild.textContent = GEAR[id].name; this.world.auger.pick(id.slice(6), AUGERS[id].turn); this.audio.kind = AUGERS[id].sound; if (this.sim) this.sim.calm = AUGERS[id].calm;
   }
   swapAuger() { const own = Object.keys(AUGERS).filter(id => owns(this.store.event, id)), id = own[(own.indexOf(this.auger) + 1) % own.length]; this.setAuger(id); save(this.store); this.audio.tick(0.1); this.ui.say(GEAR[id].name, 3, '', GEAR[id].does); }
   on_drill(dt, inp, act, g) {

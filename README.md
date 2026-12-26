@@ -10,7 +10,7 @@ While your line is up you can pick one of five lures. Each fish has its own tast
 
 The journal has a second page of 21 optional challenges, each done once. They pay points and gear in new colors. They live in `src/data/goals.js`, and `npm run goals` checks that every one can be finished. A trip starts on the main menu and ends when you go back there.
 
-There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how soon fish come around after it.
+There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
 
 The camera lives in `src/world/below.js`. It draws a second small scene into the `#lens` box, and it is only built the first time you use it. Each lake in `src/data/lakes.js` sets the color of its water and how far you can see with `water`. A spot can set `litter: 'wood'` for stumps in place of rocks.
 

@@ -25,6 +25,7 @@ export class FishSim {
     this.clock = 0;
     this.quiet = 0;          // seconds since a fish so much as touched the lure
     this.wake = 1;           // how fast a dry spell runs out. More than 1 for a short contest
+    this.calm = 0;           // seconds the big fish stay close after a quiet auger
     this.dry = 45;           // seconds since one was hooked
     this.phase = rng.range(0, 100);
     this.tug = 0;            // load the fish adds to the spring bobber, signed
@@ -57,7 +58,7 @@ export class FishSim {
   // A lake can grow its own size of fish.
   sizeFor(id) {
     const s = { ...SPECIES[id].size, ...this.zone.fish[id]?.size };
-    let len = s.median * Math.exp(this.rng.normal() * s.spread);
+    const roll = () => s.median * Math.exp(this.rng.normal() * s.spread); let len = this.clock < this.calm ? Math.max(roll(), roll()) : roll();
     if (len > s.max || len < s.min) len = this.rng.range(s.min, s.median);
     const weight = weightFor(id, len) * this.rng.range(0.9, 1.12);
     return { length: len, weight, trophy: len >= s.trophy, usual: s };

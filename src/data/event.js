@@ -100,7 +100,7 @@ export const VENDORS = [
 
 // Looks you keep for good, here and on every other lake. `win` says how you get one.
 export const GEAR = {
-  'auger-plain': { slot: 'auger', name: 'Gas auger', color: '#b9331d', free: true, does: 'Quick and loud' }, 'auger-hand': { slot: 'auger', name: 'Hand auger', color: '#8f999f', free: true, does: 'Slow and quiet. Fish come around sooner' }, 'auger-electric': { slot: 'auger', name: 'Electric auger', color: '#d9a21f', does: 'Quick and quiet', win: 'Challenge: Ten through the ice' },
+  'auger-plain': { slot: 'auger', name: 'Gas auger', color: '#b9331d', free: true, does: 'Quick and loud' }, 'auger-hand': { slot: 'auger', name: 'Hand auger', color: '#8f999f', free: true, does: 'Slow and quiet. Big fish stay close for a while' }, 'auger-electric': { slot: 'auger', name: 'Electric auger', color: '#d9a21f', does: 'Quick and quiet. Big fish stay close for a while', win: 'Challenge: Ten through the ice' },
   'mitts-plain': { slot: 'mitts', name: 'Leather choppers', color: '#b07a3e', free: true }, 'mitts-blaze': { slot: 'mitts', name: 'Blaze orange mitts', color: '#e8622a', win: 'Sold at North Country Outfitters' }, 'mitts-green': { slot: 'mitts', name: 'Pine green mitts', color: '#3f6b4c', win: 'Sold at North Country Outfitters' }, 'mitts-jaycee': { slot: 'mitts', name: 'Extravaganza mitts', color: '#2f5f9a', win: 'Take part once' },
   'mitts-night': { slot: 'mitts', name: 'Midnight mitts', color: '#2b3350', win: 'Challenge: After dark' }, 'mitts-storm': { slot: 'mitts', name: 'Storm gray mitts', color: '#7f8b96', win: 'Challenge: Storm watch' }, 'mitts-old': { slot: 'mitts', name: 'Old Timer mitts', color: '#6b3f22', win: 'Challenge: Hold on tight' },
   'rod-plain': { slot: 'rod', name: 'Black rod', color: '#1c2b33', free: true }, 'rod-red': { slot: 'rod', name: 'Contest red rod', color: '#a02a1e', win: 'Weigh in a fish' }, 'rod-blue': { slot: 'rod', name: 'Ice blue rod', color: '#3f8fc0', win: 'Finish in the top 50' }, 'rod-gold': { slot: 'rod', name: 'Gold champion rod', color: '#d6a32c', win: 'Win the Extravaganza' },
@@ -111,11 +111,10 @@ export const GEAR = {
   'box-tan': { slot: 'box', name: 'Tan tackle box', color: '#a58a5c', win: 'Challenge: Mixed bag' }, 'box-map': { slot: 'box', name: 'Lake blue tackle box', color: '#35719c', win: 'Challenge: Every lake' },
   'box-plain': { slot: 'box', name: 'Green tackle box', color: '#24463a', free: true }, 'box-event': { slot: 'box', name: 'Extravaganza tackle box', color: '#c84a24', win: 'Enter three years' }, 'box-legend': { slot: 'box', name: 'Local Legend box', color: '#7a2f6b', win: 'Finish in the top 10' }
 };
-// How each auger drills. pace: inches a second. turn: how fast it spins. wait: how long the
-// fish have been without a meal when you start, in seconds. A quiet auger does not scare
-// them off, so they come around sooner.
+// How each auger drills. pace: inches a second. turn: how fast it spins. calm: how many
+// seconds the big fish stay close after you drill. The gas auger scares them off.
 export const AUGERS = {
-  'auger-plain': { pace: 4.7, turn: 34, wait: 45, sound: 'gas' }, 'auger-hand': { pace: 2.3, turn: 9.5, wait: 105, sound: 'hand' }, 'auger-electric': { pace: 5.6, turn: 30, wait: 105, sound: 'electric' }
+  'auger-plain': { pace: 4.7, turn: 34, calm: 0, sound: 'gas' }, 'auger-hand': { pace: 2.3, turn: 9.5, calm: 300, sound: 'hand' }, 'auger-electric': { pace: 5.6, turn: 30, calm: 300, sound: 'electric' }
 };
 export const SLOTS = { auger: 'Auger', mitts: 'Mitts', rod: 'Rod', pail: 'Pail', box: 'Tackle box' };
 
