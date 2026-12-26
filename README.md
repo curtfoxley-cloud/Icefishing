@@ -43,6 +43,15 @@ Each copy keeps its own journal. Settings, then "Move my journal", gives you a c
 
 To ship an update, raise `version` in both `package.json` and `app/deck/package.json`.
 
+## Easygoing or Old Timer
+
+Pick one on the main menu or the pause screen. You can switch at any time.
+
+- **Easygoing** is where you start. A fish almost never gets off once it is hooked.
+- **Old Timer** fish bite just as often, but they fight dirty. They run again, swim at you to make slack, and dive when they see the light. Reel against a run and the hook tears out or the line parts. A late hook set barely holds. Pike and muskie chew the line. The rod nods and the phone buzzes just before a run.
+
+`npm run fights` plays thousands of fights with careful and careless bots and prints how many fish get off.
+
 ## Controls
 
 | Action | Touch | Steam Deck / gamepad | Keyboard and mouse |

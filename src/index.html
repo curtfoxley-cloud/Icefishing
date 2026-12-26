@@ -18,7 +18,7 @@
   <section>
     <div class="seg" role="group" aria-label="How to fish"><button data-mode="jig">Open ice</button><button data-mode="house">Fish house</button><button data-mode="flag">Flag up</button></div>
     <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
-    <button id="air"><span data-air></span><b>Change weather</b></button>
+    <div id="cond"><button id="air" aria-label="Change weather"><span data-air></span><b>Change</b></button><button id="hard" aria-label="Change how hard the fish fight"><span>Easygoing</span><b>Change</b></button></div>
     <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
     <button id="go" class="main">Walk out and fish</button>
     <div class="row"><button data-open="map">Lake map</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
@@ -66,6 +66,7 @@
   <div class="row"><button id="leave">Main menu</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div>
   <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
   <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
+  <div class="seg" role="group" aria-label="How hard the fish fight"><button data-hard="normal">Easygoing</button><button data-hard="old">Old Timer</button></div>
   <button data-quit hidden>Quit game</button>
 </div></div>
 
@@ -73,7 +74,6 @@
   <h2>Settings</h2>
   <label>Bite help<input type="checkbox" data-set="assist" id="s-a"></label>
   <label>Flasher<input type="checkbox" data-set="flasher" id="s-r"></label>
-  <label>Difficulty<select data-set="difficulty" id="s-d"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
   <label>Frame rate<select data-set="fps" id="s-f"><option value="cool">Coolest phone</option><option value="auto">Balanced</option><option value="smooth">Smoothest</option></select></label>
   <label>Text size<input type="range" min="0.9" max="1.5" step="0.1" data-set="text" id="s-t"></label>
   <label>Look speed<input type="range" min="0.5" max="2" step="0.1" data-set="look" id="s-l"></label>

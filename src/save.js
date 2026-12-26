@@ -9,6 +9,7 @@ const base = { settings: { assist: true, difficulty: 'normal', text: 1, look: 1,
 export function load() {
   let s = {}; try { s = JSON.parse(box.getItem(KEY)) ?? {}; } catch { /* first visit, or storage is off */ }
   const out = { ...structuredClone(base), ...s, settings: { ...base.settings, ...s.settings }, journal: { ...s.journal }, spots: { ...(s.spot && { lotw: s.spot }), ...s.spots } };
+  if (out.settings.difficulty !== 'old') out.settings.difficulty = out.settings.difficulty === 'hard' ? 'old' : 'normal';
   if (!LAKES[out.lake]) out.lake = 'lotw'; if (!LURES[out.lure]) out.lure = 'spoon'; if (!BAITS[out.bait]) out.bait = 'shiner';
   // Saves from the first prototype held only a best fish per species.
   if (!s.journal && s.bests) for (const [id, b] of Object.entries(s.bests)) if (SPECIES[id]) { const e = out.journal[id] = emptyEntry(), n = stars(id, b.length); e.count = 1; e.sizes[n - 1] = true; e.best = { length: b.length, weight: b.weight, time: b.time }; out.points += 100; }

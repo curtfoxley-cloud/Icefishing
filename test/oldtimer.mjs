@@ -28,13 +28,13 @@ function play(fish, depth, rng, mode, bot) {
   return { r: F.result ?? 'timeout', t };
 }
 for (const mode of ['normal', 'old']) for (const [name, bot] of Object.entries(BOTS)) {
-  const rng = makeRng(11), all = { n: 0, lost: 0 }, top = { n: 0, lost: 0 }, by = {}, why = {}, secs = [];
+  const rng = makeRng(11), all = { n: 0, lost: 0 }, top = { n: 0, lost: 0 }, good = { n: 0, lost: 0 }, by = {}, why = {}, secs = [];
   const go = (sim, id, depth) => { const f = sim.makeFish(id), { r, t } = play(f, depth, rng, mode, bot), lost = r !== 'landed', big = stars(id, f.length) === 5 && f.weight > 3; return { f, r, t, lost, big }; };
   for (const lake of Object.values(LAKES)) for (const s of lake.spots) for (const time of ['morning', 'night']) {
     const sim = new FishSim({ zone: s, time, rng }), odds = population(s, time, 'overcast'), ids = Object.keys(odds), sum = ids.reduce((a, k) => a + odds[k], 0);
-    for (let i = 0; i < 40; i++) { let q = rng.next() * sum, k = 0; while ((q -= odds[ids[k]]) > 0 && k < ids.length - 1) k++; const o = go(sim, ids[k], s.depth); all.n++; secs.push(o.t); if (o.lost) { all.lost++; why[o.r] = (why[o.r] ?? 0) + 1; } const b = by[ids[k]] ??= [0, 0]; b[0]++; b[1] += o.lost; if (o.big) { top.n++; top.lost += o.lost; } }
+    for (let i = 0; i < 40; i++) { let q = rng.next() * sum, k = 0; while ((q -= odds[ids[k]]) > 0 && k < ids.length - 1) k++; const o = go(sim, ids[k], s.depth); all.n++; secs.push(o.t); if (o.lost) { all.lost++; why[o.r] = (why[o.r] ?? 0) + 1; } const b = by[ids[k]] ??= [0, 0]; b[0]++; b[1] += o.lost; if (o.f.weight > 1.25) { good.n++; good.lost += o.lost; } if (o.big) { top.n++; top.lost += o.lost; } }
   }
   const pc = o => `${Math.round(100 * o.lost / Math.max(1, o.n))}%`; secs.sort((a, b) => a - b);
-  console.log(`${mode.padEnd(7)}${name.padEnd(9)} lost ${pc(all).padEnd(5)} trophies ${pc(top)} of ${top.n}   secs ${secs[secs.length >> 1].toFixed(0)}/${secs[secs.length * 0.95 | 0].toFixed(0)}  `, JSON.stringify(why));
+  console.log(`${mode.padEnd(7)}${name.padEnd(9)} lost ${pc(all).padEnd(5)} over 1¼ lb ${pc(good).padEnd(5)} trophies ${pc(top)} of ${top.n}   secs ${secs[secs.length >> 1].toFixed(0)}/${secs[secs.length * 0.95 | 0].toFixed(0)}  `, JSON.stringify(why));
   if (mode === 'old') console.log('   ', Object.entries(by).filter(([, b]) => b[0] > 15).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]).map(([k, b]) => `${k} ${Math.round(100 * b[1] / b[0])}`).join(', '));
 }

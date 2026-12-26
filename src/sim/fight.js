@@ -90,7 +90,7 @@ export class Fight {
 
     // Too tight for too long parts the line. A loose line lets the hook fall out.
     const over = this.tension / this.test, bite = this.old ? 0.75 : 0;
-    this.strain = clamp(this.strain + dt * (over > 0.8 ? Math.min(0.55 + bite, 0.25 + (over - 0.8) * (2.2 + 2 * bite)) : -0.7), 0, 1);
+    this.strain = clamp(this.strain + dt * (this.old && this.t < 1.6 ? 0.35 : 1) * (over > 0.8 ?   /* a moment to find the reel */ Math.min(0.55 + bite, 0.25 + (over - 0.8) * (2.2 + 2 * bite)) : -0.7), 0, 1);
     this.worst = Math.max(this.worst, this.strain);
     if (this.strain >= 1) return this.end(this.old && this.flesh < LINE_TEST * (1 - this.fray) ? 'pulled' : 'broke');
     if (this.old && fish.sp.teeth) {
