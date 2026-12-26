@@ -115,7 +115,7 @@ export const FEATS = {
 
 // What goes on the sled. `ok: false` never gets past the gate.
 export const KIT = [
-  { id: 'chisel', name: 'Ice chisel', ok: true, on: true, does: 'Clears your hole fast' }, { id: 'flasher', name: 'Flasher', ok: true, on: true, does: 'Shows the bottom, your lure and the fish' }, { id: 'camera', name: 'Underwater camera', ok: true, on: false, does: 'Names the fish by your lure' },
+  { id: 'chisel', name: 'Ice chisel', ok: true, on: true, does: 'Clears your hole fast' }, { id: 'flasher', name: 'Flasher', ok: true, on: true, does: 'Shows the bottom, your lure and the fish' }, { id: 'camera', name: 'Underwater camera', ok: true, on: false, does: 'Shows and names the fish by your lure' },
   { id: 'chair', name: 'Folding chair', ok: true, on: true, does: 'You lose heat slower' }, { id: 'heater', name: 'Portable heater', ok: true, on: false, does: 'Keeps your hands warm' }, { id: 'tipup', name: 'Tip-up', ok: true, on: false, does: 'Holds your second line. Needs a second hole' },
   { id: 'shiners', name: 'Shiners, 3 inch', ok: true, on: true, does: 'Bait for the second hole' }, { id: 'suckers', name: 'Suckers, 7 inch', ok: false, on: false, does: 'Over the 4-inch bait limit' }, { id: 'auger', name: 'Your auger', ok: false, on: false, does: 'The holes are drilled for you' }, { id: 'shelter', name: 'Pop-up shelter', ok: false, on: false, does: 'Holes must stay in plain sight' }, { id: 'screen', name: 'Windbreak', ok: false, on: false, does: 'Holes must stay in plain sight' }, { id: 'sled', name: 'Snowmobile', ok: false, on: false, does: 'It stays in the lot' }
 ];
