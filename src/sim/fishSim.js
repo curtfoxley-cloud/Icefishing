@@ -9,7 +9,9 @@ let nextId = 1;
 export const DIFFICULTY = {
   easy: { window: 1.5, rate: 1.25, wary: 0.7, fight: 0.8 },
   normal: { window: 1.0, rate: 1.0, wary: 1.0, fight: 1.0 },
-  hard: { window: 0.72, rate: 0.8, wary: 1.35, fight: 1.2 }
+  hard: { window: 0.72, rate: 0.8, wary: 1.35, fight: 1.2 },
+  // Old Timer: fish bite as often as ever, but they know how to get off. See `old` in fight.js
+  old: { window: 0.85, rate: 1.0, wary: 1.0, fight: 1.0, old: true }
 };
 
 // Fish swim past the hole. Each one decides for itself whether to notice the
@@ -210,19 +212,22 @@ export class FishSim {
     this.tug = t;
   }
 
+  // How well the hook went in, 0 to 1. Quick hands bury it. A late set barely catches the lip.
+  static hold(f) { return 1 - clamp((f.strikeT / (f.strikeT + Math.max(0, f.window)) - 0.4) / 0.6); }
+
   // Returns the hooked fish, or null with a reason.
   setHook() {
     const { rng } = this;
     const f = this.striker;
     if (f) {
       this.striker = null;
-      if (rng.chance(0.94)) { this.take(f); return { fish: f }; }
+      if (rng.chance(0.94)) { f.hold = FishSim.hold(f); this.take(f); return { fish: f }; }
       this.leave(f, 6);
       return { fish: null, reason: 'missed' };
     }
     const nosing = this.fish.filter(x => x.state === 'inspect' && x.interest > 0.45 && this.clock - (x.lastNibble ?? -9) < 0.7);
     if (nosing.length) {
-      if (rng.chance(0.2)) { this.take(nosing[0]); return { fish: nosing[0] }; }
+      if (rng.chance(0.2)) { nosing[0].hold = 0.35; this.take(nosing[0]); return { fish: nosing[0] }; }
       if (rng.chance(0.5)) this.leave(nosing[0], 9); else nosing[0].interest = 0.3;
       return { fish: null, reason: 'early' };
     }

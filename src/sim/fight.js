@@ -20,7 +20,15 @@ export class Fight {
     this.reach = 0;                   // how far off centre the fish is, ft
     this.slip = 0; this.atHole = false; this.lastLift = 0;
     this.result = null; this.events = [];
+    // Old Timer. `grit` is how much of a fight this fish has in it: nothing for a panfish,
+    // all of it at six pounds. `hold` is how well the hook is set, and `fray` is how far a
+    // pike has chewed through the line. Both lower what the line can take.
+    this.old = !!difficulty.old; this.hold = fish.hold ?? 0.9; this.fray = 0; this.dived = false; this.warned = 0; this.grit = this.old ? clamp((w - 0.3) / 6) ** 0.6 : 0;
+    this.flesh = LINE_TEST * (0.4 + (1 - 0.4) * clamp(w / 5)) * (0.5 + 0.55 * this.hold);      // what the hook can take before it tears out
+    if (this.old) { this.power *= 1.45 - 0.4 * this.grit; this.maxStamina = this.stamina *= 1.1 + 0.15 * this.grit; if (this.hold < 0.45) this.events.push({ type: 'barely' }); }
   }
+  // Pounds the line, or the hook, can take right now.
+  get test() { return this.old ? Math.min(LINE_TEST * (1 - this.fray), this.flesh) : LINE_TEST; }
   get tired() { return 1 - this.stamina / this.maxStamina; }
 
   // might: extra pull from the angler, 0 for none. shaky: how much the hands tremble.
@@ -29,10 +37,17 @@ export class Fight {
     const { rng, fish } = this, f = fish.sp.fight;
     this.t += dt; this.stateT -= dt;
     const fresh = clamp(this.stamina / this.maxStamina);
+    // A heartbeat before a run, the rod tip nods. That is the time to let go of the reel.
+    if (this.old && this.grit > 0.05 && !this.warned && this.stateT < 0.55 && this.state === 'hold' && this.stamina > this.maxStamina * 0.06) { this.warned = 1; this.next = this.line > 5 && this.line < this.depth - 1 && rng.chance(0.22) ? 'charge' : 'run'; if (this.next === 'run') this.events.push({ type: 'nod' }); }
     if (this.stateT <= 0) {
-      if (this.state === 'run') {
+      this.warned = 0;
+      if (this.state === 'run' && this.old && this.grit > 0.15 && !this.again && fresh > 0.3 && rng.chance(0.25 + 0.3 * this.grit)) {      // a second run, right behind the first
+        this.again = true; this.stateT = rng.range(...f.runFor) * 0.8; this.spin *= -1; this.events.push({ type: 'again' });
+      } else if (this.state === 'run' || this.state === 'charge') {
+        this.again = false;
         this.state = 'hold';
-        this.stateT = rng.range(...f.runEvery) * (1.5 - 0.5 * fresh);
+        this.stateT = rng.range(...f.runEvery) * (1.5 - 0.5 * fresh) * (this.old ? 1 - 0.3 * this.grit : 1);
+      } else if (this.next === 'charge') { this.next = null; this.state = 'charge'; this.stateT = rng.range(1.5, 2.4); this.events.push({ type: 'charge' });
       } else if (this.stamina > this.maxStamina * 0.06) {
         this.state = 'run';
         this.stateT = rng.range(...f.runFor) * (0.45 + 0.55 * fresh);
@@ -40,8 +55,8 @@ export class Fight {
         this.events.push({ type: 'run' });
       } else this.stateT = 3;
     }
-    const running = this.state === 'run';
-    const vigor = 0.32 + 0.68 * fresh;
+    const running = this.state === 'run', charging = this.state === 'charge';
+    const vigor = this.diving ? 1 : 0.32 + 0.68 * fresh; if (!running) this.diving = false;
     let pull = this.power * vigor * (running ? 1 : f.style === 'anchor' ? 0.62 : 0.34);
     const shake = Math.sin(this.t * f.shakeHz * Math.PI * 2) * (0.6 + 0.4 * Math.sin(this.t * 1.7));
     pull *= 1 + shake * f.shake * (running ? 0.22 : 0.4) * vigor;
@@ -51,6 +66,7 @@ export class Fight {
     const reelPull = reel ? (0.8 + 0.5 * Math.sqrt(fish.weight)) * (running ? 1.8 : 1) : 0;
     let want = pull * (0.55 + 0.45 * lift) + reelPull + Math.max(0, liftVel) * (0.5 + 0.35 * Math.sqrt(fish.weight));
     if (!reel && !running && liftVel < -0.35) want *= 0.15;     // dropping the rod gives slack
+    if (charging) want = reel ? want * 0.6 : 0.05;       // it swims at you, and only the reel keeps up
     if (shaky) want = Math.max(0, want + shaky * (0.35 + 0.4 * Math.sqrt(fish.weight)) * Math.sin(this.t * 31) * Math.max(0, Math.sin(this.t * 2.3) + 0.3));
     this.tension += (want - this.tension) * Math.min(1, dt * 9);
 
@@ -73,12 +89,16 @@ export class Fight {
     this.stamina = Math.max(0, this.stamina - dt * (1 + might) * (0.22 * this.tension + (running ? 0.5 : 0.08)));
 
     // Too tight for too long parts the line. A loose line lets the hook fall out.
-    const over = this.tension / LINE_TEST;
-    this.strain = clamp(this.strain + dt * (over > 0.8 ? Math.min(0.55, 0.25 + (over - 0.8) * 2.2) : -0.7), 0, 1);
+    const over = this.tension / this.test, bite = this.old ? 0.75 : 0;
+    this.strain = clamp(this.strain + dt * (over > 0.8 ? Math.min(0.55 + bite, 0.25 + (over - 0.8) * (2.2 + 2 * bite)) : -0.7), 0, 1);
     this.worst = Math.max(this.worst, this.strain);
-    if (this.strain >= 1) return this.end('broke');
+    if (this.strain >= 1) return this.end(this.old && this.flesh < LINE_TEST * (1 - this.fray) ? 'pulled' : 'broke');
+    if (this.old && fish.sp.teeth) {
+      const was = this.fray; this.fray += dt * fish.sp.teeth * Math.max(0, this.tension - 2.2) * (running ? 1.6 : 1);
+      if (was < 0.16 && this.fray >= 0.16) this.events.push({ type: 'teeth' }); if (this.fray >= 0.5) return this.end('bitten');
+    }
     this.slackT = this.tension < 0.3 ? this.slackT + dt : Math.max(0, this.slackT - dt * 2);
-    if (this.slackT > 1.6 && rng.chance(dt * 0.6)) return this.end('spit');
+    if (this.old ? this.slackT > 1 && rng.chance(dt * (0.6 + 1.4 * this.grit) * (1.5 - this.hold)) : this.slackT > 1.6 && rng.chance(dt * 0.6)) return this.end('spit');
 
     this.side += this.spin * dt * (running ? 1.4 : 0.35);
     const far = Math.max(0, this.line - this.depth);
@@ -87,6 +107,8 @@ export class Fight {
     const was = this.atHole;
     this.atHole = this.line < (was ? 3.4 : 2.2);
     if (this.atHole && !was) this.events.push({ type: 'surface' });
+    // A good fish sees the light and goes back down, tired or not. It does this once.
+    if (this.old && this.atHole && !this.dived && this.grit > 0.18) { this.dived = this.diving = true; this.state = 'run'; this.stateT = rng.range(1.1, 1.7) + this.grit * 0.7; this.spin = rng.range(0.8, 1.6); this.line = Math.max(this.line, 3.5); this.stamina = Math.max(this.stamina, this.maxStamina * 0.16); this.events.push({ type: 'dive' }); }
     if (this.atHole && running && this.stamina > this.maxStamina * 0.3) this.line += f.runSpeed * dt * 0.8;
   }
 
