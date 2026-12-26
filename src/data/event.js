@@ -122,7 +122,7 @@ export const SLED = 6;                                           // things that 
 
 export const RUN = { lures: 2, bait: 9, money: 25, kit: ['chisel', 'flasher', 'chair'], cool: 1.94 };     // heat lost over the fishing hours
 
-// Said over the speakers, and shown on screen. A recording in src/voice named pa-<id> plays with it.
+// Said over the speakers. The words show on screen. The id marks a line as said.
 // Where the second half of the anthem recording starts, in seconds. A Quick event has no time for all of it.
 export const ANTHEM = { second: 34.05 };
 export const PA = {

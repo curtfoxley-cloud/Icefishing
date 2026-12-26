@@ -43,7 +43,7 @@ export const ShowUp = {
     if (o.kind === 'practice') { S.cleared = true; W.arrive(1e9); W.cheer = 0; } else { const from = o.kind === 'watch' ? 690 : E.set.full || run ? RULES.open : RULES.ceremony; C.to(from); W.arrive(from); this.setAir(airAt(y, from)); }
     this.ui.show('hud', true); this.ui.text('count', '0 landed'); this.world.faceHole();
     if (o.kind === 'practice') { G.setFloat(0); this.layTwo(); this.go('ready'); } else if (o.kind === 'watch') this.standAt(0, 30, 0); else if (E.set.full || run) this.standAt(LOT.x, LOT.z, 0); else { S.inside = S.cleared = true; G.setFloat(0); this.layTwo(); this.go('ready'); }
-    await this.world.warm(); this.entering = false; this.ui.hush(); f.classList.remove('on');
+    await this.world.warm(); this.world.prime(); this.entering = false; this.ui.hush(); f.classList.remove('on');
     if (o.kind === 'practice') this.ui.say(`Hole ${S.hole.n}. Practice as long as you like`, 5, '', 'No clock, no scale and no crowd until tomorrow'); else if (this.state === 'stroll') this.ui.say(o.kind === 'watch' ? 'Welcome to the bay' : 'Good morning from Gull Lake', 5, '', o.kind === 'watch' ? 'Look around. Follow the board. Try a brat' : 'Walk to the gate to check in');
     this.drawHud(true);
   },
@@ -83,11 +83,11 @@ export const ShowUp = {
   },
   // People run their fish in, a minute before the scale reads it.
   runIn() { const S = this.show, Q = S.C.queue, at = this.where(); while (S.ahead < Q.length && Q[S.ahead].t < S.C.t + 0.6) { const h = S.C.byId.get(Q[S.ahead++].who).hole; if (Math.hypot(h.x - at.x, h.z - at.z) < 60 && Q[S.ahead - 1].t > S.C.t) this.world.site.runner(h); } },
-  tell(text, id) { this.ui.text('pa-t', text); $('pa').classList.add('in'); this.paOff = 5.5; if (id) this.audio.voice(`pa-${id}`); },
-  announce([id, text], loud) { this.tell(text, id); if (loud && this.state !== 'fight') this.input.buzz(40, 0.4, this.set.haptics); },
+  tell(text) { this.ui.text('pa-t', text); $('pa').classList.add('in'); this.paOff = 5.5; },
+  announce([id, text], loud) { this.tell(text); if (loud && this.state !== 'fight') this.input.buzz(40, 0.4, this.set.haptics); },
   tickPA(dt) {
     const S = this.show, t = S.C.t; if (this.paOff > 0 && (this.paOff -= dt) <= 0) $('pa').classList.remove('in');
-    if (this.state === 'stroll') for (const v of VENDORS) { const p = PLACES[v.id], a = this.where(); if (Math.hypot(p.x - a.x, p.z - a.z) < 7 && !(S.called[v.id] > this.world.clock) && !(this.paOff > 0)) { S.called[v.id] = this.world.clock + 45; this.tell(`“${v.call}”`, `call-${v.id}`); } }
+    if (this.state === 'stroll') for (const v of VENDORS) { const p = PLACES[v.id], a = this.where(); if (Math.hypot(p.x - a.x, p.z - a.z) < 7 && !(S.called[v.id] > this.world.clock) && !(this.paOff > 0)) { S.called[v.id] = this.world.clock + 45; this.tell(`“${v.call}”`); } }
     if ((S.pa -= dt) > 0 || this.paOff > 0 || ['ceremony', 'weigh', 'awards', 'results', 'fight'].includes(this.state) || t >= 885) return; const list = t < RULES.ceremony ? PA.morning : t < RULES.end ? PA.contest : null; S.pa = this.rng.range(28, 55); if (!list) return;
     const left = list.filter(l => !S.seen.has(l[0])); if (left.length) { const l = left[this.rng.int(0, left.length - 1)]; S.seen.add(l[0]); this.announce(l); }
   },

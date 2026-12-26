@@ -10,6 +10,7 @@ import { lean } from './weather.js';
 // energy     jigging energy the fish likes, in feet of lure travel per second [low, high]
 // pause      seconds the lure must sit still before the fish commits [min, max]
 // strike     how the bite feels on the spring bobber
+// teeth      how fast it chews through a tight line. Only counts in Old Timer
 export const SPECIES = {
   walleye: {
     water: [13, 27], habitat: { reef: 1.5, sand: 1.1 },
@@ -52,6 +53,7 @@ export const SPECIES = {
     activity: { morning: 1.1, day: 1.1, night: 0.12 },
     energy: [1.4, 4.5], pause: [0, 1.6], wary: 0.2, nibbleRate: 0.08,
     strike: { kind: 'slam', window: 1.6, selfHook: 0.4 },
+    teeth: 0.012,
     fight: { strength: 1.1, stamina: 1.35, runSpeed: 7.5, runEvery: [2.6, 6], runFor: [1.0, 2.6], shake: 0.6, shakeHz: 2.2, style: 'runner' },
     note: 'Big lifts bring them in. Let the drag work.'
   },
@@ -173,6 +175,7 @@ export const SPECIES = {
     activity: { morning: 1.1, day: 1.0, night: 0.7 },
     energy: [1.2, 4.5], pause: [0, 2], wary: 0.45, nibbleRate: 0.05,
     strike: { kind: 'slam', window: 1.8, selfHook: 0.4 },
+    teeth: 0.009,
     fight: { strength: 0.85, stamina: 0.75, runSpeed: 8, runEvery: [3, 6.5], runFor: [1.0, 2.6], shake: 0.8, shakeHz: 1.8, style: 'runner' },
     note: 'Loosen the drag and take your time.'
   },

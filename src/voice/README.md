@@ -1,10 +1,8 @@
-# Voice lines
+# Recordings
 
-Put recordings here. Name each file after the phrase id in `src/data/phrases.js`, such as `uff-da.mp3`.
+These are the only recorded sounds in the game. There are no spoken lines. What people say shows as text on screen.
 
-`mp3`, `m4a`, `ogg` and `wav` all work. Keep each clip under three seconds, with no silence at the start.
-
-Run `npm run build`. The clips are packed into the game. A phrase with no clip still shows on screen.
+`npm run build` packs every `mp3`, `m4a`, `ogg` and `wav` file here into the game. The file name is the id the game plays it by.
 
 ## Loons
 
@@ -12,7 +10,7 @@ Run `npm run build`. The clips are packed into the game. A phrase with no clip s
 
 ## The Extravaganza
 
-Any of these can be added. A missing one is skipped, except the cannon, which the game then makes itself.
+A missing one is skipped, except the cannon, which the game then makes itself.
 
 | File | What it is |
 | --- | --- |
@@ -20,8 +18,6 @@ Any of these can be added. A missing one is skipped, except the cannon, which th
 | `cheer`, `clap` | A big cheer, and a smaller one |
 | `cannon` | The starting cannon |
 | `anthem` | The national anthem. The ceremony waits for it, up to 110 seconds. A Quick event starts at `ANTHEM.second` in `src/data/event.js` |
-| `pa-welcome`, `pa-go` and so on | The announcer. The ids are in `PA` in `src/data/event.js` |
-| `pa-call-grill`, `pa-call-coffee`, `pa-call-bait`, `pa-call-outfit` | Vendors calling out |
 
 Where the recordings come from:
 
