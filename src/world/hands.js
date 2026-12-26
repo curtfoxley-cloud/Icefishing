@@ -122,12 +122,13 @@ let mats; export function mittMaterials() {
 // A stand-in for a hand that is not sculpted yet. It has every part a real one has, because
 // a shape without normals makes the renderer build an extra shader at start.
 const blank = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(9, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(6, 2)); g.setIndex([0, 1, 2]); g.addGroup(0, 3, 0); return g; };
-// A hand closed around a round bar of this radius. hold: 'fist' or 'rod'.
+// A hand closed around a round bar of this radius. hold: 'fist' or 'rod'. A mug is hollow,
+// so it is cut out of the mitt. Otherwise the mitt shows inside when you tip it to drink.
 const bars = {};
 export function makeHand(side, radius, hold = 'fist') {
   const m = new THREE.Mesh(blank(), mittMaterials()); m.castShadow = true; m.frustumCulled = false; m.userData.side = side;
   // Sculpted the first time it is seen, so the game opens no slower.
-  if (radius) m.userData.sculpt = () => { m.geometry = bars[[side, radius, hold]] ??= handGeometry(side, { w: radius, h: radius, hold }); m.userData.sculpt = null; };
+  if (radius) m.userData.sculpt = () => { m.geometry = bars[[side, radius, hold]] ??= handGeometry(side, { w: radius, h: radius, hold, solid: radius > 0.03 && ((x, y, z) => Math.hypot(y - radius, z) - radius - 0.0022) }); m.userData.sculpt = null; };
   return m;
 }
 
