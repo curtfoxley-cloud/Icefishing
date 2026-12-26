@@ -6,6 +6,7 @@
 // fish    the species in the lake. Each entry can override `water` or `habitat` from
 //         species.js, and `rate` says how common the fish is here (1 is usual)
 // short   a shorter name for the map
+// water   its color under the ice, and how many feet you can see. For the underwater camera
 // roam    a school that travels between spots. See sim/roam.js
 // open    how hard the wind blows here: 1 is usual, less is sheltered. A spot can have its own
 // air     how common each kind of weather is, against the usual
@@ -32,6 +33,7 @@
 //         and `sun` there replaces the lake's
 export const LAKES = {
   lotw: {
+    water: { color: '#5f7d6a', see: 8 },
     name: 'Lake of the Woods', open: 1.2, at: [-94.9, 49.12], label: 'right',
     about: 'Big water on the Canadian border. Walleye country.',
     // No lake trout: they live in the deep Ontario bays, not down here by Baudette.
@@ -56,6 +58,7 @@ export const LAKES = {
     ]
   },
   superior: {
+    water: { color: '#3f8494', see: 15 },
     name: 'Lake Superior', open: 1.4, air: { fog: 1.6, heavy: 1.7, windy: 1.5 }, at: [-90.2, 47.3], label: 'below',
     about: 'Off Duluth, in sight of the Lift Bridge. Deep water, thin ice, and a harbor full of surprises.',
     fish: {
@@ -68,7 +71,7 @@ export const LAKES = {
     look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: -176, day: -113 } },
     spots: [
       // Inside the canal, looking back out at the bridge. Seen from here the town is on the left.
-      { id: 'harbor', name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.62, inside: true, open: 0.8, sun: { morning: 53, day: 123 } },
+      { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.62, inside: true, open: 0.8, sun: { morning: 53, day: 123 } },
       { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 0.4,
         scene: { ridge: 1, folk: [1, 1, 0, 0] } },
       { id: 'lester', name: 'River mouth', depth: 48, bottom: 'reef', ground: 'over rock off a river mouth', ice: [8, 13], view: 1.2,
@@ -82,6 +85,7 @@ export const LAKES = {
     ]
   },
   rice: {
+    water: { color: '#80713f', see: 7 },
     name: 'Rice Lake', open: 0.75, at: [-92.17, 47.01], label: 'left',
     about: 'A shallow reservoir north of Duluth, full of wild rice and quiet.',
     // Sizes and numbers follow state surveys of Wild Rice Reservoir.
@@ -102,13 +106,14 @@ export const LAKES = {
         scene: { rice: false, reeds: [-58, 24], off: [30, 0.45], folk: [1, 1, 80, 0] } },
       { id: 'flat', name: 'Sand flat', depth: 8, bottom: 'sand', ground: 'on a wide sand flat', ice: [18, 26], view: 2.7,
         scene: { rice: false, off: [180, 0.2], rise: 0.75, marks: [['landing', 32, 150]], folk: [1, 1, 0, 0] } },
-      { id: 'stumps', name: 'Stump field', depth: 9, bottom: 'reef', ground: 'over old drowned stumps', ice: [17, 25], view: -2.2, loons: true,
+      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 9, bottom: 'reef', ground: 'over old drowned stumps', ice: [17, 25], view: -2.2, loons: true,
         scene: { rice: false, stumps: true, banks: [[38, 96, 120, 16, 52]], marks: [['nest', -26, 84]], folk: [0.1, 2.4, -150, 0] } },
       { id: 'channel', name: 'Old channel', depth: 11, bottom: 'mud', ground: 'in the old river channel', ice: [14, 22], view: -1.0, loons: true,
         scene: { rice: [8, 7], banks: [[-66, 88, 110, 15, 53], [66, 92, 110, 15, 54]], folk: [0.1, 2.6, 24, 0] } }
     ]
   },
   minnetonka: {
+    water: { color: '#5f8f72', see: 11 },
     name: 'Lake Minnetonka', open: 0.7, air: { heavy: 0.7 }, at: [-93.58, 44.92], label: 'left',
     about: 'Bays and big houses west of Minneapolis. Bluegill, pike and a few surprises.',
     // Kinds, numbers and top sizes follow the 2022 state survey.
@@ -137,6 +142,7 @@ export const LAKES = {
     ]
   },
   leech: {
+    water: { color: '#5b8a72', see: 11 },
     name: 'Leech Lake', open: 1.1, at: [-94.4, 47.15], label: 'left',
     about: 'Wooded points, wide bays and humps. Fish the edges.',
     fish: {
@@ -160,6 +166,7 @@ export const LAKES = {
     ]
   },
   red: {
+    water: { color: '#8a6a3c', see: 6 },
     name: 'Upper Red Lake', open: 1.35, air: { windy: 1.8, fog: 0.7 }, at: [-94.75, 48.13], label: 'left',
     about: 'Flat, shallow and huge. A town of fish houses. Walleye all day.',
     // The big flat holds more walleye and perch than anything else. No lake trout: this water
@@ -186,6 +193,7 @@ export const LAKES = {
     ]
   },
   vermilion: {
+    water: { color: '#7b6a3a', see: 8.5 },
     name: 'Lake Vermilion', open: 0.65, air: { snow: 1.4, windy: 0.6 }, at: [-92.35, 47.88], label: 'right',
     about: '365 islands of granite and pine. Every bay hides a reef.',
     fish: {
@@ -211,6 +219,7 @@ export const LAKES = {
     ]
   },
   gull: {
+    water: { color: '#548d78', see: 12 },
     name: 'Gull Lake', open: 0.75, at: [-94.35, 46.45], label: 'left',
     about: 'Resorts under tall red pines. Easy walking and good company.',
     fish: {
@@ -234,6 +243,7 @@ export const LAKES = {
     ]
   },
   fish: {
+    water: { color: '#7f693c', see: 7 },
     name: 'Fish Lake', open: 0.8, at: [-92.43, 47.35], label: 'left',
     about: 'A winding reservoir north of Duluth. Walleye all day, crappie after dark.',
     // The Fish Lake Reservoir in St. Louis County. Most of it is shallow.
@@ -248,7 +258,7 @@ export const LAKES = {
     spots: [
       { id: 'bay', name: 'Back bay', depth: 5, bottom: 'weeds', ground: 'over weeds in a quiet back bay', ice: [20, 28], view: 2.6, loons: true, open: 0.6,
         scene: { stumps: false, reeds: [30, 22], islands: [], off: [-20, 0.35], banks: [[-26, 90, 130, 20, 111], [74, 104, 110, 19, 112]], road: false, folk: [0.3, 1.2, 120, 0] } },
-      { id: 'stumps', name: 'Stump flat', depth: 9, bottom: 'reef', ground: 'over stumps from before the dam', ice: [18, 26], view: 1.3, loons: true,
+      { id: 'stumps', litter: 'wood', name: 'Stump flat', depth: 9, bottom: 'reef', ground: 'over stumps from before the dam', ice: [18, 26], view: 1.3, loons: true,
         scene: { islands: [[-58, 170, 60, 17, 24, 0.84, 0.03]], marks: [['nest', 24, 82]], road: false, folk: [0.3, 1.4, -70, 0] } },
       { id: 'point', name: 'Island point', depth: 14, bottom: 'sand', ground: 'off the point of an island', ice: [16, 24], view: 0,
         scene: { stumps: false, islands: [], banks: [[-22, 90, 96, 21, 113, { rise: 0.16 }]], folk: [1, 1, 0, 0] } },
@@ -261,6 +271,7 @@ export const LAKES = {
     ]
   },
   pike: {
+    water: { color: '#4d8a80', see: 12.5 },
     name: 'Pike Lake', open: 0.75, at: [-92.43, 46.67], label: 'left',
     about: 'A small, deep lake near Twig. Walk out and earn it.',
     // The Pike Lake near Twig, northeast of Highway 53 in St. Louis County. There are many others.
@@ -285,6 +296,7 @@ export const LAKES = {
     ]
   },
   millelacs: {
+    water: { color: '#5c8a7c', see: 12.5 },
     name: 'Mille Lacs Lake', open: 1.3, air: { windy: 1.4 }, at: [-93.65, 46.22], label: 'right',
     about: 'A city on the ice. Thousands of houses, plowed streets, and walleye.',
     // Most walleye here are young and short of 17 inches, so most go back.
@@ -311,6 +323,7 @@ export const LAKES = {
     ]
   },
   winnie: {
+    water: { color: '#74804c', see: 8 },
     name: 'Lake Winnibigoshish', short: 'Big Winnie', open: 1.4, air: { windy: 1.9, fog: 0.7 }, at: [-94.2, 47.55], label: 'left',
     about: 'Big, windy and empty. Come for the jumbo perch.',
     // Perch travel in big schools here. When one moves off, go look for it. See sim/roam.js
@@ -326,7 +339,7 @@ export const LAKES = {
         scene: { banks: [[-32, 96, 170, 24, 141, { sand: 1, rise: 0.16 }]], reeds: [50, 32], road: false, folk: [1, 1, 60, 0] } },
       { id: 'ravens', name: 'Ravens Point', depth: 16, bottom: 'sand', ground: 'on sand and gravel', ice: [17, 23], view: 0.9,
         scene: { banks: [[42, 110, 190, 25, 142, { sand: 1, rise: 0.18 }]], marks: [['nest', 16, 104]], folk: [1, 1, 0, 0] } },
-      { id: 'timber', name: 'Old timber', depth: 19, bottom: 'mud', ground: 'by timber on the bottom', ice: [16, 22], view: -0.6,
+      { id: 'timber', litter: 'wood', name: 'Old timber', depth: 19, bottom: 'mud', ground: 'by timber on the bottom', ice: [16, 22], view: -0.6,
         scene: { banks: [[8, 150, 210, 21, 143, { sand: 1, rise: 0.12 }]], stumps: true, road: false, folk: [1, 1.4, -50, 0] } },
       { id: 'moses', name: 'Moses Bar', depth: 22, bottom: 'sand', ground: 'on the edge of a long bar', ice: [15, 21], view: -1.7,
         scene: { rise: 0.85, ridge: 0.7, folk: [1, 1.2, 0, 1] } },

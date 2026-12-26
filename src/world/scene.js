@@ -9,6 +9,7 @@ import { Rod, Auger, makeLure } from './tackle.js';
 import { Arm, fishHold, makeHand } from './hands.js';
 import { makeSnowfall, Bits, Breath } from './particles.js';
 import { makeFish } from './fish.js';
+import { Below } from './below.js';
 import { makeYard } from './yard.js';
 import { makeShanty } from './shanty.js';
 import { snowHeight } from './ground.js';
@@ -73,10 +74,15 @@ export class World {
   }
   // Flakes ride the wind. Moving the start as the speed changes keeps them from jumping.
   setGust(v) { const w = this.snow.userData, t = w.uT.value; w.uSlip.value += t * (w.uWind.value - v); w.uWind.value = v; }
+  model(id) { return (this.fishes[id] ??= (() => { const m = makeFish(id); m.visible = false; this.scene.add(m); return m; })()); }
+  // Lower the underwater camera. It is built the first time you ask for it.
+  async lower() {
+    if (this.below) return; const b = new Below(id => this.model(id)); await Promise.race([this.r.compileAsync(b.scene, b.cam).catch(() => {}), new Promise(done => setTimeout(done, 3000))]); this.below = b;
+  }
   setFish(id, inches) {
     if (this.fish) this.fish.visible = false;
     if (!id) { this.fish = null; return; }
-    const f = this.fish = (this.fishes[id] ??= (() => { const m = makeFish(id); this.scene.add(m); return m; })());
+    const f = this.fish = this.model(id); f.visible = true;
     this.fishLen = inches * 0.0254 * 1.06; f.scale.setScalar(this.fishLen); this.swam = false; this.from = null; f.visible = false; f.userData.tint('#ffffff'); this.phase = 0; this.sculpted = -8; f.userData.uni.uHold.value.set(9, 9, 0);
   }
   // g: snapshot of the game this frame
@@ -260,5 +266,5 @@ export class World {
     const was = [], T = this.tote ??= makeTote(this.cam); for (const r of [this.site.root, T.root]) r.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     this.render(); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
   }
-  render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); }
+  render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); if (this.peek && this.below) this.below.render(this.r, this.peek); }
 }

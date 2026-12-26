@@ -29,7 +29,7 @@
 
 <div id="fade"></div>
 <div id="hud" hidden>
-  <div id="depth"><div><b id="ft">0</b><span>ft down</span></div><canvas id="trace" aria-hidden="true"></canvas><span id="count">0 landed</span></div>
+  <div id="depth"><div><b id="ft">0</b><span>ft down</span></div><div id="screen"><canvas id="trace" aria-hidden="true"></canvas><i id="lens"></i><button id="b-view"><span></span><kbd class="p">View</kbd><kbd class="k">T</kbd></button></div><span id="count">0 landed</span></div>
   <button id="b-pause">Menu</button>
   <p id="say" role="status"><span id="say-t"></span><small id="say-s"></small></p>
   <div id="tens" hidden><div class="bar"><div id="tfill"></div><i id="tdrag"></i></div><p><span>Line tension</span><b id="tword">Good</b></p></div>
@@ -73,7 +73,7 @@
 <div id="settings" class="sheet" data-menu hidden><div>
   <h2>Settings</h2>
   <label>Bite help<input type="checkbox" data-set="assist" id="s-a"></label>
-  <label>Flasher<input type="checkbox" data-set="flasher" id="s-r"></label>
+  <label>Fish finder<select data-set="view" id="s-r"><option value="flasher">Flasher</option><option value="camera">Underwater camera</option><option value="off">None</option></select></label>
   <label>Frame rate<select data-set="fps" id="s-f"><option value="cool">Coolest phone</option><option value="auto">Balanced</option><option value="smooth">Smoothest</option></select></label>
   <label>Text size<input type="range" min="0.9" max="1.5" step="0.1" data-set="text" id="s-t"></label>
   <label>Look speed<input type="range" min="0.5" max="2" step="0.1" data-set="look" id="s-l"></label>
