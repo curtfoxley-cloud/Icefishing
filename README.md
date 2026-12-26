@@ -76,6 +76,7 @@ Pick one on the main menu or the pause screen. You can switch at any time.
 - `src/data/limits.js` holds what you may keep on each lake, from the 2026 Minnesota winter rules. Check it each year. `npm run limits` tests it.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.
+- `src/world/scenery.js` has two parts. The shore belongs to the lake and is built once. The place belongs to the spot and is built when the spot changes: islands, banks, rocks, reeds, neighbors, road and landmarks. Each spot's `scene` in `src/data/lakes.js` says what is there, and the top of that file explains the fields. The landmarks are in `src/world/marks.js`.
 - `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized, except the loons and the Extravaganza's crowd, cannon and anthem. Everything people say is text on screen. The loons are a public domain recording by the U.S. Fish and Wildlife Service. They call only at spots marked `loons` in `src/data/lakes.js`.
 - `src/world/duluth.js` draws the Lift Bridge, the canal lights and the town, set out in real metres.
 - `src/voice` holds those recordings. Its README says where each one came from. `npm run build` packs them in.
