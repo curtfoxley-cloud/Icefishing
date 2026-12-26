@@ -72,7 +72,7 @@ class Game {
   flashing() { return this.eyes === 'flasher'; }
   pickView(id = this.set.view) {
     const V = this.views; this.eyes = V.includes(id) ? id : V[0]; const next = V[(V.indexOf(this.eyes) + 1) % V.length], C = document.body.classList; C.toggle('flash', this.eyes === 'flasher'); C.toggle('lens', this.eyes === 'camera');
-    $('b-view').firstElementChild.textContent = { flasher: 'Flasher', camera: 'Camera', off: 'Turn off' }[next]; if (this.eyes === 'camera') this.world.lower();
+    $('b-view').firstElementChild.textContent = { flasher: 'Flasher', camera: 'Camera', off: 'Turn off' }[next]; if (this.eyes === 'camera') this.world.lower(boot.quiet);
   }
   nextView() { const V = this.views; this.set.view = V[(V.indexOf(this.eyes) + 1) % V.length]; $('s-r').value = this.set.view; this.pickView(); save(this.store); this.audio.tick(0.08); }
   // Feed the underwater camera, and say where on the screen it goes.

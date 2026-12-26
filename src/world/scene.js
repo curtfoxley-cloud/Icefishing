@@ -76,8 +76,9 @@ export class World {
   setGust(v) { const w = this.snow.userData, t = w.uT.value; w.uSlip.value += t * (w.uWind.value - v); w.uWind.value = v; }
   model(id) { return (this.fishes[id] ??= (() => { const m = makeFish(id); m.visible = false; this.scene.add(m); return m; })()); }
   // Lower the underwater camera. It is built the first time you ask for it.
-  async lower() {
-    if (this.below) return; const b = new Below(id => this.model(id)); await Promise.race([this.r.compileAsync(b.scene, b.cam).catch(() => {}), new Promise(done => setTimeout(done, 3000))]); this.below = b;
+  // quiet: build no shaders in the background. Some phones stop drawing when a page does.
+  async lower(quiet) {
+    if (this.below) return; const b = new Below(id => this.model(id)); if (!quiet) await Promise.race([this.r.compileAsync(b.scene, b.cam).catch(() => {}), new Promise(done => setTimeout(done, 3000))]); this.below = b;
   }
   setFish(id, inches) {
     if (this.fish) this.fish.visible = false;
