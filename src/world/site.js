@@ -57,7 +57,7 @@ const words = (g, text, x, y, size, color, weight = 800, max) => { g.font = `${w
 const plate = (bg, fg, lines, edge) => (g, w, h) => { g.fillStyle = bg; g.fillRect(0, 0, w, h); if (edge) { g.strokeStyle = edge; g.lineWidth = Math.max(4, h * 0.05); g.strokeRect(g.lineWidth / 2, g.lineWidth / 2, w - g.lineWidth, h - g.lineWidth); } const n = lines.reduce((a, l) => a + l[1], 0); let y = (h - n * h) / 2; for (const [t, k, c] of lines) { words(g, t, w / 2, y + k * h / 2, k * h * 0.82, c ?? fg, 800, w * 0.92); y += k * h; } };
 
 // A drilled hole seen from above: dark water, a wet rim, and the slush the auger threw up.
-function holeTexture() {
+export function holeTexture() {
   const S = 128, cv = document.createElement('canvas'); cv.width = cv.height = S; const g = cv.getContext('2d'), rng = makeRng(8), dot = (x, y, r, c) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
   const q = g.createRadialGradient(64, 64, 14, 64, 64, 62); q.addColorStop(0, 'rgba(150,186,206,.95)'); q.addColorStop(0.5, 'rgba(186,208,222,.6)'); q.addColorStop(1, 'rgba(205,222,234,0)'); g.fillStyle = q; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 150; i++) { const a = rng.next() * 7, d = 21 + Math.abs(rng.normal()) * 13; dot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, rng.range(1, 3.4), rng.chance(0.6) ? 'rgba(236,244,250,.9)' : 'rgba(150,182,202,.8)'); } dot(64, 64, 21, '#7fb0c4'); dot(64, 65, 19, '#0a2c3c'); dot(64, 67, 17, '#041722'); return tex(cv);

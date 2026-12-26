@@ -43,6 +43,12 @@ Each copy keeps its own journal. Settings, then "Move my journal", gives you a c
 
 To ship an update, raise `version` in both `package.json` and `app/deck/package.json`.
 
+## Perch Power Hour
+
+A ten minute event in late March, off Ravens Point on Lake Winnibigoshish. Pick the lake, then tap the red button on the main menu. Two schools of perch go from hole to hole, and you follow them. Kids on their feet mean fish. Ten perch in the pail is a good day.
+
+`src/data/perch.js` holds the numbers, `src/sim/schools.js` moves the schools, `src/event/perch.js` runs the day and `src/world/perchbay.js` draws it. `npm run perch` tests it. The button only shows when a lake with the id `winnie` exists.
+
 ## Easygoing or Old Timer
 
 Pick one on the main menu or the pause screen. You can switch at any time.

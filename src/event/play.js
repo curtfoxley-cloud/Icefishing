@@ -105,10 +105,11 @@ export const ShowUp = {
     if (S.pail) return S.pail.life > 0 ? { ...PLACES.scale, label: 'Scale' } : null; if (!S.inside) return { ...PLACES.gate, label: 'Gate' }; if (S.goal) return S.goal; if (S.kind === 'watch' || S.C.t >= RULES.end) return null; return { x: S.hole.x, z: S.hole.z + 0.6, label: `Hole ${S.hole.n}` };
   },
   point(q) {
-    const el = $('mark'), a = this.where(); if (!q) return void (el.hidden = true); const d = Math.hypot(q.x - a.x, q.z - a.z), w = this.world.clock < (this.wayAt ?? 0) && this.way ? this.way : wayTo(a, q), dx = w.x - a.x, dz = w.z - a.z; if (d < 2.2) return void (el.hidden = true); if (w !== this.way) { this.way = w; this.wayAt = this.world.clock + 0.2; }
+    const el = $('mark'), a = this.where(); if (!q) return void (el.hidden = true); const d = Math.hypot(q.x - a.x, q.z - a.z), w = this.world.clock < (this.wayAt ?? 0) && this.way ? this.way : this.perch ? q : wayTo(a, q), dx = w.x - a.x, dz = w.z - a.z; if (d < 2.2) return void (el.hidden = true); if (w !== this.way) { this.way = w; this.wayAt = this.world.clock + 0.2; }
     const off = wrap(Math.atan2(-dx, -dz) - this.world.look.x), half = this.world.halfWidth(), side = Math.abs(off) > half * 0.9, x = clamp(0.5 - 0.5 * Math.tan(clamp(off, -1.4, 1.4)) / Math.tan(half), 0.1, 0.9); el.hidden = false; el.style.left = (side ? (off > 0 ? 12 : 88) : x * 100) + '%'; this.ui.text('mark', side ? (off > 0 ? `‹ ${q.label}` : `${q.label} ›`) : `${q.label}, ${feet(d)}`);
   },
   on_stroll(dt, inp, act, g) {
+    if (this.perch) return this.strollPerch(dt, inp, act, g);
     const R = this.run, W = this.world, S = this.show, push = Math.max(inp.act && this.input.device !== 'pad' ? 1 : 0, inp.fwd) * clamp(this.t * 3);
     if (R.update(dt, W.look.x, push, false, PACE)) { this.audio.crunch(0, 0.16); this.input.buzz(8, 0.1, this.set.haptics); } W.site.block(R); const a = this.where();
     if (!S.inside && a.z < 126.4) { R.z = 126.4 - W.base.z; if (!this.tips.gate) { this.tips.gate = true; this.ui.say('Check in at the gate first', 3); } }
