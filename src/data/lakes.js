@@ -205,8 +205,8 @@ export const LAKES = {
   },
   pike: {
     name: 'Pike Lake', open: 0.75, at: [-92.43, 46.67], label: 'left',
-    about: 'A small, deep lake by Hermantown. Walk out and earn it.',
-    // The Pike Lake by Hermantown, in St. Louis County. There are many others.
+    about: 'A small, deep lake near Twig. Walk out and earn it.',
+    // The Pike Lake near Twig, northeast of Highway 53 in St. Louis County. There are many others.
     fish: {
       pike: { rate: 1.9, water: [5, 38], habitat: { weeds: 2, reef: 1.8, sand: 1.6, mud: 1 }, size: { median: 24.5, spread: 0.17, max: 41 } }, walleye: { water: [12, 36], rate: 0.8, size: { median: 15.8, spread: 0.19, max: 27 } },
       perch: { water: [6, 38], rate: 1.15, size: { median: 7.3, spread: 0.17, max: 10.5 } }, eelpout: { water: [20, 62], habitat: { mud: 1.4, reef: 1.2, sand: 1 }, rate: 1.1 }, crappie: { water: [8, 34], rate: 0.4 },
