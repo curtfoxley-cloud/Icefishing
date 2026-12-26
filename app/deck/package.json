@@ -1,0 +1,40 @@
+{
+  "name": "icebound",
+  "productName": "Icebound",
+  "version": "0.3.0",
+  "private": true,
+  "description": "North Country: Icebound, an ice fishing game",
+  "author": "North Country",
+  "main": "main.cjs",
+  "scripts": {
+    "dist": "electron-builder --linux AppImage --x64 --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.2",
+    "electron-builder": "^26.18.0"
+  },
+  "build": {
+    "appId": "com.northcountry.icebound",
+    "files": [
+      "main.cjs",
+      "preload.cjs",
+      "icebound.html",
+      "icon.png"
+    ],
+    "directories": {
+      "output": "../../dist/deck"
+    },
+    "artifactName": "Icebound-SteamDeck.AppImage",
+    "electronLanguages": [
+      "en-US"
+    ],
+    "linux": {
+      "category": "Game",
+      "icon": "icon.png",
+      "target": "AppImage",
+      "syncDesktopName": true
+    },
+    "publish": null
+  },
+  "desktopName": "icebound.desktop"
+}

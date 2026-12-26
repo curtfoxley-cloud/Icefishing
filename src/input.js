@@ -16,6 +16,7 @@ export class Input {
     surface.addEventListener('contextmenu', e => e.preventDefault());
     addEventListener('keydown', e => {
       if (e.code === 'Escape') { this.set('keys'); this.hits.add('pause'); return; }
+      if (e.target.tagName === 'TEXTAREA') return;
       if (this.menuOpen()) { if (/^Arrow|^Tab/.test(e.code)) { this.set('keys'); if (e.code !== 'Tab' && document.activeElement?.type !== 'range') { this.nav(e.code === 'ArrowDown' || e.code === 'ArrowRight' ? 1 : -1); e.preventDefault(); } } return; }
       const k = KEYS[e.code]; if (!k) return; e.preventDefault(); this.set('keys'); if (!this.keys[k]) this.hits.add(k); this.keys[k] = true;
     });
@@ -59,7 +60,7 @@ export class Input {
 
   nav(d) {
     const box = [...document.querySelectorAll('[data-menu]')].filter(x => !x.hidden).at(-1); if (!box) return;
-    const items = [...box.querySelectorAll('button,input,select,li[tabindex]')].filter(x => !x.disabled && x.offsetParent); const i = items.indexOf(document.activeElement); const main = box.querySelector('#go'); if (i < 0 && main) return main.focus({ focusVisible: true });
+    const items = [...box.querySelectorAll('button,input,select,textarea,li[tabindex]')].filter(x => !x.disabled && x.offsetParent); const i = items.indexOf(document.activeElement); const main = box.querySelector('#go'); if (i < 0 && main) return main.focus({ focusVisible: true });
     items[(i + d + items.length + (i < 0 && d < 0 ? 1 : 0)) % items.length]?.focus({ focusVisible: true });
   }
   adjust(d) {

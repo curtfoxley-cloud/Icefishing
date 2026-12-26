@@ -19,7 +19,7 @@
     <p id="air"></p>
     <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
     <button id="go" class="main">Walk out and fish</button>
-    <div class="row"><button data-open="map">Lake map</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div>
+    <div class="row"><button data-open="map">Lake map</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
   </section>
   <div class="spots" id="spots" role="group" aria-label="Where to fish"></div>
 </main>
@@ -53,7 +53,7 @@
   <h2>Taking a break</h2>
   <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
   <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
-  <button id="resume" class="main">Back to fishing</button><button data-open="move">Try another spot</button><div class="row"><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div><button id="leave">Walk back in</button>
+  <button id="resume" class="main">Back to fishing</button><button data-open="move">Try another spot</button><div class="row"><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div><button id="leave">Walk back in</button><button data-quit hidden>Quit game</button>
 </div></div>
 
 <div id="settings" class="sheet" data-menu hidden><div>
@@ -73,6 +73,16 @@
     <div class="p"><dt>Jig</dt><dd>Right stick</dd><dt>Look around</dt><dd>Left stick</dd><dt>Set hook, land</dt><dd>A</dd><dt>Reel, let out</dt><dd>X, LB</dd><dt>Drag, lure</dt><dd>LT, RT</dd><dt>Second rod</dt><dd>Y</dd></div>
     <div class="k"><dt>Jig</dt><dd>Drag the mouse, or W</dd><dt>Look around</dt><dd>Right-drag, or A and D</dd><dt>Set hook, land</dt><dd>Space</dd><dt>Reel, let out</dt><dd>R, F</dd><dt>Drag, lure</dt><dd>Q, E</dd><dt>Second rod</dt><dd>G</dd></div>
   </dl>
+  <button data-open="carry">Move my journal</button>
+  <button data-close class="main">Done</button>
+</div></div>
+
+<div id="carry" class="sheet" data-menu hidden><div>
+  <h2>Move my journal</h2>
+  <p>Each copy of the game keeps its own journal. This code holds yours. Copy it here, then paste it into the other copy.</p>
+  <textarea id="y-code" rows="3" spellcheck="false" autocomplete="off" aria-label="Journal code"></textarea>
+  <p id="y-say" role="status"></p>
+  <div class="row"><button id="y-copy">Copy my journal</button><button id="y-load">Load this code</button></div>
   <button data-close class="main">Done</button>
 </div></div>
 

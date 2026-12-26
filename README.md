@@ -17,6 +17,16 @@ npm run build      # writes dist/icebound.html
 
 `dist/icebound.html` is one file with nothing beside it. Open it in a browser. It plays offline.
 
+## Install it
+
+**Android.** `tools/build-android.sh` writes `dist/icebound.apk`. It is a small native app around the same HTML file. It has no internet permission. The script's comments list what it needs.
+
+**Steam Deck.** `tools/build-deck.sh` writes `dist/deck/Icebound-SteamDeck.AppImage`. It wraps the same file with Electron. In Desktop Mode, make it executable and add it to Steam as a non-Steam game.
+
+Each copy keeps its own journal. Settings, then "Move my journal", gives you a code to paste into another copy.
+
+To ship an update, raise `version` in both `package.json` and `app/deck/package.json`.
+
 ## Controls
 
 | Action | Touch | Steam Deck / gamepad | Keyboard and mouse |
