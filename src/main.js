@@ -38,7 +38,7 @@ class Game {
     $('y-copy').addEventListener('click', () => this.copyJournal()); $('y-load').addEventListener('click', () => this.loadJournal()); $('y-code').addEventListener('input', () => this.calm()); $('y-code').addEventListener('focus', () => $('y-code').select());
     // Only the Steam Deck build has a window to close.
     if (window.icebound?.quit) document.querySelectorAll('[data-quit]').forEach(b => { b.hidden = false; b.addEventListener('click', () => window.icebound.quit()); });
-    $('l-go').addEventListener('click', () => { const id = this.pin; this.close(); this.setLake(id); });
+    $('l-go').addEventListener('click', () => { const id = this.pin; if (this.state !== 'menu') this.toMenu(); this.close(); this.setLake(id); });
     $('air').addEventListener('click', () => { this.audio.start(); this.setAir(WEATHER_IDS[(WEATHER_IDS.indexOf(this.air) + 1) % WEATHER_IDS.length]); });
     $('go').addEventListener('click', () => { this.audio.start(); this.begin(); });
     $('b-pause').addEventListener('click', () => this.pause(true)); $('resume').addEventListener('click', () => this.pause(false)); $('leave').addEventListener('click', () => this.toMenu());

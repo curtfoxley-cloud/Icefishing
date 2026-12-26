@@ -40,8 +40,7 @@ h2{font-size:1.7rem;font-weight:750;line-height:1.1}
 #depth div{display:flex;align-items:baseline;gap:7px}#ft{font-size:2.5rem;font-weight:750;line-height:1;font-variant-numeric:tabular-nums}
 #trace{width:150px;height:clamp(70px,21vh,170px);display:block;margin:6px 0;background:rgba(12,24,38,.5);border-radius:8px}
 #count{font-weight:600}
-#b-pause{position:absolute;right:var(--pad);top:max(14px,env(safe-area-inset-top));width:48px;padding:0;display:grid;grid-auto-flow:column;place-content:center;gap:5px}
-#b-pause i{width:5px;height:17px;background:currentColor;border-radius:1px}
+#b-pause{position:absolute;right:var(--pad);top:max(14px,env(safe-area-inset-top));padding:0 18px}
 #say{position:absolute;left:50%;top:max(20px,env(safe-area-inset-top));transform:translate(-50%,-8px);max-width:min(54vw,560px);text-align:center;font-size:1.3rem;font-weight:650;opacity:0;transition:opacity .25s,transform .25s;text-shadow:0 1px 3px rgba(8,18,32,.75),0 0 18px rgba(8,18,32,.7);text-wrap:balance}
 #say.in{opacity:1;transform:translate(-50%,0)}#say.big{font-size:2rem;font-weight:800}
 #fade{position:fixed;inset:0;background:#0c1826;opacity:0;pointer-events:none;transition:opacity .3s}#fade.on{opacity:1}
