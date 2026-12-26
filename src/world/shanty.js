@@ -45,7 +45,7 @@ function emberTexture(wood) {
 // The tools a house is built with. A material can be a color, which is painted into one
 // shared mesh, or a color from `solid`, which also throws a shadow, or a real material.
 function toolbox(group, R, glass) {
-  let parts = new Map(); const skins = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), tint = new THREE.Color(), paint = new THREE.MeshLambertMaterial({ vertexColors: true }), paintCast = paint.clone();
+  let parts = new Map(); const skins = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), tint = new THREE.Color(), paint = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: '#1f150d' }), paintCast = paint.clone();
   const put = (geo, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => {
     const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.clearGroups(); g.applyMatrix4(M.compose(V(x, y, z), Q.setFromEuler(E.set(rx, ry, rz)), V(1, 1, 1)));
     let key = m; if (!m.isMaterial) { const color = m.solid ?? m, n = g.attributes.position.count, a = new Float32Array(n * 3); tint.set(color); for (let i = 0; i < n; i++) a.set([tint.r, tint.g, tint.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); key = m.solid ? paintCast : paint; }

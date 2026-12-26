@@ -36,9 +36,26 @@ function radio(b, x, y, z, color = '#c9b48a') { const { put, box, cyl } = b; put
 function pail(b, x, z, color, lid = DARK) { const { put, cyl } = b, F = b.R.floor + (b.R.floor ? 0 : 0.03); put(cyl(0.13, 0.115, 0.27, 26), color, x, F + 0.135, z); put(cyl(0.137, 0.137, 0.03, 26), lid, x, F + 0.285, z); put(new THREE.TorusGeometry(0.1, 0.005, 6, 20, PI), HOOK, x, F + 0.3, z, 0, 0.6); }
 function tackleBox(b, x, z, color = '#2a5242', top = '#1d3a30') { const F = b.R.floor + (b.R.floor ? 0 : 0.03); b.put(b.box(0.24, 0.17, 0.42), color, x, F + 0.085, z); b.put(b.box(0.25, 0.05, 0.43), top, x, F + 0.185, z); }
 // A coat on a hook. `side` is -1 for the left wall and 1 for the right.
-function coat(b, side, z, color, hood, y = 1.47) {
-  const { put, box, R } = b, x = side < 0 ? R.x0 : R.x1, k = -side, c = new THREE.CylinderGeometry(0.1, 0.24, 0.66, 14, 1); c.scale(0.5, 1, 1); put(c, color, x + k * 0.12, y, z); const h = new THREE.SphereGeometry(0.11, 14, 10); h.scale(0.55, 0.8, 1.15); put(h, hood, x + k * 0.12, y + 0.33, z); put(box(0.012, 0.6, 0.02), DARK, x + k * 0.235, y - 0.01, z, 0, 0, k * 0.1);
-  for (const s of [-1, 1]) put(new THREE.CylinderGeometry(0.05, 0.058, 0.56, 10), color, x + k * 0.13, y - 0.02, z + s * 0.23, -s * 0.12);
+// A coat on a peg, painted on cloth that bows out from the wall. `look` is its cloth, a
+// second color for the checks (or none), its collar and its lining.
+function coat(b, side, z, look, y = 1.4) {
+  const { put, cyl, mesh, canvas, texture, R } = b, [cloth, check, collar, lining] = look, x = side < 0 ? R.x0 : R.x1, k = -side, w = 0.66, h = 0.8, [cv, g] = canvas(512, 620);
+  const shape = (pts, fill) => { g.beginPath(); pts.forEach(([a, c], i) => { const [p, q] = pts[(i + 1) % pts.length]; if (!i) g.moveTo((a + p) / 2, (c + q) / 2); else g.quadraticCurveTo(a, c, (a + p) / 2, (c + q) / 2); }); g.quadraticCurveTo(...pts[0], (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2); g.closePath(); g.fillStyle = fill; g.fill(); };
+  const checks = () => { if (!check) return; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.62; g.fillStyle = check; for (let i = 0; i < 640; i += 68) { g.fillRect(i, 0, 34, 620); g.fillRect(0, i, 512, 34); } g.restore(); };
+  const line = (pts, wide, color) => { g.strokeStyle = color; g.lineWidth = wide; g.lineCap = g.lineJoin = 'round'; g.beginPath(); pts.forEach(([a, c], i) => (i ? g.lineTo(a, c) : g.moveTo(a, c))); g.stroke(); };
+  const both = f => { f(); g.save(); g.translate(512, 0); g.scale(-1, 1); f(); g.restore(); }, fold = 'rgba(20,12,8,.42)';
+  both(() => shape([[190, 92], [120, 118], [66, 190], [26, 400], [18, 520], [30, 540], [96, 548], [108, 530], [126, 380], [170, 240]], cloth));     // sleeves
+  shape([[200, 70], [312, 70], [392, 120], [402, 300], [414, 590], [400, 606], [112, 606], [98, 590], [110, 300], [120, 120]], cloth);              // body
+  checks();
+  both(() => { line([[134, 200], [122, 390], [106, 530]], 6, fold); line([[22, 506], [104, 516]], 7, fold); });                                       // where sleeve meets body, and cuff
+  shape([[214, 74], [298, 74], [280, 300], [276, 612], [238, 612], [232, 300]], lining);                                                             // hanging open
+  line([[226, 130], [234, 330], [240, 604]], 5, fold); line([[286, 130], [278, 330], [274, 604]], 5, fold);
+  both(() => { shape([[250, 60], [196, 62], [170, 104], [206, 178], [232, 150], [246, 100]], collar); line([[180, 110], [208, 170], [232, 146]], 4, fold); line([[142, 432], [206, 432], [206, 512], [142, 512], [142, 432]], 5, fold); line([[142, 452], [206, 452]], 4, fold); });
+  for (let i = 0; i < 4; i++) { g.fillStyle = '#e9dcbc'; g.beginPath(); g.arc(218 + i * 2, 236 + i * 92, 9, 0, 7); g.fill(); }
+  line([[238, 66], [256, 34], [274, 66]], 8, collar);                                                                                                  // the loop
+  const geo = new THREE.PlaneGeometry(w, h, 14, 1), at = geo.attributes.position; for (let i = 0; i < at.count; i++) { const u = at.getX(i) / w * 2; at.setZ(i, (1 - u * u) * (at.getY(i) < 0 ? 0.085 : 0.05)); } geo.computeVertexNormals();
+  const map = texture(cv); mesh(geo, new THREE.MeshLambertMaterial({ map, emissive: '#fff', emissiveMap: map, emissiveIntensity: 0.16, alphaTest: 0.5, side: THREE.DoubleSide }), x + k * 0.075, y, z, k * PI / 2);
+  put(b.box(0.03, 0.09, 0.34), '#d9b07a', x + k * 0.06, y + h / 2 - 0.03, z); put(cyl(0.013, 0.016, 0.1, 10), '#f0d9a8', x + k * 0.12, y + h / 2 - 0.035, z, 0, 0, PI / 2);
 }
 function bench(b, side, z, len, wood, cushion, h = 0.42) { const { put, box, R } = b, x = side < 0 ? R.x0 + 0.21 : R.x1 - 0.21; put(box(0.42, 0.05, len), wood, x, R.floor + h, z); put(box(0.42, 0.07, len - 0.1), cushion, x, R.floor + h + 0.06, z); for (const s of [-1, 1]) put(box(0.36, h - 0.02, 0.05), wood, x, R.floor + (h - 0.02) / 2, z + s * (len / 2 - 0.05)); }
 // Short rods standing in a rack on a side wall
@@ -76,7 +93,7 @@ export const HOUSES = {
       b.shell({ wall, roof: b.skin(b.boards('#a67a4a', 'rgba(60,32,12,.6)', 8, 6)), floor: b.skin(b.boards('#8b6a47', 'rgba(40,24,12,.75)', 6, 5, { across: true }), { cast: false }), trim, front: [0, 0.98, 1.6, 0.62], left: win, right: win, beams: [-2.35, -0.9, 0.4] });
       tileHeater(b, -1.08, -2.55); put(cyl(0.11, 0.11, 0.3), '#dfe3e2', -1.24, R.floor + 0.15, -1.95); put(cyl(0.035, 0.05, 0.08), HOOK, -1.24, R.floor + 0.34, -1.95);
       put(box(1.75, 0.035, 0.2), trim, 0.28, R.floor + 0.8, R.z0 + 0.12); const y = R.floor + 0.818, z = R.z0 + 0.12; thermos(b, 0.98, y, z); mug(b, 0.8, y, z, '#2f5d8a'); mug(b, 0.67, y, z, '#9c3428'); radio(b, -0.32, y, z - 0.02);
-      bench(b, 1, 0.1, 1.5, '#b9ab8c', '#6d2f33'); bench(b, -1, 0.2, 1.3, '#b9ab8c', '#6d2f33'); put(box(0.03, 0.05, 0.7), trim, R.x1 - 0.02, 1.86, -0.35); coat(b, 1, -0.5, '#ff5a1a', '#c9431a'); tackleBox(b, -1.24, -0.95); pail(b, 1.18, -1.45, '#d9b23a'); lid(b, 0.8, -0.8); lid(b, -0.8, -0.8); rodRack(b, -1, -0.45, ['#9c3428', '#4a7f9c', DARK, '#ff5a1a'], trim);
+      bench(b, 1, 0.1, 1.5, '#b9ab8c', '#6d2f33'); bench(b, -1, 0.2, 1.3, '#b9ab8c', '#6d2f33'); coat(b, 1, -0.5, ['#f26a22', null, '#3d4650', '#59636d'], 1.42); tackleBox(b, -1.24, -0.95); pail(b, 1.18, -1.45, '#d9b23a'); lid(b, 0.8, -0.8); lid(b, -0.8, -0.8); rodRack(b, -1, -0.45, ['#9c3428', '#4a7f9c', DARK, '#ff5a1a'], trim);
       b.bake(); const rig = new THREE.Group(), body = '#c98a1e', sash = '#1c2733', s = new THREE.Shape(); s.moveTo(-2.1, 0.55); s.lineTo(-2.1, 1.0); s.quadraticCurveTo(-1.9, 1.25, -1.25, 1.32); s.quadraticCurveTo(-0.95, 1.95, -0.3, 2.0); s.lineTo(1.3, 1.95); s.quadraticCurveTo(2.1, 1.8, 2.15, 0.55); s.closePath();
       put(new THREE.ExtrudeGeometry(s, { depth: 1.5, bevelEnabled: true, bevelSize: 0.09, bevelThickness: 0.12, bevelSegments: 3, curveSegments: 10 }), body, 0, 0, -0.75);
       for (const x of [-0.55, 0.05, 0.65, 1.25]) for (const z of [-0.88, 0.88]) put(cyl(0.19, 0.19, 0.03, 22), sash, x, 1.55, z, PI / 2);
@@ -122,7 +139,7 @@ export const HOUSES = {
       // Snow banked on the skirt keeps the wind out
       const rng = makeRng(9); for (const [x, z, w, d] of [[X0 + 0.11, -1.1, 0.16, 3.9], [X1 - 0.11, -1.1, 0.16, 3.9], [0, -2.87, 2.2, 0.16]]) { const g = new THREE.CapsuleGeometry(0.13, Math.max(w, d) - 0.26, 4, 18); if (w > d) g.rotateZ(PI / 2); else g.rotateY(PI).rotateX(PI / 2); g.scale(1, 0.75, 1); put(g, '#dfe8f0', x, 0.05 + rng.range(0, 0.02), z); }
       // The sled it folds into, with its seat, behind you
-      put(box(1.7, 0.3, 0.72), '#16181b', 0, 0.17, 0.42); put(box(1.76, 0.03, 0.78), '#24272b', 0, 0.33, 0.42); for (const x of [-0.42, 0.42]) { put(box(0.56, 0.08, 0.42), '#24272b', x, 0.44, 0.46); put(box(0.56, 0.42, 0.07), '#24272b', x, 0.66, 0.7); }
+      put(box(1.7, 0.3, 0.72), '#16181b', 0, 0.17, 0.42); put(box(1.76, 0.03, 0.78), '#24272b', 0, 0.33, 0.42); for (const x of [-0.42, 0.42]) { put(box(0.56, 0.08, 0.42), '#7f8b96', x, 0.44, 0.46); put(box(0.56, 0.42, 0.07), '#7f8b96', x, 0.66, 0.7); put(box(0.56, 0.09, 0.075), '#d9772e', x, 0.78, 0.699); }
       buddy(b, -0.84, -1.62, 0.95); pail(b, 0.86, -1.75, '#e2e4e0', '#c96a1e'); tackleBox(b, 0.88, -1.05, '#31343a', '#c96a1e'); thermos(b, 0.8, 0.03, -2.3); put(cyl(0.05, 0.05, 0.36, 14), '#b3372a', -0.86, 0.12, -1.05, PI / 2 - 0.15, 0.3);
       // Ice picks and a rope hang within reach. This is Superior.
       put(new THREE.TorusGeometry(0.11, 0.018, 8, 26), '#e0b23c', X1 - 0.05, 1.42, -0.95, 0, PI / 2); put(new THREE.TorusGeometry(0.1, 0.018, 8, 26), '#e0b23c', X1 - 0.08, 1.41, -0.93, 0, PI / 2 + 0.1); for (const z of [-0.72, -0.64]) { put(cyl(0.014, 0.014, 0.12, 10), '#c8472b', X1 - 0.05, 1.36, z); put(cyl(0.002, 0.004, 0.05, 6), HOOK, X1 - 0.05, 1.28, z); }
@@ -144,7 +161,7 @@ export const HOUSES = {
       // Season tallies in pencil, and a sign with a sense of humor
       b.picture(0.42, 0.5, 256, R.x0 + 0.004, 1.42, -0.75, PI / 2, (g, W, H) => { g.drawImage(cv, 0, 0, W, H); g.fillStyle = g.strokeStyle = '#3a3532'; g.lineWidth = 3; g.font = '24px cursive'; ['walleye', 'pike', 'crappie', 'excuses'].forEach((t, i) => { const y = 44 + i * 72; g.fillText(t, 14, y); const n = [7, 4, 11, 24][i]; for (let k = 0; k < n; k++) { const q = 20 + (k % 5 === 4 ? k - 4 : k) * 8.6 + (k / 5 | 0) * 6; g.beginPath(); if (k % 5 === 4) { g.moveTo(q - 6, y + 34); g.lineTo(q + 32, y + 14); } else { g.moveTo(q, y + 12); g.lineTo(q + 1, y + 36); } g.stroke(); } }); });
       sign(b, 'RICE LAKE YACHT CLUB', 0.74, 0.12, 0.28, 0.9, R.z0 + 0.09, 0, { board: '#e6dcc4', ink: '#2f4a5e', font: 'bold 38px Georgia,serif' });
-      put(box(0.36, 0.03, 0.16), stud, 0.92, F + 0.75, R.z0 + 0.16); thermos(b, 0.98, F + 0.765, R.z0 + 0.16, '#7d2f28'); mug(b, 0.82, F + 0.765, R.z0 + 0.17, '#e8e8e4'); pail(b, 0.94, -1.5, '#e2e4e0', '#4d6b52'); tackleBox(b, 0.96, -0.85, '#7a7f84', '#5b6066'); bench(b, 1, 0.25, 1.1, '#d2ab74', '#4d5a3c'); coat(b, -1, 0.05, '#5b4a34', '#463826', 1.4);
+      put(box(0.36, 0.03, 0.16), stud, 0.92, F + 0.75, R.z0 + 0.16); thermos(b, 0.98, F + 0.765, R.z0 + 0.16, '#7d2f28'); mug(b, 0.82, F + 0.765, R.z0 + 0.17, '#e8e8e4'); pail(b, 0.94, -1.5, '#e2e4e0', '#4d6b52'); tackleBox(b, 0.96, -0.85, '#7a7f84', '#5b6066'); bench(b, 1, 0.25, 1.1, '#d2ab74', '#4d5a3c'); coat(b, -1, 0.05, ['#c9382c', '#2a1a1a', '#ead9b4', '#d8c08e'], 1.36);
       put(cyl(0.012, 0.012, 0.09, 8), HOOK, 0.36, R.top - 0.06, -1.6); return { lamp: near(lantern(b, 0.36, 1.66, -1.6)), lampColor: '#ffbf73', bright: 0.92, halo: 0.6, trophy: [0.28, 1.76, R.z0 + 0.02, 0.86], board: '#8f6a3e', cover: cover(b, '#c79f67', '#6b4a2e') };
     }
   },
@@ -189,7 +206,7 @@ export const HOUSES = {
       snap(0.2, 0.26, -0.74, 1.42, R.z0 + 0.02, 0, '#d8d2bc', '#efe9d8', [[0.35, 1], [0.68, 0.7]]); snap(0.28, 0.2, R.x1 - 0.02, 1.52, -0.72, -PI / 2, '#cfd6d2', '#ece8da', [[0.25, 0.8], [0.5, 0.9], [0.75, 0.6]]); snap(0.18, 0.24, R.x1 - 0.02, 1.48, -0.36, -PI / 2, '#d6ccb0', '#e9e2cc', [[0.5, 1]]); snap(0.24, 0.18, R.x0 + 0.02, 1.5, -0.7, PI / 2, '#c9d2d6', '#efece2', [[0.4, 0.8], [0.62, 0.8]]);
       sign(b, 'GRANDPA\'S HOUSE\nEST. 1961', 0.5, 0.17, R.x0 + 0.03, 1.22, -0.35, PI / 2, { font: 'bold 44px Georgia,serif' });
       put(box(1.5, 0.035, 0.18), cream, 0.45, F + 0.88, R.z0 + 0.12); const y = F + 0.898, sz = R.z0 + 0.12; radio(b, 0.95, y, sz, '#6b3a26'); mug(b, 0.62, y, sz, '#4a7f9c'); mug(b, 0.49, y, sz + 0.01, '#e8e8e4'); put(cyl(0.06, 0.06, 0.13, 18), '#9c3428', 0.22, y + 0.065, sz); put(cyl(0.062, 0.062, 0.014, 18), '#e0b23c', 0.22, y + 0.135, sz);
-      bench(b, 1, 0.1, 1.5, '#5d7a5c', '#8a6a4a'); const Q = ['#9c3428', '#d9b23a', '#33506b', '#e6dcc4', '#5d7a5c']; for (let i = 0; i < 3; i++) for (let k = 0; k < 9; k++) put(box(0.138, 0.012, 0.15), Q[(i * 2 + k * 3) % 5], R.x1 - 0.35 + i * 0.14, F + 0.52, -0.5 + k * 0.152); tackleBox(b, -1.2, -1.15, '#7a3a2a', '#5a2a1e'); pail(b, 1.16, -1.5, '#c9ced3', '#6b4a2e'); coat(b, -1, 0.3, '#8c2a26', '#6b1f1c');
+      bench(b, 1, 0.1, 1.5, '#5d7a5c', '#8a6a4a'); const Q = ['#9c3428', '#d9b23a', '#33506b', '#e6dcc4', '#5d7a5c']; for (let i = 0; i < 3; i++) for (let k = 0; k < 9; k++) put(box(0.138, 0.012, 0.15), Q[(i * 2 + k * 3) % 5], R.x1 - 0.35 + i * 0.14, F + 0.52, -0.5 + k * 0.152); tackleBox(b, -1.2, -1.15, '#7a3a2a', '#5a2a1e'); pail(b, 1.16, -1.5, '#c9ced3', '#6b4a2e'); coat(b, -1, 0.3, ['#4f8a5a', '#1f3d36', '#e6d6b0', '#c9a066'], 1.4);
       return { lamp: near(lantern(b, 0.36, 1.7, -1.7, '#c79a4a')), lampColor: '#ffc680', halo: 0.65, trophy: [0.2, 1.94, R.z0 + 0.02, 0.8], cover: cover(b, '#5d7a5c', '#4b3a2a') };
     }
   },
