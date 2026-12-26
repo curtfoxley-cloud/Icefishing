@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { atmo } from './atmo.js';
+import { makeHand, lay, mittMaterials } from './hands.js';
 import { clamp } from '../sim/rng.js';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -31,48 +32,10 @@ class Tube {
 
 const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
 
-// Deerskin chopper mitt with a knit cuff and a wool sleeve.
-// Points on the skin of a mitten, for keeping it out of whatever it holds.
-export const MITT_SKIN = (() => {
-  const out = [], ball = (p, s, r = [0, 0, 0]) => { const e = new THREE.Euler(...r); for (let i = 0; i <= 8; i++) for (let j = 0; j < 12; j++) { const a = i / 8 * Math.PI, b = j / 6 * Math.PI; out.push(new THREE.Vector3(Math.sin(a) * Math.cos(b) * s[0], Math.cos(a) * s[1], Math.sin(a) * Math.sin(b) * s[2]).applyEuler(e).add(new THREE.Vector3(...p))); } };
-  ball([0, 0, -0.03], [0.047, 0.041, 0.066]); ball([0, -0.004, 0.025], [0.045, 0.039, 0.055]); ball([-0.036, 0.02, -0.022], [0.0185, 0.0185, 0.044], [0.25, 0.5, 0]); ball([0.036, 0.02, -0.022], [0.0185, 0.0185, 0.044], [0.25, -0.5, 0]);
-  for (const [z, r] of [[0.075, 0.045], [0.1, 0.05], [0.14, 0.048]]) for (let j = 0; j < 12; j++) out.push(new THREE.Vector3(Math.cos(j / 6 * Math.PI) * r, Math.sin(j / 6 * Math.PI) * r, z));
-  return out;
-})();
-export const SLEEVE_SKIN = [0, 0.06, 0.12, 0.2, 0.3, 0.42, 0.56, 0.72, 0.9].flatMap(z => Array.from({ length: 12 }, (_, j) => new THREE.Vector3(Math.cos(j / 6 * Math.PI) * (0.046 + z * 0.012), Math.sin(j / 6 * Math.PI) * (0.046 + z * 0.012), z)));
 // Colors the angler can change: see GEAR in data/event.js.
-const skins = { mitts: [], rod: [] };
+const skins = { mitts: [mittMaterials()[0]], rod: [] };
 export function dress(slot, color) { for (const m of skins[slot] ?? []) m.color.set(color); }
 const skin = (slot, m) => { skins[slot].push(m); if (skins[slot][0]) m.color.copy(skins[slot][0].color); return m; };
-export function makeMitt(flip = 1, reach = 0) {      // reach: a sleeve this long that bends at the wrist
-  const g = new THREE.Group(), hide = skin('mitts', std('#b07a3e', { roughness: 0.85 })), knit = std('#7d2a22', { roughness: 1 }), wool = std('#26323f', { roughness: 1 });
-  const add = (geo, m, p, s, r = [0, 0, 0]) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = true; g.add(o); return o; };
-  const ball = new THREE.SphereGeometry(1, 24, 18);
-  add(ball, hide, [0, 0, -0.03], [0.047, 0.041, 0.066]); add(ball, hide, [0, -0.004, 0.025], [0.045, 0.039, 0.055]);
-  add(ball, hide, [-0.036 * flip, 0.02, -0.022], [0.0185, 0.0185, 0.044], [0.25, 0.5 * flip, 0]);
-  add(new THREE.TorusGeometry(0.041, 0.0035, 6, 30), std('#8a5b2b'), [0, 0, 0.062], [1, 0.9, 1]);
-  for (let i = 0; i < 6; i++) add(new THREE.TorusGeometry(0.0375 + i * 0.001, 0.0065, 8, 26), knit, [0, 0, 0.072 + i * 0.011], [1, 0.92, 1]);
-  if (!reach) { add(new THREE.CylinderGeometry(0.055, 0.078, 0.55, 22), wool, [0, 0, 0.41], [1, 1, 1], [Math.PI / 2, 0, 0]); return g; }
-  const arm = g.userData.arm = new THREE.Group(); arm.position.z = 0.135; g.add(arm); arm.add(add(new THREE.CylinderGeometry(0.046, 0.046 + reach * 0.012, reach, 22), wool, [0, 0, reach / 2 - 0.02], [1, 1, 1], [Math.PI / 2, 0, 0]), add(ball, wool, [0, 0, -0.012], [0.046, 0.046, 0.036]));
-  return g;
-}
-
-// A mitten closed around a mug that stands at the origin. Every part starts
-// outside `r`, the mug's radius, so the hand can never cut into the cup.
-export function makeGrip(r = 0.043) {
-  const g = new THREE.Group(), hide = skin('mitts', std('#b07a3e', { roughness: 0.85 })), knit = std('#7d2a22', { roughness: 1 }), wool = std('#26323f', { roughness: 1 });
-  const wrap = (tube, tall, y, from, to) => {
-    const R = r + tube + 0.001, m = new THREE.Mesh(new THREE.TorusGeometry(R, tube, 14, 30, Math.abs(to - from)).rotateX(-Math.PI / 2).rotateY(Math.min(from, to)), hide); m.scale.y = tall; m.position.y = y; m.castShadow = true; g.add(m);
-    const tip = new THREE.Mesh(new THREE.SphereGeometry(tube, 18, 14), hide); tip.position.set(Math.cos(to) * R, y, -Math.sin(to) * R); tip.scale.y = tall; g.add(tip);
-  };
-  wrap(0.0165, 1.9, -0.009, -0.35, 2.55); wrap(0.0135, 1.15, 0.004, 0.2, -1.35);          // fingers around the back, thumb across the front
-  const palm = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 18), hide); palm.scale.set(0.03, 0.037, 0.044); palm.position.set(r + 0.033, -0.012, 0.012); palm.castShadow = true; g.add(palm);
-  const arm = new THREE.Group(); arm.position.set(r + 0.042, -0.022, 0.03); arm.lookAt(r + 0.36, -0.3, 0.75); g.add(arm);
-  const heel = new THREE.Mesh(new THREE.SphereGeometry(1, 22, 16), hide); heel.scale.set(0.034, 0.034, 0.045); heel.position.z = 0.016; arm.add(heel);
-  for (let i = 0; i < 5; i++) { const c = new THREE.Mesh(new THREE.TorusGeometry(0.0335 + i * 0.001, 0.0065, 8, 26), knit); c.position.z = 0.05 + i * 0.011; arm.add(c); }
-  const sleeve = new THREE.Mesh(new THREE.CylinderGeometry(0.048, 0.072, 0.5, 22).rotateX(-Math.PI / 2).rotateY(Math.PI), wool); sleeve.position.z = 0.35; arm.add(sleeve);
-  return g;
-}
 
 export class Rod {
   constructor(holeZ) {
@@ -96,9 +59,9 @@ export class Rod {
     for (let i = 0; i < 6; i++) { const o = new THREE.Mesh(new THREE.CylinderGeometry(0.0062, 0.0062, 0.0075, 10), blk); o.rotation.z = Math.PI / 2; const a = i / 6 * 6.283; o.position.set(-0.0125, Math.cos(a) * 0.026, Math.sin(a) * 0.026); reel.add(o); }
     const crank = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.062), al); crank.position.set(-0.02, 0, 0.012); reel.add(crank); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 12, 10), blk); knob.position.set(-0.03, 0, 0.038); reel.add(knob);
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.042, 0.02), blk); foot.position.set(0, -0.027, -0.012); h.add(foot);
-    this.mitt = makeMitt(1); this.mitt.position.set(0.004, 0.0, 0.1); this.mitt.rotation.set(0.1, 0.15, 0.1); h.add(this.mitt);
+    this.mitt = makeHand(1, 0.0145, 0.6); lay(this.mitt, V(0, 0, 0.1), V(0, 0, -1), V(0.3, 1, 0), 0.0145, 0.6); h.add(this.mitt);
     this.pts = Array.from({ length: 19 }, () => V()); this.wp = Array.from({ length: 9 }, () => V()); this.lp = Array.from({ length: 13 }, () => V());
-    this.rodParts = [...this.group.children]; this.hands = [makeMitt(1), makeMitt(-1)]; for (const m of this.hands) { m.visible = false; this.group.add(m); } this.byHand = false; this.haul = 0;
+    this.rodParts = [...this.group.children]; this.hands = [makeHand(1, 0.005), makeHand(-1, 0.005)]; for (const m of this.hands) { m.visible = false; this.group.add(m); } this.byHand = false; this.haul = 0;
     this.tip = V(); this.dir = V(); this.end = V(0, -0.05, holeZ); this.crank = 0;
   }
   // Tip-up fish come in hand over hand, with no rod.
@@ -107,7 +70,7 @@ export class Rod {
     this.haul += this.spun * dt * 0.42; const strain = clamp(load / 9, 0, 1), w = Math.sin(this.haul * 2) * 0.012;
     this.tip.set(0.03 + w, 0.66 + this.lift * 0.16 - strain * 0.07, -0.98 + strain * 0.05);
     const dir = this.tmp ??= V(); dir.subVectors(this.end, this.tip).normalize();
-    this.hands.forEach((m, i) => { const u = (((this.haul / 6.283 + i * 0.5) % 1) + 1) % 1, s = u < 0.62 ? 1 - u / 0.62 : (u - 0.62) / 0.38, off = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI) * 0.06; m.position.copy(this.tip).addScaledVector(dir, 0.02 + s * 0.27); m.position.x += (i ? -1 : 1) * (0.012 + off); m.rotation.set(0.55, (i ? -1 : 1) * 0.62, 0); });
+    this.hands.forEach((m, i) => { const u = (((this.haul / 6.283 + i * 0.5) % 1) + 1) % 1, s = u < 0.62 ? 1 - u / 0.62 : (u - 0.62) / 0.38, off = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI) * 0.06; const sd = i ? -1 : 1, at = this.at ??= V(); at.copy(this.tip).addScaledVector(dir, 0.02 + s * 0.27); at.x += sd * off; lay(m, at, this.up ??= V(0, 1, 0.25), (this.palm ??= V()).set(-sd, -0.1, -0.5), 0.005); });
   }
   // load: pounds on the line. wiggle: signed push on the spring bobber.
   update(dt, { lift, load, spring, slack, reel }) {
@@ -180,7 +143,7 @@ export class Auger {
   constructor(holeZ) {
     const g = this.group = new THREE.Group(); g.position.set(0, 0, holeZ);
     const steel = std('#c23a22', { metalness: 0.3, roughness: 0.4 }), blk = std('#1b1e21', { roughness: 0.55 }), red = std('#b9331d', { roughness: 0.4 }), gr = std('#8f999f', { metalness: 0.6, roughness: 0.35 });
-    this.bit = new THREE.Group(); g.add(this.bit);
+    this.hands = []; this.bit = new THREE.Group(); g.add(this.bit);
     const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.017, 0.017, 1.0, 14), gr); shaft.position.y = 0.5; shaft.castShadow = true; this.bit.add(shaft);
     const pos = [], idx = [], T = 5.5, N = 170, R = 0.137, L = 0.86;
     for (let i = 0; i <= N; i++) { const a = i / N * T * 6.283, y = i / N * L; pos.push(Math.cos(a) * 0.016, y + 0.012, Math.sin(a) * 0.016, Math.cos(a) * R, y, Math.sin(a) * R); if (i < N) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
@@ -190,7 +153,7 @@ export class Auger {
     const add = (geo, m, x, y, z, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); o.castShadow = true; head.add(o); return o; };
     add(new THREE.CylinderGeometry(0.036, 0.05, 0.08, 20), blk, 0, 0.02, 0); add(new THREE.BoxGeometry(0.16, 0.13, 0.17), red, 0, 0.12, -0.01); add(new THREE.BoxGeometry(0.17, 0.035, 0.18), blk, 0, 0.2, -0.01); add(new THREE.CylinderGeometry(0.045, 0.045, 0.03, 20), blk, 0, 0.13, 0.085, Math.PI / 2);
     add(new THREE.BoxGeometry(0.05, 0.05, 0.07), std('#d9dcd8'), 0.05, 0.235, -0.03); add(new THREE.CylinderGeometry(0.02, 0.02, 0.06, 12), gr, -0.1, 0.1, -0.04, 0, 0, Math.PI / 2);
-    for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 10), blk, s * 0.17, 0.09, 0.02, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14), blk, s * 0.29, 0.09, 0.02, 0, 0, Math.PI / 2); const m = makeMitt(-s); m.position.set(s * 0.29, 0.095, 0.045); m.rotation.set(0.75, s * 0.75, 0); head.add(m); }
+    for (const s of [-1, 1]) { add(new THREE.CylinderGeometry(0.011, 0.011, 0.22, 10), blk, s * 0.17, 0.09, 0.02, 0, 0, Math.PI / 2); add(new THREE.CylinderGeometry(0.018, 0.018, 0.13, 14), blk, s * 0.29, 0.09, 0.02, 0, 0, Math.PI / 2); const m = makeHand(s, 0.018, 0.2); lay(m, V(s * 0.29, 0.09, 0.02), V(-s, 0, 0), V(0, -1, -0.5), 0.018, 0.2); head.add(m); this.hands.push(m); }
     this.spin = 0;
   }
   set(depth, rpm, dt, shake) { this.spin -= rpm * dt; this.bit.rotation.y = this.spin; this.group.position.y = -depth + 0.01; this.head.position.x = Math.sin(this.spin * 3.1) * shake * 0.004; this.head.rotation.z = Math.sin(this.spin * 2.3) * shake * 0.012; }

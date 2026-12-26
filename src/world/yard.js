@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { atmo } from './atmo.js';
 import { snowHeight, iceDecal } from './ground.js';
 import { glowTexture } from './scenery.js';
-import { makeGrip } from './tackle.js';
+import { makeHand, lay } from './hands.js';
 import { makeRng } from '../sim/rng.js';
 
 const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o }));
@@ -40,13 +40,13 @@ export function makeYard() {
     const m = new THREE.Mesh(g, iceMat); m.frustumCulled = false; root.add(m); return { m, x: Math.cos(a) * d, z: Math.sin(a) * d, r, flat: p.array.slice() };
   });
   const mug = () => { const g = new THREE.Group(), en = std('#2f5d8a', { roughness: 0.3 }), rim = std('#e9edf0', { roughness: 0.35 }); const c = new THREE.Mesh(new THREE.CylinderGeometry(0.043, 0.039, 0.092, 26, 1, true), std('#2f5d8a', { roughness: 0.3, side: THREE.DoubleSide })), b = new THREE.Mesh(new THREE.CircleGeometry(0.039, 24).rotateX(Math.PI / 2), std('#234a70', { roughness: 0.4, side: THREE.DoubleSide })), r = new THREE.Mesh(new THREE.TorusGeometry(0.043, 0.0028, 8, 30).rotateX(Math.PI / 2), rim), h = new THREE.Mesh(new THREE.TorusGeometry(0.026, 0.0055, 8, 20, Math.PI), en); b.position.y = -0.046; r.position.y = 0.046; h.position.set(-0.041, 0, 0); h.rotation.z = Math.PI / 2; g.add(c, b, r, h); return g; };
-  const held = new THREE.Group(), hm = mug(), coffee = new THREE.Mesh(new THREE.CircleGeometry(0.041, 24).rotateX(-Math.PI / 2), std('#3a2012', { roughness: 0.15 })), mitt = makeGrip(); hm.add(coffee); held.add(hm, mitt); held.visible = false;
+  const held = new THREE.Group(), hm = mug(), coffee = new THREE.Mesh(new THREE.CircleGeometry(0.041, 24).rotateX(-Math.PI / 2), std('#3a2012', { roughness: 0.15 })), mitt = makeHand(1, 0.0445); lay(mitt, new THREE.Vector3(0, -0.008, 0), new THREE.Vector3(0, 1, 0), new THREE.Vector3(-1, 0, -0.35), 0.0445); hm.add(coffee); held.add(hm, mitt); held.visible = false;
   const steam = [0, 1, 2].map(() => { const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, transparent: true, depthWrite: false, opacity: 0 })); held.add(s); return s; });
   const loose = mug(), fly = { v: new THREE.Vector3(), on: false, spin: 0 }; loose.visible = false; root.add(loose);
   const stain = new THREE.Mesh(new THREE.CircleGeometry(0.34, 30).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ map: glow, color: '#4b2a14', transparent: true, depthWrite: false, opacity: 0, polygonOffset: true, polygonOffsetFactor: -5, polygonOffsetUnits: -5 })); stain.scale.set(1.5, 1, 1); root.add(stain);
   const O = { x: 0, z: 0 }; let sip = 0;
   return {
-    root, held, loose, fly, slicks, origin: O,
+    root, held, mitt, loose, fly, slicks, origin: O,
     // Everything out here is stored in lake coordinates, then drawn relative to the hole in play.
     place(list, active) {
       O.x = list[active].x; O.z = list[active].z + 1.62;

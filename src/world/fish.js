@@ -314,14 +314,16 @@ function oval(id, x) {
 
 export function makeFish(id) {
   const S = SHAPES[id], tex = new THREE.CanvasTexture(fishCanvas(id)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
-  const uni = { uBend: { value: 0.1 }, uPhase: { value: 0 }, uCurl: { value: 0 } };
-  const flex = m => {
+  const uni = { uBend: { value: 0.1 }, uPhase: { value: 0 }, uCurl: { value: 0 }, uHold: { value: new THREE.Vector3(9, 9, 0) } };
+  const flex = (m, folds) => {
     m.onBeforeCompile = sh => {
       Object.assign(sh.uniforms, uni);
       sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nuniform float uBend,uPhase,uCurl;')
         .replace('#include <begin_vertex>', `vec3 transformed=position; float bx=.5-position.x;
           transformed.z+=uBend*(.12+bx*bx)*sin(uPhase-bx*4.2)+uCurl*(position.x*position.x-.08); transformed.y-=abs(uCurl)*.0;`);
-    }; return m;
+      // Fins under the belly fold away where a mitt holds the fish: uHold is hand, hand, half a hand's width.
+      if (folds) sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nuniform vec3 uHold;').replace('#include <map_fragment>', '#include <map_fragment>\n{float hx=.5-vMapUv.x;if(vMapUv.y<.5&&min(abs(hx-uHold.x),abs(hx-uHold.y))<uHold.z)discard;}');
+    }; m.customProgramCacheKey = () => 'fish' + !!folds; return m;
   };
   const N = 48, A = 18, pos = [], uv = [], idx = [], end = S.top.at(-1)[0];
   for (let i = 0; i <= N; i++) {
@@ -333,7 +335,7 @@ export function makeFish(id) {
   const grp = new THREE.Group();
   const body = new THREE.Mesh(bg, flex(new THREE.MeshPhysicalMaterial({ map: tex, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 0, roughness: .34, clearcoat: .7, clearcoatRoughness: .25, side: THREE.DoubleSide })));
   const fg = new THREE.PlaneGeometry(1, .5, 24, 1), fuv = fg.attributes.uv; for (let i = 0; i < fuv.count; i++) fuv.setX(i, 1 - fuv.getX(i));
-  const fins = new THREE.Mesh(fg, flex(new THREE.MeshStandardMaterial({ map: tex, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 0, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, transparent: false })));
+  const fins = new THREE.Mesh(fg, flex(new THREE.MeshStandardMaterial({ map: tex, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 0, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, transparent: false }), true));
   grp.add(body, fins); grp.userData = { uni, oval: x => oval(id, x),
     // How far the bend in the shader moves the body sideways at local x.
     sway: x => { const bx = .5 - x; return uni.uBend.value * (.12 + bx * bx) * Math.sin(uni.uPhase.value - bx * 4.2) + uni.uCurl.value * (x * x - .08); },
