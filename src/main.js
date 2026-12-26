@@ -69,7 +69,7 @@ class Game {
   // The heaviest fish in the journal hangs on the wall.
   goInside(on) { this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); this.world.goInside(on); this.audio.setInside(on); }
   setLake(id) { this.lake = LAKES[id]; this.store.lake = id; this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); this.checkIn(); }
-  setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.drawSpots(); }
+  setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.audio.loons = !!this.spot.loons; this.drawSpots(); }
   drawSpots() { this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
   open(id, from) { if (this.sheet) $(this.sheet).hidden = true; this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; } this.from = from; if (id === 'journal') this.ui.journal(this.store); if (id === 'map') this.showPin(this.lake.id); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {

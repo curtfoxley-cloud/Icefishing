@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { atmo, sky, SKY_GLSL } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 import { snowHeight } from './ground.js';
-import { SHORES, liftBridge, riceTuft } from './shores.js';
+import { SHORES, riceTuft } from './shores.js';
+import { buildDuluth } from './duluth.js';
 
 // A snow-loaded spruce or a ragged white pine, drawn as a flat silhouette with
 // its own light and shadow side.
@@ -94,7 +95,7 @@ const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.
 
 // Everything beyond the angler's own gear. `look` comes from data/lakes.js.
 function makeLake(look, glowTex, snowMat, dark) {
-  const group = new THREE.Group(), rng = makeRng(31), glows = [], smokes = [], lit = [], cloths = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
+  const group = new THREE.Group(), rng = makeRng(31), glows = [], smokes = [], lit = [], beacons = [], cloths = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z);
   let steam = null, sea = null;
   // A picture of lights, laid over the painted shore and only bright after dark.
   const lights = (geo, cv, from) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.position.copy(from.position); m.rotation.copy(from.rotation); m.renderOrder = from.renderOrder + 0.0005; lit.push(m); group.add(m); };
@@ -105,7 +106,8 @@ function makeLake(look, glowTex, snowMat, dark) {
     far.position.y = shore.y; far.renderOrder = -9; group.add(far); if (lc) lights(geo, lc, far);
   } else pines();
   if (look.shore === 'duluth') {
-    const [cv, lc] = liftBridge(), geo = new THREE.PlaneGeometry(128, 64), a = 0.3, m = new THREE.Mesh(geo, backdropMat(tex(cv), 1, 0.4)); m.position.set(Math.sin(a) * 330, 30, -Math.cos(a) * 330); m.rotation.y = -a; m.renderOrder = -8; group.add(m); lights(geo, lc, m);
+    const addGlow = (to, x, y, z, size, color) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(size); beacons.push(m); to.add(m); };
+    fold(buildDuluth({ group, tex, backdropMat, lights, atmo, addGlow }));
     // Open water, where the ice ends. Its edge is ragged and full of floes.
     const p = [], ix = [], N = 220; for (let i = 0; i <= N; i++) { const az = 1.75 + i / N * (Math.PI * 2 - 3.5), e = Math.min(1, Math.min(i, N - i) / 26), r = 50 + 800 * (1 - e) ** 2 + 5 * Math.sin(i * 0.31) + 3 * Math.sin(i * 0.93) + rng.range(-1, 2); p.push(Math.sin(az) * r, 0.34, -Math.cos(az) * r, Math.sin(az) * 1480, 0.34, -Math.cos(az) * 1480); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); sea = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); group.add(sea);
@@ -227,7 +229,7 @@ function makeLake(look, glowTex, snowMat, dark) {
   return {
     group, homes, trees, houseLamp,
     apply(T) {
-      uTree.value.set(T.tree); for (const m of lit) { m.material.opacity = T.lantern ? 1 : T.windows > 0.3 ? 0.35 : 0; m.visible = m.material.opacity > 0; }
+      uTree.value.set(T.tree); for (const m of lit) { m.material.opacity = T.lantern ? 1 : T.windows > 0.3 ? 0.35 : 0; m.visible = m.material.opacity > 0; } for (const m of beacons) { m.material.opacity = T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0; m.visible = m.material.opacity > 0; }
       winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#33414e').multiplyScalar(T.windows > 1 ? 1.25 : 1);
       for (const { pool, halo } of glows) { pool.material.opacity = T.lantern * 0.32; halo.material.opacity = T.lantern * 0.34; pool.visible = halo.visible = !!T.lantern; }
       houseLamp.intensity = T.lantern * 9; for (const c of cloths) c.emissiveIntensity = T.lantern * 0.55; if (sea) sea.material.color.set(T.mid).multiplyScalar(T.lantern ? 0.35 : 0.42).lerp(new THREE.Color('#0b2c40'), 0.55); if (steam) steam.material.color.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.05 : 0.6);

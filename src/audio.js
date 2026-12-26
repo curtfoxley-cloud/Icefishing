@@ -98,7 +98,7 @@ export class Audio {
     if (!this.ctx || this.ctx.state !== 'running') return; if (this.verb.plugged && this.ctx.currentTime > this.echoUntil) this.plug(this.verb, this.vg, false); const c = this.ctx, lvl = { morning: 0.6, day: 1, night: 0.4 }[time] ?? 0.5;
     this.wind.forEach((w, i) => { const gust = 0.5 + 0.35 * Math.sin(clock * 0.23 + i * 2) + 0.25 * Math.sin(clock * 0.61 + i); w.g.gain.setTargetAtTime(Math.max(0.05, gust) * lvl * (i ? 0.05 : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
-    on('ice', 22, 70, this.iceSong); on('sled', 90, 240, this.sled); on('loon', 70, 190, this.loon);
+    on('ice', 22, 70, this.iceSong); on('sled', 90, 240, this.sled); if (this.loons) on('loon', 260, 640, this.loon); else this.next.loon = null;
     if (time === 'night') on('owl', 60, 150, this.owl); else { on('chick', 18, 55, this.chickadee); on('raven', 40, 110, this.raven); }
   }
 }

@@ -32,7 +32,15 @@ class Tube {
 const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
 
 // Deerskin chopper mitt with a knit cuff and a wool sleeve.
-export function makeMitt(flip = 1) {
+// Points on the skin of a mitten, for keeping it out of whatever it holds.
+export const MITT_SKIN = (() => {
+  const out = [], ball = (p, s, r = [0, 0, 0]) => { const e = new THREE.Euler(...r); for (let i = 0; i <= 8; i++) for (let j = 0; j < 12; j++) { const a = i / 8 * Math.PI, b = j / 6 * Math.PI; out.push(new THREE.Vector3(Math.sin(a) * Math.cos(b) * s[0], Math.cos(a) * s[1], Math.sin(a) * Math.sin(b) * s[2]).applyEuler(e).add(new THREE.Vector3(...p))); } };
+  ball([0, 0, -0.03], [0.047, 0.041, 0.066]); ball([0, -0.004, 0.025], [0.045, 0.039, 0.055]); ball([-0.036, 0.02, -0.022], [0.0185, 0.0185, 0.044], [0.25, 0.5, 0]); ball([0.036, 0.02, -0.022], [0.0185, 0.0185, 0.044], [0.25, -0.5, 0]);
+  for (const [z, r] of [[0.075, 0.045], [0.1, 0.05], [0.14, 0.048]]) for (let j = 0; j < 12; j++) out.push(new THREE.Vector3(Math.cos(j / 6 * Math.PI) * r, Math.sin(j / 6 * Math.PI) * r, z));
+  return out;
+})();
+export const SLEEVE_SKIN = [0, 0.06, 0.12, 0.2, 0.3, 0.42, 0.56, 0.72, 0.9].flatMap(z => Array.from({ length: 12 }, (_, j) => new THREE.Vector3(Math.cos(j / 6 * Math.PI) * (0.046 + z * 0.012), Math.sin(j / 6 * Math.PI) * (0.046 + z * 0.012), z)));
+export function makeMitt(flip = 1, reach = 0) {      // reach: a sleeve this long that bends at the wrist
   const g = new THREE.Group(), hide = std('#b07a3e', { roughness: 0.85 }), knit = std('#7d2a22', { roughness: 1 }), wool = std('#26323f', { roughness: 1 });
   const add = (geo, m, p, s, r = [0, 0, 0]) => { const o = new THREE.Mesh(geo, m); o.position.set(...p); o.scale.set(...s); o.rotation.set(...r); o.castShadow = true; g.add(o); return o; };
   const ball = new THREE.SphereGeometry(1, 24, 18);
@@ -40,7 +48,8 @@ export function makeMitt(flip = 1) {
   add(ball, hide, [-0.036 * flip, 0.02, -0.022], [0.0185, 0.0185, 0.044], [0.25, 0.5 * flip, 0]);
   add(new THREE.TorusGeometry(0.041, 0.0035, 6, 30), std('#8a5b2b'), [0, 0, 0.062], [1, 0.9, 1]);
   for (let i = 0; i < 6; i++) add(new THREE.TorusGeometry(0.0375 + i * 0.001, 0.0065, 8, 26), knit, [0, 0, 0.072 + i * 0.011], [1, 0.92, 1]);
-  add(new THREE.CylinderGeometry(0.055, 0.078, 0.55, 22), wool, [0, 0, 0.41], [1, 1, 1], [Math.PI / 2, 0, 0]);
+  if (!reach) { add(new THREE.CylinderGeometry(0.055, 0.078, 0.55, 22), wool, [0, 0, 0.41], [1, 1, 1], [Math.PI / 2, 0, 0]); return g; }
+  const arm = g.userData.arm = new THREE.Group(); arm.position.z = 0.135; g.add(arm); arm.add(add(new THREE.CylinderGeometry(0.046, 0.046 + reach * 0.012, reach, 22), wool, [0, 0, reach / 2 - 0.02], [1, 1, 1], [Math.PI / 2, 0, 0]), add(ball, wool, [0, 0, -0.012], [0.046, 0.046, 0.036]));
   return g;
 }
 

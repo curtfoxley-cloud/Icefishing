@@ -4,7 +4,7 @@ import { LAKES } from '../data/lakes.js';
 import { makeSky, sky } from './atmo.js';
 import { makeGround, HOLE_R } from './ground.js';
 import { makeScenery } from './scenery.js';
-import { Rod, Auger, makeLure, makeMitt } from './tackle.js';
+import { Rod, Auger, makeLure, makeMitt, MITT_SKIN, SLEEVE_SKIN } from './tackle.js';
 import { makeSnowfall, Bits, Breath } from './particles.js';
 import { makeFish } from './fish.js';
 import { makeYard } from './yard.js';
@@ -31,7 +31,7 @@ export class World {
     this.lure = makeLure(); s.add(this.lure); this.lure.visible = false;
     this.second = makeSecond(HOLE_Z); s.add(this.second.root); this.seat = { x: 0, z: 0 };
     this.snow = makeSnowfall(); s.add(this.snow); this.bits = new Bits(); s.add(this.bits.mesh); this.breath = new Breath(this.cam);
-    this.hands = [makeMitt(-1), makeMitt(1)]; for (const m of this.hands) { m.visible = false; this.cam.add(m); }
+    this.hands = [makeMitt(-1, 1.9), makeMitt(1, 1.9)]; for (const m of this.hands) { m.visible = false; this.cam.add(m); }
     s.add(this.shanty.root); this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
     this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
     this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
@@ -51,7 +51,7 @@ export class World {
   setTime(id) {
     const T = this.T = TIMES[id], u = sky; this.time = id;
     u.uZenith.value.set(T.zenith); u.uMid.value.set(T.mid); u.uHorizon.value.set(T.horizon); u.uGlow.value.set(T.glow); u.uGlowPower.value = T.glowPower; u.uDisc.value = T.disc; u.uHalo.value = T.halo; u.uCloud.value = T.cloud; u.uCloudColor.value.set(T.cloudColor); u.uStars.value = T.stars; u.uAurora.value = T.aurora; u.uFog.value = T.fog; u.uMist.value = T.mist;
-    const a = rad(T.sun.az), e = rad(T.sun.el), d = u.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
+    const real = this.lake?.look.sun?.[id], a = this.sunAt = real === undefined ? rad(T.sun.az) : rad(real) - this.view, e = rad(T.sun.el), d = u.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     // The light sits a little above the drawn sun so low light still reaches the ice.
     const le = Math.max(e, rad(13)); this.sun.position.set(Math.sin(a) * Math.cos(le), Math.sin(le), -Math.cos(a) * Math.cos(le)).multiplyScalar(28); this.sunDir.copy(this.sun.position); this.sun.position.add(this.sun.target.position);
     this.sun.color.set(T.sun.color); this.sun.intensity = T.sun.power; this.hemi.color.set(T.hemi.sky); this.hemi.groundColor.set(T.hemi.ground); this.hemi.intensity = T.hemi.power;
@@ -145,8 +145,26 @@ export class World {
     const ease = x => x * x * (3 - 2 * x), line = ease(clamp(P.k / 0.16)), rise = ease(clamp((P.k - 0.08) / 0.42)), e = ease(clamp((P.k - 0.45) / 0.55));
     const q0 = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2), p0 = V(0, lerp(-len * 0.62, len * 0.52 + 0.05, rise), HOLE_Z), from = this.from ?? { p: p0, q: q0 };
     f.position.lerpVectors(from.p, p0, line).lerp(hold, e); f.quaternion.slerpQuaternions(from.q, q0, line).slerp(qh, e);
-    if (e > 0.75) { const two = len > 0.34, h = len * 0.1 + (two ? 0.018 : 0.045), y = hy - h + (1 - (e - 0.75) * 4) * -0.25; this.hands.forEach((m, i) => { m.visible = two || i === 1; m.position.set(hx + (two ? (i ? 1 : -1) * len * 0.19 : 0.01), y, -d + 0.02); m.rotation.set(0.95, (two ? (i ? 1 : -1) : 0.6) * 0.45, 0); }); }
+    if (e > 0.75) this.cradle(f, len, (1 - e) * 4);
     return e;
+  }
+  // Bring the mitts up from below until they touch the belly. Each one stops where
+  // its skin meets this fish's own shape, so no size or species ends up inside a glove.
+  cradle(f, len, away) {
+    const { oval, sway } = f.userData, two = len > 0.34, p = this.p1 ??= V(); f.updateMatrixWorld(); this.cam.updateMatrixWorld();
+    const out = (this.m1 ??= new THREE.Matrix4()).copy(this.cam.matrixWorld).invert().multiply(f.matrixWorld), into = (this.m2 ??= new THREE.Matrix4()).copy(out).invert(), up = into.elements[5];
+    this.hands.forEach((m, i) => {
+      if (!(m.visible = two || i === 1)) return; const s = i ? 1 : -1, face = out.elements[0], x = two ? s * 0.17 * (face < 0 ? -1 : 1) : 0.03, o = oval(x);
+      p.set(x, o.mid - o.h, sway(x)).applyMatrix4(out); const end = two ? (1 - Math.min(1, Math.abs(face) * 1.6)) * 0.06 * s : 0;
+      m.rotation.set(0.45, (two ? s : 0.5) * 0.4, 0); m.position.set(p.x + end + Math.sin(m.rotation.y) * 0.01, p.y - 0.045, p.z + 0.02); m.updateMatrix();
+      const arm = m.userData.arm, el = (this.el ??= V()).set(p.x + (two ? s * 0.26 : 0.16), -1.05, p.z * 0.5); arm.lookAt(el.applyMatrix4(this.cam.matrixWorld)); arm.updateMatrix();
+      for (let k = 0; k < 6; k++) {
+        let push = -1; const test = () => { p.applyMatrix4(m.matrix).applyMatrix4(into); if (p.x > 0.5 || p.x < -0.5) return; const b = oval(p.x), w = b.w + 0.002 / len, z = (p.z - sway(p.x)) / w; if (z > -1 && z < 1) push = Math.max(push, p.y - (b.mid - b.h * Math.sqrt(1 - z * z))); };
+        for (const q of MITT_SKIN) { p.copy(q); test(); } for (const q of SLEEVE_SKIN) { p.copy(q).applyMatrix4(arm.matrix); test(); }
+        if (push === -1) break; m.position.y -= push / up + (k === 5 ? 0.0015 : 0); m.updateMatrix();
+      }
+      m.position.y -= away * 0.25;
+    });
   }
   // Set out the second rod, or put it away.
   setSecond(on) { this.second.root.visible = on; this.shanty.cover.visible = !on; this.sit(false); }
@@ -174,7 +192,10 @@ export class World {
     const c = this.cam, at = V(0.17, -0.12, -0.45).applyMatrix4(c.matrixWorld), v = V(-0.5 + Math.random() * 0.5, 3.0, -4.6).applyQuaternion(c.quaternion); this.yard.spill(at, v);
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
-  setSpot(spot) { this.scenery.far.rotation.y = spot.view; }
+  setSpot(spot) {
+    this.scenery.far.rotation.y = this.view = spot.view; const real = this.lake.look.sun?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
+    if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time); this.dirty = true; }
+  }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.
   lamps() { const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }
   // Step into the fish house, or back out on the open ice.

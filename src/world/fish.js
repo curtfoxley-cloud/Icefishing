@@ -172,6 +172,12 @@ function paint(id, seed = 4) {
 const cache = {};
 export function fishCanvas(id) { return (cache[id] ??= paint(id)); }
 
+// The body at local x, as an upright oval: its middle, half its height, half its width.
+function oval(id, x) {
+  const S = SHAPES[id], s = Math.max(0, Math.min(S.top.at(-1)[0], 0.5 - x)), t = sample(S.top, s), b = sample(S.bot, s), h = (t - b) / 2;
+  return { mid: (t + b) / 2, h, w: h * S.width * (s < .12 && id === 'pike' ? 1.5 : 1) };
+}
+
 export function makeFish(id) {
   const S = SHAPES[id], tex = new THREE.CanvasTexture(fishCanvas(id)); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 4;
   const uni = { uBend: { value: 0.1 }, uPhase: { value: 0 }, uCurl: { value: 0 } };
@@ -194,7 +200,10 @@ export function makeFish(id) {
   const body = new THREE.Mesh(bg, flex(new THREE.MeshPhysicalMaterial({ map: tex, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 0, roughness: .34, clearcoat: .7, clearcoatRoughness: .25, side: THREE.DoubleSide })));
   const fg = new THREE.PlaneGeometry(1, .5, 24, 1), fuv = fg.attributes.uv; for (let i = 0; i < fuv.count; i++) fuv.setX(i, 1 - fuv.getX(i));
   const fins = new THREE.Mesh(fg, flex(new THREE.MeshStandardMaterial({ map: tex, emissive: '#fff', emissiveMap: tex, emissiveIntensity: 0, alphaTest: .4, side: THREE.DoubleSide, roughness: .5, transparent: false })));
-  grp.add(body, fins); grp.userData = { uni, mats: [body.material, fins.material], tint: c => { body.material.color.set(c); fins.material.color.set(c); } };
+  grp.add(body, fins); grp.userData = { uni, oval: x => oval(id, x),
+    // How far the bend in the shader moves the body sideways at local x.
+    sway: x => { const bx = .5 - x; return uni.uBend.value * (.12 + bx * bx) * Math.sin(uni.uPhase.value - bx * 4.2) + uni.uCurl.value * (x * x - .08); },
+    mats: [body.material, fins.material], tint: c => { body.material.color.set(c); fins.material.color.set(c); } };
   for (const m of [body, fins]) { m.frustumCulled = false; }
   return grp;                                   // head points +x, one unit long
 }
