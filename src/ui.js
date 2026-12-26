@@ -1,5 +1,6 @@
 import { SPECIES, population } from './data/species.js';
 import { TIMES } from './data/times.js';
+import { WEATHER } from './data/weather.js';
 import { CLASSES, classMarks, biggerThan, rank, collected, TOTAL } from './progress.js';
 import { fishCanvas } from './world/fish.js';
 import { LAKES, spotOf } from './data/lakes.js';
@@ -76,7 +77,7 @@ export class UI {
       const e = store.journal[id], li = el('li'); li.tabIndex = 0; li.append(this.thumb(id, !!e), el('h3', '', e ? sp.name : 'Not caught yet'));
       const row = el('div', 'sizes'), marks = classMarks(id); CLASSES.forEach((c, i) => { const s = el('span', e?.sizes[i] ? 'on' : ''); s.append(el('b', '', e?.sizes[i] ? '★' : '☆'), el('i', '', e ? (i ? `${Math.ceil(marks[i])}″` : c) : '')); s.title = c; row.append(s); }); li.append(row);
       if (e) {
-        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? LURES[b.lure]?.name.toLowerCase()].filter(Boolean).join(', ')), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', `Best lure: ${LURES[favorite(id)].name.toLowerCase()}`));
+        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), WEATHER[b.air]?.label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? LURES[b.lure]?.name.toLowerCase()].filter(Boolean).join(', ')), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', `Best lure: ${LURES[favorite(id)].name.toLowerCase()}`));
       } else li.append(el('p', 'dim', sp.clue));
       return li;
     }));
@@ -91,11 +92,11 @@ export class UI {
     this.who($('l-who'), Object.keys(lake.fish), journal);
   }
   // The lake in cross-section. Tap a spot to see its depth, ice and fish.
-  spots(box, lake, cur, time, journal, pick) {
+  spots(box, lake, cur, time, air, journal, pick) {
     const had = box.contains(document.activeElement) ? document.activeElement.dataset.spot : null, S = lake.spots, n = S.length, H = 100, y = d => 13 + d / (S.at(-1).depth * 1.11) * 80;
     const pts = S.map((s, i) => [(i + 0.5) / n * 100, y(s.depth)]), all = [[0, y(S[0].depth * 0.45)], ...pts, [100, y(S.at(-1).depth * 0.92)]];
     let d = `M0 ${all[0][1]}`; for (let i = 1; i < all.length; i++) { const [x0, y0] = all[i - 1], [x1, y1] = all[i], m = (x0 + x1) / 2; d += ` C${m} ${y0} ${m} ${y1} ${x1} ${y1}`; }
-    const sp = S.find(s => s.id === cur), odds = population(sp, time), sum = Object.values(odds).reduce((a, b) => a + b, 0), here = Object.keys(odds).filter(k => odds[k] / sum > 0.07).sort((a, b) => odds[b] - odds[a]);
+    const sp = S.find(s => s.id === cur), odds = population(sp, time, air), sum = Object.values(odds).reduce((a, b) => a + b, 0), here = Object.keys(odds).filter(k => odds[k] / sum > 0.07).sort((a, b) => odds[b] - odds[a]);
     box.innerHTML = `<div class="cut"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="100" fill="#123a52" opacity=".82"/><path d="${d} L100 100 L0 100Z" fill="#6f5d45"/><path d="${d}" fill="none" stroke="#b39a72" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 0H100V7 Q50 9.5 0 12Z" fill="#dfeaf3"/></svg></div><p></p><div class="who"></div>`;
     S.forEach((s, i) => { const b = document.createElement('button'), a = document.createElement('span'), c = document.createElement('b'); b.dataset.spot = s.id; b.setAttribute('aria-pressed', s.id === cur); a.textContent = s.name; c.textContent = `${s.depth} ft`; c.style.top = `max(calc(${pts[i][1]}% + .3em), calc(13% + 2.7em))`; b.append(a, c); b.addEventListener('click', () => pick(s.id)); box.firstChild.append(b); if (had === s.id) b.focus(); });
     box.children[1].textContent = `${sp.depth} feet, ${sp.ground}. Ice runs ${sp.ice[0]} to ${sp.ice[1]} inches.`;

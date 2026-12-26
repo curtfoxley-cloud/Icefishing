@@ -1,6 +1,7 @@
 import { SPECIES } from './data/species.js';
 import { LAKES } from './data/lakes.js';
 import { TIMES } from './data/times.js';
+import { WEATHER } from './data/weather.js';
 import { LURES } from './data/lures.js';
 
 // Moves a journal between copies of the game as a line of text. Each copy keeps its own
@@ -19,7 +20,7 @@ export function unpack(code) {
   for (const id of Object.keys(SPECIES)) {
     const e = d.journal[id], b = e?.best; if (!e || !Array.isArray(e.sizes) || !b || !num(b.length, 99) || !num(b.weight, 199)) continue;
     const best = { length: num(b.length, 99), weight: num(b.weight, 199) };
-    for (const [k, t] of [['lake', LAKES], ['time', TIMES], ['lure', LURES]]) if (pick(t, b[k])) best[k] = b[k];
+    for (const [k, t] of [['lake', LAKES], ['time', TIMES], ['lure', LURES], ['air', WEATHER]]) if (pick(t, b[k])) best[k] = b[k];
     if (typeof b.spot === 'string') best.spot = b.spot.slice(0, 20); if (typeof b.on2 === 'string') best.on2 = b.on2.slice(0, 40);
     for (const k of ['depth', 'down', 'ice']) if (Number.isFinite(b[k])) best[k] = num(b[k], 999); if (Number.isFinite(b.on)) best.on = b.on;
     journal[id] = { count: Math.max(1, Math.round(num(e.count, 1e6))), sizes: [0, 1, 2, 3, 4].map(i => !!e.sizes[i]), best, shallow: Number.isFinite(e.shallow) ? num(e.shallow, 999) : null, deep: Number.isFinite(e.deep) ? num(e.deep, 999) : null };

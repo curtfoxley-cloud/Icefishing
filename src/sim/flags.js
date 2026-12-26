@@ -13,7 +13,7 @@ export class FlagLine {
     this.next = rng.range(7, 12);
   }
   pick() {
-    const { sim, rng } = this, odds = population(this.spot, sim.time), ids = Object.keys(odds), w = ids.map(id => odds[id] * LIKES[id]);
+    const { sim, rng } = this, odds = population(this.spot, sim.time, sim.air), ids = Object.keys(odds), w = ids.map(id => odds[id] * LIKES[id]);
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     return sim.makeFish(ids[i]);
   }

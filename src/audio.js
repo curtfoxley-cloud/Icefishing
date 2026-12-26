@@ -1,6 +1,8 @@
 import CLIPS from 'voice-clips';
 import { loonWail } from './loon.js';
 
+const clamp01 = x => Math.min(1, Math.max(0, x));
+
 // Every sound is synthesised here. The only audio files are the voice lines someone
 // records into src/voice.
 export class Audio {
@@ -95,10 +97,11 @@ export class Audio {
   sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); this.echo(); g.connect(this.verb); o.start(); o.stop(t + 13.1); }
   // Ambient life for each period of the day.
   update(time, clock) {
-    if (!this.ctx || this.ctx.state !== 'running') return; if (this.verb.plugged && this.ctx.currentTime > this.echoUntil) this.plug(this.verb, this.vg, false); const c = this.ctx, lvl = { morning: 0.6, day: 1, night: 0.4 }[time] ?? 0.5;
-    this.wind.forEach((w, i) => { const gust = 0.5 + 0.35 * Math.sin(clock * 0.23 + i * 2) + 0.25 * Math.sin(clock * 0.61 + i); w.g.gain.setTargetAtTime(Math.max(0.05, gust) * lvl * (i ? 0.05 : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
+    if (!this.ctx || this.ctx.state !== 'running') return; if (this.verb.plugged && this.ctx.currentTime > this.echoUntil) this.plug(this.verb, this.vg, false); const c = this.ctx, air = this.air ?? { blow: 0.5, veil: 0 }, lvl = (0.18 + air.blow * 0.95) * ({ morning: 0.9, day: 1, night: 0.8 }[time] ?? 1), calm = air.blow < 1 && !air.muffle;
+    this.wind.forEach((w, i) => { const gust = 0.5 + 0.35 * Math.sin(clock * 0.23 + i * 2) + 0.25 * Math.sin(clock * 0.61 + i); w.g.gain.setTargetAtTime(Math.max(0.05, gust) * lvl * (i ? 0.05 + 0.05 * clamp01(air.blow - 0.9) : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
-    on('ice', 22, 70, this.iceSong); on('sled', 90, 240, this.sled); if (this.loons) on('loon', 260, 640, this.loon); else this.next.loon = null;
+    air.muffle ? on('hushed', 60, 150, this.iceSong) : on('ice', air.sings ? 12 : 22, air.sings ? 38 : 70, this.iceSong); if (calm) on('sled', 90, 240, this.sled); if (this.loons && calm) on('loon', 260, 640, this.loon); else this.next.loon = null;
+    if (!calm) return;
     if (time === 'night') on('owl', 60, 150, this.owl); else { on('chick', 18, 55, this.chickadee); on('raven', 40, 110, this.raven); }
   }
 }

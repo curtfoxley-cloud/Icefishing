@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { TIMES } from '../data/times.js';
+import { conditions } from '../data/weather.js';
 import { LAKES } from '../data/lakes.js';
 import { makeSky, sky } from './atmo.js';
 import { makeGround, HOLE_R } from './ground.js';
@@ -48,8 +49,10 @@ export class World {
     const bad = this.frames.filter(Boolean).length; this.frames = [];
     if (bad > 16) { if (this.scale > 0.75) { this.scale = Math.max(0.75, this.scale * 0.85); this.resize(); } else this.tired = true; }
   }
-  setTime(id) {
-    const T = this.T = TIMES[id], u = sky; this.time = id;
+  // `T` comes from conditions() in data/weather.js. A sky that is still changing skips
+  // the reflections, which cost the most and hardly show.
+  setTime(id, T = this.T ?? conditions(id, 'clear'), moving) {
+    this.T = T; const u = sky; u.uVeil.value = T.veil; this.time = id;
     u.uZenith.value.set(T.zenith); u.uMid.value.set(T.mid); u.uHorizon.value.set(T.horizon); u.uGlow.value.set(T.glow); u.uGlowPower.value = T.glowPower; u.uDisc.value = T.disc; u.uHalo.value = T.halo; u.uCloud.value = T.cloud; u.uCloudColor.value.set(T.cloudColor); u.uStars.value = T.stars; u.uAurora.value = T.aurora; u.uFog.value = T.fog; u.uMist.value = T.mist;
     const real = this.lake?.look.sun?.[id], a = this.sunAt = real === undefined ? rad(T.sun.az) : rad(real) - this.view, e = rad(T.sun.el), d = u.uSun.value.set(Math.sin(a) * Math.cos(e), Math.sin(e), -Math.cos(a) * Math.cos(e));
     // The light sits a little above the drawn sun so low light still reaches the ice.
@@ -57,10 +60,13 @@ export class World {
     this.sun.color.set(T.sun.color); this.sun.intensity = T.sun.power; this.hemi.color.set(T.hemi.sky); this.hemi.groundColor.set(T.hemi.ground); this.hemi.intensity = T.hemi.power;
     this.r.toneMappingExposure = T.exposure; this.scenery.apply(T); this.ground.uDrift.value = T.drift; this.ground.uAmb.value.set(T.mid).lerp(new THREE.Color(T.zenith), 0.45).multiplyScalar(0.42); this.ground.uSparkle.value = id === 'night' ? 0.5 : 1;
     this.ground.light(id === 'night' ? 0.4 : id === 'morning' ? 0.75 : 1, new THREE.Color(T.mid).lerp(new THREE.Color(T.zenith), 0.4));
-    this.snow.userData.uAmt.value = T.snow; this.snow.userData.uWind.value = id === 'day' ? 1.4 : 0.45; this.snow.userData.uCol.value.set(id === 'night' ? '#8ea4c4' : '#ffffff'); this.bits.uCol.value.set(id === 'night' ? '#8fa6b8' : '#e8f2f8');
+    this.snow.show(T.snow); this.snow.visible = T.snow > 0; this.snow.userData.uSize.value = T.flake; this.setGust(T.gust); this.snow.userData.uCol.value.set(id === 'night' ? '#8ea4c4' : '#ffffff'); this.bits.uCol.value.set(id === 'night' ? '#8fa6b8' : '#e8f2f8');
     this.head.intensity = T.headlamp * 9; this.shanty.apply(T, id); this.lamps(); this.rod.lineMat.color.set(id === 'night' ? '#9fb2c2' : '#27303a'); this.second.line.material.color.copy(this.rod.lineMat.color);
+    if (moving) return;
     this.env?.dispose(); const tm = this.r.toneMapping; this.r.toneMapping = THREE.NoToneMapping; this.env = this.pmrem.fromScene(this.envScene, 0, 0.1, 10); this.r.toneMapping = tm; this.scene.environment = this.env.texture; this.scene.environmentIntensity = 0.42;
   }
+  // Flakes ride the wind. Moving the start as the speed changes keeps them from jumping.
+  setGust(v) { const w = this.snow.userData, t = w.uT.value; w.uSlip.value += t * (w.uWind.value - v); w.uWind.value = v; }
   setFish(id, inches) {
     if (this.fish) this.fish.visible = false;
     if (!id) { this.fish = null; return; }
@@ -194,7 +200,7 @@ export class World {
   }
   setSpot(spot) {
     this.scenery.far.rotation.y = this.view = spot.view; const real = this.lake.look.sun?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
-    if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time); this.dirty = true; }
+    if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }
   }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.
   lamps() { const on = !!this.T.lantern, inside = this.shanty.root.visible; this.head.visible = this.scenery.lamp.visible = on && !inside; this.scenery.houseLamp.visible = on; this.breath.level = inside ? 0 : { morning: 0.13, day: 0.06, night: 0.1 }[this.time]; }

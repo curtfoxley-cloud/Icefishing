@@ -1,4 +1,5 @@
 import { SPECIES, weightFor, population } from '../data/species.js';
+import { WEATHER } from '../data/weather.js';
 import { clamp, lerp } from './rng.js';
 
 const SIGHT = 16;       // ft
@@ -13,8 +14,8 @@ export const DIFFICULTY = {
 // Fish swim past the hole. Each one decides for itself whether to notice the
 // lure, come over, nose it, or eat it. Nothing here is on a catch timer.
 export class FishSim {
-  constructor({ zone, time, rng, difficulty = 'normal' }) {
-    this.zone = zone; this.time = time; this.rng = rng;
+  constructor({ zone, time, rng, difficulty = 'normal', air }) {
+    this.zone = zone; this.air = air; this.time = time; this.rng = rng;
     this.diff = DIFFICULTY[difficulty];
     this.fish = [];
     this.events = [];
@@ -32,7 +33,7 @@ export class FishSim {
   // Slow swell between quiet water and a hot bite. Two periods that never line up.
   get activity() {
     const t = this.clock + this.phase;
-    return clamp(0.8 + 0.42 * Math.sin(t / 37) + 0.3 * Math.sin(t / 91 + 1.3), 0.25, 1.5);
+    return clamp(0.8 + 0.42 * Math.sin(t / 37) + 0.3 * Math.sin(t / 91 + 1.3), 0.25, 1.5) * (WEATHER[this.air]?.pace ?? 1);
   }
 
   sizeFor(id) {
@@ -48,7 +49,7 @@ export class FishSim {
   // The lure decides who turns toward the hole, so taste weighs on what swims by.
   spawnGroup(kit) {
     const { rng, zone, time } = this;
-    const odds = population(zone, time), ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
+    const odds = population(zone, time, this.air), ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     const id = ids[i], sp = SPECIES[id];

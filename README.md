@@ -2,7 +2,7 @@
 
 A first-person ice fishing game set in northern Minnesota, for Android and Steam Deck.
 
-This is an early build. It has four lakes, eleven kinds of fish, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth and Lake Minnetonka each have five spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
+This is an early build. It has eight lakes, eleven kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion and Gull Lake each have five spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
 
 There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. On Lake of the Woods it is a resort rental, and the holes are drilled before you get there. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
 
@@ -45,7 +45,7 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 ## Layout
 
 - `src/progress.js` holds catch ratings, points and angler ranks.
-- `src/data` holds species, lakes, lighting, coffee and the lines you say when a fish gets away. Tune the game here first.
+- `src/data` holds species, lakes, lighting, weather, coffee and the lines you say when a fish gets away. Tune the game here first.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.
 - `src/input.js`, `src/ui.js`, `src/audio.js`, `src/save.js` do what they say. All sound is synthesized, except the loons and any recordings you add. The loons are a public domain recording by the U.S. Fish and Wildlife Service. They call only at spots marked `loons` in `src/data/lakes.js`.

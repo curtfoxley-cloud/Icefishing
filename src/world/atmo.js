@@ -7,7 +7,7 @@ export const sky = {
   uZenith: { value: c('#000') }, uMid: { value: c('#000') }, uHorizon: { value: c('#000') },
   uGlow: { value: c('#000') }, uGlowPower: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) },
   uDisc: { value: 0 }, uHalo: { value: 0 }, uCloud: { value: 0 }, uCloudColor: { value: c('#fff') },
-  uStars: { value: 0 }, uAurora: { value: 0 }, uFog: { value: 0.002 }, uMist: { value: 0 }, uTime: { value: 0 }
+  uStars: { value: 0 }, uAurora: { value: 0 }, uFog: { value: 0.002 }, uMist: { value: 0 }, uTime: { value: 0 }, uVeil: { value: 0 }
 };
 
 export const SKY_GLSL = /* glsl */`

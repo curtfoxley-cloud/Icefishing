@@ -63,9 +63,9 @@ function backdropMat(map, repeat = 1, thick = 1) {      // thick: how much of th
   return new THREE.ShaderMaterial({
     uniforms: { ...sky, uMap: { value: map }, uTree, uRep: { value: repeat }, uThick: { value: thick } }, side: THREE.DoubleSide, transparent: true, depthWrite: false,
     vertexShader: 'varying vec2 vUv;varying vec3 vWp;uniform float uRep;void main(){vUv=vec2(uv.x*uRep,uv.y);vec4 w=modelMatrix*vec4(position,1.);vWp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
-    fragmentShader: `varying vec2 vUv;varying vec3 vWp;uniform sampler2D uMap;uniform vec3 uTree;uniform float uThick;\n${SKY_GLSL}
+    fragmentShader: `varying vec2 vUv;varying vec3 vWp;uniform sampler2D uMap;uniform vec3 uTree;uniform float uThick,uVeil;\n${SKY_GLSL}
       void main(){vec4 t=texture2D(uMap,vUv);if(t.a<.02)discard;
-      vec3 c=t.rgb*uTree;gl_FragColor=vec4(mix(c,haze(c,vWp),uThick),t.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`
+      vec3 c=t.rgb*uTree;gl_FragColor=vec4(mix(c,haze(c,vWp),mix(uThick,1.,uVeil)),t.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`
   });
 }
 
@@ -288,7 +288,7 @@ function makeLake(look, glowTex, snowMat, dark) {
   return {
     group, homes, trees, houseLamp,
     apply(T) {
-      uTree.value.set(T.tree); for (const m of lit) { m.material.opacity = T.lantern ? 1 : T.windows > 0.3 ? 0.35 : 0; m.visible = m.material.opacity > 0; } for (const m of beacons) { m.material.opacity = T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0; m.visible = m.material.opacity > 0; }
+      uTree.value.set(T.tree); for (const m of lit) { m.material.opacity = (T.lantern ? 1 : T.windows > 0.3 ? 0.35 : 0) * (1 - T.veil * 0.9); m.visible = m.material.opacity > 0; } for (const m of beacons) { m.material.opacity = (T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0) * (1 - T.veil * 0.75); m.visible = m.material.opacity > 0; }
       winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#33414e').multiplyScalar(T.windows > 1 ? 1.25 : 1);
       for (const { pool, halo } of glows) { pool.material.opacity = T.lantern * 0.32; halo.material.opacity = T.lantern * 0.34; pool.visible = halo.visible = !!T.lantern; }
       houseLamp.intensity = T.lantern * 9; for (const c of cloths) c.emissiveIntensity = T.lantern * 0.55; if (sea) sea.material.color.set(T.mid).multiplyScalar(T.lantern ? 0.35 : 0.42).lerp(new THREE.Color('#0b2c40'), 0.55); if (steam) steam.material.color.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.05 : 0.6);

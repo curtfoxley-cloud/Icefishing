@@ -1,3 +1,5 @@
+import { lean } from './weather.js';
+
 // Species are pure data. The simulation, the fight and the fish art all read from here.
 //
 // size       length in inches: log-normal around `median`, clipped to [min, max]
@@ -139,7 +141,7 @@ export function fits(id, spot, time) {
   const off = spot.depth < lo ? lo - spot.depth : spot.depth > hi ? spot.depth - hi : 0;
   return Math.exp(-((off / 3.2) ** 2)) * (s.habitat[spot.bottom] ?? 1);
 }
-export const population = (spot, time) => Object.fromEntries(Object.keys(spot.fish).map(id => [id, fits(id, spot, time) * SPECIES[id].rate * (spot.fish[id].rate ?? 1) * SPECIES[id].activity[time]]));
+export const population = (spot, time, air) => Object.fromEntries(Object.keys(spot.fish).map(id => [id, fits(id, spot, time) * SPECIES[id].rate * (spot.fish[id].rate ?? 1) * SPECIES[id].activity[time] * lean(air, id)]));
 
 export const weightFor = (id, inches) => {
   const { a, b } = SPECIES[id].weight;

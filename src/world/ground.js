@@ -120,7 +120,7 @@ export function makeGround() {
         outgoingLight+=diffuseColor.rgb*uAmb;
         if(uDrift>.1&&gd>3.){
           float dr=texture2D(uNoise,vec2(p.x*.035-uTime*.19,p.y*.16)).b*(.35+.4*n2b.b);
-          outgoingLight=mix(outgoingLight,outgoingLight*1.16+.03,uDrift*smoothstep(.2,.42,dr)*smoothstep(3.,20.,gd));
+          outgoingLight=mix(outgoingLight,outgoingLight*1.2+.035,uDrift*smoothstep(.2,.42,dr)*smoothstep(3.,20.,gd));
         }
         #include <opaque_fragment>`);
   });

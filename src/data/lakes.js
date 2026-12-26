@@ -4,6 +4,8 @@
 // at      longitude and latitude, for the Minnesota map
 // fish    the species in the lake. Each entry can override `water` or `habitat` from
 //         species.js, and `rate` says how common the fish is here (1 is usual)
+// open    how hard the wind blows here: 1 is usual, less is sheltered. A spot can have its own
+// air     how common each kind of weather is, against the usual
 // look    what the world builds around you. See world/scenery.js
 //         `sun` puts the sun at a true bearing, in degrees, where the shore gives it away:
 //         at Duluth it comes up over the lake, behind you when you face the hill
@@ -15,7 +17,7 @@
 //         wooded spots where a loon may call
 export const LAKES = {
   lotw: {
-    name: 'Lake of the Woods', at: [-94.9, 49.12], label: 'right',
+    name: 'Lake of the Woods', open: 1.2, at: [-94.9, 49.12], label: 'right',
     about: 'Big water on the Canadian border. Walleye country.',
     fish: { walleye: {}, sauger: {}, perch: {}, pike: {}, eelpout: {}, whitefish: {} },
     look: { shore: 'pines', ridge: 1, road: true, houses: 'village', bare: 0 },
@@ -29,7 +31,7 @@ export const LAKES = {
     ]
   },
   superior: {
-    name: 'Lake Superior', at: [-90.2, 47.3], label: 'below',
+    name: 'Lake Superior', open: 1.4, air: { fog: 1.6, heavy: 1.7, windy: 1.5 }, at: [-90.2, 47.3], label: 'below',
     about: 'Off Duluth, in sight of the Lift Bridge. Deep water and thin ice.',
     fish: {
       laketrout: {}, coho: {}, whitefish: { water: [28, 85], habitat: {}, rate: 0.75 }, eelpout: { water: [40, 200], habitat: {}, rate: 0.9 }
@@ -44,7 +46,7 @@ export const LAKES = {
     ]
   },
   rice: {
-    name: 'Rice Lake', at: [-92.17, 46.9], label: 'left',
+    name: 'Rice Lake', open: 0.75, at: [-92.17, 46.9], label: 'left',
     about: 'A shallow reservoir north of Duluth, full of wild rice and quiet.',
     fish: { walleye: { water: [7, 14], habitat: { mud: 1.5, sand: 1.1 }, rate: 0.75 }, pike: { rate: 1.5, habitat: { weeds: 2, sand: 1.2, reef: 1.2 } }, perch: { water: [5, 24], rate: 0.9 }, crappie: { water: [8, 14], habitat: { reef: 1.7, mud: 1.2 } }, bluegill: { water: [3, 9] } },
     look: { shore: 'bog', ridge: 0, road: false, houses: 'few', bare: 0, rice: true },
@@ -57,7 +59,7 @@ export const LAKES = {
     ]
   },
   minnetonka: {
-    name: 'Lake Minnetonka', at: [-93.58, 44.92], label: 'left',
+    name: 'Lake Minnetonka', open: 0.7, air: { heavy: 0.7 }, at: [-93.58, 44.92], label: 'left',
     about: 'Bays and big houses west of Minneapolis. Panfish and bass.',
     fish: { bluegill: {}, crappie: {}, bass: {}, pike: { rate: 0.8 }, walleye: { water: [20, 42], rate: 0.45 }, perch: { rate: 0.35 } },
     look: { shore: 'homes', ridge: 0, road: true, houses: 'town', bare: 0 },
@@ -70,20 +72,20 @@ export const LAKES = {
     ]
   },
   leech: {
-    name: 'Leech Lake', at: [-94.4, 47.15], label: 'left',
+    name: 'Leech Lake', open: 1.1, at: [-94.4, 47.15], label: 'left',
     about: 'Wooded points, wide bays and humps. Fish the edges.',
     fish: { walleye: { water: [11, 28] }, perch: { rate: 1.3, habitat: { sand: 1.6, reef: 1.2 } }, pike: {}, crappie: { water: [14, 34], rate: 0.6 }, bluegill: { rate: 0.7 }, eelpout: { water: [24, 60], habitat: { reef: 1.5, mud: 1.2 }, rate: 1.4 }, whitefish: { water: [36, 60], rate: 0.8 } },
     look: { shore: 'points', ridge: 0.8, road: true, houses: 'some', bare: 0.35, reeds: true, islands: [[-70, 190, 80, 24, 21, 0.86, 0.06], [62, 210, 70, 23, 22, 0.86, 0.06]] },
     spots: [
-      { id: 'boy', name: 'Boy Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in sheltered Boy Bay', ice: [22, 30], view: 2.8, loons: true },
-      { id: 'goose', name: 'Goose Island', depth: 15, bottom: 'reef', ground: 'on a rock point by Goose Island', ice: [18, 26], view: 0.95, loons: true },
+      { id: 'boy', name: 'Boy Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in sheltered Boy Bay', ice: [22, 30], view: 2.8, loons: true, open: 0.55 },
+      { id: 'goose', name: 'Goose Island', depth: 15, bottom: 'reef', ground: 'on a rock point by Goose Island', ice: [18, 26], view: 0.95, loons: true, open: 0.8 },
       { id: 'edge', name: 'Sand edge', depth: 21, bottom: 'sand', ground: 'where sand meets rock on the main lake', ice: [16, 24], view: -0.9 },
       { id: 'hump', name: 'Walker hump', depth: 27, bottom: 'reef', ground: 'on top of a hump in Walker Bay', ice: [14, 22], view: -2.0 },
       { id: 'walker', name: 'Walker Bay', depth: 48, bottom: 'mud', ground: 'over deep mud in Walker Bay', ice: [12, 19], view: 1.55 }
     ]
   },
   red: {
-    name: 'Upper Red Lake', at: [-94.75, 48.13], label: 'left',
+    name: 'Upper Red Lake', open: 1.35, air: { windy: 1.8, fog: 0.7 }, at: [-94.75, 48.13], label: 'left',
     about: 'Flat, shallow and huge. A town of fish houses. Walleye all day.',
     fish: { walleye: { water: [6, 16], habitat: { reef: 1.5, sand: 1.2, mud: 1.1 }, rate: 1.3 }, pike: { water: [3, 13] }, perch: { water: [4, 14], rate: 0.8 }, crappie: { water: [9, 16], habitat: { mud: 1.3 }, rate: 0.35 } },
     look: { shore: 'flats', ridge: 0, road: true, houses: 'wheels', bare: 0.15 },
@@ -96,7 +98,7 @@ export const LAKES = {
     ]
   },
   vermilion: {
-    name: 'Lake Vermilion', at: [-92.35, 47.88], label: 'right',
+    name: 'Lake Vermilion', open: 0.65, air: { snow: 1.4, windy: 0.6 }, at: [-92.35, 47.88], label: 'right',
     about: '365 islands of granite and pine. Every bay hides a reef.',
     fish: { walleye: { water: [13, 32] }, pike: { rate: 1.2 }, perch: {}, crappie: { rate: 0.6 }, bluegill: { rate: 0.8 }, eelpout: { rate: 0.7, water: [24, 50] }, whitefish: { water: [34, 60], rate: 0.8 } },
     look: { shore: 'shield', ridge: 0, road: false, houses: 'cabins', bare: 0.2, rocks: true, islands: [[-24, 95, 62, 25, 31, 0.8, 0.24], [21, 150, 84, 32, 32, 0.8, 0.22], [64, 105, 74, 27, 33, 0.8, 0.26], [-82, 130, 96, 31, 34, 0.8, 0.22], [118, 100, 66, 26, 35, 0.8, 0.25], [171, 125, 90, 31, 36, 0.8, 0.22], [-135, 92, 58, 24, 37, 0.8, 0.26]] },
@@ -109,7 +111,7 @@ export const LAKES = {
     ]
   },
   gull: {
-    name: 'Gull Lake', at: [-94.35, 46.45], label: 'right',
+    name: 'Gull Lake', open: 0.75, at: [-94.35, 46.45], label: 'right',
     about: 'Resorts under tall red pines. Easy walking and good company.',
     fish: { walleye: { water: [14, 35], rate: 0.8 }, pike: {}, crappie: { water: [13, 34], habitat: { reef: 1.4, sand: 1.2, mud: 1.2 } }, bluegill: { water: [5, 24], habitat: { weeds: 1.8, reef: 1.2 } }, perch: { rate: 0.6 }, eelpout: { rate: 0.6, water: [24, 55] } },
     look: { shore: 'resorts', ridge: 0, road: true, houses: 'crowd', bare: 0 },
@@ -117,7 +119,7 @@ export const LAKES = {
       { id: 'wilson', name: 'Wilson Bay', depth: 8, bottom: 'weeds', ground: 'over weed beds in Wilson Bay', ice: [16, 24], view: 1.3 },
       { id: 'narrows', name: 'Gull Narrows', depth: 14, bottom: 'sand', ground: 'on sand near the Gull Narrows', ice: [10, 17], view: -0.9 },
       { id: 'steamboat', name: 'Steamboat Bay', depth: 21, bottom: 'reef', ground: 'off a rocky point in Steamboat Bay', ice: [14, 21], view: 0.1 },
-      { id: 'hump', name: 'Main lake hump', depth: 30, bottom: 'reef', ground: 'on a hump in the main lake', ice: [12, 19], view: 2.5, loons: true },
+      { id: 'hump', name: 'The hump', depth: 30, bottom: 'reef', ground: 'on a hump in the main lake', ice: [12, 19], view: 2.5, loons: true },
       { id: 'basin', name: 'The basin', depth: 38, bottom: 'mud', ground: 'over the main basin', ice: [11, 17], view: -2.2 }
     ]
   }

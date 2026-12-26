@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>North Country: Icebound</title>
-<meta name="claude:search" content="A first-person ice fishing game set on eight Minnesota lakes: Lake of the Woods, Lake Superior off Duluth, Rice Lake and Lake Minnetonka. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
+<meta name="claude:search" content="A first-person ice fishing game set on eight Minnesota lakes: Lake of the Woods, Lake Superior off Duluth, Rice Lake, Minnetonka, Leech, Upper Red, Vermilion and Gull. Pick morning, day or night, drill a hole, jig a spoon, feel for bites on a spring bobber, set the hook and fight fish up through the ice. Works with touch, a gamepad such as the Steam Deck, or mouse and keyboard. A cozy 3D winter fishing simulator prototype.">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
 <meta name="theme-color" content="#0c1826">
 <style>/*CSS*/</style>
@@ -16,7 +16,7 @@
   <section>
     <div class="seg" role="group" aria-label="How to fish"><button data-mode="jig">Open ice</button><button data-mode="house">Fish house</button><button data-mode="flag">Flag up</button></div>
     <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
-    <p id="air"></p>
+    <button id="air"><span data-air></span><b>Change weather</b></button>
     <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
     <button id="go" class="main">Walk out and fish</button>
     <div class="row"><button data-open="map">Lake map</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
@@ -50,7 +50,7 @@
 </aside>
 
 <div id="pause" class="sheet" data-menu hidden><div>
-  <h2>Taking a break</h2>
+  <h2 class="now">Taking a break<small data-air></small></h2>
   <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
   <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
   <button id="resume" class="main">Back to fishing</button><button data-open="move">Try another spot</button><div class="row"><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div><button id="leave">Walk back in</button><button data-quit hidden>Quit game</button>
