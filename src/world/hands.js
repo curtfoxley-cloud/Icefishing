@@ -12,25 +12,34 @@ const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const clamp = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
 const smin = (a, b, k) => { const h = Math.max(k - Math.abs(a - b), 0) / k; return Math.min(a, b) - h * h * k * 0.25; };
 
+// How a hand sits on what it holds. thumb: points [along, around] on the held thing, where
+// around runs from the palm (0) up the near side (below zero). wrist and dir: where the arm leaves.
+const HOLDS = {
+  // Palm up under a fish: fingers under the belly, thumb up the near side.
+  cup: { curl: 9, thumb: [[0.036, -0.6], [0.043, -1.05], [0.046, -1.5]], wrist: [0, -0.024, 0.088], dir: [0, -0.42, 0.9] },
+  // A fist on a bar: fingers over, thumb closing from the other side.
+  fist: { curl: 3.4, thumb: [[0.037, -0.9], [0.044, -1.8], [0.036, -2.7]], wrist: [0, -0.02, 0.086], dir: [0, -0.2, 0.98] },
+  // A rod handle in line with the arm: fingers wrap under, thumb lies forward along the top.
+  rod: { curl: 3.6, thumb: [[0.022, -1.25], [0.05, -1.5], [0.078, -1.55]], wrist: [-0.092, -0.022, 0.012], dir: [-0.95, -0.24, 0.02], along: true }
+};
+
 // The bones of the hand, as capsules: [a, b, radius, softness].
-// w, h: half width and half height of the held shape. cap: how high the fingers may reach.
-function bones({ w, h, tilt = 0, curl = 9, thumb = 9 }) {
-  const R = 0.0138, out = [], ct = Math.cos(tilt), st = Math.sin(tilt);
-  const on = (x, phi, r) => { const y = h - (h + r) * Math.cos(phi), z = -(w + r) * Math.sin(phi); return V(x * ct + z * st, y, z * ct - x * st); };
-  // Walk a finger around the held shape by its own length.
-  const walk = (x, from, dir, long, r, n, stop) => {
-    const pts = [on(x, from, r)]; let phi = from, left = long; const st2 = 0.03;
-    while (left > 0 && Math.abs(phi) < stop) { const a = on(x, phi, r); phi += dir * st2; left -= a.distanceTo(on(x, phi, r)); }
-    for (let i = 1; i <= n; i++) pts.push(on(x, from + (phi - from) * i / n, r)); return pts;
+// w, h: half width and half height of the held shape. top: how high the fingers and thumb may reach.
+function bones({ w, h, hold, top = [9, 9] }) {
+  const P = HOLDS[hold], out = [], on = (x, phi, r) => V(x, h - (h + r) * Math.cos(phi), -(w + r) * Math.sin(phi));
+  const walk = (x, from, long, r, n, stop) => {            // lay a finger around the held shape by its own length
+    let phi = from, left = long; while (left > 0 && phi < stop) { const a = on(x, phi, r); phi += 0.03; left -= a.distanceTo(on(x, phi, r)); }
+    return Array.from({ length: n + 1 }, (_, i) => on(x, from + (phi - from) * i / n, r));
   };
   const chain = (pts, r0, r1, k) => { for (let i = 1; i < pts.length; i++) out.push([pts[i - 1], pts[i], r0 + (r1 - r0) * (i - 0.5) / (pts.length - 1), k]); };
-  const wrist = V(0, -0.024, 0.088), dir = V(0, -0.42, 0.9).normalize();
-  for (const [x, long, r] of [[0.0305, 0.078, 0.0134], [0.0105, 0.089, 0.014], [-0.0095, 0.085, 0.014], [-0.0285, 0.068, 0.0128]]) {
-    const f = walk(x, 0.12, 1, long, r, 5, curl); chain(f, r, r * 0.9, 0.0085);
-    const back = V(x * 0.9 * ct, -0.021, 0.036 - x * st * 0.4); out.push([f[0], back, 0.0175, 0.016], [back, V(x * 0.62, wrist.y, wrist.z), 0.0185, 0.018]);
+  const wrist = V(...P.wrist), dir = V(...P.dir).normalize();
+  for (const [x, long, r] of [[0.029, 0.08, 0.0142], [0.01, 0.089, 0.0148], [-0.009, 0.086, 0.0148], [-0.027, 0.072, 0.0138]]) {
+    const f = walk(x, 0.1, long, r, 5, Math.min(P.curl, top[0])); chain(f, r, r * 0.94, 0.017);        // one mitten, not five fingers
+    const back = P.along ? V(x * 0.7 - 0.03, -0.02, 0.012) : V(x * 0.9, -0.021, 0.036); out.push([f[0], back, 0.0175, 0.018], [back, P.along ? wrist.clone().add(V(0, 0, x * 0.5)) : V(x * 0.62, wrist.y, wrist.z), 0.0185, 0.018]);
   }
-  const t = walk(0.034, -0.62, -1, 0.05, R + 0.001, 3, thumb); out.push([V(0.022, -0.016, 0.052), t[0], 0.0185, 0.018]); chain(t, 0.0155, 0.0138, 0.007);
-  return { caps: out, wrist, dir };
+  if (hold === 'fist' && w < 0.03) for (const phi of [-0.6, -1.2, -1.8, -2.4, -2.9]) out.push([on(-0.026, phi, 0.015), on(0.026, phi, 0.015), 0.0155, 0.016]);          // the heel closes on the bar
+  const lie = (hold === 'cup' ? 0.052 : 0.066) / ((w + h) / 2 + 0.0155), P0 = P.thumb[0][1], t = P.thumb.map(([x, phi]) => on(x, Math.max(phi, P0 - lie * (P0 - phi) / (P0 - P.thumb.at(-1)[1]), -top[1]), 0.0155)); out.push([P.along ? V(-0.03, -0.012, 0.022) : V(0.02, -0.016, 0.054), t[0], 0.0185, 0.014]); chain(t, 0.0165, 0.0148, 0.006);
+  return { caps: out, wrist, dir, thumb: t };
 }
 
 function field(caps, solid) {
@@ -70,14 +79,11 @@ function skin(f, lo, hi, s = 0.0056) {
   return { pos, idx };
 }
 
-// Leather tones are shades of the mitt's own color, so the mitts can be recolored.
-const HIDE = new THREE.Color(1, 1, 1), WORN = new THREE.Color(1.35, 1.6, 1.95), SEAM = new THREE.Color(0.23, 0.2, 0.17), KNIT = new THREE.Color('#cfc4ab'), KNIT_IN = new THREE.Color('#7d735f');
-
 // side: 1 right, -1 left. solid(x, y, z): distance to the held thing, below zero inside it.
 export function handGeometry(side, grip) {
-  const { caps, wrist, dir } = bones(grip), own = grip.solid, f = field(caps, own && ((x, y, z) => own(x * side, y, z))), lo = [9, 9, 9], hi = [-9, -9, -9];
-  for (const [a, b, r] of caps) for (const p of [a, b]) ['x', 'y', 'z'].forEach((q, i) => { lo[i] = Math.min(lo[i], p[q] - r - 0.012); hi[i] = Math.max(hi[i], p[q] + r + 0.012); });
-  const { pos, idx } = skin(f, lo, hi), nor = [], col = [], c = new THREE.Color(), e = 0.0012;
+  const { caps, wrist, dir, thumb } = bones(grip), own = grip.solid, f = field(caps, own && ((x, y, z) => own(x * side, y, z))), lo = [9, 9, 9], hi = [-9, -9, -9];
+  for (const [a, b, r] of caps) for (const p of [a, b]) ['x', 'y', 'z'].forEach((q, i) => { lo[i] = Math.min(lo[i], p[q] - r - 0.026); hi[i] = Math.max(hi[i], p[q] + r + 0.026); });
+  const { pos, idx } = skin(f, lo, hi), nor = [], uv = [], e = 0.0012;
   for (let i = 0; i < pos.length; i += 3) {
     let nx, ny, nz, at;
     for (let k = 0; k < 2; k++) {                         // settle each point onto the true surface
@@ -85,33 +91,43 @@ export function handGeometry(side, grip) {
       const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l; const d = clamp(at, -0.003, 0.003); pos[i] -= nx * d; pos[i + 1] -= ny * d; pos[i + 2] -= nz * d;
     }
     const x = pos[i], y = pos[i + 1], z = pos[i + 2], o = 0.009, open = clamp(f(x + nx * o, y + ny * o, z + nz * o) / o), grain = 0.5 + 0.5 * Math.sin(x * 210 + Math.sin(z * 170) * 2 + y * 130);
-    c.copy(SEAM).lerp(HIDE, clamp(open * 1.5 - 0.35)).lerp(WORN, clamp((open - 0.82) * 4) * (0.35 + 0.4 * grain)); nor.push(nx, ny, nz); col.push(c.r, c.g, c.b);
+    nor.push(nx, ny, nz); uv.push(0.02 + 0.6 * clamp(open * 1.5 - 0.35) + 0.36 * clamp((open - 0.82) * 4) * (0.35 + 0.4 * grain), 0.25);
   }
   // Hem of the mitt, then the knit cuff. Its ribs run along the arm.
   const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, 1), dir), v = V(), J = 60;
   const lathe = (rows, rib, tone) => {
     const at = pos.length / 3;
     rows.forEach(([s, r], i) => { const [s0, r0] = rows[Math.max(0, i - 1)], [s1, r1] = rows[Math.min(rows.length - 1, i + 1)], len = Math.hypot(s1 - s0, r1 - r0) || 1;
-      for (let j = 0; j <= J; j++) { const a = j / J * 6.2832, w = rib ? Math.cos(a * 20) : 0, R = r + w * rib; v.set(Math.cos(a) * R * 1.1, Math.sin(a) * R * 0.9, s).applyQuaternion(q).add(wrist); pos.push(v.x, v.y, v.z); v.set(Math.cos(a + w * 0.0) * (s1 - s0) / len, Math.sin(a) * (s1 - s0) / len, -(r1 - r0) / len).applyQuaternion(q); nor.push(v.x, v.y, v.z); tone(c, w, i, a); col.push(c.r, c.g, c.b);
+      for (let j = 0; j <= J; j++) { const a = j / J * 6.2832, w = rib ? Math.cos(a * 20) : 0, R = r + w * rib; v.set(Math.cos(a) * R * 1.1, Math.sin(a) * R * 0.9, s).applyQuaternion(q).add(wrist); pos.push(v.x, v.y, v.z); v.set(Math.cos(a + w * 0.0) * (s1 - s0) / len, Math.sin(a) * (s1 - s0) / len, -(r1 - r0) / len).applyQuaternion(q); nor.push(v.x, v.y, v.z); uv.push(tone(w, i), rib ? 0.75 : 0.25);
         if (i && j) { const b = at + i * (J + 1) + j, d = b - J - 1; idx.push(d - 1, d, b, d - 1, b, b - 1); } } });
   };
-  lathe([[-0.022, 0.028], [-0.016, 0.0375], [-0.006, 0.0402], [0.004, 0.0412], [0.0095, 0.0418], [0.012, 0.0405], [0.011, 0.036]], 0, (o, w, i, a) => o.copy(HIDE).lerp(SEAM, i === 3 ? 0.55 : i > 4 ? 0.35 : 0.06));
+  lathe([[-0.022, 0.028], [-0.016, 0.0375], [-0.006, 0.0402], [0.004, 0.0412], [0.0095, 0.0418], [0.012, 0.0405], [0.011, 0.036]], 0, (w, i) => i === 3 ? 0.3 : i > 4 ? 0.4 : 0.6);
   const leather = idx.length;
-  lathe([[0.004, 0.034], [0.012, 0.0362], [0.024, 0.0345], [0.034, 0.0325], [0.046, 0.030]], 0.0011, (o, w) => o.copy(KNIT_IN).lerp(KNIT, 0.55 + w * 0.45));
+  lathe([[0.004, 0.034], [0.012, 0.0362], [0.024, 0.0345], [0.034, 0.0325], [0.046, 0.030]], 0.0011, w => 0.5 + w * 0.42);
   if (side < 0) { for (let i = 0; i < pos.length; i += 3) { pos[i] = -pos[i]; nor[i] = -nor[i]; } for (let i = 0; i < idx.length; i += 3) { const t = idx[i]; idx[i] = idx[i + 1]; idx[i + 1] = t; } }
-  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); g.addGroup(0, leather, 0); g.addGroup(leather, idx.length - leather, 1);
-  g.userData = { wrist: wrist.clone().addScaledVector(dir, 0.034), dir };
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setIndex(idx); g.addGroup(0, leather, 0); g.addGroup(leather, idx.length - leather, 1);
+  g.userData = { wrist: wrist.clone().addScaledVector(dir, 0.034), dir, thumb: thumb.at(-1) };
   return g;
 }
 
-// The leather and the knit. Set the color of the first to change the mitts.
-let mats; export const mittMaterials = () => (mats ??= ['#b98245', '#ffffff'].map(color => atmo(new THREE.MeshStandardMaterial({ color, vertexColors: true, roughness: 0.88 }))));
-// A hand closed around a round bar of this radius. tilt: how far the bar slants across the palm.
+// The leather and the knit. Set the color of the first to change the mitts. Their tones come
+// from one small picture, dark seams to worn leather, so they use the same shader as other things
+// with a picture on them. A shader of their own is a risk on some phones.
+let mats; export function mittMaterials() {
+  if (mats) return mats; const c = document.createElement('canvas'); c.width = 64; c.height = 8; const g = c.getContext('2d');
+  [['#78706a', '#e6e6e6', '#ffffff', 4], ['#857a66', '#cfc4ab', '#e2d9c4', 0]].forEach(([a, b, d, y]) => { const q = g.createLinearGradient(0, 0, 64, 0); q.addColorStop(0, a); q.addColorStop(0.62, b); q.addColorStop(1, d); g.fillStyle = q; g.fillRect(0, y, 64, 4); });
+  const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace;
+  return (mats = ['#c08a4c', '#ffffff'].map(color => atmo(new THREE.MeshStandardMaterial({ color, map, roughness: 0.88 }))));
+}
+// A stand-in for a hand that is not sculpted yet. It has every part a real one has, because
+// a shape without normals makes the renderer build an extra shader at start.
+const blank = () => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(9, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(6, 2)); g.setIndex([0, 1, 2]); g.addGroup(0, 3, 0); return g; };
+// A hand closed around a round bar of this radius. hold: 'fist' or 'rod'.
 const bars = {};
-export function makeHand(side, radius, tilt = 0) {
-  const m = new THREE.Mesh(new THREE.BufferGeometry(), mittMaterials()); m.castShadow = true; m.frustumCulled = false; m.userData.side = side;
+export function makeHand(side, radius, hold = 'fist') {
+  const m = new THREE.Mesh(blank(), mittMaterials()); m.castShadow = true; m.frustumCulled = false; m.userData.side = side;
   // Sculpted the first time it is seen, so the game opens no slower.
-  if (radius) m.userData.sculpt = () => { m.geometry = bars[[side, radius, tilt]] ??= handGeometry(side, { w: radius, h: radius, tilt, curl: 3.5, thumb: 2.5 }); m.userData.sculpt = null; };
+  if (radius) m.userData.sculpt = () => { m.geometry = bars[[side, radius, hold]] ??= handGeometry(side, { w: radius, h: radius, hold }); m.userData.sculpt = null; };
   return m;
 }
 
@@ -152,14 +168,14 @@ export class Arm {
       const x = Math.min(3.9999, Math.pow(i / N, 1.12) * 4), k = Math.floor(x), s = x - k, A = k ? q.addVectors(c[k], c[k + 1]).multiplyScalar(0.5) : q.copy(c[0]), P = line[i];
       const end = k === 3 ? c[5] : v.addVectors(c[k + 1], c[k + 2]).multiplyScalar(0.5); P.copy(A).multiplyScalar((1 - s) * (1 - s)).addScaledVector(c[k + 1], 2 * s * (1 - s)).addScaledVector(end, s * s);
     }
-    let run = 0; const rad = this.rad;
+    let run = 0; const rad = this.rad, fat = Math.pow(grow, 0.5);
     u.set(0, 1, 0);
     for (let i = 0; i <= N; i++) {
       t.subVectors(line[Math.min(N, i + 1)], line[Math.max(0, i - 1)]).normalize(); if (i) run += line[i].distanceTo(line[i - 1]);
       v.crossVectors(t, u).normalize(); u.crossVectors(v, t).normalize(); const back = i === 0 ? 0.004 : i === 1 ? -0.004 : 0;       // a soft rolled hem
       const P = line[i], gap = i ? Math.max(0.01, line[Math.min(N, i + 1)].distanceTo(line[i - 1])) : 1, tex = this.uv.array;
       for (let j = 0; j <= K; j++) {
-        const [cs, sn] = TURN[j], at = i * (K + 1) + j, r = rad[at], slope = i < 1 ? 3 : (rad[Math.min(N, i + 1) * (K + 1) + j] - rad[at - K - 1]) / gap, o = at * 3, l = 1 / Math.sqrt(1 + slope * slope), x = v.x * cs + u.x * sn, y = v.y * cs + u.y * sn, z = v.z * cs + u.z * sn;
+        const [cs, sn] = TURN[j], at = i * (K + 1) + j, r = rad[at] * fat, slope = i < 1 ? 3 : (rad[Math.min(N, i + 1) * (K + 1) + j] - rad[at - K - 1]) / gap, o = at * 3, l = 1 / Math.sqrt(1 + slope * slope), x = v.x * cs + u.x * sn, y = v.y * cs + u.y * sn, z = v.z * cs + u.z * sn;
         p[o] = P.x + x * r + t.x * back; p[o + 1] = P.y + y * r + t.y * back; p[o + 2] = P.z + z * r + t.z * back; n[o] = (x - t.x * slope) * l; n[o + 1] = (y - t.y * slope) * l; n[o + 2] = (z - t.z * slope) * l; tex[at * 2 + 1] = run / 0.125;
       }
     }
@@ -170,8 +186,8 @@ export class Arm {
 // Lay a hand on something: `at` is a point on its axis, `along` the way the thumb
 // side points down that axis, `palm` the way the palm faces.
 const L = new THREE.Matrix4(), M = new THREE.Matrix4(), x = V(), y = V(), z = V();
-export function lay(hand, at, along, palm, radius, tilt = 0) {
-  const s = hand.userData.side; x.set(Math.cos(tilt) * s, 0, -Math.sin(tilt)); y.set(0, 1, 0); L.makeBasis(x, y, z.crossVectors(x, y));
+export function lay(hand, at, along, palm, radius) {
+  x.set(hand.userData.side, 0, 0); y.set(0, 1, 0); L.makeBasis(x, y, z.crossVectors(x, y));
   x.copy(along).normalize(); y.copy(palm).addScaledVector(x, -palm.dot(x)).normalize(); M.makeBasis(x, y, z.crossVectors(x, y)).multiply(L.transpose());
   hand.quaternion.setFromRotationMatrix(M); hand.position.copy(at).addScaledVector(y, -radius);
 }
@@ -184,7 +200,7 @@ export function fishHold(fish, len, i) {
   const hx = two ? -s * Math.max(0.062 / len, Math.min(0.2, 0.25 / len)) : 0.02, o = oval(hx), h = o.h * len, w = o.w * len;
   let low = 9; for (let k = -3; k <= 3; k++) { const q = oval(hx + k * 0.01 / len); low = Math.min(low, (q.mid - q.h) * len); }
   low = Math.max(low, (o.mid - o.h) * len - 0.005);
-  const solid = (px, py, pz) => { const q = oval(hx - px / len), a = q.w * len + 0.002, b = q.h * len + 0.002; return (Math.hypot(pz / a, (py + low - q.mid * len) / b) - 1) * Math.min(a, b); };
-  const W = Math.max(w, 0.042), H = Math.max(h, 0.022), g = handGeometry(s, { w: W, h: H, curl: reachTo(H, 0.0138, h), thumb: reachTo(H, 0.015, h * 0.85), solid });
+  const gap = len < 0.13 ? 0.0055 : 0.002, solid = (px, py, pz) => { const q = oval(hx - px / len), a = q.w * len + gap, b = q.h * len + gap; return (Math.hypot(pz / a, (py + low - q.mid * len) / b) - 1) * Math.min(a, b); };
+  const W = Math.max(w, 0.042), H = Math.max(h, 0.022), g = handGeometry(s, { w: W, h: H, hold: 'cup', top: [reachTo(H, 0.0145, h), reachTo(H, 0.0155, h * 0.95)], solid });
   g.userData.x = hx; g.userData.low = low / len; return g;
 }

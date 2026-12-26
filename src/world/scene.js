@@ -38,7 +38,7 @@ export class World {
     this.snow = makeSnowfall(); s.add(this.snow); this.bits = new Bits(); s.add(this.bits.mesh); this.breath = new Breath(this.cam);
     this.hands = [makeHand(-1), makeHand(1)]; for (const m of this.hands) { m.visible = false; s.add(m); } this.arms = [new Arm(-1), new Arm(1)]; for (const a of this.arms) s.add(a.mesh);
     s.add(this.shanty.root); this.yard = makeYard(); s.add(this.yard.root); this.cam.add(this.yard.held); this.brown = new Bits(140); this.brown.uCol.value.set('#4a2914'); s.add(this.brown.mesh); this.kneel = 0; this.roll = 0; this.sunDir = V(0, 0, 0);
-    this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
+    this.fishes = {}; this.fish = null; this.look = { x: 0, y: 0 }; this.aim = { x: 0, y: 0 }; this.stand = 1; this.lean = 0; this.fov = 56; this.shake = 0; this.clock = 0; this.catchK = 0;
     this.pmrem = new THREE.PMREMGenerator(r); this.envScene = new THREE.Scene(); this.envSky = makeSky(); this.envScene.add(this.envSky);
     this.resize(); addEventListener('resize', () => { this.resize(); this.dirty = true; });
   }
@@ -87,17 +87,17 @@ export class World {
     // attached, and slowly enough to hide uneven touch events.
     const L = this.look, A = this.aim; A.x += g.look.x; A.y = clamp(A.y + g.look.y, -0.75, 0.95);
     if (g.recenter || g.face) { const turn = Math.round(A.x / (2 * Math.PI)) * 2 * Math.PI; A.x -= turn; L.x -= turn; const q = Math.exp(-dt * (g.face ? 7 : 2.2)); A.x *= q; A.y *= q; }
-    const near = 1 - Math.exp(-dt * 38); L.x += (A.x - L.x) * near; L.y += (A.y - L.y) * near;
+    this.lean += ((g.standing && !g.running ? 1 : 0) - this.lean) * k; const near = 1 - Math.exp(-dt * 38); L.x += (A.x - L.x) * near; L.y += (A.y - L.y) * near;
     const sw = g.motion ? 1 : 0; this.shake *= Math.exp(-dt * 5);
     const j = (g.rumble * 0.0022 + this.shake * 0.012) * sw;
-    cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand));
+    cam.position.set(0.0 + Math.sin(t * 0.4) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(1.1, 1.56, this.stand) + Math.sin(t * 0.85) * 0.004 * sw + (Math.random() - 0.5) * j, lerp(0.02, -0.12, this.stand) - 0.72 * this.lean);
     const P = g.player; if (P) {
       const st = (g.stride ?? 0) * Math.PI, sp = clamp((g.speed ?? 0) / 6) * sw; cam.position.x += P.x; cam.position.z += P.z; const h = Math.hypot(P.x, P.z) > 0.01 ? snowHeight(P.x, P.z) : 0; this.floor = (this.floor ?? h) + (h - (this.floor ?? h)) * Math.min(1, dt * 9); cam.position.y += this.floor + Math.abs(Math.sin(st)) * 0.075 * sp;
       cam.position.x += Math.cos(cam.rotation.y) * Math.sin(st) * 0.03 * sp; cam.position.z -= Math.sin(cam.rotation.y) * Math.sin(st) * 0.03 * sp;
       this.sun.target.position.set(P.x, 0, P.z - 2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position);
     }
     this.roll += (((g.running ? Math.sin((g.stride ?? 0) * Math.PI) * 0.008 + clamp((g.slide ?? 0) * 0.12, -0.09, 0.09) + (g.woozy ?? 0) * 0.11 * Math.sin(t * 1.35 + 0.8) : 0) * sw) - this.roll) * Math.min(1, dt * 7);
-    const base = g.menu ? 0.02 : g.far ? -0.13 : lerp(this.portrait ? -0.36 : -0.3, -0.56, this.stand);
+    const base = g.menu ? 0.02 : g.far ? -0.13 : lerp(this.portrait ? -0.36 : -0.3, -0.56, this.stand) - 0.2 * this.lean;
     this.pitch = (this.pitch ?? base) + (base - (this.pitch ?? base)) * k;
     cam.rotation.set(this.pitch + L.y, (g.menu ? -0.06 + Math.sin(t * 0.05) * 0.05 * sw : 0) + L.x, this.roll);
     if (this.yard.root.visible && this.yard.update(dt, t, g.flags, this.T.lantern, g.cup) === 'landed') this.brown.burst(this.yard.loose.position.x, 0.05, this.yard.loose.position.z, 24, 0.5, 0.9, 0.013, 0.1); this.brown.update(dt); if (!g.cup) this.yard.held.visible = false;
@@ -167,8 +167,8 @@ export class World {
     // On the scale at the weigh-in tent.
     if (P.mode === 'lay') { f.position.set(P.at[0] - this.base.x, P.at[1] + len * 0.05, P.at[2] - this.base.z); f.rotation.set(-0.95, P.yaw, 0, 'YXZ'); return 1; }
     // On a wide screen the whole fish fits to the left of the catch card.
-    const wide = 2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, room = 0.945 - Math.min(330 / innerWidth, 0.4), d = this.portrait ? Math.max(0.5, 0.33 + len * 1.9) : Math.max(0.5, 0.38 + len * 0.6, len * 1.04 / (wide * (room - 0.03))), hx = this.portrait ? 0 : (Math.min(0.42, room - len * 0.52 / (wide * d)) - 0.5) * wide * d, hy = (this.portrait ? 0.14 : 0) * d;
-    const hold = V(hx, hy, -d).applyMatrix4(cam.matrixWorld), qh = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1 + Math.sin(t * 0.7) * 0.05, Math.PI + 0.18 + Math.sin(t * 0.55) * 0.16 + clamp(P.turn ?? 0, -0.85, 0.85) / (1 + Math.max(0, len - 0.6)), -0.04)));
+    const wide = 2 * Math.tan(cam.fov * Math.PI / 360) * cam.aspect, room = 0.945 - Math.min(330 / innerWidth, 0.4), d = this.portrait ? Math.max(0.5, 0.33 + len * 1.9) : Math.max(0.5, 0.38 + len * 0.6, len * 1.04 / (wide * (room - 0.075))), hx = this.portrait ? 0 : (Math.min(0.42, room - len * 0.52 / (wide * d)) - 0.5) * wide * d, hy = (this.portrait ? 0.14 : 0) * d;
+    const hold = V(hx, hy, -d).applyMatrix4(cam.matrixWorld), qh = cam.quaternion.clone().multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0.1 + Math.sin(t * 0.7) * 0.05, Math.PI + 0.18 + Math.sin(t * 0.55) * 0.16 + clamp(P.turn ?? 0, -0.6, 0.6) / (1 + Math.max(0, len - 0.6)), -0.04)));
     const ease = x => x * x * (3 - 2 * x), line = ease(clamp(P.k / 0.16)), rise = ease(clamp((P.k - 0.08) / 0.42)), e = ease(clamp((P.k - 0.45) / 0.55));
     const q0 = new THREE.Quaternion().setFromAxisAngle(V(0, 0, 1), Math.PI / 2), p0 = V(0, lerp(-len * 0.62, len * 0.52 + 0.05, rise), HOLE_Z), from = this.from ?? { p: p0, q: q0 };
     f.position.lerpVectors(from.p, p0, line).lerp(hold, e); f.quaternion.slerpQuaternions(from.q, q0, line).slerp(qh, e);
@@ -194,11 +194,11 @@ export class World {
   // Give every hand in sight an arm that reaches back to the angler's shoulder.
   sleeves() {
     const [L, R] = this.arms, cam = this.cam, own = (this.mine ??= [V(), V(), V(), V()]); L.mesh.visible = R.mesh.visible = false;
-    const wear = (hand, onCam) => {
-      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * 0.2, -0.3, 0.02); out.set(s * 0.75, -1, 0.1);
+    const wear = (hand, onCam, ahead = 0) => {
+      const a = hand.userData.side > 0 ? R : L, s = a.side, sh = own[s > 0 ? 0 : 1], out = own[s > 0 ? 2 : 3]; sh.set(s * 0.2, -0.3, 0.02 - ahead); out.set(s * 0.75, -1, 0.1);
       if (onCam) { sh.applyMatrix4(cam.matrixWorld); out.transformDirection(cam.matrixWorld); } else sh.add(cam.position); a.wear(hand, sh, out);
     };
-    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m)); else wear(this.rod.mitt); }
+    if (this.auger.group.visible) this.auger.hands.forEach(m => wear(m, false, -0.12)); if (this.rod.group.visible) { if (this.rod.byHand) this.rod.hands.forEach(m => wear(m, false, 0.06)); else wear(this.rod.mitt); }
     if (this.yard.root.visible && this.yard.held.visible) wear(this.yard.mitt, true); this.hands.forEach(m => { if (m.visible) wear(m, true); });
   }
   // Set out the second rod, or put it away.
