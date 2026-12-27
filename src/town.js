@@ -3,7 +3,7 @@ import { DECOR } from './data/decor.js';
 import { cheapest, DESIGNS, TAKE } from './data/tabs.js';
 import { SIGN } from './data/sign.js';
 import { GEAR } from './data/event.js';
-import { banked, buy, buyTab, cashIn, hang, has, openTab, price, take } from './fry.js';
+import { banked, buy, buyTab, cashIn, hang, has, openTab, price, take, winner, wins } from './fry.js';
 import { TicketView } from './pulltab.js';
 import { save } from './save.js';
 import { btn, h, head, row } from './event/screens.js';
@@ -44,7 +44,7 @@ export const Town = {
     const s = this.store, t = s.fry.ticket, d = DESIGNS[t.design], cv = h('canvas', { 'aria-label': `${d.name}, a pull tab` }), say = h('p.say', { role: 'status' }), act = h('.acts');
     const left = () => { const n = t.open.filter(o => !o).length; say.textContent = n === t.rows.length ? 'Drag a tab to the right' : `${n} tab${n === 1 ? '' : 's'} to go`; };
     const over = won => {
-      const F = s.fry, big = won >= d.price * 5, more = btn(`Another one, ${usd(d.price)}`, () => this.buyTab(t.design), 'main'); if (won) { V.win(); this.audio.barWin(big ? 10 : 1); this.input.buzz(big ? 260 : 90, big ? 0.9 : 0.5, this.set.haptics); }
+      const F = s.fry, big = won >= d.price * 5, more = btn(`Another one, ${usd(d.price)}`, () => this.buyTab(t.design), 'main'); if (won) { V.win(); act.nextElementSibling.querySelectorAll('tr')[wins(d, t.rows[winner(t)])].className = 'hit'; this.audio.barWin(big ? 10 : 1); this.input.buzz(big ? 260 : 90, big ? 0.9 : 0.5, this.set.haptics); }
       say.textContent = won ? `${won === d.top ? 'Holy buckets! ' : 'A winner! '}${usd(won)}` : ['Not a winner', 'Nope. Nice paper, though', 'That one goes in the bucket', 'Close only counts in horseshoes'][Math.random() * 4 | 0]; more.disabled = F.hand < d.price;
       act.replaceChildren(h('p.dim', null, `On the bar: ${usd(F.hand)}`), more, row(btn('Other tabs', () => this.townOpen('bar')), btn('Leave', () => this.close()))); act.querySelector('button:not(:disabled)').focus();
     };

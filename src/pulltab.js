@@ -3,20 +3,23 @@ import { winner, wins } from './fry.js';
 import { clamp } from './sim/rng.js';
 
 // The ticket you tear. It is drawn once and then only when the paper moves, so a ticket
-// lying on the bar costs nothing. Drag a tab to the right, or let `pull` do it.
-const W = 480, H = 620, X = 28, TW = W - 56, TOP = 196, ROOM = 414, FONT = '"National Park",sans-serif', STEPS = 16;
+// lying on the bar costs nothing. Drag a tab to the right, or let `pull` do it. Let go past
+// FREE and the last bit comes off by itself, the way glue gives up.
+const W = 480, H = 620, X = 28, TW = W - 56, TOP = 196, ROOM = 414, FONT = '"National Park",sans-serif', STEPS = 16, FREE = 0.6;
 const pics = new Map();
-const picture = (svg, done) => { let i = pics.get(svg); if (!i) { i = new Image(); i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 40 40">${svg}</svg>`)}`; pics.set(svg, i); } if (!i.complete) i.addEventListener('load', done, { once: true }); return i; };
+const picture = (svg, done) => { let i = pics.get(svg); if (!i) { i = new Image(); i.src = `data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 40 40">${svg}</svg>`)}`; pics.set(svg, i); } if (!i.complete) i.addEventListener('load', done, { once: true }); return i; };
 
 export class TicketView {
   constructor(canvas, ticket, { rip, torn }) {
-    Object.assign(this, { cv: canvas, t: ticket, rip, torn, bits: [], lit: false, busy: false }); this.gap = ROOM / ticket.rows.length; this.th = Math.round(this.gap * 0.855); this.p = ticket.rows.map(() => 0); canvas.width = W; canvas.height = H; this.g = canvas.getContext('2d'); this.d = DESIGNS[ticket.design];
+    Object.assign(this, { cv: canvas, t: ticket, rip, torn, bits: [], lit: false, busy: false }); this.gap = ROOM / ticket.rows.length; this.th = Math.round(this.gap * 0.855); this.p = ticket.rows.map(() => 0);
+    const S = clamp(devicePixelRatio * 0.6, 1, 2); canvas.width = W * S; canvas.height = H * S; this.g = canvas.getContext('2d'); this.g.scale(S, S); this.d = DESIGNS[ticket.design];      // S keeps it sharp on a phone
     this.edge = Array.from({ length: 40 }, () => Math.random() * 7 - 3.5);      // no two rips look the same
     this.pics = this.d.art.map(a => picture(a, () => this.draw()));
     const at = e => { const r = canvas.getBoundingClientRect(); return [(e.clientX - r.left) / r.width * W, (e.clientY - r.top) / r.height * H]; };
-    canvas.addEventListener('pointerdown', e => { const [x, y] = at(e), i = Math.floor((y - TOP + 6) / this.gap); if (!(i in this.t.rows) || this.t.open[i] || this.busy) return; canvas.setPointerCapture(e.pointerId); this.held = { i, x, p: this.p[i] }; if (!this.p[i]) this.move(i, 0.06); });
-    canvas.addEventListener('pointermove', e => { if (this.held) this.move(this.held.i, Math.max(0.06, this.held.p + (at(e)[0] - this.held.x) / (TW * 0.86))); });
-    for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, () => (this.held = null)); this.draw();
+    canvas.addEventListener('pointerdown', e => { const [x, y] = at(e), i = Math.floor((y - TOP + 6) / this.gap); if (!(i in this.t.rows) || this.t.open[i] || this.busy || this.held) return; canvas.setPointerCapture(e.pointerId); const r = canvas.getBoundingClientRect(), room = (innerWidth - 24 - r.left) / r.width * W - x; this.held = { i, x, p: this.p[i], id: e.pointerId, far: clamp(room, TW * 0.25, TW * 0.86) };      // a pull that starts far over still has room to finish
+       if (!this.p[i]) this.move(i, 0.06); });
+    canvas.addEventListener('pointermove', e => { const q = this.held; if (q?.id === e.pointerId) this.move(q.i, Math.max(0.06, q.p + (at(e)[0] - q.x) / q.far)); });
+    for (const n of ['pointerup', 'pointercancel']) canvas.addEventListener(n, e => { const q = this.held; if (q?.id !== e.pointerId) return; this.held = null; if (this.p[q.i] >= FREE) this.finish(q.i, 0.2); }); this.draw();
   }
   y(i) { return TOP + i * this.gap; }
   get next() { return this.t.open.indexOf(false); }
@@ -26,11 +29,12 @@ export class TicketView {
     if (p >= 1) { this.held = null; this.bits.push({ x: X + TW * 0.72, y: this.y(i) + this.th / 2, vx: 260, vy: -190, a: 0, va: 3.4, t: 0 }); this.torn(i); this.run(); } this.draw();
   }
   // Tear the next one for a thumb on a button
-  pull() { if (this.busy || this.held) return; const i = this.next; if (i < 0) return; this.busy = true; this.auto = { i, t: 0, from: this.p[i] }; this.run(); }
+  pull() { if (this.busy || this.held) return; const i = this.next; if (i >= 0) this.finish(i, 0.62); }
+  finish(i, time) { this.busy = true; this.auto = { i, t: 0, from: this.p[i], time }; this.run(); }
   win() { this.lit = true; this.draw(); }
   run() { if (this.raf) return; let last = performance.now(); const f = now => { this.raf = 0; if (!this.cv.isConnected) return; this.tick(Math.min(0.05, (now - last) / 1000)); last = now; if (this.auto || this.bits.length) this.raf = requestAnimationFrame(f); }; this.raf = requestAnimationFrame(f); }
   tick(dt) {
-    const A = this.auto; if (A) { A.t += dt / 0.62; const k = Math.min(1, A.t); if (k === 1) { this.auto = null; this.busy = false; } this.move(A.i, A.from + (1 - A.from) * (k * k * 0.7 + k * 0.3)); }
+    const A = this.auto; if (A) { A.t += dt / A.time; const k = Math.min(1, A.t); if (k === 1) { this.auto = null; this.busy = false; } this.move(A.i, A.from + (1 - A.from) * (k * k * 0.7 + k * 0.3)); }
     for (const b of this.bits) { b.t += dt; b.vy += 1500 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.a += b.va * dt; } this.bits = this.bits.filter(b => b.y < H + 120); this.draw();
   }
   text(s, x, y, size, color, weight = 800, wide = 999) { const g = this.g; g.font = `${weight} ${size}px ${FONT}`; const w = g.measureText(s).width; if (w > wide) g.font = `${weight} ${size * wide / w}px ${FONT}`; g.fillStyle = color; g.fillText(s, x, y); }
