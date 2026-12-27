@@ -26,8 +26,8 @@ assert(cook('walleye', 29, 1) < cook('walleye', 16, 1), 'an eater beats a trophy
 {
   const again = s => tidyKeep(JSON.parse(JSON.stringify(s))); let s = fresh(); const may = (lake, id, len) => decide(s, lake, LAKES[lake].spots[1].id, fish(id, len)).ok;
   for (let i = 0; i < 4; i++) { assert(keepFish(s, 'gull', spot, fish('walleye', 15))); headHome(s); s = again(s); assert.equal(s.keep.open, null); assert.equal(keptToday(s).length, i + 1); }
-  assert(!may('vermilion', 'walleye', 15), 'four from Gull fill the limit of four on Vermilion'); assert(may('gull', 'walleye', 15)); assert(may('vermilion', 'perch', 9), 'other fish have their own limit');
-  s.keep.day = unpack(pack(s)).keep.day; keepFish(s, 'gull', spot, fish('walleye', 15)); keepFish(s, 'gull', spot, fish('walleye', 15)); headHome(s); assert.equal(keepFish(s, 'gull', spot, fish('walleye', 15)), null, 'a seventh can not go in the pail'); assert.equal(s.keep.open, null, 'and so can not reach the fry');
+  assert(may('vermilion', 'walleye', 15), 'four from Gull do not fill the limit on Vermilion'); assert(may('gull', 'walleye', 15)); assert(may('vermilion', 'perch', 9), 'other fish have their own limit');
+  s.keep.day = unpack(pack(s)).keep.day; keepFish(s, 'gull', spot, fish('walleye', 15)); keepFish(s, 'gull', spot, fish('walleye', 15)); headHome(s); assert.equal(keepFish(s, 'gull', spot, fish('walleye', 15)), null, 'a seventh can not go in the pail'); assert.equal(s.keep.open, null, 'and so can not reach the fry'); assert(!may('vermilion', 'walleye', 15), 'six is the limit across the state');
   const n = keptToday(s).length; freeFish(s, 'gull', fish('perch', 13)); assert.equal(keptToday(s).length, n, 'a fish let go does not count'); assert(may('gull', 'perch', 9));
   assert.equal(newDay(s), 2); assert(may('vermilion', 'walleye', 15)); assert.equal(again(s).keep.day.n, 2);
   assert.equal(keepFish(s, 'gull', spot, fish('muskie', 50)), null); assert.equal(keepFish(s, 'superior', 'harbor', fish('goby', 5)), null); assert.equal(keepFish(s, 'superior', 'harbor', { ...fish('steelhead', 24), wild: true }), null); assert.equal(keptToday(s).length, 0);

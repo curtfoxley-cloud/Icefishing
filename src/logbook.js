@@ -1,4 +1,3 @@
-import { placeOf } from './data/limits.js';
 import { LAKES, spotOf } from './data/lakes.js';
 import { SKIES } from './data/perch.js';
 import { SPECIES } from './data/species.js';
@@ -45,10 +44,10 @@ export const Logbook = {
   // The whole day at a glance: each lake, then the statewide limits, then each lake's own. An old page
   // shows the limits as they were saved when that day ended.
   dayTop(p, cur) {
-    const lakes = lakesOn(p), limits = cur ? today(this.store, [placeOf(this.lake.id, this.spot.id)]) : p.limits ?? [], table = rows => h('table.day', null, rows.map(([a, b]) => h('tr', null, h('th', null, a), h('td', null, b))));
+    const lakes = lakesOn(p), limits = cur ? today(this.store) : p.limits ?? [], table = rows => h('table.day', null, rows.map(([a, b]) => h('tr', null, h('th', null, a), h('td', null, b))));
     return [lakes.length ? table(lakes.map(l => [LAKES[l.lake].name, l.says])) : h('p.more', null, 'No fish yet today.'),
-      ...limits.flatMap(g => [h('h4', null, g.who ? `${g.who}’s own limits` : 'Statewide limits'), table(g.rows.map(r => [r.name, `${r.had > r.n ? `${r.had} kept. The limit is ${r.n}` : `${r.had} of ${r.n} kept`}${!cur ? '' : r.left ? `, ${r.left} left${r.but ? ` (${r.but})` : ''}` : r.had > r.n ? '' : '. Limit reached'}`]))]),
-      cur && h('p.dim', null, limits.length ? 'Fish from every lake count toward each limit. A lake’s own limit is the one that holds on that lake.' : 'You kept nothing so far today, so every limit is whole.')].filter(Boolean);
+      ...limits.flatMap(g => [h('h4', null, !g.who ? 'Statewide limits' : / zone$/.test(g.who) ? g.who : `${g.who}’s own limits`), table(g.rows.map(r => [r.name, `${r.had > r.n ? `${r.had} kept. The limit is ${r.n}` : `${r.had} of ${r.n} kept`}${!cur ? '' : r.left ? `, ${r.left} left${r.but ? ` (${r.but})` : ''}` : r.had > r.n ? '' : '. Limit reached'}`]))]),
+      cur && h('p.dim', null, limits.length ? 'Statewide limits count the fish you kept on every lake. A lake’s own limits count only the fish you kept there.' : 'You kept nothing so far today, so every limit is whole.')].filter(Boolean);
   },
   logLine(f, p) {
     const spot = f.spot && spotOf(f.lake, f.spot)?.name, tell = h('span.tell', { hidden: true }, [f.weight && pounds(f.weight), f.down && `${f.down} ft down`].filter(Boolean).join(', '));
