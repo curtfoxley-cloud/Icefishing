@@ -10,6 +10,8 @@ import { SPECIES } from './species.js';
 // 6264 and the 2025 list, and the Mille Lacs pike, bass, tullibee and eelpout rules from pages that
 // quote the DNR. Check it all again each March and each December.
 //
+// The book has one whitefish limit and does not name round whitefish, so both kinds share it here.
+//
 // Each rule covers one or more species that share a limit.
 // of      the species, and `as` is what the group is called
 // n       how many you may keep in a day
@@ -30,7 +32,7 @@ const STATE = [
   { of: ['pike'], as: 'pike', n: 10, back: [22, 26], over: [26, 2], till: END },            // north-central zone
   { of: ['bass'], as: 'largemouth bass', n: 6, till: END }, { of: ['smallmouth'], as: 'smallmouth bass', shut: 'Catch and release in winter' },
   { of: ['crappie'], as: 'crappie', n: 10 }, { of: ['bluegill', 'pumpkinseed'], as: 'sunfish', n: 20 }, { of: ['rockbass'], as: 'rock bass', n: 30 },
-  { of: ['perch'], as: 'perch', n: 20 }, { of: ['eelpout'], as: 'eelpout', n: 4 }, { of: ['whitefish'], as: 'whitefish', n: 15 }, { of: ['tullibee'], as: 'tullibee', n: 15 },
+  { of: ['perch'], as: 'perch', n: 20 }, { of: ['eelpout'], as: 'eelpout', n: 4 }, { of: ['whitefish', 'roundwhite'], as: 'whitefish', n: 15 }, { of: ['tullibee'], as: 'tullibee', n: 15 }, { of: ['bullhead'], as: 'bullhead', n: 100 },
   SHUT, { of: ['sturgeon'], as: 'sturgeon', shut: 'Catch and release in winter' },
   { of: ['ruffe', 'goby'], as: 'ruffe and goby', shut: 'Invasive. Turn it in to the DNR', act: 'turnin' }
 ];

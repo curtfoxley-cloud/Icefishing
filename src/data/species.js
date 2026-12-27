@@ -87,6 +87,18 @@ export const SPECIES = {
     fight: { strength: 1.0, stamina: 1.1, runSpeed: 4.6, runEvery: [2, 4.5], runFor: [0.6, 1.4], shake: 0.5, shakeHz: 3.8, style: 'runner' },
     note: 'Small flutters, then a short pause.'
   },
+  roundwhite: {
+    water: [28, 90], habitat: { reef: 1.3, sand: 1.1 },
+    clue: 'A slim, bronze whitefish with a tiny mouth. Few people ever see one in Superior.',
+    name: 'Round Whitefish', size: { median: 15.5, spread: 0.11, min: 10, max: 21, trophy: 19 },
+    weight: { a: -3.86, b: 3.224 }, band: [0, 2], school: [1, 2], rate: 0.035,
+    activity: { morning: 1.1, day: 1.0, night: 0.4 },
+    sky: { dim: -0.1, wind: 0, cold: 0.08 },
+    energy: [0.1, 1.0], pause: [0.6, 5], wary: 0.55, nibbleRate: 0.9,
+    strike: { kind: 'taps', window: 1.5, selfHook: 0.04 },
+    fight: { strength: 0.95, stamina: 0.8, runSpeed: 4, runEvery: [2, 4.2], runFor: [0.5, 1.1], shake: 0.5, shakeHz: 4.2, style: 'runner' },
+    note: 'Tiny bait, right on the bottom. You got lucky.'
+  },
   laketrout: {
     water: [52, 200], habitat: { reef: 1.3 },
     clue: 'A gray ghost with pale spots. It lives far down in Superior.',
@@ -219,6 +231,18 @@ export const SPECIES = {
     strike: { kind: 'load', window: 2.2, selfHook: 0.05 },
     fight: { strength: 1.0, stamina: 1.0, runSpeed: 5, runEvery: [3, 6], runFor: [1.4, 3], shake: 0.25, shakeHz: 1.2, style: 'anchor' },
     note: 'Leave the bait still on the bottom. Then hold on.'
+  },
+  bullhead: {
+    water: [6, 24], habitat: { mud: 1.4, weeds: 1.2 },
+    clue: 'Whiskers, a wide head and no scales. It mostly naps until spring.',
+    name: 'Yellow Bullhead', size: { median: 10.5, spread: 0.14, min: 6.5, max: 17, trophy: 14.5 },
+    weight: { a: -3.374, b: 3.13 }, band: [0, 0.6], school: [1, 2], rate: 0.045,
+    activity: { morning: 0.5, day: 0.4, night: 0.7 },
+    sky: { dim: 0.15, wind: 0, cold: -0.25 },
+    energy: [0.05, 0.9], pause: [1.5, 12], wary: 0.15, nibbleRate: 0.6,
+    strike: { kind: 'load', window: 2.4, selfHook: 0.15 },
+    fight: { strength: 0.9, stamina: 0.5, runSpeed: 1.6, runEvery: [2.4, 5], runFor: [0.5, 1.2], shake: 0.6, shakeHz: 2.4, style: 'bulldog' },
+    note: 'Cold water makes it slow. Mind the spines on its fins.'
   },
   tullibee: {
     water: [28, 60], habitat: { mud: 1.1 },
