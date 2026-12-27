@@ -1,6 +1,7 @@
 package com.northcountry.icebound;
 
 import android.app.Activity;
+import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -30,6 +31,7 @@ import java.io.File;
 import java.io.FileInputStream;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.HashSet;
 import java.util.Set;
@@ -58,6 +60,7 @@ public class MainActivity extends Activity {
   private volatile boolean ready, seen, shown, troubled;
   private static int falls;          // kept while the app starts itself again
   private Handler clock;
+  private static final int SAVE_TEXT = 1;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
@@ -138,6 +141,27 @@ public class MainActivity extends Activity {
       }
       if (!f.renameTo(new File(getFilesDir(), "journal.txt"))) Log.w("Icebound", "Could not copy the journal");
     }
+    // The log as a text file. Android asks the player where to put it, so the app needs no permission.
+    // The text waits in a file, because Android can close the app while that screen is open.
+    @JavascriptInterface public void saveText(final String name, String text) {
+      try (FileOutputStream out = new FileOutputStream(waiting())) {
+        out.write(text.getBytes(StandardCharsets.UTF_8));
+      } catch (IOException e) {
+        Log.w("Icebound", "Could not write the log", e);
+        textSaved(false);
+        return;
+      }
+      runOnUiThread(new Runnable() {
+        @Override public void run() {
+          try {
+            startActivityForResult(new Intent(Intent.ACTION_CREATE_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE)
+                .setType("text/plain").putExtra(Intent.EXTRA_TITLE, name), SAVE_TEXT);
+          } catch (ActivityNotFoundException e) {
+            textSaved(false);
+          }
+        }
+      });
+    }
     @JavascriptInterface public void step(String text) {
       report = text;
       stepAt = SystemClock.elapsedRealtime();
@@ -153,6 +177,31 @@ public class MainActivity extends Activity {
         @Override public void run() { look(); }
       }, 2000);
     }
+  }
+
+  private File waiting() { return new File(getCacheDir(), "log.txt"); }
+
+  private void textSaved(final boolean ok) {
+    runOnUiThread(new Runnable() {
+      @Override public void run() { web.evaluateJavascript("window.__game&&__game.textSaved(" + ok + ")", null); }
+    });
+  }
+
+  @Override protected void onActivityResult(int request, int result, Intent data) {
+    super.onActivityResult(request, result, data);
+    if (request != SAVE_TEXT || result != RESULT_OK || data == null || data.getData() == null) return;   // the player backed out
+    boolean ok = false;
+    try (FileInputStream in = new FileInputStream(waiting()); OutputStream out = getContentResolver().openOutputStream(data.getData(), "wt")) {
+      if (out != null) {
+        byte[] part = new byte[8192];
+        for (int k; (k = in.read(part)) > 0; ) out.write(part, 0, k);
+        out.flush();
+        ok = true;
+      }
+    } catch (IOException | RuntimeException e) {
+      Log.w("Icebound", "Could not save the log", e);
+    }
+    textSaved(ok);
   }
 
   static String readJournal(Context c) {
