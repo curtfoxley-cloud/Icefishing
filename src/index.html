@@ -95,6 +95,7 @@
 <div id="carry" class="sheet" data-menu hidden><div>
   <h2>Move my journal</h2>
   <p>Each copy of the game keeps its own journal. This code holds yours. Copy it here, then paste it into the other copy.</p>
+  <p id="y-log" class="dim" hidden></p>
   <textarea id="y-code" rows="3" spellcheck="false" autocomplete="off" aria-label="Journal code"></textarea>
   <p id="y-say" role="status"></p>
   <div class="row"><button id="y-copy">Copy my journal</button><button id="y-load">Load this code</button></div>
@@ -102,8 +103,8 @@
 </div></div>
 
 <div id="journal" class="sheet" data-menu hidden><div>
-  <header><h2>Fishing journal</h2><p><b class="got"></b> sizes found</p><div class="rank"><p><b id="j-rank"></b><span id="j-next"></span></p><div class="meter"><i id="j-bar"></i></div></div><button data-close class="main">Done</button><div class="seg" role="group" aria-label="Page"><button data-page="fish" aria-pressed="true">Fish</button><button data-page="goals" aria-pressed="false">Challenges</button></div></header>
-  <ul id="pages"></ul><div id="goals" hidden></div>
+  <header><h2>Fishing journal</h2><p><b class="got"></b> sizes found</p><div class="rank"><p><b id="j-rank"></b><span id="j-next"></span></p><div class="meter"><i id="j-bar"></i></div></div><button data-close class="main">Done</button><div class="seg" role="group" aria-label="Page"><button data-page="fish" aria-pressed="true">Fish</button><button data-page="log" aria-pressed="false">Log</button><button data-page="goals" aria-pressed="false">Challenges</button></div></header>
+  <ul id="pages"></ul><div id="log" hidden></div><div id="goals" hidden></div>
 </div></div>
 
 <div id="ev" class="sheet" data-menu hidden><div></div></div>
