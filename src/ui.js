@@ -76,7 +76,7 @@ export class UI {
     this.rank('c', R.after);
   }
   // Whether the law lets you keep this one.
-  law(j) { $('c-law').textContent = j.why; $('c-law').className = j.ok ? '' : 'back'; $('c-keep').hidden = !j.ok; $('c-go').textContent = j.turnIn ? 'Turn it in' : 'Let it go'; }
+  law(j) { $('c-law').textContent = j.why; $('c-law').className = j.ok ? '' : 'back'; $('c-keep').hidden = !j.ok; $('c-go').textContent = j.act === 'turnin' ? 'Turn it in' : 'Let it go'; }
   rank(p, k, points) { $(p + '-rank').textContent = k.name; $(p + '-next').textContent = k.next ? (points != null ? `${points} of ${k.next} points` : '') : 'Top rank'; $(p + '-bar').style.width = `${Math.max(2, k.k * 100)}%`; }
   // Fish pictures are slow to paint, so they fill in one at a time after the page is up.
   // The queue drops pictures that have left the page, so it must not run until this one is on it.

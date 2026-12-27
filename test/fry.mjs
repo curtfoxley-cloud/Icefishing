@@ -56,7 +56,7 @@ for (const [id, d] of Object.entries(DESIGNS)) {
 {
   const fish = (id, len, n) => { const s = fresh(); for (let i = 0; i < n; i++) keepFish(s, 'gull', 'x', { species: id, length: len, weight: weightFor(id, len) }); const lb = supper(s.keep.open.pail), r = headHome(s); assert.equal(r.lb, lb); return sellPail(s, lb).cash; };
   for (const [id, len, n] of [['perch', 9, 4], ['perch', 9, 8], ['perch', 10, 20], ['walleye', 16, 2], ['walleye', 16, 6], ['walleye', 29, 1], ['bluegill', 7.5, 10], ['pike', 24, 3], ['carp', 25, 1]]) console.log(`${n} ${id} at ${len}: $${fish(id, len, n)}`);
-  assert(fish('walleye', 16, 2) > fish('walleye', 29, 2)); assert(fish('walleye', 16, 4) / weightFor('walleye', 16) > 2 * fish('carp', 25, 4) / weightFor('carp', 25), 'better eating pays more by the pound'); assert.equal(plates(0), 0); assert.equal(plates(0.01), 1);
+  assert(fish('walleye', 16, 2) > fish('walleye', 29, 2), 'and only one of those may stay'); assert(fish('walleye', 16, 4) / weightFor('walleye', 16) > 2 * fish('carp', 25, 4) / weightFor('carp', 25), 'better eating pays more by the pound'); assert.equal(plates(0), 0); assert.equal(plates(0.01), 1);
 }
 // The bank lasts: sixty trips, saved and loaded each time, then moved to another phone
 {
