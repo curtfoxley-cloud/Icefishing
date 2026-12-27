@@ -11,7 +11,7 @@ const $ = id => document.getElementById(id), fish = n => `${n} fish`;
 export const Rulebook = {
   // From the lake map it shows the lake you are looking at, and closes back to the map.
   openRules(from) {
-    const onMap = this.sheet === 'map' && this.pin, id = onMap || this.lake.id; this.drawRules(id); this.open('rules', from); this.rulesMap = onMap ? { id, from: this.mapFrom } : null;
+    const onMap = this.sheet === 'map' && this.pin, id = onMap || this.lake.id; this.drawRules(id); this.open('rules', from); $('rules').querySelector('.main').focus({ preventScroll: true }); this.rulesMap = onMap ? { id, from: this.mapFrom } : null;
   },
   drawRules(id) {
     const kept = keptToday(this.store), harbor = LAKES[id].spots.some(s => placeOf(id, s.id) === 'harbor'), main = sheet(id, kept), same = r => main.some(m => m.name === r.name && m.lines.join() === r.lines.join());
