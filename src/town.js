@@ -17,7 +17,7 @@ export const Town = {
     const s = this.store; if (view !== 'bar' && view !== 'tab' && cashIn(s)) save(s); if (view === 'bar' && s.fry.ticket) view = 'tab'; this.ticket = null; const box = $('town').firstElementChild, top = note ? box.scrollTop : 0; box.className = `t-${view}`; box.replaceChildren(...this[`town_${view}`](note).flat().filter(Boolean));
     if (this.sheet !== 'town') this.open('town', $('b-town')); const on = [`[data-item=${item}]:not(:disabled)`, `[data-item=${item}] ~ button:not(:disabled)`, '[data-first]', view === 'shop' ? 'button:not(:disabled)' : '.main', 'button:not(:disabled)'].map(q => box.querySelector(q)).find(Boolean); on?.focus({ preventScroll: true }); box.scrollTop = top;
   },
-  townShut() { this.ticket = null; if (cashIn(this.store)) save(this.store); this.purse(); },
+  townShut() { this.ticket = null; if (cashIn(this.store)) save(this.store); this.purse(); if (this.state === 'menu' && this.mode === 'house') this.goInside(true); },      // what you just bought is up when you look
   purse() { $('b-town').lastElementChild.textContent = usd(banked(this.store)); },
   town_fry() {
     const F = this.fry, s = this.store, done = btn('Bank it', () => this.close(), 'main');
