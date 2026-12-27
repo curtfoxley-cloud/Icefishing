@@ -39,6 +39,7 @@ function tackleBox(b, x, z, color = '#2a5242', top = '#1d3a30') { const F = b.R.
 // A coat on a peg, painted on cloth that bows out from the wall. `look` is its cloth, a
 // second color for the checks (or none), its collar and its lining.
 function coat(b, side, z, look, y = 1.4) {
+  if (b.bare) return;                                                                                                   // something you bought has this peg
   const { put, cyl, mesh, canvas, texture, R } = b, [cloth, check, collar, lining] = look, x = side < 0 ? R.x0 : R.x1, k = -side, w = 0.66, h = 0.8, [cv, g] = canvas(512, 620);
   const shape = (pts, fill) => { g.beginPath(); pts.forEach(([a, c], i) => { const [p, q] = pts[(i + 1) % pts.length]; if (!i) g.moveTo((a + p) / 2, (c + q) / 2); else g.quadraticCurveTo(a, c, (a + p) / 2, (c + q) / 2); }); g.quadraticCurveTo(...pts[0], (pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2); g.closePath(); g.fillStyle = fill; g.fill(); };
   const checks = () => { if (!check) return; g.save(); g.globalCompositeOperation = 'source-atop'; g.globalAlpha = 0.62; g.fillStyle = check; for (let i = 0; i < 640; i += 68) { g.fillRect(i, 0, 34, 620); g.fillRect(0, i, 512, 34); } g.restore(); };
@@ -83,6 +84,24 @@ function cloth(b, color, stitch) {
 const daylight = (...cloths) => id => { for (const [m, k] of cloths) m.emissiveIntensity = k * { morning: 0.34, day: 0.5, night: 0.1 }[id]; };
 
 // ---- The houses ----
+// Where each house has room for what you buy. See decor.js: [x, y, z, turn, scale, lean], and the
+// window is [x, y, z, width, height, turn, lean]. The lights run from the door end, along the front.
+const L = PI / 2, string = (x, y, front, back, mid = (front + back) / 2) => [[-x, y, back], [-x, y, mid], [-x, y, front], [x, y, front], [x, y, mid], [x, y, back]];
+export const ROOM = {
+  rental: { flag: [-1.41, 1.84, -0.45, L, 0.9], wall: [1.41, 1.42, -0.5, -L], shelf: [1.17, 1.55, -2.95, 0.2], window: [0, 1.41, -3.03, 1.6, 0.62], lights: string(1.37, 2.1, -3.0, 0.4) },
+  wheelhouse: { flag: [-1.27, 1.9, -0.55, L, 0.9], wall: [1.27, 1.5, -1.05, -L, 0.95], shelf: [-1.04, 1.5, -3.05, 0.2, 0.9], window: [0.1, 1.415, -3.13, 1.5, 0.55], lights: string(1.2, 2.16, -3.08, 0.4) },
+  suite: { flag: [-1.94, 2.01, -1.2, L, 0.9], wall: [1.94, 1.55, -0.52, -L, 0.85], shelf: [1.15, 1.72, -3.6, 0.2], window: [0.12, 1.49, -3.68, 1.35, 0.66], lights: string(1.88, 2.28, -3.6, 0.6) },
+  dayshack: { flag: [-1.19, 1.68, -0.35, L, 0.95], wall: [1.19, 1.5, -0.35, -L], shelf: [-0.96, 1.5, -2.65, 0.2, 0.85], window: [-0.1, 1.37, -2.73, 0.95, 0.5], lights: string(1.13, 1.98, -2.68, 0.4) },
+  flipover: { flag: [1.03, 1.54, -1.4, -L, 0.7], wall: [-1.02, 1.25, -0.72, L, 0.85], shelf: [0.38, 0.05, -2.6, 0.3], window: [0, 1.006, -2.75, 1.46, 0.54, 0, 0.207], lights: [[-1.02, 1.74, 0.2], [-1.02, 1.84, -0.9], [-1.02, 1.68, -2.1], [1.02, 1.68, -2.1], [1.02, 1.84, -0.9], [1.02, 1.74, 0.2]] },
+  plywood: { flag: [1.05, 1.66, -0.35, -L, 0.9], wall: [-1.05, 1.36, 0.0, L], shelf: [-0.5, 1.45, -2.8, 0.2, 0.9], window: [0.28, 1.32, -2.83, 0.72, 0.46], lights: string(1.06, 1.93, -2.8, 0.3) },
+  lodge: { flag: [-1.59, 1.99, -0.45, L, 1], wall: [1.59, 1.65, -0.45, -L], shelf: [-1.2, 1.13, -2.8, 0.62], window: [0.25, 1.48, -3.28, 2.1, 0.8], lights: string(1.53, 2.29, -3.24, 0.7) },
+  family: { flag: [1.39, 1.8, -0.5, -L, 0.9], wall: [-1.38, 1.48, 0.32, L, 0.92], shelf: [1.21, 1.5, -2.95, 0.2, 0.85], window: [0.2, 1.4, -2.94, 1.3, 0.56], lights: string(1.36, 2.06, -3.0, 0.4) },
+  cabin: { flag: [1.3, 1.83, -0.5, -L, 0.9], wall: [-1.3, 1.5, -0.45, L], shelf: [1.12, 1.42, -2.8, 0.2, 0.75], window: [0.3, 1.275, -2.9, 1.1, 0.63], lights: string(1.27, 2.1, -2.88, 0.4) },
+  darkhouse: { flag: [-1.2, 1.74, -0.4, L, 0.9], wall: [1.2, 1.45, 0.12, -L, 0.9], shelf: [0.15, 1.3, -2.85, 0.2], window: [-1.19, 1.47, -1.95, 0.46, 0.3, L], lights: string(1.15, 2.0, -2.88, 0.4) },
+  homemade: { flag: [1.05, 1.6, -0.35, -L, 0.9], wall: [-1.03, 1.35, -0.4, L, 0.9], shelf: [0.92, 1.25, -2.75, 0.2, 0.75], window: [0.1, 1.14, -2.83, 1.0, 0.44], lights: string(1.03, 1.87, -2.74, 0.3) },
+  hub: { flag: [1.49, 1.73, -1.05, -L, 0.7, 0.165], wall: [-1.52, 1.15, 0.2, L, 0.78], shelf: [0.12, 0.05, -2.7, 0.3], window: [0, 1.39, -3.12, 1.0, 0.36, 0, 0.165], lights: string(1.42, 1.98, -2.95, 0.5) }
+};
+
 export const HOUSES = {
   // Lake of the Woods: a resort rental. Capped spare holes, two benches, a rack of jig
   // sticks, and the tracked rig that brought you out, parked past the front window.
@@ -353,8 +372,8 @@ export const HOUSES = {
       wall([X[0], Z[0]], [X[1], Z[0]], [0, -1], { 1: [low], 2: [up], 3: [flip] }); wall([X[1], Z[0]], [X[1], Z[1]], [1, 0], { 2: [up], 3: [flip] }); wall([X[0], Z[1]], [X[0], Z[0]], [-1, 0], { 1: [low], 2: [up] }); wall([X[1], Z[1]], [X[0], Z[1]], [0, 1], {});
       const peak = [0, R.top + 0.16, cz]; for (const [A, B] of [[[X[0], Z[0]], [X[1], Z[0]]], [[X[1], Z[0]], [X[1], Z[1]]], [[X[1], Z[1]], [X[0], Z[1]]], [[X[0], Z[1]], [X[0], Z[0]]]]) { b.sheet(grey, [[A[0], T, A[1]], [B[0], T, B[1]], peak]); b.pole(rod, [A[0], T - 0.03, A[1]], [0, peak[1] - 0.04, cz], 0.009, 6); } put(cyl(0.06, 0.06, 0.04, 14), '#1b1d20', 0, peak[1] - 0.05, cz);
       for (const [x, z, w, d] of [[X[0] + 0.1, cz, 0.16, b.D], [X[1] - 0.1, cz, 0.16, b.D], [0, Z[0] + 0.1, b.W, 0.16]]) { const g = new THREE.CapsuleGeometry(0.13, Math.max(w, d) - 0.26, 4, 18); if (w > d) g.rotateZ(PI / 2); else g.rotateY(PI).rotateX(PI / 2); g.scale(1, 0.75, 1); put(g, '#dfe8f0', x, 0.05, z); }
-      // A string of lights around the top
-      const bulbs = ['#ffd27a', '#ff8a5a', '#8fd0ff', '#ffe9b0', '#9be08a'], P = [[X[0] + 0.06, Z[1]], [X[0] + 0.06, Z[0] + 0.08], [X[1] - 0.06, Z[0] + 0.08], [X[1] - 0.06, Z[1]]]; let last = null, i = 0; for (let k = 0; k < 3; k++) for (let j = 0; j <= 10; j++) { const u = j / 10, p = [P[k][0] + (P[k + 1][0] - P[k][0]) * u, T - 0.06 - 0.13 * Math.sin(PI * (u * 2 % 1)), P[k][1] + (P[k + 1][1] - P[k][1]) * u]; if (last) b.pole('#1f3a2c', last, p, 0.004, 5); last = p; if (j % 2) { const c = bulbs[i++ % 5], m = (b.lit ??= {})[c] ??= new THREE.MeshBasicMaterial({ color: c }); put(new THREE.SphereGeometry(0.022, 10, 8), m, p[0], p[1] - 0.03, p[2]); } }
+      // A string of lights around the top, unless you brought your own
+      if (!b.strung) { const bulbs = ['#ffd27a', '#ff8a5a', '#8fd0ff', '#ffe9b0', '#9be08a'], P = [[X[0] + 0.06, Z[1]], [X[0] + 0.06, Z[0] + 0.08], [X[1] - 0.06, Z[0] + 0.08], [X[1] - 0.06, Z[1]]]; let last = null, i = 0; for (let k = 0; k < 3; k++) for (let j = 0; j <= 10; j++) { const u = j / 10, p = [P[k][0] + (P[k + 1][0] - P[k][0]) * u, T - 0.06 - 0.13 * Math.sin(PI * (u * 2 % 1)), P[k][1] + (P[k + 1][1] - P[k][1]) * u]; if (last) b.pole('#1f3a2c', last, p, 0.004, 5); last = p; if (j % 2) { const c = bulbs[i++ % 5], m = (b.lit ??= {})[c] ??= new THREE.MeshBasicMaterial({ color: c }); put(new THREE.SphereGeometry(0.022, 10, 8), m, p[0], p[1] - 0.03, p[2]); } } }
       buddy(b, -1.2, -1.95, 0.8, '#b3372a');
       // Camp chairs, a cooler, and a table with lunch
       const chair = (x, z, ry, c) => { const s = Math.sin(ry), k = Math.cos(ry), at = (u, y, w) => [x + u * k + w * s, y, z - u * s + w * k]; b.put(box(0.5, 0.03, 0.44), c, ...at(0, 0.42, 0), 0, ry); b.put(box(0.5, 0.52, 0.03), c, ...at(0, 0.72, -0.24), 0, ry); for (const u of [-0.26, 0.26]) { b.put(box(0.06, 0.02, 0.42), DARK, ...at(u, 0.64, 0), 0, ry); b.pole(HOOK, at(u, 0.03, 0.2), at(u, 0.96, -0.25), 0.011, 6); b.pole(HOOK, at(u, 0.03, -0.22), at(u, 0.64, 0.2), 0.011, 6); } }; chair(1.1, -0.55, -1.15, '#c9803f'); chair(-1.12, -0.5, 1.15, '#4a6f8c');

@@ -1,11 +1,13 @@
 import { COLORS, DOES, FRY, SHOP } from './data/shop.js';
 import { DESIGNS } from './data/tabs.js';
+import { DECOR } from './data/decor.js';
 import { book, give, owns } from './event/book.js';
 
 // Money. The bank is `event.cash`: one balance for the fry, the shop and the Extravaganza,
 // kept in the save for good. No graphics here.
 //   hand     what you took to the bar. Only this is at risk, and it goes back in the bank when you leave
 //   ticket   the pull tab you are opening. Its result was set when you bought it
+//   up       what hangs in the fish house: a DECOR id for each place
 //   own      what you bought at the shop        fresh   live bait for the next trip
 const most = 1e6, cash = v => (Number.isFinite(v) ? Math.min(most, Math.max(0, Math.round(v))) : 0);
 // A ticket names its game, and each tab holds three picture numbers.
@@ -14,7 +16,8 @@ const isTicket = t => { const d = t && Object.hasOwn(DESIGNS, t.design ?? '') &&
 const cashOld = t => (t && !t.v && Array.isArray(t.rows) && t.rows.length === 3 ? [2, 5, 10, 25, 50][t.rows.find(r => Array.isArray(r) && r[0] === r[1] && r[1] === r[2])?.[0]] ?? 2 : 0);
 export function tidyFry(s) {
   const F = s.fry ?? {}, t = F.ticket;
-  s.fry = { hand: cash(cash(F.hand) + cashOld(t)), fresh: !!F.fresh, own: Object.fromEntries(Object.keys(F.own ?? {}).filter(k => Object.hasOwn(SHOP, k) && !SHOP[k].trip && F.own[k]).map(k => [k, true])), ticket: isTicket(t) ? { v: 2, design: t.design, rows: t.rows.map(r => [...r]), open: t.rows.map((_, i) => !!t.open?.[i]) } : null };
+  const own = Object.fromEntries(Object.keys(F.own ?? {}).filter(k => (Object.hasOwn(DECOR, k) || (Object.hasOwn(SHOP, k) && !SHOP[k].trip)) && F.own[k]).map(k => [k, true]));
+  s.fry = { hand: cash(cash(F.hand) + cashOld(t)), fresh: !!F.fresh, own, up: Object.fromEntries(Object.entries(F.up ?? {}).filter(([p, id]) => own[id] && DECOR[id]?.place === p)), ticket: isTicket(t) ? { v: 2, design: t.design, rows: t.rows.map(r => [...r]), open: t.rows.map((_, i) => !!t.open?.[i]) } : null };
   return s;
 }
 export const banked = s => book(s).cash;
@@ -46,12 +49,14 @@ export function buyTab(s, design, rand) { const F = s.fry, cost = DESIGNS[design
 export function openTab(s, i) { const F = s.fry, t = F.ticket; t.open[i] = true; if (t.open.includes(false)) return null; const $ = worth(t); F.hand += $; F.ticket = null; return $; }
 
 // At the shop
-export const has = (s, id) => (id in COLORS ? owns(book(s), id) : SHOP[id].trip ? s.fry[id] : !!s.fry.own[id]);
-export const price = id => COLORS[id] ?? SHOP[id].cost;
+export const has = (s, id) => (id in COLORS ? owns(book(s), id) : SHOP[id]?.trip ? s.fry[id] : !!s.fry.own[id]);
+export const price = id => COLORS[id] ?? (SHOP[id] ?? DECOR[id]).cost;
 export function buy(s, id) {
   if (has(s, id) || banked(s) < price(id)) return false; pay(s, -price(id));
-  if (id in COLORS) give(book(s), id); else if (SHOP[id].trip) s.fry[id] = true; else s.fry.own[id] = true; return true;
+  if (id in COLORS) give(book(s), id); else if (SHOP[id]?.trip) s.fry[id] = true; else { s.fry.own[id] = true; if (DECOR[id]) s.fry.up[DECOR[id].place] = id; } return true;
 }
+// Put something you own up in the fish house, or take it down. Returns whether it is up.
+export function hang(s, id) { const p = DECOR[id].place, U = s.fry.up; if (!s.fry.own[id]) return false; if (U[p] === id) { delete U[p]; return false; } U[p] = id; return true; }
 // What your gear does to a lure or a bait. The same kit in gives the same kit out, because
 // fish remember which one they turned down.
 const kits = new WeakMap();

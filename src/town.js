@@ -1,8 +1,9 @@
 import { COLORS, SHOP } from './data/shop.js';
+import { DECOR } from './data/decor.js';
 import { cheapest, DESIGNS, TAKE } from './data/tabs.js';
 import { SIGN } from './data/sign.js';
 import { GEAR } from './data/event.js';
-import { banked, buy, buyTab, cashIn, has, openTab, price, take } from './fry.js';
+import { banked, buy, buyTab, cashIn, hang, has, openTab, price, take } from './fry.js';
 import { TicketView } from './pulltab.js';
 import { save } from './save.js';
 import { btn, h, head, row } from './event/screens.js';
@@ -14,7 +15,7 @@ export const Town = {
   // Every screen is one sheet. Leaving the bar by any door puts your money back in the bank.
   townOpen(view = 'shop', note, item) {
     const s = this.store; if (view !== 'bar' && view !== 'tab' && cashIn(s)) save(s); if (view === 'bar' && s.fry.ticket) view = 'tab'; this.ticket = null; const box = $('town').firstElementChild, top = note ? box.scrollTop : 0; box.className = `t-${view}`; box.replaceChildren(...this[`town_${view}`](note).flat().filter(Boolean));
-    if (this.sheet !== 'town') this.open('town', $('b-town')); const on = [`[data-item=${item}] ~ button:not(:disabled)`, '[data-first]', view === 'shop' ? 'button:not(:disabled)' : '.main', 'button:not(:disabled)'].map(q => box.querySelector(q)).find(Boolean); on?.focus({ preventScroll: true }); box.scrollTop = top;
+    if (this.sheet !== 'town') this.open('town', $('b-town')); const on = [`[data-item=${item}]:not(:disabled)`, `[data-item=${item}] ~ button:not(:disabled)`, '[data-first]', view === 'shop' ? 'button:not(:disabled)' : '.main', 'button:not(:disabled)'].map(q => box.querySelector(q)).find(Boolean); on?.focus({ preventScroll: true }); box.scrollTop = top;
   },
   townShut() { this.ticket = null; if (cashIn(this.store)) save(this.store); this.purse(); },
   purse() { $('b-town').lastElementChild.textContent = usd(banked(this.store)); },
@@ -55,6 +56,11 @@ export const Town = {
       const got = has(s, id), cost = price(id), short = cost - bank; return h('button', { disabled: got || short > 0, 'data-item': id, on: () => { if (!buy(s, id)) return; save(s); this.audio.thump(0.2); if (color) { s.event.wear[GEAR[id].slot] = id; save(s); this.dressUp(); } this.purse(); this.townOpen('shop', color ? `${name}. You have them on` : SHOP[id].trip ? 'It is in the pail for your next trip' : `${name}. It is on your gear for good`, id); } },
         h('span', null, h('b', null, name), h('small', null, does)), color && h('u', { style: `background:${color}` }), h('i', null, got ? SHOP[id]?.trip ? 'Ready' : 'Yours' : usd(cost)));
     };
-    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The eight baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, 'Change it any time under Challenges in your journal', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
+    // What hangs in the fish house: buy it once, then put it up or take it down here
+    const nice = ([id, d]) => {
+      const got = has(s, id), up = s.fry.up[d.place] === id, short = d.cost > bank; return h('button', { disabled: !got && short, 'data-item': id, ...(got && { 'aria-pressed': up }), on: () => { const old = DECOR[s.fry.up[d.place]]; let on = true; if (got) on = hang(s, id); else if (!buy(s, id)) return; save(s); this.audio.thump(0.2); this.purse(); this.townOpen('shop', on ? `${d.name}. It is up${old && old !== d ? `, and the ${old.name[0].toLowerCase() + old.name.slice(1)} is put away` : ' in every fish house'}` : `${d.name}. Put away`, id); } },
+        h('span', null, h('b', null, d.name), h('small', null, d.does)), h('u', { style: `background:linear-gradient(135deg,${d.show[0]} 50%,${d.show[1]} 50%)` }), h('i', null, got ? up ? 'Up' : 'Put up' : usd(d.cost)));
+    };
+    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The eight baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, 'Change it any time under Challenges in your journal', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
   }
 };

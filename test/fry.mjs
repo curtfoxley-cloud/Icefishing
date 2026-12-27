@@ -4,6 +4,8 @@ import assert from 'node:assert/strict';
 import { tidyFry, banked, plates, sellPail, take, cashIn, print, winner, wins, worth, buyTab, openTab, has, buy, tuned, price } from '../src/fry.js';
 import { DESIGNS } from '../src/data/tabs.js';
 import { COLORS, SHOP } from '../src/data/shop.js';
+import { DECOR } from '../src/data/decor.js';
+import { hang } from '../src/fry.js';
 import { GEAR } from '../src/data/event.js';
 import { rig } from '../src/data/lures.js';
 import { tidyKeep, keepFish, headHome, supper } from '../src/keep.js';
@@ -45,7 +47,7 @@ for (const [id, d] of Object.entries(DESIGNS)) {
   const s = fresh(50); take(s, 10); buyTab(s, 'eelpout', rand); openTab(s, 1); const b = tidyFry(copy(s)); assert.deepEqual(b.fry, s.fry);
   cashIn(b); assert.equal(banked(b), 45, 'what you did not spend goes back'); for (const i of [0, 2, 3]) assert.equal(openTab(b, i), null); assert.equal(openTab(b, 4), worth(s.fry.ticket));
   const bad = tidyFry({ fry: { hand: -5, own: { line: 1, fresh: 1, nope: 1, constructor: 1 }, ticket: { v: 2, design: 'moon', rows: [] } } }).fry;
-  assert.deepEqual(bad, { hand: 0, fresh: false, own: { line: true }, ticket: null });
+  assert.deepEqual(bad, { hand: 0, fresh: false, own: { line: true }, up: {}, ticket: null });
   assert.equal(tidyFry({ fry: { ticket: { v: 2, design: 'walleye', rows: [[0, 1, 9], [0, 0, 0], [0, 0, 0]] } } }).fry.ticket, null);
   // A ticket from 0.11.15 that was still open: a winner pays, and a loser gives the $2 back. It happens once.
   for (const [rows, pays] of [[[[0, 1, 2], [4, 4, 4], [1, 2, 3]], 50], [[[0, 1, 2], [4, 3, 4], [1, 2, 3]], 2]]) { const o = tidyFry({ fry: { hand: 6, ticket: { design: 'loon', rows, open: [true, false, false] } } }); assert.deepEqual([o.fry.hand, o.fry.ticket, tidyFry(copy(o)).fry.hand], [6 + pays, null, 6 + pays]); }
@@ -79,3 +81,11 @@ for (const [id, d] of Object.entries(DESIGNS)) {
   E.cash = 0; borrow(E); E.cash -= 20; finish(E, { year: 2027, rank: 5, of: 300, prize: { cash: 300, name: 'x' }, landed: 1, weighed: 1 }); assert.equal(E.cash, 300, 'you keep the whole prize');
 }
 console.log('fry, bank, pull tabs and shop hold up');
+// Decorations: one thing in each place, kept with the journal, and a bad save can't break a house
+{
+  const s = fresh(1000); for (const id in DECOR) { const was = banked(s); assert(buy(s, id) && !buy(s, id)); assert.equal(banked(s), was - DECOR[id].cost); assert.equal(s.fry.up[DECOR[id].place], id, 'a new one goes right up'); }
+  assert(hang(s, 'flag-navy')); assert.equal(s.fry.up.flag, 'flag-navy'); assert(!hang(s, 'flag-navy')); assert.equal(s.fry.up.flag, undefined); hang(s, 'flag-maroon');
+  const j = unpack(pack(s)); assert.deepEqual(j.fry.up, s.fry.up); assert.deepEqual(j.fry.own, s.fry.own);
+  const bad = fresh(5); assert(!hang(bad, 'loon')); bad.fry = { up: { flag: 'loon', wall: 'nope', shelf: 'loon', junk: 1 }, own: { loon: true, nope: true } }; tidyFry(bad); assert.deepEqual(bad.fry.up, { shelf: 'loon' }); bad.fry = { own: { line: true } }; tidyFry(bad); assert.deepEqual(bad.fry.up, {});
+  console.log(`${Object.keys(DECOR).length} decorations cost $${1000 - banked(s)}`);
+}
