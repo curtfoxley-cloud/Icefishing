@@ -62,7 +62,7 @@ export class World {
   blow(dt) {
     const T = this.T, gust = gustAt(this.clock), over = T.pass * cloudAt(this.clock);
     sky.uRoll.value += dt * (0.002 + 0.004 * T.blow); this.ground.uBlown.value = (this.ground.uBlown.value - dt * (0.05 + 0.13 * T.blow * (0.6 + 0.5 * gust))) % 1; this.ground.uDrift.value = T.drift * (0.45 + 0.7 * gust);
-    this.sun.intensity = T.sun.power * (1 - over); sky.uDisc.value = T.disc * (1 - over * 0.8);
+    this.sun.intensity = T.sun.power * (1 - over); sky.uDisc.value = T.disc * (1 - over * 0.8); sky.uShade.value = 1 - over;
   }
   // `T` comes from conditions() in data/weather.js. A sky that is still changing skips
   // the reflections, which cost the most and hardly show.
