@@ -18,7 +18,7 @@ export function makeSecond(holeZ) {
   const slush = new THREE.Mesh(mergeGeometries(chips), mat('#cfdfe9')); slush.receiveShadow = true; pit.add(water, lip, slush);
 
   // Butt in the stand, tip over the hole
-  const butt = V(-0.34, 0.27, 0.3), tip = V(-0.02, 0.46, 0.02), dir = tip.clone().sub(butt), len = dir.length();
+  const butt = V(-0.34, 0.27, 0.22), tip = V(-0.02, 0.46, 0.02), dir = tip.clone().sub(butt), len = dir.length();
   const dark = mat('#20262b'), leg = (x, z) => { const a = V(butt.x + dir.x * 0.2, butt.y + dir.y * 0.2, butt.z + dir.z * 0.2), b = V(a.x + x, 0, a.z + z), m = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.006, a.distanceTo(b), 8), dark); m.position.copy(a).lerp(b, 0.5); m.quaternion.setFromUnitVectors(V(0, 1, 0), a.clone().sub(b).normalize()); m.castShadow = true; stand.add(m); };
   leg(-0.13, 0.04); leg(0.05, 0.13); leg(0.06, -0.11);
   rod.position.copy(butt); const q0 = new THREE.Quaternion().setFromUnitVectors(V(0, 1, 0), dir.normalize()), side = V(dir.z, 0, -dir.x).normalize(), tilt = new THREE.Quaternion();
@@ -29,8 +29,10 @@ export function makeSecond(holeZ) {
   let s = 0, v = 0; const end = V(0, 0, 0), at = V(0, 0, 0), w = V(0, 0, 0);
   return {
     root, line,
+    // `side` is the side of the hole the stand is on: 1 for the left, -1 for the right. In a house the stoves
+    // and heaters are on the left, so the stand goes toward the middle of the room.
     // `floor` is the height of a fish house floor, or 0 on open ice. The shanty draws the hole's cover.
-    place(x, z, floor) { root.position.set(x, snowHeight(x, z) + (floor ? 0.03 : 0.016), z); floor = Math.max(0, floor - root.position.y); stand.position.y = floor; rod.position.y = butt.y + floor; },
+    place(x, z, floor, side = 1) { root.scale.x = side; root.position.set(x, snowHeight(x, z) + (floor ? 0.03 : 0.016), z); floor = Math.max(0, floor - root.position.y); stand.position.y = floor; rod.position.y = butt.y + floor; },
     // tug: pull on the bobber. wet: the bait is in the water.
     update(dt, { tug = 0, wet = true }) {
       const want = (wet ? 0.2 : -0.05) + tug * 0.75, h = Math.min(dt, 0.033) / 2; for (let i = 0; i < 2; i++) { v += ((want - s) * 420 - v * 13) * h; s += v * h; } s = clamp(s, -0.4, 1.5);
