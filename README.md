@@ -12,7 +12,9 @@ The journal has a second page of 23 optional challenges, each done once. They pa
 
 Keeping and releasing fish matters after the trip. Good eaters in the pail make a supper, and supper pays 25% more points on the next trip. Big fish that you could have kept but let go make that lake better. Keeping many fish from one spot slows it for a few trips. The rules live in `src/keep.js`, the numbers in `src/data/supper.js`, and `npm run keep` checks them. The two events do not count.
 
-The pail also sells at the fish fry, and the money goes in the bank. The bank is `event.cash` in the save. It is the one balance for the fry, the bait shop and the Extravaganza, and it moves with the journal. Money on the bar is kept apart, and only that money can be lost on pull tabs. The odds and prizes are in `src/data/tabs.js`, prices are in `src/data/shop.js`, the rules are in `src/fry.js`, and `npm run fry` checks all of it. It is pretend money. Nothing in the game takes real money.
+The bait shop also sells things for the fish house. `src/data/decor.js` lists them, `src/world/decor.js` draws them, and `ROOM` in `src/world/houses.js` says where each house has room. One thing fits in each place, and it hangs on every lake. Team pieces use colors and jokes only, with no real names or marks.
+
+The pail also sells at the fish fry, and the money goes in the bank. The bank is `event.cash` in the save. It is the one balance for the fry, the bait shop and the Extravaganza, and it moves with the journal. Money on the bar is kept apart, and only that money can be lost on pull tabs. Each pull tab game has its own pictures, price, rule, odds and prizes in `src/data/tabs.js`, prices are in `src/data/shop.js`, the rules are in `src/fry.js`, and `npm run fry` checks all of it. It is pretend money. Nothing in the game takes real money.
 
 There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
 
@@ -22,7 +24,7 @@ The camera lives in `src/world/below.js`. It draws a second small scene into the
 
 ## The Extravaganza
 
-The Brainerd Jaycees Ice Fishing Extravaganza is a contest on Hole-in-the-Day Bay, on Gull Lake. Tap **Extravaganza** on the main menu. Buy a ticket, pick one of about 5,000 numbered holes, pack your sled and check in at the gate. The cannon fires at noon and again at 3 PM. Only your heaviest fish counts, and you have to get it to the weigh-in tent alive. A Standard event takes 30 real minutes from the parking lot to the awards, with 18 of them to fish. Quick takes 20 and Championship takes 45, with the same shares. The shares are in `STAGES` in `src/data/event.js`.
+The Brainerd Jaycees Ice Fishing Extravaganza is a contest on Hole-in-the-Day Bay, on Gull Lake. Pick Gull Lake, then tap **Extravaganza** on the main menu. Buy a ticket, pick one of about 5,000 numbered holes, pack your sled and check in at the gate. The cannon fires at noon and again at 3 PM. Only your heaviest fish counts, and you have to get it to the weigh-in tent alive. A Standard event takes 30 real minutes from the parking lot to the awards, with 18 of them to fish. Quick takes 20 and Championship takes 45, with the same shares. The shares are in `STAGES` in `src/data/event.js`.
 
 You can also practice on Friday, walk around as a guest, or try the Extravaganza Run. The Run has one hole, two lures, a little bait and cold hands. Every year has its own weather, ice, layout, crowd and prizes.
 

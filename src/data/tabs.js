@@ -1,25 +1,48 @@
-// Pull tabs. A ticket has three tabs with three pictures behind each. Three alike under one
-// tab wins what that picture pays. Every design has the same odds, and they are on the rack.
+// Pull tabs. Each game is its own box, with its own pictures, price, prizes and rule, as in a real
+// bar. All of it is printed on the rack before you buy. No picture is in two games.
 //
-// pay    dollars. chance: out of 1,000 tickets. The rest win nothing
-export const TAB = { price: 2, take: [10, 20] };
-export const PRIZES = [{ pay: 2, chance: 180 }, { pay: 5, chance: 100 }, { pay: 10, chance: 40 }, { pay: 25, chance: 12 }, { pay: 50, chance: 5 }];
-export const back = PRIZES.reduce((a, p) => a + p.pay * p.chance, 0) / 1000;       // what a ticket pays back on average
-export const winners = PRIZES.reduce((a, p) => a + p.chance, 0) / 1000;
+// The shapes come from real games. Tickets run $1 to $5 and hold three or five tabs. Cheap ones win
+// often and small, and dear ones win seldom and big. Real ones pay back 65 to 85 percent. These pay
+// back about 90, because nobody should feel robbed by pretend money.
+//
+// box      tickets in the box. prizes are [dollars, winners in the box], smallest first
+// pics     one picture for each prize, in the same order. An extra one at the end never wins
+// rule     alike: three of a picture pays its prize
+//          pair:  two of the top picture and one other pays the other one's prize. Three of it is the top prize
+//          lone:  three alike, but a single top picture anywhere is the top prize
+export const TAKE = [10, 20];
 // Small pictures in a 40 by 40 box
 const ART = {
-  pine: '<path d="M20 3L30 17H25L33 28H7L15 17H10Z" fill="#2f6b4a"/><path d="M17 28h6v8h-6z" fill="#7a5236"/>',
-  mitt: '<path d="M12 28V13a7 7 0 0 1 14 0v5l3-3a3.6 3.6 0 0 1 5 5l-8 9Z" fill="#c8452f"/><path d="M10 28h18v7H10z" fill="#f4efe2" stroke="#c9bfa6" stroke-width="1.4"/>',
   mug: '<path d="M8 13h20v17a5 5 0 0 1-5 5H13a5 5 0 0 1-5-5Z" fill="#3f6f9f"/><path d="M28 17h3a4 4 0 0 1 4 4v3a4 4 0 0 1-4 4h-3" fill="none" stroke="#3f6f9f" stroke-width="3"/><path d="M8 13h20v4H8z" fill="#4a2f20"/><path d="M14 9q-2-3 0-6M21 9q-2-3 0-6" fill="none" stroke="#93a5b3" stroke-width="2" stroke-linecap="round"/>',
-  bobber: '<path d="M20 2v6M20 32v6" stroke="#35434f" stroke-width="2.6" stroke-linecap="round"/><path d="M8 20a12 12 0 0 1 24 0Z" fill="#d8402c"/><path d="M8 20a12 12 0 0 0 24 0Z" fill="#fbf8ef" stroke="#b9b09a" stroke-width="1.2"/>',
-  flake: '<path d="M20 4v32M6 12l28 16M34 12L6 28M15 7l5 4 5-4M15 33l5-4 5 4M6 18l6-2-1-6M34 22l-6 2 1 6M34 18l-6-2 1-6M6 22l6 2-1 6" fill="none" stroke="#2f7fb0" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  bar: '<path d="M6 17L20 10L34 17L20 24Z" fill="#fff6d8"/><path d="M6 17L20 24V33L6 26Z" fill="#f2c12e"/><path d="M34 17L20 24V33L34 26Z" fill="#dba318"/><path d="M6 25L20 32V35L6 28ZM34 25L20 32V35L34 28Z" fill="#b97a34"/><path d="M15 16l3 1M22 14l2 1M24 19l3-1M18 20l2 1" stroke="#e3cf98" stroke-width="1.6" stroke-linecap="round"/>',
+  jello: '<path d="M10 29C9 18 13 9 20 9S31 18 30 29Z" fill="#3fae4d"/><path d="M14 27C13 19 15 13 18 12" fill="none" stroke="#a9e8a4" stroke-width="2.6" stroke-linecap="round"/><circle cx="23" cy="18" r="2.4" fill="#f08a24"/><circle cx="19" cy="23" r="2.2" fill="#f08a24"/><circle cx="26" cy="25" r="2" fill="#f08a24"/><ellipse cx="20" cy="31" rx="16" ry="3.6" fill="#d5dde3" stroke="#93a3af" stroke-width="1.4"/>',
+  pie: '<path d="M5 15C13 7 27 7 35 15L20 35Z" fill="#e9b864"/><path d="M9 18L31 18L20 33Z" fill="#b3263a"/><path d="M13 18l9 11M20 18l5 7M27 18L17 29M20 18l-5 7" stroke="#e9b864" stroke-width="2.4"/><path d="M5 15C13 7 27 7 35 15" fill="none" stroke="#a86a26" stroke-width="3.6" stroke-linecap="round"/>',
+  hotdish: '<path d="M3 20h34v3h-3l-2 11H8L6 23H3Z" fill="#3a6ea8"/><path d="M7 20C7 13 33 13 33 20Z" fill="#8c5a30"/><g fill="#e6a13c" stroke="#a8641c" stroke-width="1"><rect x="9" y="13.5" width="6" height="4.6" rx="2"/><rect x="17" y="12" width="6" height="4.6" rx="2"/><rect x="25" y="13.5" width="6" height="4.6" rx="2"/></g><path d="M14 9c-2-2 2-3 0-6M20 8c-2-2 2-3 0-6M26 9c-2-2 2-3 0-6" fill="none" stroke="#8d9aa4" stroke-width="1.8" stroke-linecap="round"/>',
+  pine: '<path d="M20 3L30 17H25L33 28H7L15 17H10Z" fill="#2f6b4a"/><path d="M17 28h6v8h-6z" fill="#7a5236"/>',
+  canoe: '<path d="M31 5L12 27" stroke="#8a5a2c" stroke-width="2.6" stroke-linecap="round"/><path d="M9 30l6-7 2 3-5 6Z" fill="#c98b45"/><path d="M2 17C6 24 34 24 38 17C38 29 32 32 20 32S2 29 2 17Z" fill="#b3372a"/><path d="M4 21C12 26 28 26 36 21" fill="none" stroke="#f0dcb0" stroke-width="1.8"/>',
+  cabin: '<path d="M27 5h5v9h-5z" fill="#8b8f92"/><path d="M8 18h24v17H8z" fill="#a8703a"/><path d="M8 23h24M8 29h24" stroke="#6d4420" stroke-width="1.6"/><path d="M4 20L20 6L36 20Z" fill="#7d2f28"/><path d="M17 25h6v10h-6z" fill="#4a2c14"/><path d="M10.5 23.5h5v5h-5zM25 23.5h5v5h-5z" fill="#ffd35c"/>',
+  owl: '<path d="M8 6L15 9H25L32 6V25C32 33 26 37 20 37S8 33 8 25Z" fill="#7a5a3c"/><path d="M13 24C13 33 27 33 27 24Z" fill="#e2cda6"/><path d="M16 27l2 2 2-2 2 2 2-2" fill="none" stroke="#7a5a3c" stroke-width="1.5"/><circle cx="14.5" cy="17" r="5.5" fill="#fff3d6"/><circle cx="25.5" cy="17" r="5.5" fill="#fff3d6"/><circle cx="14.5" cy="17" r="3" fill="#f0a51f"/><circle cx="25.5" cy="17" r="3" fill="#f0a51f"/><circle cx="14.5" cy="17" r="1.6" fill="#15110c"/><circle cx="25.5" cy="17" r="1.6" fill="#15110c"/><path d="M18 20h4l-2 5Z" fill="#e08a1c"/>',
   loon: '<path d="M4 27C10 18 21 18 30 22C36 24 38 27 37 29C30 35 12 35 4 27Z" fill="#17232c"/><path d="M12 23l2 1M17 22l2 1M22 23l2 1M27 25l2 1M14 27l2 1M20 27l2 1M26 29l2 1" stroke="#f3f6f7" stroke-width="2" stroke-linecap="round"/><path d="M9 25C6 18 8 14 8 10C9 4 18 3 20 9C21 14 16 17 17 23Z" fill="#17232c"/><path d="M9 9L1 11L9 13Z" fill="#2b3a44"/><path d="M8 17l9 1M8 20l9 1" stroke="#f3f6f7" stroke-width="1.7" stroke-dasharray="1.5 1"/><circle cx="13" cy="9" r="1.9" fill="#d8331f"/>',
+  bobber: '<path d="M20 2v6M20 32v6" stroke="#35434f" stroke-width="2.6" stroke-linecap="round"/><path d="M8 20a12 12 0 0 1 24 0Z" fill="#d8402c"/><path d="M8 20a12 12 0 0 0 24 0Z" fill="#fbf8ef" stroke="#b9b09a" stroke-width="1.2"/>',
+  hook: '<circle cx="25" cy="6" r="3" fill="none" stroke="#39464f" stroke-width="2.6"/><path d="M25 9V25A8 8 0 0 1 9 25V20" fill="none" stroke="#39464f" stroke-width="3.6"/><path d="M4.5 23L9 14L14 22Z" fill="#39464f"/>',
+  spoon: '<circle cx="20" cy="5" r="2.6" fill="none" stroke="#39464f" stroke-width="2"/><path d="M20 7C27 13 28 24 20 29C12 24 13 13 20 7Z" fill="#d8402c"/><path d="M20 7C13 13 12 24 20 29C16 22 24 14 20 7Z" fill="#fbf8ef"/><path d="M20 29v3M14 33a3 3 0 0 0 6 0a3 3 0 0 0 6 0" fill="none" stroke="#39464f" stroke-width="2" stroke-linecap="round"/>',
+  reel: '<path d="M12 4h16v5H12z" fill="#5b6872"/><path d="M18 8h4v6h-4z" fill="#5b6872"/><circle cx="20" cy="23" r="12.5" fill="#2b63a0"/><circle cx="20" cy="23" r="7.5" fill="#dfe7ec"/><circle cx="20" cy="23" r="3" fill="#2b63a0"/><path d="M20 23L33 32" stroke="#39464f" stroke-width="2.8" stroke-linecap="round"/><circle cx="34" cy="33" r="3.2" fill="#e9a83a"/>',
   walleye: '<path d="M2 21C8 13 20 12 29 18L38 12L36 21L38 30L29 24C20 29 8 28 2 21Z" fill="#b8902f"/><path d="M2 21C9 27 20 28 29 24C20 23 9 23 2 21Z" fill="#f2e7c0"/><path d="M11 14.5Q12 7 16 7L23 14.5Z" fill="#8a6a22"/><path d="M13 13l1-5M16 13V8M19 13l-1-4" stroke="#d9b65c" stroke-width="1"/><path d="M14 17h2M19 18h2M24 20h2M17 21h2" stroke="#6d5117" stroke-width="2" stroke-linecap="round"/><circle cx="7.5" cy="19" r="2.7" fill="#eef3ea"/><circle cx="7.5" cy="19" r="1.2" fill="#27313a"/>',
-  eelpout: '<path d="M3 17C5 11 13 10 18 14C24 18 28 27 37 26C38 29 35 32 30 31C21 31 17 24 11 24C6 24 2 22 3 17Z" fill="#7a6a3c"/><path d="M17 13C24 14 29 23 37 25" fill="none" stroke="#5a4c28" stroke-width="3" stroke-linecap="round"/><path d="M10 15l1 1M14 18l1 1M18 21l1 1M22 25l1 1M13 13l1 0M27 28l1 0" stroke="#463a1c" stroke-width="2.4" stroke-linecap="round"/><path d="M6 23q0 4-2 6" fill="none" stroke="#5a4c28" stroke-width="1.8" stroke-linecap="round"/><path d="M12 24q3 6 7 5l-2-5Z" fill="#94834f"/><circle cx="7" cy="15.5" r="1.7" fill="#17232c"/>'
+  mitt: '<path d="M12 28V13a7 7 0 0 1 14 0v5l3-3a3.6 3.6 0 0 1 5 5l-8 9Z" fill="#c8452f"/><path d="M10 28h18v7H10z" fill="#f4efe2" stroke="#c9bfa6" stroke-width="1.4"/>',
+  lantern: '<path d="M11 13C11 2 29 2 29 13" fill="none" stroke="#4a5660" stroke-width="2.2"/><path d="M13 9h14v5H13z" fill="#c43a26"/><path d="M12 14h16v14H12z" fill="#ffe08a"/><path d="M20 17C24 21 23 27 20 27S16 21 20 17Z" fill="#f07a1c"/><path d="M12 14v14M28 14v14" stroke="#4a5660" stroke-width="1.8"/><path d="M9 28h22v7H9z" fill="#c43a26"/>',
+  auger: '<path d="M10 4h20v4H10z" fill="#c43a26"/><path d="M20 8v25" stroke="#4a5660" stroke-width="3"/><path d="M12 17L28 13M12 23L28 19M12 29L28 25" stroke="#f08a24" stroke-width="3.4" stroke-linecap="round"/><path d="M15 33h10l-5 5Z" fill="#4a5660"/>',
+  moon: '<path d="M25 4A16 16 0 1 0 35 27A13 13 0 0 1 25 4Z" fill="#e2b72c"/><path d="M31 7l1.2 3.2L35.5 11l-3.3 1L31 15l-1.2-3L26.5 11l3.3-.8Z" fill="#5a7fae"/><circle cx="13" cy="20" r="2.3" fill="#c2981c"/><circle cx="18" cy="28" r="1.7" fill="#c2981c"/>',
+  eelpout: '<path d="M3 17C5 11 13 10 18 14C24 18 28 27 37 26C38 29 35 32 30 31C21 31 17 24 11 24C6 24 2 22 3 17Z" fill="#7a6a3c"/><path d="M17 13C24 14 29 23 37 25" fill="none" stroke="#5a4c28" stroke-width="3" stroke-linecap="round"/><path d="M10 15l1 1M14 18l1 1M18 21l1 1M22 25l1 1M13 13l1 0M27 28l1 0" stroke="#463a1c" stroke-width="2.4" stroke-linecap="round"/><path d="M6 23q0 4-2 6" fill="none" stroke="#5a4c28" stroke-width="1.8" stroke-linecap="round"/><path d="M12 24q3 6 7 5l-2-5Z" fill="#94834f"/><circle cx="7" cy="15.5" r="1.7" fill="#17232c"/>',
+  boot: '<path d="M12 4h13v17l9 4c2 1 2 3 2 6H12Z" fill="#4f7a3a"/><path d="M11 31h26v4H11z" fill="#2a2f26"/><path d="M12 4h13v5H12z" fill="#e0cfa6"/><path d="M17 14h8M17 18h8" stroke="#e0cfa6" stroke-width="1.8"/>'
 };
-const design = (name, hero, say, paper, ray, ink, tab) => ({ name, hero, say, paper, ray, ink, tab, art: ['pine', 'mitt', 'mug', hero === 'loon' ? 'flake' : 'bobber', hero].map(k => ART[k]) });
+const game = g => {
+  const prizes = g.prizes.map(([pay, n]) => ({ pay, n, odds: g.box / n }));
+  return { ...g, prizes, art: g.pics.map(k => ART[k]), hero: ART[g.pics[prizes.length - 1]], top: prizes.at(-1).pay, back: prizes.reduce((a, p) => a + p.pay * p.n, 0) / g.box, winners: prizes.reduce((a, p) => a + p.n, 0) / g.box };
+};
 export const DESIGNS = {
-  loon: design('Loon Shot', 'loon', 'It calls when it feels like it', '#1f6f78', '#2b8790', '#fff3d6', '#f0b545'),
-  walleye: design('Old Marble Eyes', 'walleye', 'Best after sundown', '#8a2f22', '#a5402f', '#ffe9b8', '#e9a83a'),
-  eelpout: design('Eelpout Payout', 'eelpout', 'Ugly. Good, though', '#3f4a2a', '#54623a', '#f4ecc8', '#d97a3a')
+  potluck: game({ name: 'Hotdish Hits', say: 'Wins often. Small', how: 'Three alike under a tab wins', price: 1, tabs: 3, rule: 'alike', box: 1000, prizes: [[1, 200], [2, 100], [5, 46], [10, 15], [25, 5]], pics: ['mug', 'bar', 'jello', 'pie', 'hotdish'], paper: '#f6ead0', ray: '#d8453a', ink: '#7c1f1a', tab: '#f0a63a', face: 'check' }),
+  loon: game({ name: 'Loon Shot', say: 'Five tabs to pull', how: 'Three alike under a tab wins', price: 2, tabs: 5, rule: 'alike', box: 1000, prizes: [[2, 140], [5, 70], [10, 38], [25, 12], [100, 5]], pics: ['pine', 'canoe', 'cabin', 'owl', 'loon'], paper: '#1f6f78', ray: '#2b8790', ink: '#fff3d6', tab: '#a9d8c4', face: 'water' }),
+  walleye: game({ name: 'Old Marble Eyes', say: 'Pairs pay', how: 'Two walleyes and a friend wins', price: 3, tabs: 3, rule: 'pair', box: 1000, prizes: [[3, 100], [6, 60], [15, 36], [40, 12], [250, 4]], pics: ['bobber', 'hook', 'spoon', 'reel', 'walleye'], paper: '#8a2f22', ray: '#a5402f', ink: '#ffe9b8', tab: '#e9a83a', face: 'rays' }),
+  eelpout: game({ name: 'Eelpout Payout', say: 'A long shot', how: 'Three alike wins. One eelpout wins it all', price: 5, tabs: 5, rule: 'lone', box: 1000, prizes: [[5, 70], [10, 40], [25, 28], [100, 10], [500, 4]], pics: ['mitt', 'lantern', 'auger', 'moon', 'eelpout', 'boot'], paper: '#171c3a', ray: '#e8dfae', ink: '#ffe27a', tab: '#c9683a', face: 'night' })
 };
+export const cheapest = Math.min(...Object.values(DESIGNS).map(d => d.price));

@@ -13,11 +13,15 @@ export class Deadstick {
   get striker() { return this.sim.striker; }
   get tug() { return this.sim.tug; }
   update(dt) {
-    if (this.rest > 0) { this.rest -= dt; return []; }
+    if (this.rest > 0) { this.rest -= dt; const F = this.thief; if (F) { F.x += Math.cos(F.dir) * F.speed * 2 * dt; F.z += Math.sin(F.dir) * F.speed * 2 * dt; } return []; }
+    this.thief = null;
     this.lure.depth = this.lure.line = Math.min(this.goal, this.lure.depth + this.drop * dt);
     this.sim.update(dt, this.lure); return this.sim.drain();
   }
   // Take the rod. Returns the fish, if it is still there.
   grab() { const f = this.sim.striker; if (f) { f.hold = FishSim.hold(f); this.sim.striker = null; this.sim.take(f); } return f; }
+  // A fish got the bait. It swims off with it while you put on another.
+  get robbed() { return !!this.thief && this.rest > 2.5; }
+  rob(f) { this.sim.leave(f, 8); this.rebait(); this.thief = f; }
   rebait(secs = 5) { this.rest = secs; this.lure.depth = this.lure.line = 0; this.sim.pulse.length = 0; this.sim.tug = 0; }
 }

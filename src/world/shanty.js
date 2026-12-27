@@ -4,7 +4,8 @@ import { makeRng } from '../sim/rng.js';
 import { glowTexture } from './scenery.js';
 import { fishCanvas } from './fish.js';
 import { SECOND } from './second.js';
-import { HOUSES } from './houses.js';
+import { HOUSES, ROOM } from './houses.js';
+import { hangUp, takeDown } from './decor.js';
 
 // The inside of a fish house, built around the hole and the angler. Its walls hide
 // most of the lake, and they are drawn first, so it costs less than sitting outside.
@@ -110,7 +111,7 @@ function toolbox(group, R, glass) {
 export function makeShanty() {
   const root = new THREE.Group(); root.visible = false; const cover = new THREE.Group(); root.add(cover); cover.position.set(SECOND.x, 0, SECOND.z);
   const glass = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide });
-  let style = 'rental', built = null, house = null, info = null, light = null, best = null;
+  let style = 'rental', built = null, house = null, info = null, light = null, best = null, up = {}, hung = null;
 
   // The trophy: the best fish in your journal hangs over the window. In a tent it is a snapshot.
   const plaque = new THREE.Mesh(box(0.72, 0.2, 0.025), new THREE.MeshLambertMaterial()); plaque.renderOrder = -19;
@@ -119,18 +120,22 @@ export function makeShanty() {
 
   const clear = g => { g.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); if (o.material !== glass) { o.material.map?.dispose(); o.material.dispose(); } }); g.clear(); };
   function build() {
-    if (built === style) return; built = style; if (house) { clear(house); house.removeFromParent(); } clear(cover); house = new THREE.Group(); root.add(house); glass.map ??= frostPane();
-    const H = HOUSES[style], b = toolbox(house, H.room, glass); info = H.build(b); b.bake(); info.cover?.(); b.bake(cover); info.fire = b.fire;
+    const key = `${style} ${!!up.wall} ${!!up.lights}`; decorate(); if (built === key) return; built = key; if (house) { clear(house); house.removeFromParent(); } clear(cover); house = new THREE.Group(); root.add(house); glass.map ??= frostPane();
+    const H = HOUSES[style], b = toolbox(house, H.room, glass); b.bare = !!up.wall; b.strung = !!up.lights; info = H.build(b); b.bake(); info.cover?.(); b.bake(cover); info.fire = b.fire;
     const f = b.fire, out = V(Math.sin(f.rotation.y), 0, Math.cos(f.rotation.y)); heat.position.copy(f.position).addScaledVector(out, 0.4).add(V(0, 0.07, 0)); halo.position.copy(f.position).addScaledVector(out, 0.08); halo.scale.setScalar(info.halo ?? 1.05);
     lamp.position.set(...info.lamp); lamp.color.set(info.lampColor ?? '#ffd09a'); const [x, y, z, k = 1, rx = 0] = info.trophy; trophy.position.set(x, y, z); trophy.scale.setScalar(k); trophy.rotation.x = rx; plaque.material.color.set(info.board ?? '#5b3820'); plaque.scale.y = info.photo ? 1.7 : 1;
     if (light) tune();
   }
+  // Hang what you bought. It is made again only when it changes or you move to another lake.
+  function decorate() { const key = style + JSON.stringify(up); if (hung?.key === key) return; if (hung) takeDown(hung.root); hung = { key, root: hangUp(up, ROOM[style]) }; root.add(hung.root); }
   let warm = 1;
   const tune = () => { const { id } = light; warm = { morning: 1.5, day: 1.0, night: 2.6 }[id] * (info?.bright ?? 1); glass.color.set(id === 'night' ? '#3d5470' : id === 'morning' ? '#ffd9c0' : '#ffffff'); glass.opacity = id === 'night' ? 0.5 : 0.85; info?.apply?.(id); };
   return {
     root, cover, get room() { return HOUSES[style].room; }, get inside() { return root.visible; },
     // Pick the house. It is built when someone is inside to see it.
     setStyle(id) { style = id; if (root.visible) build(); },
+    // up: what is in each place, from the save
+    decorate(now) { up = { ...now }; if (root.visible) build(); },
     show(on) { if (on) build(); root.visible = on; },
     apply(T, id) { light = { T, id }; tune(); },
     hang(id) { if (id === best) return; best = id; trophy.visible = !!id; if (!id) return; mount.material.map?.dispose(); mount.material.map = texture(fishCanvas(id)); mount.material.needsUpdate = true; },

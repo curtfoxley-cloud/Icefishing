@@ -94,6 +94,7 @@ export class UI {
       j.cv.getContext('2d').drawImage(c, 0, 0); this.paintNext();
     }));
   }
+  paintSoon(id) { if (this.soon[0] !== id) this.soon = [id, ...this.soon.filter(s => s !== id)]; this.paintNext(); }
   wake() { this.awake = true; this.paintNext(); }
   score(store) { document.querySelectorAll('.got').forEach(e => (e.textContent = `${collected(store.journal)} of ${TOTAL}`)); this.rank('j', rank(store.points), store.points); }
   journal(store) {
