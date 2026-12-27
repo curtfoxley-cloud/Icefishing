@@ -9,6 +9,7 @@ import { feel, mood } from './weather.js';
 // activity   multiplier by time of day
 // sky        how it takes to dim light, wind and cold: above 0 it likes more of it, below 0 it likes less.
 //            Keep them within 0.3. See `mood` in weather.js
+// cruise     share of them that swim just under the ice, where the water is deep enough for it
 // energy     jigging energy the fish likes, in feet of lure travel per second [low, high]
 // pause      seconds the lure must sit still before the fish commits [min, max]
 // strike     how the bite feels on the spring bobber
@@ -54,14 +55,14 @@ export const SPECIES = {
     water: [4, 15], habitat: { weeds: 3.4, sand: 1.5 },
     clue: 'Something long hunts the shallow weeds.',
     name: 'Northern Pike', size: { median: 25, spread: 0.24, min: 15, max: 45, trophy: 38 },
-    weight: { a: -3.745, b: 3.096 }, band: [1.5, 12], school: [1, 1], rate: 0.24,
+    weight: { a: -3.745, b: 3.096 }, band: [1.5, 12], cruise: 0.2, school: [1, 1], rate: 0.24,
     activity: { morning: 1.1, day: 1.1, night: 0.12 },
     sky: { dim: 0.06, wind: 0.16, cold: 0.08 },
-    energy: [1.4, 4.5], pause: [0, 1.6], wary: 0.2, nibbleRate: 0.08,
+    energy: [1.4, 4.5], pause: [0, 3], wary: 0.2, nibbleRate: 0.08,
     strike: { kind: 'slam', window: 1.6, selfHook: 0.4 },
     teeth: 0.012,
     fight: { strength: 1.1, stamina: 1.35, runSpeed: 7.5, runEvery: [2.6, 6], runFor: [1.0, 2.6], shake: 0.6, shakeHz: 2.2, style: 'runner' },
-    note: 'Big lifts bring them in. Let the drag work.'
+    note: 'Hard pops bring them in. When one comes to look, go easy.'
   },
   eelpout: {
     water: [20, 40], habitat: { reef: 1.2, mud: 1.1 },
@@ -70,10 +71,10 @@ export const SPECIES = {
     weight: { a: -3.454, b: 2.898 }, band: [0, 0.8], school: [1, 2], rate: 0.8,
     activity: { morning: 0.15, day: 0.04, night: 1.15 },
     sky: { dim: 0.28, wind: 0, cold: 0.15 },
-    energy: [0.5, 3.0], pause: [1.2, 9], wary: 0.12, nibbleRate: 0.3,
+    energy: [0.5, 4.5], pause: [0, 9], wary: 0.12, nibbleRate: 0.3,
     strike: { kind: 'load', window: 2.6, selfHook: 0.15 },
     fight: { strength: 1.05, stamina: 0.8, runSpeed: 1.3, runEvery: [3.5, 7], runFor: [1.2, 2.4], shake: 0.35, shakeHz: 1.1, style: 'anchor' },
-    note: 'Pound the bottom after dark, then let it lie.'
+    note: 'Pound the bottom after dark, and keep at it.'
   },
   whitefish: {
     water: [29, 42], habitat: { mud: 1.1 },

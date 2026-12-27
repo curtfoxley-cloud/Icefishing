@@ -9,9 +9,9 @@ import { LURES, favorite, rigName } from './data/lures.js';
 import { BAITS } from './data/bait.js';
 import { MAP_SVG, spotOnMap } from './map.js';
 import { clamp } from './sim/rng.js';
+import { inches, pounds } from './size.js';
 const $ = id => document.getElementById(id);
-export const inches = n => { const q = Math.round(n * 4), w = q >> 2, f = ['', '¼', '½', '¾'][q & 3]; return `${w}${f}″`; };
-export const pounds = w => { const oz = Math.max(1, Math.round(w * 16)); return oz < 16 ? `${oz} oz` : `${oz >> 4} lb${oz & 15 ? ` ${oz & 15} oz` : ''}`; };
+export { inches, pounds };
 
 const NAMES = { touch: { act: 'Tap', reel: 'Reel', rod: 'Drag up and down on the right side' }, pad: { act: 'Press A', reel: 'X', rod: 'Push the right stick up' }, keys: { act: 'Press Space', reel: 'R', rod: 'Drag the mouse up, or hold W' } };
 export class UI {
@@ -129,7 +129,7 @@ export class UI {
     const sp = S.find(s => s.id === cur), odds = population(sp, time, air), sum = Object.values(odds).reduce((a, b) => a + b, 0), here = Object.keys(odds).filter(k => odds[k] / sum > 0.07).sort((a, b) => odds[b] - odds[a]);
     box.innerHTML = `<div class="cut"><svg viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true"><rect width="100" height="100" fill="#123a52" opacity=".82"/><path d="${d} L100 100 L0 100Z" fill="#6f5d45"/><path d="${d}" fill="none" stroke="#b39a72" stroke-width="2" vector-effect="non-scaling-stroke"/><path d="M0 0H100V7 Q50 9.5 0 12Z" fill="#dfeaf3"/></svg></div><p></p><div class="who"></div>`;
     S.forEach((s, i) => { const b = document.createElement('button'), a = document.createElement('span'), c = document.createElement('b'); b.dataset.spot = s.id; b.setAttribute('aria-pressed', s.id === cur); a.textContent = s.name; c.textContent = `${s.depth} ft`; c.style.top = `max(calc(${pts[i][1]}% + .3em), calc(13% + 2.7em))`; b.append(a, c); b.addEventListener('click', () => pick(s.id)); box.firstChild.append(b); if (had === s.id) b.focus(); });
-    box.children[1].textContent = `${sp.depth} feet, ${sp.ground}. Ice runs ${sp.ice[0]} to ${sp.ice[1]} inches.${this.water?.tired(lake.id, sp.id) ? ' Fished hard lately. Give it a trip or two.' : ''}`;
+    box.children[1].textContent = `${sp.depth} feet, ${sp.ground}. Ice runs ${sp.ice[0]} to ${sp.ice[1]} inches.${this.water?.tired(lake.id, sp.id) ? ' Fished hard lately. Give it a trip or two.' : ''}${this.water?.thief(lake.id, sp.id) ?? ''}`;
     this.who(box.lastChild, here.slice(0, 4), journal);
   }
 }

@@ -1,34 +1,8 @@
 import * as THREE from 'three';
-import { atmo } from './atmo.js';
+import { atmo, sky } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 
 export const HOLE_R = 0.15, WINDOW_R = 1.02;
-
-// Tileable noise: slope in RG, height in B, white noise in A.
-function noiseTexture(size = 256) {
-  const rng = makeRng(77), h = new Float32Array(size * size);
-  for (const [cells, amp] of [[8, 1], [16, 0.55], [32, 0.3], [64, 0.16], [128, 0.08]]) {
-    const g = Float32Array.from({ length: cells * cells }, () => rng.next());
-    for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-      const u = x / size * cells, v = y / size * cells, i = u | 0, j = v | 0;
-      let a = u - i, b = v - j; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b);
-      const at = (p, q) => g[(q % cells) * cells + (p % cells)];
-      h[y * size + x] += amp * ((at(i, j) * (1 - a) + at(i + 1, j) * a) * (1 - b) + (at(i, j + 1) * (1 - a) + at(i + 1, j + 1) * a) * b);
-    }
-  }
-  const d = new Uint8Array(size * size * 4), w = i => (i + size) % size;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const k = (y * size + x) * 4, at = (p, q) => h[w(q) * size + w(p)];
-    d[k] = 128 + Math.max(-127, Math.min(127, (at(x + 1, y) - at(x - 1, y)) * 900));
-    d[k + 1] = 128 + Math.max(-127, Math.min(127, (at(x, y + 1) - at(x, y - 1)) * 900));
-    d[k + 2] = at(x, y) / 2.1 * 255; d[k + 3] = rng.next() * 255;
-  }
-  const t = new THREE.DataTexture(d, size, size);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true;
-  t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.anisotropy = 2;
-  t.needsUpdate = true;
-  return t;
-}
 
 let waves = 1;          // 0 where thousands of boots have packed the snow flat
 export function snowHeight(x, z) {
@@ -39,6 +13,11 @@ export function snowHeight(x, z) {
   const lip = 0.05 * Math.exp(-(((r - 1.12) / 0.16) ** 2));
   return (d * waves + 0.05) * k + lip + 0.012;
 }
+
+// The same surface on the graphics chip, for flat things that lie on it. In flag up mode the lake
+// slides under the snow, so they have to find their height where they are drawn.
+export const SNOW_GLSL = `uniform float uWaves;float snowAt(vec2 p){float r=length(p+vec2(0.,1.62)),k=clamp((r-1.)/3.,0.,1.);
+  float d=sin(p.x*.55+p.y*.21+1.1)*sin(p.y*.38-p.x*.12)*.09+sin(p.x*1.7+p.y*.6)*sin(p.y*1.25+.6)*.03;return r>200.?0.:(d*uWaves+.05)*k+.012;}`;
 
 let iceTex; const paneTexture = () => (iceTex ??= iceTexture());
 // The same ice with edges that fade to nothing, for patches laid over snow.
@@ -85,7 +64,7 @@ function iceTexture() {
 }
 
 export function makeGround() {
-  const group = new THREE.Group(), noise = noiseTexture();
+  const group = new THREE.Group();
   // Polar grid around the hole. Rings spread out with distance.
   const R = 96, A = 120, pos = [], idx = [];
   for (let i = 0; i <= R; i++) {
@@ -98,11 +77,18 @@ export function makeGround() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const uNoise = { value: noise }, uDrift = { value: 0 }, uBlown = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() }, uBare = { value: 0 };
+  const { uNoise } = sky, uDrift = { value: 0 }, uBlown = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() }, uBare = { value: 0 };
   const snow = atmo(new THREE.MeshLambertMaterial({ color: '#f3f6fa' })   /* covers most of the screen: keep it cheap */, sh => {
     Object.assign(sh.uniforms, { uNoise, uDrift, uBlown, uSparkle, uAmb, uOff, uBare });
+    // Low sun: the snow toward it shines through, and the crests glitter in a path. High sun throws
+    // the shadows of the clouds, which slide over the lake. Both only change the sun's own light, so
+    // shaded snow stays dark. They change slowly, so they are worked out per vertex.
+    sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform sampler2D uNoise;uniform vec2 uOff;varying vec2 vLit;\nvoid main() {').replace('#include <project_vertex>', `#include <project_vertex>
+      vec3 vd=vWp-cameraPosition; float gv=length(vd), to=max(dot(normalize(vd.xz+1e-4),normalize(uSun.xz+1e-4)),0.);
+      vLit=vec2((1.-smoothstep(.1,.5,uSun.y))*pow(to,12.)*smoothstep(1.5,9.,gv)*(1.-smoothstep(150.,300.,gv)),
+        uDisc>.05&&uSun.y>.2&&uStars<.01?min(uCloud,.6)*.62*smoothstep(.5,.68,texture2D(uNoise,(vWp.xz+uOff)*.0034+uRoll*vec2(.9,.35)).b):0.);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uBlown,uSparkle,uBare;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
+      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uBlown,uSparkle,uBare;uniform vec3 uGlow;varying vec2 vLit;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
       .replace('#include <normal_fragment_maps>', `
         float gd=length(vWp-cameraPosition);
         vec2 p=vWp.xz+uOff; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
@@ -118,6 +104,7 @@ export function makeGround() {
         float tw=fract(hs*91.7+dot(vv,vec3(37.,19.,53.)));
         float sp=step(.988,hs)*smoothstep(.86,1.,tw)*smoothstep(7.,1.,gd);
                 outgoingLight+=sp*uSparkle*reflectedLight.directDiffuse*3.2; }
+        outgoingLight+=reflectedLight.directDiffuse*(uGlow*vLit.x*(.3+1.9*smoothstep(.5,.72,n2b.b*.6+n1.b*.4))-vLit.y);
         outgoingLight+=diffuseColor.rgb*uAmb;
         if(uDrift>.1&&gd>3.){
           float dr=texture2D(uNoise,vec2(p.x*.035+uBlown,p.y*.16)).b*(.35+.4*n2b.b);
@@ -186,7 +173,7 @@ export function makeGround() {
       const k = Math.min(1, Math.max(0, (inches - 9) / 25)); ice.color.setRGB(0.62 + 0.75 * k, 0.72 + 0.62 * k, 0.8 + 0.5 * k); ice.opacity = 0.86 + 0.14 * k;
     },
     // Pack the snow flat, or let it drift again.
-    setFlat(on) { if (waves === (on ? 0 : 1)) return; waves = on ? 0 : 1; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, i < A ? 0 : snowHeight(x, z) * (Math.hypot(x, z + 1.62) > 200 ? 0 : 1)); } p.needsUpdate = true; geo.computeVertexNormals(); },
+    setFlat(on) { if (waves === (on ? 0 : 1)) return; waves = sky.uWaves.value = on ? 0 : 1; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, i < A ? 0 : snowHeight(x, z) * (Math.hypot(x, z + 1.62) > 200 ? 0 : 1)); } p.needsUpdate = true; geo.computeVertexNormals(); },
     group, uDrift, uBlown, uSparkle, uAmb, uOff, uBare, setSlush, setFloat,
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },

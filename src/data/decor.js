@@ -3,6 +3,7 @@
 //
 // place   flag: high on a side wall. wall: at eye height on the other one. lights: around the
 //         ceiling. window: on the front window. shelf: where you see it while you fish
+// prize   not for sale. You earn it, and it has no cost
 // show    colors for its swatch in the shop
 export const DECOR = {
   loon: { place: 'shelf', name: 'Carved wooden loon', cost: 40, does: 'Basswood, by hand. It sits where you can see it', show: ['#15191c', '#f3efe4'] },
@@ -14,6 +15,7 @@ export const DECOR = {
   sticks: { place: 'wall', name: 'Grandpa\'s hockey sticks', cost: 35, does: 'Two old wooden ones and a puck from the pond', show: ['#c79a5e', '#1c2024'] },
   singer: { place: 'wall', name: 'Singing walleye', cost: 30, does: 'The batteries are out. You\'re welcome', show: ['#5b3820', '#c2982f'] },
   bridge: { place: 'wall', name: 'Lift bridge painting', cost: 50, does: 'Duluth at sunset, by somebody\'s aunt', show: ['#f29a4a', '#35506b'] },
+  thief: { place: 'wall', prize: true, name: 'The jig thief', does: 'A copy of the pike that took your jigs. The jigs are real', show: ['#6f7f3c', '#ff5a9a'] },
   neon: { place: 'wall', name: 'Neon loon', cost: 75, does: 'Off the wall of a closed tavern. It glows', show: ['#ff4f7b', '#5fe3ff'] },
   'lights-purple': { place: 'lights', name: 'Purple and gold lights', cost: 25, does: 'A string around the ceiling', show: ['#8a4be0', '#ffc62f'] },
   'lights-green': { place: 'lights', name: 'Green and red lights', cost: 25, does: 'For hockey, or for Christmas. Leave them up', show: ['#2fbf6a', '#ff4438'] },

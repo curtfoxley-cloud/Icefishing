@@ -2,6 +2,7 @@ import { SPECIES, weightFor, population, taken } from '../data/species.js';
 import { clamp, lerp } from './rng.js';
 
 const SIGHT = 16;       // ft
+const CALL = 120;       // seconds before noise can call in another fish, whether or not one came
 export const SOLO = 1.3; // pace for one rod alone, which has every fish to itself
 let nextId = 1;
 
@@ -38,6 +39,8 @@ export class FishSim {
     this.slow = 1;           // less than 1 on a spot that was fished hard
     this.big = 0;            // chance of a bigger fish, on a lake where you let them go. See keep.js
     this.spawnAt = rng.range(4, 10);
+    this.callAt = 0;
+    this.thief = null;       // { length, weight }: the pike that has your jigs, if this is its spot. See thief.js
   }
 
   // What lives down there right now, and how much of it.
@@ -78,19 +81,37 @@ export class FishSim {
 
   // The lure decides who turns toward the hole, so taste weighs on what swims by.
   spawnGroup(lure) {
-    const { rng, zone, luck, odds } = this, kit = lure.kit;
+    const { rng, luck, odds } = this, kit = lure.kit; if (this.thiefComes()) return this.swimIn('pike', lure, luck, this.thief);
     const ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0 && i < w.length - 1) i++;
-    const id = ids[i], sp = SPECIES[id], keen = taken(id, this.time, this.air);
+    this.swimIn(ids[i], lure, luck);
+  }
+
+  // The jig thief stays near its spot, and comes by often enough to meet.
+  thiefComes() { return !!this.thief && !this.fish.some(f => f.thief) && this.rng.chance(this.time === 'night' ? 0.08 : 0.25); }
+
+  // Four hard pops of a loud lure can bring a pike, and pounding the bottom can bring an eelpout, if any are
+  // about at this hour. It takes the place of the next
+  // fish that was going to come, so noise changes what you meet and not how much.
+  callIn(id, lure) {
+    const { rng } = this; if (this.clock < this.callAt || this.spawnAt > 150 || this.fish.length > 8) return false;
+    const here = this.odds[id] ?? 0; this.callAt = this.clock + CALL; if (!rng.chance(clamp(here * 0.7, 0, 0.5))) return false;
+    this.swimIn(id, lure, 0.6, id === 'pike' && this.thiefComes() ? this.thief : null); this.spawnAt = Math.max(0, this.spawnAt) - Math.log(1 - rng.next()) * 115 + 30;
+    this.events.push({ type: 'called', fish: this.fish.at(-1) }); return true;
+  }
+
+  swimIn(id, lure, luck, thief) {
+    const { rng, zone } = this, sp = SPECIES[id], keen = taken(id, this.time, this.air);
     const n = rng.int(...sp.school);
     const dir = rng.range(0, Math.PI * 2), off = rng.range(-7, 7) * (1 - 0.7 * luck);
     // A fish that likes this weather rides higher and feeds harder. One that does not sits low and looks.
     let above = Math.min(rng.range(...sp.band) * keen ** 1.6, zone.depth * 0.6); const up = zone.depth - lure.depth;
-    if (lure.depth > zone.depth * 0.4) above = lerp(above, clamp(above, up - 2, up + 2), luck);
+    const high = sp.cruise && zone.depth >= 8 && rng.chance(sp.cruise); if (high) above = zone.depth - rng.range(2.5, 4);
+    if (lure.depth > zone.depth * 0.4 && !high) above = lerp(above, clamp(above, up - 2, up + 2), luck);
     for (let k = 0; k < n; k++) {
       this.fish.push({
-        id: nextId++, species: id, sp, ...this.sizeFor(id),
+        id: nextId++, species: id, sp, ...this.sizeFor(id), ...(thief && { ...thief, thief: true, trophy: thief.length >= sp.size.trophy }), high,
         x: Math.cos(dir) * SIGHT - Math.sin(dir) * off + rng.range(-2, 2),
         z: Math.sin(dir) * SIGHT + Math.cos(dir) * off + rng.range(-2, 2),
         dir: dir + Math.PI + rng.range(-0.15, 0.15), speed: rng.range(0.9, 1.7),
@@ -104,6 +125,7 @@ export class FishSim {
     const { rng } = this;
     this.clock += dt;
     this.quiet += dt; this.dry += dt * this.wake;
+    if (lure.pop) this.turnBack(lure); if (lure.called && lure.kit?.pops) this.callIn('pike', lure); if (lure.pounded && lure.kit?.pounds) this.callIn('eelpout', lure);
     this.spawnAt -= dt * Math.max(this.activity, 0.9 * this.luck) * this.pace * this.slow * this.diff.rate * (1 + 2.2 * this.luck + clamp((this.quiet - 150) / 90));
     if (this.spawnAt <= 0) {
       if (this.fish.length < 9) this.spawnGroup(lure);
@@ -114,10 +136,16 @@ export class FishSim {
     this.updateTug(dt);
   }
 
+  // A pike that had a look and turned away may come back for one more, if you start jigging again.
+  turnBack(lure) {
+    if (this.striker || !lure.kit?.pops) return;
+    for (const f of this.fish) if (f.species === 'pike' && f.state === 'leave' && f.looked && !f.turned && Math.hypot(f.x, f.z) < 12) { f.turned = true; if (this.rng.chance(0.6)) { f.state = 'approach'; f.interest = 0.45; f.t = 0; } }
+  }
+
   think(f, dt, lure) {
     const { rng, sp } = { rng: this.rng, sp: f.sp };
     f.t += dt;
-    const luck = this.luck, likes = lure.kit?.taste[f.species] ?? 1, taste = Math.max(likes, lerp(likes, 0.9, luck)), call = lure.kit?.call ?? 1;
+    const luck = this.luck, likes = Math.max(lure.kit?.taste[f.species] ?? 1, f.thief ? 0.9 : 0), taste = Math.max(likes, lerp(likes, 0.9, luck)), call = lure.kit?.call ?? 1;
     const r = Math.hypot(f.x, f.z), dz = lure.depth - f.depth;
     if (f.state === 'roam' || f.state === 'leave') {
       f.x += Math.cos(f.dir) * f.speed * dt;
@@ -168,9 +196,9 @@ export class FishSim {
     if (gain > 0) gain *= clamp(Math.sqrt(taste), 0.5, 1.3);
     gain *= gain > 0 ? 1 + 0.5 * luck : 1 - 0.7 * luck;
     f.interest += gain * f.mood * dt;
-    if (f.interest <= 0) { this.leave(f, 10); return; }
+    if (f.interest <= 0) { if (f.looked) this.events.push({ type: 'turned', fish: f }); this.leave(f, 10); return; }
     if (!near) return;
-    if (f.state === 'approach') { f.state = 'inspect'; f.t = 0; }
+    if (f.state === 'approach') { f.state = 'inspect'; f.t = 0; f.looked = true; this.events.push({ type: 'look', fish: f }); }
     if (this.striker) return;
 
     if (f.interest > 0.45 && rng.chance(sp.nibbleRate * dt * f.interest)) {

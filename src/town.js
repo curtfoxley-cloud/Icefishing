@@ -3,6 +3,8 @@ import { DECOR } from './data/decor.js';
 import { cheapest, DESIGNS, TAKE } from './data/tabs.js';
 import { SIGN } from './data/sign.js';
 import { GEAR } from './data/event.js';
+import { TALK } from './data/bartalk.js';
+import { spotOf, LAKES } from './data/lakes.js';
 import { banked, buy, buyTab, cashIn, hang, has, openTab, price, take, winner, wins } from './fry.js';
 import { TicketView } from './pulltab.js';
 import { save } from './save.js';
@@ -14,14 +16,20 @@ const $ = id => document.getElementById(id), usd = n => `$${n.toLocaleString('en
 export const Town = {
   // Every screen is one sheet. Leaving the bar by any door puts your money back in the bank.
   townOpen(view = 'shop', note, item) {
-    const s = this.store; if (view !== 'bar' && view !== 'tab' && cashIn(s)) save(s); if (view === 'bar' && s.fry.ticket) view = 'tab'; this.ticket = null; const box = $('town').firstElementChild, top = note ? box.scrollTop : 0; box.className = `t-${view}`; box.replaceChildren(...this[`town_${view}`](note).flat().filter(Boolean));
+    const s = this.store; if (!note && (view === 'fry' || (view === 'bar' && !this.atBar))) this.overhear(); this.atBar = view === 'bar' || view === 'tab'; if (view !== 'bar' && view !== 'tab' && cashIn(s)) save(s); if (view === 'bar' && s.fry.ticket) view = 'tab'; this.ticket = null; const box = $('town').firstElementChild, top = note ? box.scrollTop : 0; box.className = `t-${view}`; box.replaceChildren(...this[`town_${view}`](note).flat().filter(Boolean));
     if (this.sheet !== 'town') this.open('town', $('b-town')); const on = [`[data-item=${item}]:not(:disabled)`, `[data-item=${item}] ~ button:not(:disabled)`, '[data-first]', view === 'shop' ? 'button:not(:disabled)' : '.main', 'button:not(:disabled)'].map(q => box.querySelector(q)).find(Boolean); on?.focus({ preventScroll: true }); box.scrollTop = top;
   },
-  townShut() { this.ticket = null; if (cashIn(this.store)) save(this.store); this.purse(); if (this.state === 'menu' && this.mode === 'house') this.goInside(true); },      // what you just bought is up when you look
+  // Somebody always has something to say. No line comes back until all of them have had a turn.
+  overhear() {
+    const T = this.store.thief, pile = (this.gossip ??= []); if (!pile.length) pile.push(...[...TALK].sort(() => Math.random() - 0.5));
+    this.heard = T.at && Math.random() < 0.35 ? `Heard a pike on ${LAKES[T.at.lake].name} has your jigs. ${spotOf(T.at.lake, T.at.spot).name}, they say` : pile.pop();
+  },
+  talk() { return h('p.talk', null, `“${this.heard}.”`); },
+  townShut() { this.ticket = null; this.atBar = false; if (cashIn(this.store)) save(this.store); this.purse(); if (this.state === 'menu' && this.mode === 'house') this.goInside(true); },      // what you just bought is up when you look
   purse() { $('b-town').lastElementChild.textContent = usd(banked(this.store)); },
   town_fry() {
     const F = this.fry, s = this.store, done = btn('Bank it', () => this.close(), 'main');
-    return [h('.sign', { innerHTML: SIGN }), head('Fish fry', F.say), h('p.sum', null, h('b', null, usd(F.cash)), ` for ${F.plates} plate${F.plates === 1 ? '' : 's'}`), h('p', null, `The bank holds ${usd(banked(s))}, and it keeps.`), F.news && h('p.dim', null, F.news), done, row(btn('Try some pull tabs', () => this.townOpen('bar')), btn('Bait shop', () => this.townOpen('shop')))];
+    return [h('.sign', { innerHTML: SIGN }), head('Fish fry', F.say), h('p.sum', null, h('b', null, usd(F.cash)), ` for ${F.plates} plate${F.plates === 1 ? '' : 's'}`), h('p', null, `The bank holds ${usd(banked(s))}, and it keeps.`), F.news && h('p.dim', null, F.news), this.talk(), done, row(btn('Try some pull tabs', () => this.townOpen('bar')), btn('Bait shop', () => this.townOpen('shop')))];
   },
   // Pick a game, read its odds, then buy.
   town_bar() {
@@ -32,7 +40,7 @@ export const Town = {
       box.replaceChildren(h('p.how', null, `${d.how}. Top prize ${usd(d.top)}`), this.odds(d)); end.replaceChildren(b, leave); for (const e of rack.children) e.setAttribute('aria-pressed', e.dataset.design === id);
     };
     show(this.lastTab ?? 'loon'); if (F.hand >= cheapest) rack.querySelector('[aria-pressed=true]').dataset.first = '';
-    return [head('Pull tabs', 'What you do not spend goes back in the bank'), h('p.now', null, h('b', null, `On the bar: ${usd(F.hand)}`), h('span.dim', null, `In the bank: ${usd(bank)}`)),
+    return [head('Pull tabs', 'What you do not spend goes back in the bank'), this.talk(), h('p.now', null, h('b', null, `On the bar: ${usd(F.hand)}`), h('span.dim', null, `In the bank: ${usd(bank)}`)),
       sums.length ? h('.stake', null, h('span', null, F.hand ? 'Take out more' : 'Take some out'), row(...sums.map(some))) : F.hand < cheapest && h('p.dim', null, 'The bank is empty. Sell a pail at the fry first.'), h('.rackrow', null, rack, box), end];
   },
   odds(d) {
@@ -61,6 +69,6 @@ export const Town = {
       const got = has(s, id), up = s.fry.up[d.place] === id, short = d.cost > bank; return h('button', { disabled: !got && short, 'data-item': id, ...(got && { 'aria-pressed': up }), on: () => { const old = DECOR[s.fry.up[d.place]]; let on = true; if (got) on = hang(s, id); else if (!buy(s, id)) return; save(s); this.audio.thump(0.2); this.purse(); this.townOpen('shop', on ? `${d.name}. It is up${old && old !== d ? `, and the ${old.name[0].toLowerCase() + old.name.slice(1)} is put away` : ' in every fish house'}` : `${d.name}. Put away`, id); } },
         h('span', null, h('b', null, d.name), h('small', null, d.does)), h('u', { style: `background:linear-gradient(135deg,${d.show[0]} 50%,${d.show[1]} 50%)` }), h('i', null, got ? up ? 'Up' : 'Put up' : usd(d.cost)));
     };
-    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The eight baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, 'Change it any time under Challenges in your journal', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
+    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The nine baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, 'Change it any time under Challenges in your journal', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
   }
 };

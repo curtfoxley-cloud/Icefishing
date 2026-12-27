@@ -1,6 +1,6 @@
 {
   "name": "north-country-icebound",
-  "version": "0.11.24",
+  "version": "0.11.28",
   "private": true,
   "type": "module",
   "scripts": {
@@ -17,6 +17,7 @@
     "rates": "node test/rates.mjs",
     "weather": "node test/weather.mjs",
     "log": "node test/log.mjs",
+    "thief": "node test/thief.mjs",
     "event": "node test/event.mjs",
     "perch": "node test/perch.mjs"
   },

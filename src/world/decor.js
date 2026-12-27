@@ -30,6 +30,7 @@ function flag(id) {
 }
 // A flat cutout with a picture on it, h over w
 const panel = (w, h, px, draw, glow, z = 0.03) => { const [cv, g] = canvas(px, Math.round(px * h / w)); draw(g, cv.width, cv.height); return new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, 0, z), cut(cv, glow)); };
+const MOUTH = { x: 90, y: 230, step: 26 };       // where the jaw is on the jig thief's board, in its picture
 const WALL = {
   sweater() {
     return panel(0.74, 0.74, 512, g => {
@@ -61,6 +62,16 @@ const WALL = {
       // Two towers, the span between them, and a ship on its way in
       path(g, 'M286 316l10-22h168l22 22-14 22H306Z', '#7c2320'); g.fillStyle = '#efe6d2'; g.fillRect(428, 268, 30, 28); const iron = '#2a3440'; for (const x of [150, 500]) { path(g, `M${x} 326V92M${x + 38} 326V92`, null, iron, 9); for (let y = 92; y < 310; y += 39) path(g, `M${x} ${y}l38 39M${x + 38} ${y}l-38 39M${x} ${y}h38`, null, iron, 4); }
       path(g, 'M150 92H538M150 122H538', null, iron, 7); for (let x = 188; x < 500; x += 31.2) path(g, `M${x} 92l15.600 30 15.600-30`, null, iron, 4); path(g, 'M188 208H500M188 178H500', null, iron, 7); for (let x = 188; x < 500; x += 31.2) path(g, `M${x} 208l15.600-30 15.600 30`, null, iron, 4); path(g, 'M0 330H190V350H0ZM498 330H640V350H498Z', '#cfc6b4'); word(g, 'AUNT CAROL', 540, 418, 15, '#ffe9c0'); g.restore();
+    }, 0.3);
+  },
+  // The pike, in the flesh, with every jig it took still hanging off its jaw
+  thief(won) {
+    return panel(0.98, 0.5, 900, (g, W, H) => {
+      path(g, `M60 14H${W - 60}Q${W - 10} 14 ${W - 10} 64V${H - 64}Q${W - 10} ${H - 14} ${W - 60} ${H - 14}H60Q10 ${H - 14} 10 ${H - 64}V64Q10 14 60 14Z`, '#6b4526', '#2c1809', 14); path(g, `M44 42H${W - 44}V${H - 42}H44Z`, null, '#a0703f', 5);
+      g.drawImage(fishCanvas('pike'), 30, -36, W - 60, (W - 60) / 2);
+      const jigs = won?.jigs ?? ['waxie'], tone = { spoon: '#e8b23c', rattle: '#ff6a2b', minnow: '#9be04a', waxie: '#ff5a9a', swimmer: '#58a9d8', hook: '#dfe7ee' };
+      jigs.forEach((k, i) => { const x = MOUTH.x + (i % 6) * MOUTH.step, y = MOUTH.y + (i % 3) * 24 + (i / 6 | 0) * 30; path(g, `M${x} ${MOUTH.y - 6}Q${x + 7} ${(MOUTH.y + y) / 2} ${x} ${y}`, null, '#f2f4f2', 3); path(g, `M${x} ${y}v24q0 14 13 10`, null, INK, 7); path(g, `M${x} ${y}v24q0 14 13 10`, null, '#dfe7ee', 4); g.beginPath(); g.arc(x, y, 12, 0, 7); g.fillStyle = tone[k]; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); });
+      path(g, `M${W / 2 - 170} ${H - 92}h340v56h-340Z`, '#d8b44a', '#6b4a12', 5); word(g, `THE JIG THIEF${won ? `, ${Math.floor(won.length)} INCHES` : ''}`, W / 2, H - 63, 30, '#3a2508', 316);
     }, 0.3);
   },
   neon() {
@@ -109,7 +120,7 @@ function loon(shelf) {
 // `up` says what hangs in each place. `at` is where this house has room.
 export function hangUp(up, at) {
   const root = new THREE.Group(), add = (m, [x, y, z, ry = 0, k = 1, rx = 0]) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); m.scale.setScalar(k); m.renderOrder = -18; root.add(m); };
-  if (FLAGS[up.flag]) add(flag(up.flag), at.flag); if (WALL[up.wall]) add(WALL[up.wall](), at.wall); if (BULBS[up.lights]) add(lights(up.lights, at.lights), [0, 0, 0]);
+  if (FLAGS[up.flag]) add(flag(up.flag), at.flag); if (WALL[up.wall]) add(WALL[up.wall](up.won), at.wall); if (BULBS[up.lights]) add(lights(up.lights, at.lights), [0, 0, 0]);
   if (up.shelf === 'loon') { const m = loon(at.shelf[1] > 0.4); m.castShadow = true; add(m, at.shelf); }
   if (up.window === 'curtains') { const [x, y, z, w, h, ry = 0, rx = 0] = at.window; add(curtains(w, h), [x, y, z, ry, 1, rx]); } return root;
 }
