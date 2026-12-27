@@ -22,7 +22,7 @@ The camera lives in `src/world/below.js`. It draws a second small scene into the
 
 ## The Extravaganza
 
-The Brainerd Jaycees Ice Fishing Extravaganza is a contest on Hole-in-the-Day Bay, on Gull Lake. Tap **Extravaganza** on the main menu. Buy a ticket, pick one of about 5,000 numbered holes, pack your sled and check in at the gate. The cannon fires at noon and again at 3 PM. Only your heaviest fish counts, and you have to get it to the weigh-in tent alive. A Standard event takes 30 real minutes from the parking lot to the awards, with 18 of them to fish. Quick takes 20 and Championship takes 45, with the same shares. The shares are in `STAGES` in `src/data/event.js`.
+The Brainerd Jaycees Ice Fishing Extravaganza is a contest on Hole-in-the-Day Bay, on Gull Lake. Pick Gull Lake, then tap **Extravaganza** on the main menu. Buy a ticket, pick one of about 5,000 numbered holes, pack your sled and check in at the gate. The cannon fires at noon and again at 3 PM. Only your heaviest fish counts, and you have to get it to the weigh-in tent alive. A Standard event takes 30 real minutes from the parking lot to the awards, with 18 of them to fish. Quick takes 20 and Championship takes 45, with the same shares. The shares are in `STAGES` in `src/data/event.js`.
 
 You can also practice on Friday, walk around as a guest, or try the Extravaganza Run. The Run has one hole, two lures, a little bait and cold hands. Every year has its own weather, ice, layout, crowd and prizes.
 
