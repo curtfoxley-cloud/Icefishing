@@ -116,15 +116,18 @@ export function sheet(place, kept = [], when = WINTER) {
   if (free.length) out.push({ name: cap(list(free.map(plural))), of: free, lines: ['No limit'], n: 0, had: 0 });
   return out;
 }
-// What is left of the limits you started on today, at a spot. Only fish you kept some of are in it.
-// { as, left, but }: `but` is a tighter cap inside the group, in words.
-export function left(lake, spot, kept, when = WINTER) {
-  const place = spot ? placeOf(lake, spot) : lake, rules = new Set(Object.keys(water(place).fish).filter(id => !isShut(place, id, when)).map(id => ruleFor(place, id)).filter(Boolean)), seen = new Set();
-  return [...rules].filter(r => !seen.has(r.of) && seen.add(r.of)).map(r => {
-    const group = kept.filter(f => r.of.includes(f.id)), n = Math.max(0, r.n - group.length), caps = Object.entries(r.most ?? {}).map(([id, m]) => [id, Math.max(0, m - group.filter(f => f.id === id).length)]).filter(([, m]) => m < n).map(([id, m]) => `${m || 'no'} ${plural(id)}`);
-    const big = r.over && Math.max(0, r.over[1] - group.filter(f => about(r, f.id) && quarter(f.length) > r.over[0]).length) === 0 && `none over ${r.over[0]} inches`;
-    return group.length ? { as: r.as, left: n, but: [caps.length && `but ${caps.join(' and ')}`.replace(/^but (?=\d)/, 'at most '), big].filter(Boolean).join(', ') } : null;
-  }).filter(Boolean);
+// Where a day stands, limit by limit, for every place you fished. Statewide limits come first, then
+// each place's own. Only limits that a kept fish counts toward are in it. Fish from every lake count
+// toward each one, the same as in `judge`.
+// [{ who, rows: [{ name, had, n, left, but }] }]: `who` is '' for statewide, and `but` is a tighter cap in words.
+const nameOf = place => (place === 'harbor' ? 'Duluth harbor' : LAKES[place].name);
+export function standing(places, kept, when = WINTER) {
+  const count = rules => rules.filter(r => !r.shut && !ended(r, when)).map(r => {
+    const group = kept.filter(f => r.of.includes(f.id)), left = Math.max(0, r.n - group.length), caps = Object.entries(r.most ?? {}).map(([id, m]) => [id, Math.max(0, m - group.filter(f => f.id === id).length)]).filter(([, m]) => m < left);
+    const big = r.over && group.filter(f => about(r, f.id) && quarter(f.length) > r.over[0]).length >= r.over[1] && `none over ${r.over[0]} inches`;
+    return { name: cap(r.as), had: group.length, n: r.n, left, but: left ? [...caps.map(([id, m]) => (m ? `at most ${m} ${plural(id)}` : `no ${plural(id)}`)), big].filter(Boolean).join(', ') : '' };
+  }).filter(r => r.had);
+  return [{ who: '', rows: count(STATE) }, ...[...new Set(places)].map(p => ({ who: nameOf(p), rows: count(HERE[p] ?? []) }))].filter(g => g.rows.length);
 }
 // One line of rules for the lake map: the fish people come for.
 export function headline(lake) {

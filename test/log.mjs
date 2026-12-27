@@ -1,10 +1,10 @@
 // The log: every fish gets one line, the reason stays as it was, and nothing in it touches limits or money.
 import assert from 'node:assert/strict';
-import { CARRY, HOLD, carried, fateOf, fold, lakesIn, logged, pageOf, skyOf, sold, tidyLog, titleOf, write } from '../src/log.js';
+import { CARRY, HOLD, carried, closeDay, lakesOn, today, fateOf, fold, lakesIn, logged, mend, pageOf, skyOf, sold, tidyLog, titleOf, write } from '../src/log.js';
 import { decide, headHome, keepFish, keptToday, newDay, tidyKeep } from '../src/keep.js';
 import { sellPail, tidyFry } from '../src/fry.js';
 import { tidyGoals } from '../src/goals.js';
-import { left, judge } from '../src/data/limits.js';
+import { judge, standing } from '../src/data/limits.js';
 import { LAKES } from '../src/data/lakes.js';
 import { weightFor } from '../src/data/species.js';
 import { pack, unpack } from '../src/carry.js';
@@ -30,7 +30,7 @@ const land = (s, lake, id, len, keep, spot = LAKES[lake].spots[1].id, says = 'Ov
 { // Old saves, junk, and saves with parts missing
   assert.deepEqual(tidyLog({}).log, { pages: [] }); assert.deepEqual(tidyLog({ log: 'x' }).log, { pages: [] });
   const t = tidyLog({ log: { pages: [null, 5, { day: 1 }, { day: 2, fish: [null, { id: 'moonfish', length: 3, lake: 'gull' }, { id: 'perch', length: 9, lake: 'moon' }, { id: 'perch', length: 9, lake: 'gull', fate: 'eaten', time: 'noon', extra: 1 }], more: { moon: { n: 1 }, gull: { n: 2, best: ['constructor', 1] } } }] } }).log;
-  assert.deepEqual(t.pages, [{ day: 2, sky: [], fish: [{ id: 'perch', length: 9, weight: 0, lake: 'gull', time: 'day', fate: 'back' }] }]);
+  assert.deepEqual(t.pages, [{ day: 2, sky: [], fish: [{ id: 'perch', length: 9, weight: 0, lake: 'gull', fate: 'back' }] }]);
 }
 { // A long life of fishing: the oldest fish become counts, no fish goes missing, and the save stays small
   const s = fresh(), want = HOLD.fish + 500; for (let i = 0; i < want; i++) { if (i % 25 === 0 && i) { headHome(s); newDay(s); } land(s, i % 2 ? 'gull' : 'vermilion', 'walleye', 13 + i % 16, true); }
@@ -42,12 +42,25 @@ const land = (s, lake, id, len, keep, spot = LAKES[lake].spots[1].id, says = 'Ov
 }
 assert.deepEqual(unpack(pack({ ...fresh(), log: undefined })).log, { pages: [] }, 'a code from before the log');
 
-{ // What is left must agree with the judge
-  const k = (id, length) => ({ id, length }); assert.deepEqual(left('gull', null, []), []);
-  assert.deepEqual(left('gull', null, [k('walleye', 15), k('walleye', 21), k('perch', 9)]), [{ as: 'walleye', left: 4, but: 'none over 20 inches' }, { as: 'perch', left: 19, but: '' }].sort((a, b) => left('gull', null, [k('walleye', 15), k('perch', 9)]).findIndex(r => r.as === a.as) - left('gull', null, [k('walleye', 15), k('perch', 9)]).findIndex(r => r.as === b.as)));
-  for (const [lake, spot, id, len, fill] of [['lotw', null, 'walleye', 15, 'sauger'], ['vermilion', null, 'walleye', 15], ['superior', 'harbor', 'perch', 9], ['superior', null, 'steelhead', 20], ['millelacs', null, 'walleye', 18]]) {
-    const kept = [], place = spot === 'harbor' ? 'harbor' : lake; for (let i = 0; i < 40; i++) { const row = left(lake, spot, [...kept, k(id, len)].slice(0, kept.length)).find(() => true), ok = judge(place, fish(id, len), kept).ok; if (kept.length && row && !row.left) assert(!ok, lake); if (!ok) break; kept.push(k(id, len)); }
-    console.log(`${lake}${spot ? `, ${spot}` : ''}, after ${kept.length} ${id}:`, JSON.stringify(left(lake, spot, kept)));
+{ // Two lakes in one day. The day holds both, and says which limits are whose
+  const s = fresh(); land(s, 'red', 'walleye', 15, true); land(s, 'red', 'walleye', 16, true); land(s, 'red', 'perch', 9); headHome(s); sold(s); land(s, 'minnetonka', 'bluegill', 7, true); land(s, 'minnetonka', 'bass', 14);
+  assert.equal(s.log.pages.length, 1); assert.deepEqual(lakesOn(s.log.pages[0]), [{ lake: 'minnetonka', says: 'Kept 1 bluegill, 1 not kept' }, { lake: 'red', says: 'Kept 2 walleye, 1 not kept' }]);
+  const t = today(s); assert.deepEqual(t.map(g => [g.who, g.rows.map(r => [r.name, r.had, r.n, r.left])]), [['', [['Walleye and sauger', 2, 6, 4], ['Sunfish', 1, 20, 19]]], ['Upper Red Lake', [['Walleye', 2, 4, 2]]]]);
+  assert(today(s, ['leech']).some(g => g.who === 'Leech Lake'), 'the lake you are headed to');
+  // An ended day keeps its limits as they were
+  closeDay(s); newDay(s); assert.deepEqual(s.log.pages[0].limits[1], { who: 'Upper Red Lake', rows: [{ name: 'Walleye', had: 2, n: 4 }] }); assert.deepEqual(again(s).log, s.log); assert.deepEqual(today(s), []); assert.deepEqual(unpack(pack(s)).log, s.log);
+  land(s, 'superior', 'perch', 9, true, 'harbor'); assert(today(s).some(g => g.who === 'Duluth harbor'), 'the harbor has its own rules');
+}
+{ // A day that began before the log did still gets its kept fish, once
+  const s = fresh(); land(s, 'vermilion', 'walleye', 15.123, true); land(s, 'vermilion', 'walleye', 16, true); s.log.pages = []; land(s, 'millelacs', 'perch', 9, true); land(s, 'millelacs', 'perch', 8);
+  mend(s); mend(again(s)); assert.deepEqual(lakesOn(s.log.pages[0]), [{ lake: 'millelacs', says: 'Kept 1 perch, 1 not kept' }, { lake: 'vermilion', says: 'Kept 2 walleye' }]); assert.deepEqual(mend(again(s)).log, s.log);
+}
+{ // What is left must agree with the judge, on every place and for every fish
+  const k = (id, length) => ({ id, length }); let n = 0;
+  for (const place of [...Object.keys(LAKES), 'harbor']) for (const id of Object.keys(LAKES[place === 'harbor' ? 'superior' : place].fish)) for (const len of [9, 12, 16, 20, 25, 32]) {
+    const kept = []; while (kept.length < 40 && judge(place, fish(id, len), kept).ok) kept.push(k(id, len)); if (!kept.length || kept.length === 40) continue;
+    const G = standing([place], kept), g = G.find(g => g.who) ?? {}, r = g.rows?.find(r => r.had === kept.length) ?? G.find(g => !g.who)?.rows[0]; assert(r && (!r.left || r.but), `${place} ${id} ${len}: ${JSON.stringify(G)}`); n++;
   }
+  console.log(`${n} full limits agree with the judge`);
 }
 console.log('ok');
