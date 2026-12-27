@@ -1,4 +1,4 @@
-// How often each kind of angler loses a fish, in both modes.
+// How often each kind of angler loses a fish, in every mode.
 // Run: npm run fights
 import { LAKES } from '../src/data/lakes.js';
 import { SPECIES, population } from '../src/data/species.js';
@@ -27,7 +27,7 @@ function play(fish, depth, rng, mode, bot) {
   }
   return { r: F.result ?? 'timeout', t };
 }
-for (const mode of ['normal', 'old']) for (const [name, bot] of Object.entries(BOTS)) {
+for (const mode of ['normal', 'old', 'uffda']) for (const [name, bot] of Object.entries(BOTS)) {
   const rng = makeRng(11), all = { n: 0, lost: 0 }, top = { n: 0, lost: 0 }, good = { n: 0, lost: 0 }, by = {}, why = {}, secs = [];
   const go = (sim, id, depth) => { const f = sim.makeFish(id), { r, t } = play(f, depth, rng, mode, bot), lost = r !== 'landed', big = stars(id, f.length) === 5 && f.weight > 3; return { f, r, t, lost, big }; };
   for (const lake of Object.values(LAKES)) for (const s of lake.spots) for (const time of ['morning', 'night']) {
@@ -36,5 +36,5 @@ for (const mode of ['normal', 'old']) for (const [name, bot] of Object.entries(B
   }
   const pc = o => `${Math.round(100 * o.lost / Math.max(1, o.n))}%`; secs.sort((a, b) => a - b);
   console.log(`${mode.padEnd(7)}${name.padEnd(9)} lost ${pc(all).padEnd(5)} over 1¼ lb ${pc(good).padEnd(5)} trophies ${pc(top)} of ${top.n}   secs ${secs[secs.length >> 1].toFixed(0)}/${secs[secs.length * 0.95 | 0].toFixed(0)}  `, JSON.stringify(why));
-  if (mode === 'old') console.log('   ', Object.entries(by).filter(([, b]) => b[0] > 15).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]).map(([k, b]) => `${k} ${Math.round(100 * b[1] / b[0])}`).join(', '));
+  if (mode !== 'normal') console.log('   ', Object.entries(by).filter(([, b]) => b[0] > 15).sort((a, b) => b[1][1] / b[1][0] - a[1][1] / a[1][0]).map(([k, b]) => `${k} ${Math.round(100 * b[1] / b[0])}`).join(', '));
 }

@@ -11,7 +11,10 @@ export const DIFFICULTY = {
   normal: { window: 1.0, rate: 1.0, wary: 1.0, fight: 1.0 },
   hard: { window: 0.72, rate: 0.8, wary: 1.35, fight: 1.2 },
   // Old Timer: fish bite as often as ever, but they know how to get off. See `old` in fight.js
-  old: { window: 0.85, rate: 1.0, wary: 1.0, fight: 1.0, old: true }
+  old: { window: 0.85, rate: 1.0, wary: 1.0, fight: 1.0, old: true },
+  // Uff Da: a bit over half the fish of Old Timer, and the same dirty fights a bit stronger. `wait` stretches
+  // how long a dry spell runs before luck steps in, so it is slow but never dead
+  uffda: { window: 0.72, rate: 0.4, wary: 1.3, fight: 1.1, wait: 2, old: true }
 };
 
 // Fish swim past the hole. Each one decides for itself whether to notice the
@@ -66,7 +69,7 @@ export class FishSim {
 
   // Luck evens out. After two quiet minutes, a bit more under a poor sky, the water starts to wake up, and by four
   // the next fish past is hungry, comes in at the lure's depth and will take whatever is down there.
-  get luck() { return clamp((this.dry - 110 / this.sky) / 110); }
+  get luck() { return clamp((this.dry - 110 * (this.diff.wait ?? 1) / this.sky) / 110); }
 
   // A lake can grow its own size of fish.
   sizeFor(id) {
@@ -126,7 +129,7 @@ export class FishSim {
     this.clock += dt;
     this.quiet += dt; this.dry += dt * this.wake;
     if (lure.pop) this.turnBack(lure); if (lure.called && lure.kit?.pops) this.callIn('pike', lure); if (lure.pounded && lure.kit?.pounds) this.callIn('eelpout', lure);
-    this.spawnAt -= dt * Math.max(this.activity, 0.9 * this.luck) * this.pace * this.slow * this.diff.rate * (1 + 2.2 * this.luck + clamp((this.quiet - 150) / 90));
+    this.spawnAt -= dt * Math.max(this.activity, 0.9 * this.luck) * this.pace * this.slow * this.diff.rate * (1 + 2.2 * this.luck + clamp((this.quiet - 150 * (this.diff.wait ?? 1)) / 90));
     if (this.spawnAt <= 0) {
       if (this.fish.length < 9) this.spawnGroup(lure);
       this.spawnAt = -Math.log(1 - rng.next()) * 115 + 30;

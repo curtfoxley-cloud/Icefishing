@@ -26,7 +26,7 @@ export const GOALS = {
   deep: { name: 'Way down there', text: 'Land a lake trout', pts: 100, at: s => +got(s, 'laketrout') },
   gator: { name: 'Gator', text: `Land a trophy pike, ${SPECIES.pike.size.trophy} inches or longer`, pts: 200, gear: 'rod-pike', at: s => +!!s.journal.pike?.sizes[4] },
   giant: { name: 'Fish of a lifetime', text: 'Land a muskie or a sturgeon', pts: 250, at: s => +got(s, 'muskie', 'sturgeon') },
-  old: { name: 'Hold on tight', text: 'Land a fish over 5 pounds on Old Timer', pts: 150, gear: 'mitts-old', at: s => s.tally.old },
+  old: { name: 'Hold on tight', text: 'Land a fish over 5 pounds on Old Timer or Uff Da', pts: 150, gear: 'mitts-old', at: s => s.tally.old },
   half: { name: 'Around the state', text: 'Land a fish on six lakes', of: 6, pts: 150, at: s => s.tally.lakes.length },
   all: { name: 'Every lake', text: `Land a fish on all ${Object.keys(LAKES).length} lakes`, of: Object.keys(LAKES).length, pts: 300, gear: 'box-map', at: s => s.tally.lakes.length },
   dozen: { name: 'A dozen kinds', text: 'Land 12 kinds of fish', of: 12, pts: 150, gear: 'pail-red', at: kinds },
