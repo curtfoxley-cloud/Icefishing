@@ -2,7 +2,7 @@ import { SUPPER, LAKE } from './data/supper.js';
 import { SPECIES, weightFor } from './data/species.js';
 import { LAKES } from './data/lakes.js';
 import { stars } from './progress.js';
-import { tally } from './data/limits.js';
+import { judge, placeOf, tally } from './data/limits.js';
 import { clamp } from './sim/rng.js';
 
 // Keep or release. A pail of good eaters is supper, and supper pays on the next trip.
@@ -10,17 +10,28 @@ import { clamp } from './sim/rng.js';
 //   care   how well you have treated each lake, 0 to 1       tired  how hard each spot was fished
 //   fed    a good supper is paying on this trip              open   the trip under way, so that a
 //   suppers, freed   counts for the challenges                      closed app does not lose the pail
+//   day    which day it is, and every fish you kept in it, on any lake. Limits count these. Selling,
+//          cooking, changing lakes and closing the app leave it alone. Only newDay() starts it over
 const num = (v, max) => (Number.isFinite(v) ? clamp(v, 0, max) : 0), at = (lake, spot) => `${lake}.${spot}`;
-const spots = new Set(Object.values(LAKES).flatMap(l => l.spots.map(s => at(l.id, s.id)))), start = lake => ({ lake, pail: [], freed: 0, gain: 0 });
+const spots = new Set(Object.values(LAKES).flatMap(l => l.spots.map(s => at(l.id, s.id)))), goodFish = l => (Array.isArray(l) ? l : []).filter(f => f && Object.hasOwn(SPECIES, f.id) && num(f.length, 99)), start = lake => ({ lake, pail: [], freed: 0, gain: 0 });
 export function tidyKeep(s) {
   const K = s.keep ?? {}, pick = (o, ok, max) => Object.fromEntries(Object.entries(o ?? {}).filter(([k, v]) => ok(k) && num(v, max) > 0).map(([k, v]) => [k, num(v, max)])), O = K.open;
   s.keep = { care: pick(K.care, k => Object.hasOwn(LAKES, k), 1), tired: pick(K.tired, k => spots.has(k), LAKE.most), fed: !!K.fed, suppers: Math.round(num(K.suppers, 1e6)), freed: Math.round(num(K.freed, 1e6)), open: null };
-  if (O && Object.hasOwn(LAKES, O.lake)) s.keep.open = { lake: O.lake, freed: Math.round(num(O.freed, 1e4)), gain: num(O.gain, LAKE.trip), pail: (Array.isArray(O.pail) ? O.pail : []).filter(f => f && Object.hasOwn(SPECIES, f.id) && num(f.length, 99)).slice(0, 200).map(f => ({ id: f.id, length: num(f.length, 99), weight: num(f.weight, 199) || weightFor(f.id, f.length), spot: f.spot })) };
+  if (O && Object.hasOwn(LAKES, O.lake)) s.keep.open = { lake: O.lake, freed: Math.round(num(O.freed, 1e4)), gain: num(O.gain, LAKE.trip), pail: goodFish(O.pail).slice(0, 200).map(f => ({ id: f.id, length: num(f.length, 99), weight: num(f.weight, 199) || weightFor(f.id, f.length), spot: f.spot })) };
+  // A save from before the record starts it with the pail that was still out on the ice.
+  const D = K.day ?? { kept: s.keep.open?.pail.map(f => ({ ...f, lake: s.keep.open.lake })) }; s.keep.day = { n: Math.max(1, Math.round(num(D.n, 1e6))), kept: goodFish(D.kept).filter(f => Object.hasOwn(LAKES, f.lake ?? '')).slice(0, 500).map(f => ({ id: f.id, length: num(f.length, 99), lake: f.lake })) };
   return s;
 }
+export const keptToday = s => s.keep.day.kept;
+// Sleep on it. The next morning every daily limit is whole again.
+export function newDay(s) { const D = s.keep.day; D.n++; D.kept = []; return D.n; }
+// What becomes of a fish caught here, given what you kept today
+export const decide = (s, lake, spot, f) => judge(placeOf(lake, spot), f, keptToday(s));
 // The first fish of a trip opens it. Later calls do nothing.
 export const setOut = (s, lake) => (s.keep.open ??= start(lake));
-export function keepFish(s, lake, spot, f) { const e = { id: f.species, length: f.length, weight: f.weight, spot }; setOut(s, lake).pail.push(e); return e; }
+// Into the pail and onto the day's record, if the rules let you. Nothing else fills the pail, so nothing
+// else can reach the fish fry. Returns null for a fish that may not stay.
+export function keepFish(s, lake, spot, f) { if (!decide(s, lake, spot, f).ok) return null; const e = { id: f.species, length: f.length, weight: f.weight, spot }; setOut(s, lake).pail.push(e); keptToday(s).push({ id: e.id, length: e.length, lake }); return e; }
 // Let one go that you could have kept. Returns true if the lake will thank you for it.
 export function freeFish(s, lake, f) {
   const n = stars(f.species, f.length), O = setOut(s, lake); if (n < 4) return false;

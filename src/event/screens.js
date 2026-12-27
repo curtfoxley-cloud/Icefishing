@@ -1,4 +1,5 @@
-import { CAUSES, CROWD, ENTRY, FEATS, FORMATS, GEAR, KIT, RAFFLE, RULES, RUN, SECTIONS, SLED, SLOTS, VENDORS } from '../data/event.js';
+import { CAUSES, CROWD, ENTRY, FEATS, FISH, FORMATS, GEAR, KIT, RAFFLE, RULES, RUN, SECTIONS, SLED, SLOTS, VENDORS } from '../data/event.js';
+import { sheet } from '../data/limits.js';
 import { SPECIES } from '../data/species.js';
 import { WEATHER } from '../data/weather.js';
 import { save } from '../save.js';
@@ -64,7 +65,7 @@ export const Screens = {
     show(); const go = () => { borrow(E); E.cash -= ENTRY.fee[p.holes]; save(this.store); this.startShow({ kind: p.kind, hole: p.hole, holes: p.holes, kit: [...kit] }); };
     return [head(run ? 'The Run: your sled' : 'Pack your sled', run ? 'Everybody on the Run gets the same gear' : 'They check it at the gate'), h('p', null, count), h('.kit', null, list(true)), h('h3', null, 'Stays in the truck'), h('.kit', null, list(false)), row(this.evBack('ticket'), btn('Head to the bay', go, 'main'))];
   },
-  ev_rules() { return [head('Contest rules', `This year’s line closes at ${clock(RULES.line.casual)}`), h('ol', null, RULES.board.map(r => h('li', null, r))), h('p.dim', null, `Some seasons are closed in winter, so ${RULES.closed.map(id => SPECIES[id].name.toLowerCase()).join(', ').replace(/, (?=[^,]*$)/, ' and ')} can’t count.`), this.evDone()]; },
+  ev_rules() { return [head('Contest rules', `This year’s line closes at ${clock(RULES.line.casual)}`), h('ol', null, RULES.board.map(r => h('li', null, r))), h('h3', null, 'Fish that can’t count'), h('p.dim', null, 'You may not keep these on Gull Lake, so let them go right away.'), h('table', null, sheet('gull').flatMap(r => { const of = r.of.filter(id => FISH[id]), no = r.n || !of.length ? r.lines.filter(l => /goes back$/.test(l)) : r.lines; return of.length && no.length ? [h('tr', null, h('th', null, r.name), h('td', null, no.join('. ')))] : []; })), this.evDone()]; },
   evDone() { return this.show ? btn('Done', () => this.close(), 'main') : this.evBack('lobby'); },
   ev_prizes(E) {
     this.show || this.ready(); const y = this.show?.y ?? this.year, C = this.show?.C, at = C?.rank; let from = 1; return [head('Prize board', `${y.year}, the ${y.nth} year`), h('table', null, y.prizes.map(p => { const a = from; from = p.to + 1; return h(`tr${at >= a && at <= p.to ? '.you' : ''}`, null, h('th', null, a === p.to ? ordinal(a) : `${a} to ${p.to}`), h('td', null, cap(p.name), p.cash ? ` and $${p.cash}` : '')); })), h('p.dim', null, at ? `You are ${ordinal(at)} right now.` : `The heaviest ${RULES.prizes} fish win something.`), this.evDone()];

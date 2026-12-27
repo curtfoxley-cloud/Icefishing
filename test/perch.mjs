@@ -1,10 +1,10 @@
 // Checks the Perch Power Hour without any graphics: the date, the schools, the late March
 // rules and the record book. Run: npm run perch
 import assert from 'node:assert/strict';
-import { HOLES, PERCH, closed, lake } from '../src/data/perch.js';
+import { HOLES, PERCH, lake } from '../src/data/perch.js';
 import { Schools } from '../src/sim/schools.js';
 import { makeRng } from '../src/sim/rng.js';
-import { finishPerch, lawPerch, nextYear, perchDay, weighPail } from '../src/event/perchbook.js';
+import { closed, finishPerch, lawPerch, nextYear, perchDay, weighPail } from '../src/event/perchbook.js';
 import { book, tidy } from '../src/event/book.js';
 
 for (let y = 2027; y < 2060; y++) { const d = perchDay(y); assert.ok(d >= 25 && d <= 31); assert.equal(new Date(Date.UTC(y, 2, d)).getUTCDay(), 6); }

@@ -1,5 +1,5 @@
 import { Roam } from './sim/roam.js';
-import { judge, tally } from './data/limits.js';
+import { tally } from './data/limits.js';
 import { LAKES } from './data/lakes.js';
 import { COFFEE } from './data/coffee.js';
 import { PHRASES } from './data/phrases.js';
@@ -23,7 +23,7 @@ import { ShowUp } from './event/play.js';
 import { book, owns, payBack, worn } from './event/book.js';
 import { rank, record, stars } from './progress.js';
 import { newTrip, note, progress, settle } from './goals.js';
-import { fedBonus, freeFish, headHome, isTired, keepFish, setOut, supper, waterAt, wellKept } from './keep.js';
+import { decide, fedBonus, freeFish, headHome, isTired, keepFish, setOut, supper, waterAt, wellKept } from './keep.js';
 import { SUPPER } from './data/supper.js';
 import { GOALS } from './data/goals.js';
 import { AUGERS, GEAR } from './data/event.js';
@@ -31,6 +31,7 @@ import { h } from './event/screens.js';
 import { cashIn, sellPail, tuned } from './fry.js';
 import { DOES } from './data/shop.js';
 import { Town } from './town.js';
+import { Rulebook } from './rulebook.js';
 import { LURES, LURE_IDS, rig } from './data/lures.js';
 import { BAITS, FLAG, MINNOWS, TWO } from './data/bait.js';
 import { Deadstick } from './sim/deadstick.js';
@@ -61,6 +62,7 @@ class Game {
     // Only the Steam Deck build has a window to close.
     if (window.icebound?.quit) document.querySelectorAll('[data-quit]').forEach(b => { b.hidden = false; b.addEventListener('click', () => window.icebound.quit()); });
     $('l-go').addEventListener('click', () => { const id = this.pin; if (this.state !== 'menu') this.toMenu(); this.close(); this.setLake(id); this.showFry(); });
+    document.querySelectorAll('[data-rules]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.openRules(b); })); $('b-day').addEventListener('click', () => { this.audio.start(); this.sleep(); });
     $('b-town').addEventListener('click', () => { this.audio.start(); this.townOpen('shop'); });
     $('b-bait').addEventListener('click', () => { $('b-bait').blur(); this.openBait(); }); $('under').addEventListener('click', () => { this.audio.start(); this.openBait('flag'); this.from = $('under'); });
     $('air').addEventListener('click', () => { this.audio.start(); this.setAir(WEATHER_IDS[(WEATHER_IDS.indexOf(this.air) + 1) % WEATHER_IDS.length]); });
@@ -156,7 +158,7 @@ class Game {
   eventAt(id) { return id === 'gull' ? ['Extravaganza', 'The big contest on Gull Lake'] : id === 'winnie' && perchReady() ? ['Perch Power Hour', 'Late March on Winnie'] : null; }
   setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.setAir(this.air); this.ui.soon = Object.keys(this.spot.fish); this.ui.paintNext(); this.audio.loons = !!this.spot.loons; this.drawSpots(); }
   drawSpots() { if (this.show || this.perch) return; this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.air, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.air, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
-  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'map') this.showPin(this.lake.id); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {
     const t = $('y-code'); t.value = pack(this.store); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { /* leave it selected */ } }
     $('y-say').textContent = ok ? 'Copied. Paste it into the other copy of the game' : 'Hold your finger on the code, then choose Copy';
@@ -167,13 +169,13 @@ class Game {
     const n = collected(j.journal), was = collected(this.store.journal);
     if (was && !this.sure) { this.sure = true; $('y-load').textContent = 'Yes, replace mine'; return void ($('y-say').textContent = `This code has ${n} sizes and ${j.points} points. Yours has ${was} sizes and ${this.store.points} points. Replace yours?`); }
     try { localStorage.setItem('icebound.v1.old', JSON.stringify(this.store)); } catch { /* storage is off */ }
-    Object.assign(this.store, j); settle(this.store); this.purse(); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
+    Object.assign(this.store, j); settle(this.store); this.purse(); this.drawDay(); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
   }
   calm() { this.sure = false; $('y-load').textContent = 'Load this code'; }
   // The Back button on a phone. False means there is nothing to back out of.
   goBack() { if (this.entering) return true; if (this.sheet) this.close(); else if (this.state === 'menu') return false; else if (this.state === 'catch') this.release(); else this.pause(!this.paused); return true; }
   showPin(id) { this.pin = id; this.ui.map(id, this.store.journal, i => this.showPin(i)); const ev = this.eventAt(id); $('l-ev').hidden = !ev; $('l-ev').textContent = ev ? `Home of the ${ev[0]}` : ''; }
-  close() { if (!this.sheet) return; if (this.sheet === 'town') this.townShut(); $(this.sheet).hidden = true; this.sheet = null; this.calm(); const ev = $('ev').hidden && this.evView; this.next = null; this.from?.focus(); if (this.state !== 'menu' && !this.paused) document.activeElement?.blur(); if (ev) this.evClosed(); }
+  close() { if (!this.sheet) return; if (this.sheet === 'rules' && this.rulesMap) { const { id, from } = this.rulesMap; this.rulesMap = null; this.open('map', from); return this.showPin(id); } if (this.sheet === 'town') this.townShut(); $(this.sheet).hidden = true; this.sheet = null; this.calm(); const ev = $('ev').hidden && this.evView; this.next = null; this.from?.focus(); if (this.state !== 'menu' && !this.paused) document.activeElement?.blur(); if (ev) this.evClosed(); }
   go(s) { this.state = s; this.t = 0; if (this.show || this.perch) this.pills({}); this.prompt(); }
   begin() {
     this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth, this.kit()); this.clearTwo(); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.hardness(), air: this.air });
@@ -205,7 +207,7 @@ class Game {
   comeHome() {
     const s = this.store, had = !!s.keep.open, r = headHome(s), sold = sellPail(s, r?.lb ?? 0), won = settle(s), gear = won.filter(g => g.gear).map(g => GEAR[g.gear].name).join(', '); if (had) s.fry.fresh = false; cashIn(s); payBack(book(s)); if (had || won.length) save(s); if (won.length) this.ui.score(s); this.purse();
     const news = [won.length && `Challenge: ${won.map(g => g.name).join(', ')}.`, gear && `New gear: ${gear}.`].filter(Boolean).join(' '), away = this.state !== 'menu' && sold.cash; this.fry = sold.cash ? { ...sold, say: r.say, news } : null; this.fryUp = !!away;
-    $('news').textContent = away ? '' : [r?.say, sold.cash && `The fry paid $${sold.cash}.`, news].filter(Boolean).join(' '); $('news').hidden = !$('news').textContent; clearTimeout(this.newsT); this.newsT = setTimeout(() => ($('news').hidden = true), 10000);
+    this.tell(away ? '' : [r?.say, sold.cash && `The fry paid $${sold.cash}.`, news].filter(Boolean).join(' ')); this.drawDay();
   }
   showFry() { if (this.fryUp) { this.fryUp = false; this.townOpen('fry'); } }
   toMenu() { this.pause(false); this.dismount(); this.comeHome(); this.trip = newTrip(); this.world.peek = null; this.endShow(); this.endPerch(); this.pail = []; this.clearTwo(); this.flags = null; this.cup = null; this.fading = 0; $('fade').classList.remove('on'); $('mark').hidden = true; this.world.openYard(false); this.ui.show('tens', false); this.ui.show('hud', false); $('card').hidden = true; this.fight = null; this.world.setFish(null); this.world.ground.setDrilled(false); this.world.faceHole(); this.audio.setAuger(0, 0); this.ui.hush(); this.count = 0; this.roam = null; this.drawSpots(); this.goInside(this.mode === 'house'); this.ui.score(this.store); this.aurora = this.rng.chance(AURORA); this.setAir(rollWeather(this.rng, this.lake, this.time, this.air)); $('menu').hidden = false; this.go('menu'); this.checkIn(); $('go').focus(); }
@@ -374,7 +376,7 @@ class Game {
     if (k > 0.2 && k < 0.8 && Math.random() < dt * 30) { const p = this.world.fish.position; this.world.bits.burst(p.x, p.y, p.z, 1, 0.12, 0.1, 0.009, 0.05); }
     if (k >= 1) {
       const R = record(this.store, f, { time: this.time, air: this.air, lake: this.lake.id, spot: this.spot.id, depth: this.spot.depth, down: Math.round(this.caughtAt), ice: this.iceIn, on: Date.now(), ...(this.flags ? {} : this.atTwo ? { on2: `${BAITS[this.store.bait].word} on the second rod` } : { lure: this.store.lure, tip: this.jigBait }) }, this.fight.worst < 0.15, this.flags && this.caughtBonus); this.count++; if (this.free) { setOut(this.store, this.lake.id); const b = fedBonus(this.store, R.total); if (b) { this.store.points += b; R.total += b; R.rows.push(['Good supper last trip', b]); const now = rank(this.store.points); R.up ||= now.n > R.after.n; R.after = now; } } this.scoreGoals(f, R); save(this.store);
-      this.ui.catch(f, R); if (this.show) { const S = this.show; S.landed++; if (R.best) S.personal = true; if (S.C.t >= 720) S.C.caught(f); this.verdict = { ok: this.lawShow(f) }; } else { $('c-keep').textContent = 'Keep it'; $('c-keep').className = ''; $('c-go').className = 'main'; this.ui.law(this.verdict = this.perch ? lawPerch(f, this.pail) : this.advise(f, R, judge(this.lake.id, f, this.pail))); } this.ui.text('count', this.flags ? `${this.count} landed, ${this.spills} spilled` : `${this.count} landed`); $('card').hidden = false; $($('c-keep').classList.contains('main') && !$('c-keep').hidden ? 'c-keep' : 'c-go').focus({ preventScroll: true }); this.audio.landed(R.stars === 5 || R.up); this.go('catch'); this.flopAt = 0.7;
+      this.ui.catch(f, R); if (this.show) { const S = this.show; S.landed++; if (R.best) S.personal = true; if (S.C.t >= 720) S.C.caught(f); this.verdict = { ok: this.lawShow(f) }; } else { $('c-keep').textContent = 'Keep it'; $('c-keep').className = ''; $('c-go').className = 'main'; this.ui.law(this.verdict = this.perch ? lawPerch(f, this.pail) : this.advise(f, R, decide(this.store, this.lake.id, this.spot.id, f))); } this.ui.text('count', this.flags ? `${this.count} landed, ${this.spills} spilled` : `${this.count} landed`); $('card').hidden = false; $($('c-keep').classList.contains('main') && !$('c-keep').hidden ? 'c-keep' : 'c-go').focus({ preventScroll: true }); this.audio.landed(R.stars === 5 || R.up); this.go('catch'); this.flopAt = 0.7;
     }
   }
   on_catch(dt, inp, act, g) {
@@ -401,15 +403,15 @@ class Game {
   }
   // A word on the card about what a fish is good for
   advise(f, R, v) { if (v.ok) v.why += R.stars > 3 ? '. A good one to let go' : (SUPPER.eat[f.species] ?? 0) >= 0.8 ? '. Good eating' : ''; return v; }
-  // Into the pail. The day's pail empties when you head back to the main menu.
-  keep() { if (this.show) return this.keepShow(); if (this.state !== 'catch' || !this.verdict?.ok) return; const f = this.fight.fish; const was = supper(this.pail); if (this.free) { this.pail.push(keepFish(this.store, this.lake.id, this.spot.id, f)); save(this.store); } else this.pail.push({ id: f.species, length: f.length, weight: f.weight }); const enough = this.free && was < SUPPER.good && supper(this.pail) >= SUPPER.good; $('card').hidden = true; document.activeElement?.blur(); this.audio.thump(0.5); this.audio.flop(0.35); this.reset(); this.prize ? this.showPrize() : this.ui.say(enough ? 'That makes a good supper' : 'In the pail', 3, '', tally(this.pail)); }
+  // Into the pail. The pail empties when you head back to the main menu, but the day's record keeps every fish.
+  keep() { if (this.show) return this.keepShow(); if (this.state !== 'catch' || !this.verdict?.ok) return; const f = this.fight.fish; const was = supper(this.pail); if (this.free) { const e = keepFish(this.store, this.lake.id, this.spot.id, f); if (!e) return this.release(); this.pail.push(e); save(this.store); } else this.pail.push({ id: f.species, length: f.length, weight: f.weight }); const enough = this.free && was < SUPPER.good && supper(this.pail) >= SUPPER.good; $('card').hidden = true; document.activeElement?.blur(); this.audio.thump(0.5); this.audio.flop(0.35); this.reset(); this.prize ? this.showPrize() : this.ui.say(enough ? 'That makes a good supper' : 'In the pail', 3, '', tally(this.pail)); }
   release() { if (this.state !== 'catch') return; const kind = this.free && this.verdict?.ok && freeFish(this.store, this.lake.id, this.fight.fish); if (kind) save(this.store); $('card').hidden = true; document.activeElement?.blur(); this.audio.splash(0.6); this.world.ground.ripple(1); this.world.bits.burst(0, 0.01, -1.62, 30, 0.5, 1.2, 0.013, 0.1); this.reset(); this.prize ? this.showPrize() : kind && this.ui.say('Back it goes', 3, '', 'The lake will be better for it'); }
   reset() {
     this.fight = null; this.world.setFish(null); if (this.atTwo) { this.go('swap'); return this.fade(() => { this.atTwo = false; this.world.sit(false); this.world.lure.userData.pick(this.store.lure, this.jigBait); this.world.faceHole(); this.two?.rebait(); this.input.lift = REST; this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.go(this.back); }); }
     this.lure.reset(); this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.dropping = false; this.input.lift = REST; if (this.flags) { this.flags.reset(this.flags.tips[this.active]); this.leaveTip(); } else this.go('ready'); }
 }
 
-Object.assign(Game.prototype, Ride, FlagUp, ShowUp, PerchDay, Town);
+Object.assign(Game.prototype, Ride, FlagUp, ShowUp, PerchDay, Town, Rulebook);
 // Phones get hot when a game draws as fast as the screen allows. This one draws 60
 // frames a second while something needs it, 30 while you wait, and none when paused.
 let game, last = performance.now(), slot = 1e3, drawn = false;

@@ -1,4 +1,5 @@
 import { CROWD, PROFILES, RULES, SECTIONS } from '../data/event.js';
+import { isShut, judge } from '../data/limits.js';
 import { SPECIES, population } from '../data/species.js';
 import { FishSim } from '../sim/fishSim.js';
 import { makeRng } from '../sim/rng.js';
@@ -46,8 +47,8 @@ export function crowdDay(holes, list, year, level = 'normal') {
     for (let n = poisson(rng, want * weight[i] / sum); n > 0; n--) {
       const z = holes.spot(p.hole), P = PROFILES[p.kind]; let caught, air; do { caught = RULES.start + 1 + 178 * rng.next(); air = airAt(year, caught); } while (rng.next() * 1.6 > biteAt(caught) * WEATHER[air].pace);
       const key = `${p.hole.section.id} ${z.depth} ${air}`; let o = odds.get(key); if (!o) odds.set(key, o = population(z, 'day', air));
-      const ids = Object.keys(o).filter(id => !RULES.closed.includes(id)), w = ids.map(id => o[id] * (id === P.likes ? 1.8 : 1)); let r = rng.next() * w.reduce((a, b) => a + b, 0), k = 0; while ((r -= w[k]) > 0 && k < w.length - 1) k++;
-      sim.zone = z; const f = sim.sizeFor(ids[k]), t = caught + rng.range(...P.slow) + holes.toScale(p.hole) / P.walk / 60 + rng.range(0.5, 5);
+      const ids = Object.keys(o).filter(id => !isShut('gull', id)), w = ids.map(id => o[id] * (id === P.likes ? 1.8 : 1)); let r = rng.next() * w.reduce((a, b) => a + b, 0), k = 0; while ((r -= w[k]) > 0 && k < w.length - 1) k++;
+      sim.zone = z; let f; do f = sim.sizeFor(ids[k]); while (!Rules.counts({ species: ids[k], ...f }).ok); const t = caught + rng.range(...P.slow) + holes.toScale(p.hole) / P.walk / 60 + rng.range(0.5, 5);
       if (t < RULES.line.casual && !rng.chance(0.03)) out.push({ t, who: p.id, fish: { species: ids[k], ...f } });      // the rest came late, or came in dead
     }
   });
@@ -60,7 +61,9 @@ export const Rules = {
   gear(item) { return item.ok ? { ok: true, why: 'Allowed' } : { ok: false, why: item.does }; },
   bait(inches) { return inches <= RULES.baitMax ? { ok: true } : { ok: false, why: `Bait fish must be ${RULES.baitMax} inches or shorter` }; },
   holes(n) { return n <= RULES.holesMax ? { ok: true } : { ok: false, why: 'Two holes at most' }; },
-  counts(fish) { return RULES.closed.includes(fish.species) ? { ok: false, why: 'Season closed. It can’t count, so it goes back' } : { ok: true, why: 'Get it to the scale alive' }; },
+  // A fish you may not keep on Gull can't go in the pail, so it can't be weighed. Weighed fish swim
+  // away again, so the daily limits don't come into it.
+  counts(fish) { const v = judge('gull', fish, []); return v.ok ? { ok: true, why: 'Get it to the scale alive' } : v; },
   weigh(fish, t, alive, line) { return t > line ? { ok: false, why: 'The weigh-in line is closed' } : alive <= 0 ? { ok: false, why: 'It has to be alive. This one can’t count' } : this.counts(fish).ok ? { ok: true } : this.counts(fish); }
 };
 

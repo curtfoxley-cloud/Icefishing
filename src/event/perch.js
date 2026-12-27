@@ -7,19 +7,21 @@ import { clamp, makeRng } from '../sim/rng.js';
 import { makeBay } from '../world/perchbay.js';
 import { save } from '../save.js';
 import { book, tidyPerch } from './book.js';
-import { finishPerch, nextYear, perchDay, weighPail } from './perchbook.js';
+import { closed, finishPerch, nextYear, perchDay, weighPail } from './perchbook.js';
+import { ruleFor } from '../data/limits.js';
+import { SPECIES } from '../data/species.js';
 import { btn, h, head, row } from './screens.js';
 
 // Playing the Perch Power Hour: ten minutes, ten holes, and schools that will not hold still.
 // Mixed into Game. It shares the walking and the pages with the Extravaganza, and the
 // fishing with every lake.
-const $ = id => document.getElementById(id), span = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`, plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`, PACE = 0.78;
+const $ = id => document.getElementById(id), span = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`, plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`, PACE = 0.78, limit = () => ruleFor(lake().id, 'perch').n;
 
 export const PerchDay = {
   ev_perch() {
     const E = book(this.store), y = nextYear(E), past = E.perch ?? [], best = [...past].sort((a, b) => b.lb - a.lb)[0], n = past.filter(p => p.patch).length;
     return [head('Perch Power Hour', 'Ravens Point, Lake Winnibigoshish'), h('p', null, h('b', null, `March ${perchDay(y)}, ${y}. `), `The ice goes out soon, and the jumbo perch are schooled up. Bring the kids. It is free.`),
-      h('ol', null, h('li', null, `You have ${PERCH.minutes} minutes and ten holes. The holes are drilled.`), h('li', null, 'The schools move about once a minute. When your screen goes blank, get up and walk.'), h('li', null, 'Kids on their feet mean fish.'), h('li', null, `Keep up to 20 perch. A jumbo is ${PERCH.jumbo} inches or more. ${PERCH.good} in the pail is a good day.`), h('li', null, 'Walleye, pike and bass are closed in late March. They go back.')),
+      h('ol', null, h('li', null, `You have ${PERCH.minutes} minutes and ten holes. The holes are drilled.`), h('li', null, 'The schools move about once a minute. When your screen goes blank, get up and walk.'), h('li', null, 'Kids on their feet mean fish.'), h('li', null, `Keep up to ${limit()} perch. A jumbo is ${PERCH.jumbo} inches or more. ${PERCH.good} in the pail is a good day.`), h('li', null, `${Object.keys(lake().fish).filter(closed).map(id => SPECIES[id].name).join(', ').replace(/, (?=[^,]*$)/, ' and ')} are closed in late March. They go back.`)),
       best ? h('p.dim', null, `Your best pail: ${best.lb.toFixed(1)} lb, with ${plural(best.jumbo, 'jumbo')}. ${plural(n, 'good day')} so far.`) : null,
       row(btn('Walk out', () => this.startPerch(), 'main'), btn('Close', () => this.close()))];
   },
@@ -56,7 +58,7 @@ export const PerchDay = {
     if (P.left < 60 && !P.last) { P.last = true; if (!busy) this.ui.say('One minute left', 4, 'big'); } if (P.left <= 0 && !busy && !(this.fading > 0)) return this.fade(() => this.donePerch()); this.hudPerch();
   },
   hudPerch(now) {
-    if (!now && this.world.clock < (this.hudAt ?? 0)) return; this.hudAt = this.world.clock + 0.25; const P = this.perch, T = this.ui, r = weighPail(this.pail); T.text('ev-t', span(Math.max(0, Math.ceil(P.left)))); T.text('ev-l', 'left'); $('evh').classList.toggle('late', P.left < 60); T.text('ev-b', `${r.kept} of 20 perch`); T.text('ev-f', r.kept ? `${plural(r.jumbo, 'jumbo')}, ${r.lb.toFixed(1)} lb` : '');
+    if (!now && this.world.clock < (this.hudAt ?? 0)) return; this.hudAt = this.world.clock + 0.25; const P = this.perch, T = this.ui, r = weighPail(this.pail); T.text('ev-t', span(Math.max(0, Math.ceil(P.left)))); T.text('ev-l', 'left'); $('evh').classList.toggle('late', P.left < 60); T.text('ev-b', `${r.kept} of ${limit()} perch`); T.text('ev-f', r.kept ? `${plural(r.jumbo, 'jumbo')}, ${r.lb.toFixed(1)} lb` : '');
   },
   getUpPerch() { if (this.fading > 0) return; this.fade(() => { this.dropping = false; this.sim.fish = []; this.sim.striker = null; this.run.vx = this.run.vz = 0; this.run.x = 0.6; this.run.z = 0.9; this.world.faceHole(); this.go('stroll'); }); },
   strollPerch(dt, inp, act, g) {
@@ -69,7 +71,7 @@ export const PerchDay = {
     const P = this.perch, r = weighPail(this.pail); P.result = { ...r, ...finishPerch(P.E, P.year, r) }; save(this.store); this.dropping = false; this.pills({}); $('mark').hidden = true; $('card').hidden = true; this.world.site.cheer = 0.5; this.go('results'); this.evOpen('perchdone');
   },
   ev_perchdone(E) {
-    const P = this.perch, r = P.result, others = tidyPerch(E.perch).slice(0, -1).reverse().slice(0, 5), say = r.kept >= 20 ? 'A full limit. That is a fish fry' : r.good ? 'A good day' : r.kept ? 'Supper for two' : 'A nice walk, anyway';
+    const P = this.perch, r = P.result, others = tidyPerch(E.perch).slice(0, -1).reverse().slice(0, 5), say = r.kept >= limit() ? 'A full limit. That is a fish fry' : r.good ? 'A good day' : r.kept ? 'Supper for two' : 'A nice walk, anyway';
     return [head(say, `March ${perchDay(P.year)}, ${P.year}, on Lake Winnie`), h('p.rank1', null, h('b', null, String(r.kept)), ` perch in the pail, ${r.lb.toFixed(1)} lb`), h('p', null, r.kept ? `${plural(r.jumbo, 'jumbo')}. The longest was ${r.best.toFixed(1)} inches.` : 'The kids shared their cocoa with you.'),
       h('ul.news', null, r.record && h('li', null, h('b', null, 'Your best pail yet')), r.good && h('li', null, h('b', null, `${P.year} perch patch. `), 'It goes in your record book'), r.gear && h('li', null, h('b', null, 'Perch pail. '), 'Green and gold. Pick it in the record book')),
       others.length ? h('table', null, others.map(y => h('tr', null, h('th', null, String(y.year)), h('td', null, `${y.kept} perch, ${plural(y.jumbo, 'jumbo')}`), h('td', null, `${y.lb.toFixed(1)} lb`)))) : null, btn('Head home', () => this.close(), 'main')].filter(Boolean);

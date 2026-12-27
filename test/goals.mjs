@@ -5,7 +5,7 @@ import { LAKES } from '../src/data/lakes.js';
 import { SPECIES } from '../src/data/species.js';
 import { BAITS } from '../src/data/bait.js';
 import { newTrip, note, settle, tidyGoals } from '../src/goals.js';
-import { tidyKeep, keepFish, freeFish, headHome } from '../src/keep.js';
+import { tidyKeep, newDay, keepFish, freeFish, headHome } from '../src/keep.js';
 import { record } from '../src/progress.js';
 import { pack, unpack } from '../src/carry.js';
 import assert from 'node:assert/strict';
@@ -22,7 +22,7 @@ assert.deepEqual(land(fresh(), newTrip(), 'walleye', 15), ['walleye']);
 run(...x(3, ['perch', 8, { air: 'heavy', rod: 'flag', screen: null }]), ...x(7, ['perch', 8, { screen: 'off' }]), ['crappie', 9, { rod: 'second' }], ['bass', 14]);
 run(['pike', 40, { old: true, clean: true, time: 'night' }, 15], ['walleye', 29], ['perch', 13], ['sturgeon', 40], ['laketrout', 20], ['eelpout', 18, { lake: 'lotw' }]);
 run(...Object.keys(LAKES).map(lake => ['perch', 8, { lake }]), ...Object.keys(SPECIES).map(id => [id, SPECIES[id].size.median]), ...Object.keys(BAITS).slice(0, 5).map(bait => ['perch', 8, { bait }]));
-{ const s = tidyKeep(fresh()); for (let i = 0; i < 3; i++) { for (let k = 0; k < 4; k++) keepFish(s, 'gull', 'hump', { species: 'walleye', length: 16, weight: 1.4 }); headHome(s); } for (let i = 0; i < 10; i++) freeFish(s, 'gull', { species: 'walleye', length: 29, weight: 9 }); for (const g of settle(s)) won.add(g.id); }
+{ const s = tidyKeep(fresh()); for (let i = 0; i < 3; i++) { for (let k = 0; k < 4; k++) keepFish(s, 'gull', 'hump', { species: 'walleye', length: 16, weight: 1.4 }); headHome(s); newDay(s); } for (let i = 0; i < 10; i++) freeFish(s, 'gull', { species: 'walleye', length: 29, weight: 9 }); for (const g of settle(s)) won.add(g.id); }
 assert.deepEqual(Object.keys(GOALS).filter(id => !won.has(id)), [], 'every challenge can be done');
 for (const g of Object.values(GOALS)) assert(!g.gear || GEAR[g.gear], g.gear);
 assert.deepEqual(Object.values(GEAR).filter(g => g.win?.startsWith('Challenge: ') && !Object.values(GOALS).some(q => q.name === g.win.slice(11))), []);
