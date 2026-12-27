@@ -205,7 +205,7 @@ export const ShowUp = {
   // ---- the start and the finish ----
   startCeremony() {
     const S = this.show; if (this.sheet) this.close(); S.opened = true; S.stood = this.state === 'stroll' || this.state === 'toss'; S.spotAt = this.where(); this.clearTwo(); this.pills({}); $('mark').hidden = $('toss').hidden = true; S.beat = 0; S.C.t = RULES.ceremony; this.dropping = false; this.lure.reset(); this.world.site.arrive(RULES.start); this.go('ceremony'); this.ui.hush(); this.announce(PA.before[0]);
-    this.audio.clip('anthem').then(b => { if (this.show === S) if (!b) return; S.from = b.duration + 28 > S.clock.secs('ceremony') ? ANTHEM.second : 0; S.song = Math.min(b.duration - S.from, 110); });
+    this.audio.clip('anthem').then(b => { if (this.show !== S || !b) return; S.from = b.duration + 28 > S.clock.secs('ceremony') ? ANTHEM.second : 0; S.song = Math.min(b.duration - S.from, 110); });
   },
   on_ceremony(dt, inp, act, g) {
     const S = this.show, T = this.t, site = this.world.site, song = S.song || 13, free = Math.max(0, S.clock.secs('ceremony') - 28 - song), a = 6 + free * 0.6, b = a + song, c = b + 4.5 + free * 0.3, d = c + 10, e = d + 7.5 + free * 0.1, talk = a - 6, P = this.world.portrait, step = (k, at, fn) => { if (T >= at && !(S.beat & (1 << k))) { S.beat |= 1 << k; fn(); } }, k = (x, y) => clamp((T - x) / (y - x)), ease = u => u * u * (3 - 2 * u), mix = (p, q, u) => p.map((v, i) => v + (q[i] - v) * u);
