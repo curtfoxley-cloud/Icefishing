@@ -1,5 +1,5 @@
 import { headline } from './data/limits.js';
-import { SPECIES, population } from './data/species.js';
+import { SPECIES, population, shortName } from './data/species.js';
 import { TIMES } from './data/times.js';
 import { WEATHER } from './data/weather.js';
 import { CLASSES, classMarks, biggerThan, rank, collected, TOTAL } from './progress.js';
@@ -109,7 +109,7 @@ export class UI {
       return li;
     }));
   }
-  who(box, ids, journal) { box.replaceChildren(...ids.map(id => { const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = journal[id] ? SPECIES[id].name.replace(/^(Yellow|Northern|Lake|Largemouth|Freshwater|Common) (?!Trout)| Salmon$|(?<=mouth) Bass$/, '') : '?'; f.append(this.thumb(id, !!journal[id]), c); return f; })); }
+  who(box, ids, journal) { box.replaceChildren(...ids.map(id => { const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = journal[id] ? shortName(id) : '?'; f.append(this.thumb(id, !!journal[id]), c); return f; })); }
   // The state, with a pin on every lake. Tap a pin to read about the lake.
   map(cur, journal, pick) {
     const lake = LAKES[cur], pins = $('pins');

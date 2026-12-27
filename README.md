@@ -18,6 +18,8 @@ The bait shop also sells things for the fish house. `src/data/decor.js` lists th
 
 The pail also sells at the fish fry, and the money goes in the bank. The bank is `event.cash` in the save. It is the one balance for the fry, the bait shop and the Extravaganza, and it moves with the journal. Money on the bar is kept apart, and only that money can be lost on pull tabs. Each pull tab game has its own pictures, price, rule, odds and prizes in `src/data/tabs.js`, prices are in `src/data/shop.js`, the rules are in `src/fry.js`, and `npm run fry` checks all of it. It is pretend money. Nothing in the game takes real money.
 
+The weather changes what bites. Each kind of weather is a temperature, a wind, a cloud cover and a snowfall. Fish notice three things: how dim it is, how hard it blows and how cold it is for the hour. Each species has its own `sky` row in `src/data/species.js`. Walleye and crappie like it dim. Perch and bluegill like the sun. A fish that likes the sky shows up more often, feeds harder and rides higher off the bottom. A fish that does not sits low. No weather is good or bad for every fish. One kind holds for 9 to 15 minutes and takes two and a half to turn. The numbers are in `src/data/weather.js`, and `npm run weather` checks them. The weather never costs you anything: there is no cold, no forecast and no gear for it.
+
 There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
 
 Changing spots starts a short snowmobile ride, about ten seconds. "Go right there" skips it. The ride is in `src/ride.js` and the machine is in `src/world/sled.js`. It is built the first time you ride.
