@@ -173,7 +173,8 @@ export const ShowUp = {
   },
   // Each fish that hits costs a bait on the Run. A broken line costs a lure.
   spend(what) { const S = this.show; if (!S?.run) return; if (what === 'bait' && --S.bait === 2) this.ui.say('Two baits left', 3); if (what === 'lure' && --S.lures === 0) this.ui.say('That was your last lure', 4, 'big', 'Minnesota Bait & Tackle has more'); },
-  camera() { const f = this.sim?.fish.map(f => ({ f, d: Math.hypot(f.x, f.z, f.depth - this.lure.depth) })).filter(q => q.d < 5).sort((a, b) => a.d - b.d)[0]; return f ? `Camera: ${lower(f.f.species)}${f.d < 1.4 ? ', nose to it' : ''}` : 'Camera: just water'; },
+  // Names the fish the camera is on. It turns to the second rod when that one has a bite.
+  camera() { const { sim, lure } = this.world.peek && this.world.below?.onTwo && this.two ? this.two : this, f = sim?.fish.map(f => ({ f, d: Math.hypot(f.x, f.z, f.depth - lure.depth) })).filter(q => q.d < 5).sort((a, b) => a.d - b.d)[0]; return f ? `Camera: ${lower(f.f.species)}${f.d < 1.4 ? ', nose to it' : ''}` : 'Camera: just water'; },
   // ---- a fish ----
   lawShow(f) {
     const S = this.show, v = Rules.counts(f), best = S.C.best, ok = v.ok && S.kind !== 'practice', less = best && hundredths(f.weight) <= best.w; this.ui.law({ ok, why: S.kind === 'practice' ? 'Practice day. Every fish goes back' : !v.ok ? v.why : less ? `Your best is ${best.w.toFixed(2)} lb, so this one can’t help you` : best ? `Heavier than your ${best.w.toFixed(2)} lb. Get it to the scale alive` : 'It counts once it’s weighed. Get it to the scale alive' });
