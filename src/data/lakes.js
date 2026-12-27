@@ -225,7 +225,8 @@ export const LAKES = {
     fish: {
       perch: { water: [5, 32], rate: 1.7, size: { median: 6.3, spread: 0.18 } }, bluegill: { water: [5, 24], habitat: { weeds: 1.8, reef: 1.2 }, rate: 0.9, size: { median: 6.1 } }, walleye: { water: [14, 35], rate: 0.75, size: { median: 14.7 } },
       pike: { water: [4, 26], rate: 1.2, size: { median: 22.5, max: 40 } }, crappie: { water: [13, 34], habitat: { reef: 1.4, sand: 1.2, mud: 1.2 }, rate: 0.55 }, tullibee: { water: [26, 60], rate: 0.8, size: { median: 10.2 } }, bass: { rate: 0.7, size: { median: 12.8 } }, smallmouth: { rate: 0.8 },
-      muskie: { rate: 0.8, size: { median: 35 } }, eelpout: { rate: 0.3, water: [24, 55] }
+      muskie: { rate: 0.8, size: { median: 35 } }, eelpout: { rate: 0.3, water: [24, 55] },
+      rockbass: { water: [6, 26], rate: 0.35 }, pumpkinseed: { water: [3, 11], rate: 0.25 }
     },
     house: { style: 'hub', is: 'a pop-up hub tent' },
     look: { shore: 'resorts', ridge: 0, road: true, houses: 'crowd', bare: 0 },
@@ -251,7 +252,8 @@ export const LAKES = {
       walleye: { water: [6, 30], habitat: { reef: 1.5, sand: 1.4, mud: 1 }, size: { median: 16.5, spread: 0.2, max: 28.5 } },
       crappie: { water: [8, 32], habitat: { reef: 1.6, mud: 1.3, weeds: 1.2 }, rate: 0.95, size: { median: 10.8, max: 15 } },
       perch: { water: [4, 26], rate: 1.35, size: { median: 7.8, spread: 0.14, max: 11 } }, bluegill: { water: [3, 14], rate: 1.1, size: { median: 7.4, max: 10 } },
-      pike: { rate: 1.1, habitat: { weeds: 2, sand: 1.4, reef: 1.4 }, size: { median: 26, spread: 0.17, max: 41 } }, bass: { water: [4, 14], rate: 0.5 }, eelpout: { water: [16, 40], rate: 0.35 }
+      pike: { rate: 1.1, habitat: { weeds: 2, sand: 1.4, reef: 1.4 }, size: { median: 26, spread: 0.17, max: 41 } }, bass: { water: [4, 14], rate: 0.5 }, eelpout: { water: [16, 40], rate: 0.35 },
+      pumpkinseed: { water: [3, 12], rate: 0.6 }, rockbass: { water: [5, 22], rate: 0.3 }
     },
     house: { style: 'darkhouse', is: 'a dark house, rented from the resort', rental: true },
     look: { shore: 'flooded', ridge: 0, road: true, houses: 'dark', bare: 0, stumps: true, islands: [[-58, 170, 60, 17, 24, 0.84, 0.03], [74, 210, 90, 18, 25, 0.84, 0.03]] },
@@ -303,7 +305,7 @@ export const LAKES = {
     fish: {
       walleye: { size: { median: 14, spread: 0.23, min: 9, max: 31 }, rate: 1.15 }, perch: { size: { median: 9.6, spread: 0.16, max: 13.5 }, rate: 1.05 }, tullibee: { water: [18, 42], rate: 0.95, size: { median: 11.3, max: 17 } },
       pike: { water: [5, 24], habitat: { weeds: 2.8, sand: 1.4 }, rate: 0.95, size: { median: 27, spread: 0.2, min: 18, max: 45.5 } }, smallmouth: { water: [8, 30], rate: 1.5, size: { median: 13 } }, eelpout: { water: [18, 42], rate: 0.75, size: { median: 20 } },
-      muskie: { rate: 0.5 }, crappie: { water: [6, 16], habitat: { weeds: 1.4 }, rate: 0.12 }, rockbass: { rate: 0.6 }, bluegill: { rate: 0.12 }, bass: { rate: 0.2 }
+      muskie: { rate: 0.5 }, crappie: { water: [6, 16], habitat: { weeds: 1.4 }, rate: 0.12 }, rockbass: { rate: 0.6 }, bluegill: { rate: 0.12 }, bass: { rate: 0.2 }, pumpkinseed: { rate: 0.06 }
     },
     house: { style: 'suite', is: 'a big resort rental with nine holes', rental: true },
     look: { shore: 'basin', ridge: 0, road: true, houses: 'city', city: [[-20, 46, 180], [80, 60, 100], [180, 55, 100]], bare: 0.08 },
@@ -330,7 +332,7 @@ export const LAKES = {
     roam: { fish: 'perch', word: 'perch', spots: ['mallard', 'ravens', 'timber', 'moses'] },
     fish: {
       perch: { size: { median: 10, spread: 0.13, min: 6, max: 14.5 }, water: [8, 24], rate: 1.25 }, walleye: { size: { median: 15.8, max: 30 }, water: [14, 30], rate: 1.05 }, pike: { water: [5, 25], habitat: { weeds: 2.2, sand: 1.6, mud: 1.2 }, rate: 1.1, size: { median: 27, spread: 0.19, max: 42 } },
-      eelpout: { water: [24, 60] }, crappie: { water: [9, 22], habitat: { mud: 1.2 }, rate: 0.3 }, tullibee: { water: [26, 60], rate: 0.8 }, whitefish: { water: [26, 60], rate: 0.35 }, muskie: { rate: 0.35, size: { median: 40, max: 56 } }, bluegill: { rate: 0.15 }, rockbass: { rate: 0.4 }, sauger: { rate: 0.1 }
+      eelpout: { water: [24, 60] }, crappie: { water: [9, 22], habitat: { mud: 1.2 }, rate: 0.3 }, tullibee: { water: [26, 60], rate: 0.8 }, whitefish: { water: [26, 60], rate: 0.35 }, muskie: { rate: 0.35, size: { median: 40, max: 56 } }, bluegill: { rate: 0.15 }, rockbass: { rate: 0.4 }, sauger: { rate: 0.1 }, pumpkinseed: { water: [3, 14], rate: 0.25 }, bass: { water: [5, 15], rate: 0.2 }
     },
     house: { style: 'dayshack', is: 'a plain rented day shack, already warm', rental: true },
     look: { shore: 'forest', ridge: 0, road: true, houses: 'lone', bare: 0.3 },
