@@ -8,6 +8,7 @@ import { judge, standing } from '../src/data/limits.js';
 import { LAKES } from '../src/data/lakes.js';
 import { weightFor } from '../src/data/species.js';
 import { pack, unpack } from '../src/carry.js';
+import { asText } from '../src/logtext.js';
 
 const fresh = () => tidyLog(tidyFry(tidyKeep(tidyGoals({ journal: {}, points: 0, landed: 0 })))), fish = (species, length) => ({ species, length, weight: weightFor(species, length) }), again = s => tidyLog(tidyFry(tidyKeep(JSON.parse(JSON.stringify(s)))));
 // Land a fish the way the game does, and keep it if `keep` is true
@@ -74,3 +75,10 @@ assert.deepEqual(unpack(pack({ ...fresh(), log: undefined })).log, { pages: [] }
   console.log(`${days} days add up, with ${full} full limits`);
 }
 console.log('ok');
+
+{ // The log as a text file: every fish once, by day and lake, with the counts, and a code that loads
+  const s = fresh(); land(s, 'vermilion', 'whitefish', 17, true); newDay(s); land(s, 'lotw', 'pike', 24, true); land(s, 'lotw', 'pike', 25, true); land(s, 'millelacs', 'walleye', 15); land(s, 'vermilion', 'tullibee', 12, true); s.landed = 5;
+  const code = pack(s), t = asText(s, code), at = x => { const i = t.indexOf(x); assert(i >= 0, x); return i; }; assert.equal(t.match(/^  .*″/gm).length, 5);
+  assert(at('DAY 2') < at('DAY 1')); at('Lake of the Woods. Kept 2 pike'); at('  Pike: 2 of 10 kept, 8 left'); at('Too short. It must be over 17 inches'); assert(!t.slice(at('Lake of the Woods’s own limits')).includes('2 of 2')); assert.deepEqual(unpack(t).log, unpack(code).log);
+  assert(!/undefined|NaN|null/.test(t)); assert(asText(fresh(), pack(fresh())).includes('No fish on these pages yet.'));
+}
