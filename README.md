@@ -8,7 +8,7 @@ There are three ways to fish. **Open ice** is one rod and one hole. **Fish house
 
 While your line is up you can pick one of five lures. Each fish has its own taste, so the lure changes what bites. A second rod soaks a shiner or a waxworm in its own hole. When its bobber dips, grab it. The flasher shows the bottom, your lure and the fish under you. The button beside it (or T, or View on a gamepad) swaps it for the underwater camera, which shows the lure and any fish that come to look. Press again to turn both off. Settings has the same choice.
 
-The journal has a second page of 23 optional challenges, each done once. They pay points and gear in new colors. They live in `src/data/goals.js`, and `npm run goals` checks that every one can be finished. A trip starts on the main menu and ends when you go back there.
+The journal has a page of 45 optional challenges, each done once. They pay points and gear in new colors. Twelve of them are streaks, one for each lake: land so many of one fish in a row there. Another kind of fish on that lake starts the streak over. A lost fish does not, and neither does leaving. The two events do not count. They live in `src/data/goals.js`, and `npm run goals` checks that every one can be finished. A trip starts on the main menu and ends when you go back there.
 
 Keeping and releasing fish matters after the trip. Good eaters in the pail make a supper, and supper pays 25% more points on the next trip. Big fish that you could have kept but let go make that lake better. Keeping many fish from one spot slows it for a few trips. The rules live in `src/keep.js`, the numbers in `src/data/supper.js`, and `npm run keep` checks them. The two events do not count.
 
