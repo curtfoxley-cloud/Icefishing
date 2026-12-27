@@ -1,5 +1,6 @@
 import { COLORS, SHOP } from './data/shop.js';
-import { back, DESIGNS, PRIZES, TAB, winners } from './data/tabs.js';
+import { cheapest, DESIGNS, TAKE } from './data/tabs.js';
+import { SIGN } from './data/sign.js';
 import { GEAR } from './data/event.js';
 import { banked, buy, buyTab, cashIn, has, openTab, price, take } from './fry.js';
 import { TicketView } from './pulltab.js';
@@ -19,24 +20,31 @@ export const Town = {
   purse() { $('b-town').lastElementChild.textContent = usd(banked(this.store)); },
   town_fry() {
     const F = this.fry, s = this.store, done = btn('Bank it', () => this.close(), 'main');
-    return [head('Fish fry', F.say), h('p.sum', null, h('b', null, usd(F.cash)), ` for ${F.plates} plate${F.plates === 1 ? '' : 's'}`), h('p', null, `The bank holds ${usd(banked(s))}, and it keeps.`), F.news && h('p.dim', null, F.news), done, row(btn('Try some pull tabs', () => this.townOpen('bar')), btn('Bait shop', () => this.townOpen('shop')))];
+    return [h('.sign', { innerHTML: SIGN }), head('Fish fry', F.say), h('p.sum', null, h('b', null, usd(F.cash)), ` for ${F.plates} plate${F.plates === 1 ? '' : 's'}`), h('p', null, `The bank holds ${usd(banked(s))}, and it keeps.`), F.news && h('p.dim', null, F.news), done, row(btn('Try some pull tabs', () => this.townOpen('bar')), btn('Bait shop', () => this.townOpen('shop')))];
   },
+  // Pick a game, read its odds, then buy.
   town_bar() {
-    const s = this.store, F = s.fry, bank = banked(s), some = n => btn(usd(n), () => { take(s, n); save(s); this.audio.thump(0.18); this.townOpen('bar'); }), sums = [...new Set([...TAB.take, this.fry?.cash])].filter(n => n >= TAB.price && n <= bank).sort((a, b) => a - b), dry = F.hand < TAB.price;
-    const rack = h('.rack', { role: 'group', 'aria-label': 'Pull tabs' }, Object.entries(DESIGNS).map(([id, d], i) => h('button', { disabled: dry, 'data-design': id, ...(!dry && (this.lastTab ? this.lastTab === id : !i) && { 'data-first': '' }), style: `background:${d.paper};color:${d.ink}`, on: () => this.buyTab(id) }, svg(d.art[4]), h('b', null, d.name), h('small', null, d.say))));
-    return [head('Pull tabs', `${usd(TAB.price)} each. Only what you bring to the bar is at risk`), h('p.now', null, h('b', null, `On the bar: ${usd(F.hand)}`), h('span.dim', null, `In the bank: ${usd(bank)}`)),
-      sums.length ? h('.stake', null, h('span', null, F.hand ? 'Take out more' : 'Take some out'), row(...sums.map(some))) : dry && h('p.dim', null, 'The bank is empty. Sell a pail at the fry first.'), h('.rackrow', null, rack, this.odds()), row(btn(F.hand ? `Leave with ${usd(F.hand)}` : 'Leave', () => this.close(), 'main'))];
+    const s = this.store, F = s.fry, bank = banked(s), some = n => btn(usd(n), () => { take(s, n); save(s); this.audio.thump(0.18); this.townOpen('bar'); }), sums = [...new Set([...TAKE, this.fry?.cash, bank < TAKE[0] ? bank : 0])].filter(n => n >= cheapest && n <= bank).sort((a, b) => a - b);
+    const box = h('.flare'), end = h('.row'), leave = btn(F.hand ? `Leave with ${usd(F.hand)}` : 'Leave', () => this.close()), rack = h('.rack', { role: 'group', 'aria-label': 'Pull tabs' }, Object.entries(DESIGNS).map(([id, d]) => h('button', { 'data-design': id, style: `background:${d.paper};color:${d.ink}`, on: () => show(id) }, svg(d.hero), h('b', null, d.name), h('small', null, d.say), h('i', null, usd(d.price)))));
+    const show = id => {
+      const d = DESIGNS[this.lastTab = id], b = btn(F.hand < d.price ? `Costs ${usd(d.price)}` : `Buy one for ${usd(d.price)}`, () => this.buyTab(id), 'main'); b.disabled = F.hand < d.price;
+      box.replaceChildren(h('p.how', null, `${d.how}. Top prize ${usd(d.top)}`), this.odds(d)); end.replaceChildren(b, leave); for (const e of rack.children) e.setAttribute('aria-pressed', e.dataset.design === id);
+    };
+    show(this.lastTab ?? 'loon'); if (F.hand >= cheapest) rack.querySelector('[aria-pressed=true]').dataset.first = '';
+    return [head('Pull tabs', 'What you do not spend goes back in the bank'), h('p.now', null, h('b', null, `On the bar: ${usd(F.hand)}`), h('span.dim', null, `In the bank: ${usd(bank)}`)),
+      sums.length ? h('.stake', null, h('span', null, F.hand ? 'Take out more' : 'Take some out'), row(...sums.map(some))) : F.hand < cheapest && h('p.dim', null, 'The bank is empty. Sell a pail at the fry first.'), h('.rackrow', null, rack, box), end];
   },
   odds(d) {
-    return h('.odds', null, h('table', null, PRIZES.map((p, i) => h('tr', null, h('td', null, d ? svg(d.art[i]) : null, d ? 'x 3' : '3 alike'), h('td', null, usd(p.pay)), h('td', null, `1 in ${Math.round(1000 / p.chance)}`)))), !d && h('p.dim', null, `About 1 tab in ${Math.round(1 / winners)} wins something. A ${usd(TAB.price)} tab pays back $${back.toFixed(2)} on average, the same on every design. This is pretend money.`));
+    const top = d.prizes.length - 1, line = i => (d.rule === 'lone' && i === top ? [i] : d.rule === 'pair' ? [top, top, i] : [i, i, i]);
+    return h('.odds', null, h('table', null, d.prizes.map((p, i) => h('tr', null, h('td', { 'aria-label': `Prize ${i + 1}` }, ...line(i).map(k => svg(d.art[k])), line(i).length === 1 && h('small', null, 'just one')), h('td', null, usd(p.pay)), h('td', null, `1 in ${p.odds < 10 ? +p.odds.toFixed(1) : Math.round(p.odds)}`)))), h('p.dim', null, `1 in ${(1 / d.winners).toFixed(1)} wins. Pays back ${Math.round(100 * d.back / d.price)}% on average. Pretend money.`));
   },
   buyTab(design) { this.lastTab = design; if (!buyTab(this.store, design)) return; save(this.store); this.audio.thump(0.14); this.audio.paper(); this.townOpen('tab'); },
   town_tab() {
     const s = this.store, t = s.fry.ticket, d = DESIGNS[t.design], cv = h('canvas', { 'aria-label': `${d.name}, a pull tab` }), say = h('p.say', { role: 'status' }), act = h('.acts');
-    const left = () => { const n = t.open.filter(o => !o).length; say.textContent = n === 3 ? 'Drag a tab to the right' : `${n} tab${n === 1 ? '' : 's'} to go`; };
+    const left = () => { const n = t.open.filter(o => !o).length; say.textContent = n === t.rows.length ? 'Drag a tab to the right' : `${n} tab${n === 1 ? '' : 's'} to go`; };
     const over = won => {
-      const F = s.fry, more = btn(`Another one, ${usd(TAB.price)}`, () => this.buyTab(t.design), 'main'); if (won) { V.win(); this.audio.barWin(won); this.input.buzz(won > 9 ? 260 : 90, won > 9 ? 0.9 : 0.5, this.set.haptics); }
-      say.textContent = won ? `${won >= 25 ? 'Holy buckets! ' : 'A winner! '}${usd(won)}` : ['Not a winner', 'Nope. Nice paper, though', 'That one goes in the bucket', 'Close only counts in horseshoes'][Math.random() * 4 | 0]; more.disabled = F.hand < TAB.price;
+      const F = s.fry, big = won >= d.price * 5, more = btn(`Another one, ${usd(d.price)}`, () => this.buyTab(t.design), 'main'); if (won) { V.win(); this.audio.barWin(big ? 10 : 1); this.input.buzz(big ? 260 : 90, big ? 0.9 : 0.5, this.set.haptics); }
+      say.textContent = won ? `${won === d.top ? 'Holy buckets! ' : 'A winner! '}${usd(won)}` : ['Not a winner', 'Nope. Nice paper, though', 'That one goes in the bucket', 'Close only counts in horseshoes'][Math.random() * 4 | 0]; more.disabled = F.hand < d.price;
       act.replaceChildren(h('p.dim', null, `On the bar: ${usd(F.hand)}`), more, row(btn('Other tabs', () => this.townOpen('bar')), btn('Leave', () => this.close()))); act.querySelector('button:not(:disabled)').focus();
     };
     const V = this.ticket = new TicketView(cv, t, { rip: p => { this.audio.rip(p); this.input.buzz(9, 0.2, this.set.haptics); }, torn: i => { this.audio.tear(); this.input.buzz(35, 0.5, this.set.haptics); const won = openTab(s, i); save(s); won === null ? left() : (act.replaceChildren(), setTimeout(() => this.ticket === V && over(won), 420)); } });

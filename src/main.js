@@ -43,7 +43,7 @@ const $ = id => document.getElementById(id);
 class Game {
   constructor(store) {
     this.store = store; this.set = this.store.settings; this.rng = makeRng();
-    book(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); this.world = new World($('view'), LAKES[store.lake]); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.ui.water = { tired: (l, s) => isTired(this.store, l, s), kept: l => wellKept(this.store, l) }; this.input = new Input($('view'), document.body);
+    book(this.store); if (cashIn(this.store)) save(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); this.world = new World($('view'), LAKES[store.lake]); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.ui.water = { tired: (l, s) => isTired(this.store, l, s), kept: l => wellKept(this.store, l) }; this.input = new Input($('view'), document.body);
     this.lake = LAKES[this.store.lake]; this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
     this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time; this.air = this.store.landed ? rollWeather(this.rng, this.lake, this.time) : 'snow'; this.aurora = this.rng.chance(AURORA);
     this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden || !!this.sheet; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => ['run', 'ride', 'sit', 'stroll'].includes(this.state); this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
@@ -91,7 +91,7 @@ class Game {
   lookBelow(dt) {
     const W = this.world, B = W.below, F = this.fight; W.peek = null; if (this.eyes !== 'camera' || !B || !['ready', 'fish', 'fight'].includes(this.state) || this.flags) return;
     if ((this.boxT = (this.boxT ?? 0) - dt) <= 0) { this.boxT = 0.4; this.box = $('lens').getBoundingClientRect(); } if (!this.box.width) return; W.peek = this.box;
-    B.setSpot(this.lake, this.spot, this.time, this.air); B.update(dt, { fish: this.sim.fish, clock: this.sim.clock, lure: this.lure.depth, kind: this.atTwo ? 'hook' : this.store.lure, bait: this.atTwo ? this.store.bait : this.jigBait, tug: this.sim.tug, fight: F });
+    const D = this.atTwo ? null : this.two; B.setSpot(this.lake, this.spot, this.time, this.air); B.update(dt, { fish: this.sim.fish, clock: this.sim.clock, lure: this.lure.depth, kind: this.atTwo ? 'hook' : this.store.lure, bait: this.atTwo ? this.store.bait : this.jigBait, tug: this.sim.tug, fight: F, paint: id => this.ui.paintSoon(id), two: D && { fish: D.sim.fish, clock: D.sim.clock, lure: D.lure.depth, bait: this.store.bait, tug: D.tug, robbed: D.robbed } }); $('lens').classList.toggle('two', B.onTwo);
   }
   setTime(id) { if (id === 'night' && this.time !== id) this.aurora = this.rng.chance(AURORA); this.time = id; this.store.time = id; save(this.store); document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); for (const s of [this.sim, this.two?.sim]) if (s) { s.time = id; s.fish = s.fish.filter(f => f.state !== 'roam'); } if (this.sim) { this.lure.kit = this.kit(); if (this.two) this.two.lure.kit = this.tune(BAITS[this.store.bait], true); } document.body.dataset.time = id; this.setAir(this.air); }
   sky(air = this.air) { const T = conditions(this.time, air, this.spot.open ?? this.lake.open ?? 1); if (!this.aurora) T.aurora = 0; return T; }
@@ -280,7 +280,7 @@ class Game {
     for (const e of D.update(dt)) {
       if (e.type === 'nibble') A.tick(0.06);
       if (e.type === 'strike') { A.thump(0.28); this.input.buzz([40, 50, 40], 0.7, H); this.ui.say(`Second rod! ${this.input.device === 'touch' ? 'Tap the button' : this.input.device === 'pad' ? 'Y to grab it' : 'G to grab it'}`, 3, 'big'); }
-      if (e.type === 'dropped') { this.ui.say('It stole the bait off your second rod', 2.6); D.rebait(); }
+      if (e.type === 'dropped') { this.ui.say('It stole the bait off your second rod', 2.6); D.rob(e.fish); }
     }
     if (btn.hidden === !!D.striker) btn.hidden = !D.striker;
     g.second = { tug: D.tug, wet: D.rest <= 0 };

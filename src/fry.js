@@ -1,5 +1,5 @@
 import { COLORS, DOES, FRY, SHOP } from './data/shop.js';
-import { DESIGNS, PRIZES, TAB } from './data/tabs.js';
+import { DESIGNS } from './data/tabs.js';
 import { book, give, owns } from './event/book.js';
 
 // Money. The bank is `event.cash`: one balance for the fry, the shop and the Extravaganza,
@@ -8,10 +8,13 @@ import { book, give, owns } from './event/book.js';
 //   ticket   the pull tab you are opening. Its result was set when you bought it
 //   own      what you bought at the shop        fresh   live bait for the next trip
 const most = 1e6, cash = v => (Number.isFinite(v) ? Math.min(most, Math.max(0, Math.round(v))) : 0);
-const isRow = r => Array.isArray(r) && r.length === 3 && r.every(k => Number.isInteger(k) && PRIZES[k]);
+// A ticket names its game, and each tab holds three picture numbers.
+const isTicket = t => { const d = t && Object.hasOwn(DESIGNS, t.design ?? '') && DESIGNS[t.design]; return !!d && t.v === 2 && Array.isArray(t.rows) && t.rows.length === d.tabs && t.rows.every(r => Array.isArray(r) && r.length === 3 && r.every(k => Number.isInteger(k) && d.art[k])); };
+// Version 0.11.15 had one kind of ticket for $2. One that was still open pays out on the bar, or gives the $2 back.
+const cashOld = t => (t && !t.v && Array.isArray(t.rows) && t.rows.length === 3 ? [2, 5, 10, 25, 50][t.rows.find(r => Array.isArray(r) && r[0] === r[1] && r[1] === r[2])?.[0]] ?? 2 : 0);
 export function tidyFry(s) {
-  const F = s.fry ?? {}, t = F.ticket, ok = t && Object.hasOwn(DESIGNS, t.design ?? '') && Array.isArray(t.rows) && t.rows.length === 3 && t.rows.every(isRow);
-  s.fry = { hand: cash(F.hand), fresh: !!F.fresh, own: Object.fromEntries(Object.keys(F.own ?? {}).filter(k => Object.hasOwn(SHOP, k) && !SHOP[k].trip && F.own[k]).map(k => [k, true])), ticket: ok ? { design: t.design, rows: t.rows.map(r => [...r]), open: [0, 1, 2].map(i => !!t.open?.[i]) } : null };
+  const F = s.fry ?? {}, t = F.ticket;
+  s.fry = { hand: cash(cash(F.hand) + cashOld(t)), fresh: !!F.fresh, own: Object.fromEntries(Object.keys(F.own ?? {}).filter(k => Object.hasOwn(SHOP, k) && !SHOP[k].trip && F.own[k]).map(k => [k, true])), ticket: isTicket(t) ? { v: 2, design: t.design, rows: t.rows.map(r => [...r]), open: t.rows.map((_, i) => !!t.open?.[i]) } : null };
   return s;
 }
 export const banked = s => book(s).cash;
@@ -24,14 +27,21 @@ export function sellPail(s, lb) { const n = plates(lb), $ = n * FRY.price; pay(s
 // At the bar
 export function take(s, n) { const k = Math.min(n, banked(s)); if (!(k > 0)) return 0; pay(s, -k); s.fry.hand += k; return k; }
 export function cashIn(s) { const n = s.fry.hand; s.fry.hand = 0; if (n) pay(s, n); return n; }
-const same = r => r[0] === r[1] && r[1] === r[2];
-export const winner = t => t.rows.findIndex(same), worth = t => { const i = winner(t); return i < 0 ? 0 : PRIZES[t.rows[i][0]].pay; };
-export function print(design, rand = Math.random) {
-  let r = rand() * 1000, k = PRIZES.findIndex(p => (r -= p.chance) < 0); const any = () => Math.floor(rand() * PRIZES.length), at = Math.floor(rand() * 3);
-  const rows = [0, 1, 2].map(i => { if (k >= 0 && i === at) return [k, k, k]; let q; do q = [any(), any(), any()]; while (same(q)); return q; });
-  return { design, rows, open: [false, false, false] };
+// Which prize three pictures win, or -1
+export function wins(d, r) {
+  const top = d.prizes.length - 1, tops = r.filter(k => k === top).length, alike = r[0] === r[1] && r[1] === r[2] && r[0] <= top;
+  if (d.rule === 'lone' && tops) return top; if (alike) return d.rule === 'pair' && !tops ? -1 : r[0];
+  return d.rule === 'pair' && tops === 2 ? r.find(k => k !== top) : -1;
 }
-export function buyTab(s, design, rand) { const F = s.fry; if (F.ticket || F.hand < TAB.price) return false; F.hand -= TAB.price; F.ticket = print(design, rand); return true; }
+export const winner = t => t.rows.findIndex(r => wins(DESIGNS[t.design], r) >= 0);
+export const worth = t => { const i = winner(t); return i < 0 ? 0 : DESIGNS[t.design].prizes[wins(DESIGNS[t.design], t.rows[i])].pay; };
+export function print(design, rand = Math.random) {
+  const d = DESIGNS[design], top = d.prizes.length - 1, pick = n => Math.floor(rand() * n); let r = rand() * d.box; const k = d.prizes.findIndex(p => (r -= p.n) < 0), at = pick(d.tabs);
+  const dud = () => { let q; do q = [0, 1, 2].map(() => pick(d.art.length)); while (wins(d, q) >= 0 || (q[0] === q[1] && q[1] === q[2])); return q; };
+  const win = () => { if (d.rule === 'lone' && k === top) { const q = dud(); q[pick(3)] = top; return q; } if (d.rule === 'alike' || d.rule === 'lone' || k === top) return [k, k, k]; const q = [top, top, top]; q[pick(3)] = k; return q; };
+  const rows = Array.from({ length: d.tabs }, (_, i) => (k >= 0 && i === at ? win() : dud())); return { v: 2, design, rows, open: rows.map(() => false) };
+}
+export function buyTab(s, design, rand) { const F = s.fry, cost = DESIGNS[design].price; if (F.ticket || F.hand < cost) return false; F.hand -= cost; F.ticket = print(design, rand); return true; }
 // Open one tab. After the last one the ticket pays and is gone. Returns what it paid, or null if tabs are left.
 export function openTab(s, i) { const F = s.fry, t = F.ticket; t.open[i] = true; if (t.open.includes(false)) return null; const $ = worth(t); F.hand += $; F.ticket = null; return $; }
 

@@ -1,8 +1,8 @@
 // The fry, the bank, the pull tabs and the shop: that the odds are the ones on the rack, that only money on the
 // bar is at risk, that nothing goes below zero, and that the bank lasts through trips, closed apps and moved journals.
 import assert from 'node:assert/strict';
-import { tidyFry, banked, plates, sellPail, take, cashIn, print, worth, buyTab, openTab, has, buy, tuned, price } from '../src/fry.js';
-import { back, PRIZES, TAB, winners } from '../src/data/tabs.js';
+import { tidyFry, banked, plates, sellPail, take, cashIn, print, winner, wins, worth, buyTab, openTab, has, buy, tuned, price } from '../src/fry.js';
+import { DESIGNS } from '../src/data/tabs.js';
 import { COLORS, SHOP } from '../src/data/shop.js';
 import { GEAR } from '../src/data/event.js';
 import { rig } from '../src/data/lures.js';
@@ -17,16 +17,17 @@ const load = s => tidyFry(tidyKeep(tidyGoals(s))), copy = s => JSON.parse(JSON.s
 const fresh = (cash = 0) => { const s = load({ journal: {}, points: 0, landed: 0 }); book(s).cash = cash; return s; };
 const rng = makeRng(11), rand = () => rng.next();
 
-// The odds
-assert(back < TAB.price * 0.95 && back > TAB.price * 0.8, `${back}`);
-{
-  const N = 400000, seen = PRIZES.map(() => 0); let sum = 0;
+// The odds, for every game
+const pics = Object.values(DESIGNS).flatMap(d => d.pics); assert.equal(new Set(pics).size, pics.length, 'no picture is in two games');
+for (const [id, d] of Object.entries(DESIGNS)) {
+  const N = 250000, seen = d.prizes.map(() => 0); let sum = 0;
   for (let i = 0; i < N; i++) {
-    const t = print('loon', rand), w = worth(t); sum += w; if (w) seen[PRIZES.findIndex(p => p.pay === w)]++;
-    assert(t.rows.filter(r => r[0] === r[1] && r[1] === r[2]).length === +(w > 0));
+    const t = print(id, rand), won = t.rows.filter(r => wins(d, r) >= 0); assert(t.rows.length === d.tabs && won.length <= 1); if (!won.length) continue;
+    sum += worth(t); seen[wins(d, won[0])]++; assert.equal(worth(t), d.prizes[wins(d, t.rows[winner(t)])].pay);
   }
-  PRIZES.forEach((p, i) => assert(Math.abs(seen[i] / N * 1000 - p.chance) < 2.5, `$${p.pay}: ${seen[i]}`));
-  console.log(`${N} tabs: $${TAB.price} pays back $${(sum / N).toFixed(3)}, on the rack $${back.toFixed(2)}. ${(100 * winners).toFixed(1)}% win`);
+  d.prizes.forEach((q, i) => assert(Math.abs(seen[i] / N * d.box - q.n) < 5 * Math.sqrt(q.n * d.box / N) + 0.2, `${id} $${q.pay}: ${seen[i]}`));
+  assert(d.back < d.price * 0.95 && d.back > d.price * 0.85, `${id} pays back ${d.back}`); assert.equal(d.art.length, d.pics.length); assert(d.art.every(Boolean), id);
+  console.log(`${d.name}: $${d.price}, 1 in ${(1 / d.winners).toFixed(1)} wins, top $${d.top}. Pays back $${d.back.toFixed(2)}, ${Math.round(100 * d.back / d.price)}%. Printed $${(sum / N).toFixed(2)}`);
 }
 // The bar: only what is on it can go
 {
@@ -36,16 +37,18 @@ assert(back < TAB.price * 0.95 && back > TAB.price * 0.8, `${back}`);
   assert.equal(take(s, 500), 57, 'no more than there is'); cashIn(s); assert.equal(s.fry.hand, 0); assert(banked(s) >= 57); assert.equal(take(fresh(0), 10), 0);
 }
 {
-  const ends = Array.from({ length: 4000 }, () => { const s = fresh(20); take(s, 20); for (let i = 0; i < 10 && buyTab(s, 'loon', rand); i++) for (const k of [0, 1, 2]) openTab(s, k); return s.fry.hand; });
+  const ends = Array.from({ length: 4000 }, () => { const s = fresh(20); take(s, 20); for (let i = 0; i < 10 && buyTab(s, 'loon', rand); i++) for (const k of [0, 1, 2, 3, 4]) openTab(s, k); return s.fry.hand; });
   console.log(`$20 and ten tabs: ahead ${Math.round(ends.filter(w => w > 20).length / 40)}% of the time, broke ${Math.round(ends.filter(w => w < 2).length / 40)}%`);
 }
 // A closed app: money on the bar and a half torn ticket both keep
 {
   const s = fresh(50); take(s, 10); buyTab(s, 'eelpout', rand); openTab(s, 1); const b = tidyFry(copy(s)); assert.deepEqual(b.fry, s.fry);
-  cashIn(b); assert.equal(banked(b), 48); openTab(b, 0); assert.equal(openTab(b, 2), worth({ rows: s.fry.ticket.rows }));
-  const bad = tidyFry({ fry: { hand: -5, own: { line: 1, fresh: 1, nope: 1, constructor: 1 }, ticket: { design: 'moon', rows: [] } } }).fry;
+  cashIn(b); assert.equal(banked(b), 45, 'what you did not spend goes back'); for (const i of [0, 2, 3]) assert.equal(openTab(b, i), null); assert.equal(openTab(b, 4), worth(s.fry.ticket));
+  const bad = tidyFry({ fry: { hand: -5, own: { line: 1, fresh: 1, nope: 1, constructor: 1 }, ticket: { v: 2, design: 'moon', rows: [] } } }).fry;
   assert.deepEqual(bad, { hand: 0, fresh: false, own: { line: true }, ticket: null });
-  assert.equal(tidyFry({ fry: { ticket: { design: 'loon', rows: [[0, 1, 9], [0, 0, 0], [0, 0, 0]] } } }).fry.ticket, null);
+  assert.equal(tidyFry({ fry: { ticket: { v: 2, design: 'walleye', rows: [[0, 1, 9], [0, 0, 0], [0, 0, 0]] } } }).fry.ticket, null);
+  // A ticket from 0.11.15 that was still open: a winner pays, and a loser gives the $2 back. It happens once.
+  for (const [rows, pays] of [[[[0, 1, 2], [4, 4, 4], [1, 2, 3]], 50], [[[0, 1, 2], [4, 3, 4], [1, 2, 3]], 2]]) { const o = tidyFry({ fry: { hand: 6, ticket: { design: 'loon', rows, open: [true, false, false] } } }); assert.deepEqual([o.fry.hand, o.fry.ticket, tidyFry(copy(o)).fry.hand], [6 + pays, null, 6 + pays]); }
 }
 // The fry
 {
@@ -57,7 +60,7 @@ assert(back < TAB.price * 0.95 && back > TAB.price * 0.8, `${back}`);
 {
   let s = fresh(0), sum = 0; for (let t = 0; t < 60; t++) { sum += sellPail(s, rng.range(0, 3)).cash; s = load(copy(s)); } assert.equal(banked(s), sum);
   buy(s, 'line'); take(s, 20); buyTab(s, 'loon', rand); const j = unpack(pack(s));
-  assert.equal(j.event.cash, sum - SHOP.line.cost - TAB.price, 'money on the bar moves as money in the bank'); assert.equal(j.fry.hand, 0); assert(j.fry.own.line); assert.deepEqual(j.fry.ticket, s.fry.ticket);
+  assert.equal(j.event.cash, sum - SHOP.line.cost - DESIGNS.loon.price, 'money on the bar moves as money in the bank'); assert.equal(j.fry.hand, 0); assert(j.fry.own.line); assert.deepEqual(j.fry.ticket, s.fry.ticket);
   const old = copy(s), was = old.event.cash; delete old.fry; assert.equal(tidyFry(copy(old)).event.cash, was, 'an old save keeps its money'); assert(!('fry' in unpack(pack(old))), 'an older code leaves your shop gear alone');
 }
 // The shop
