@@ -71,14 +71,15 @@ A ten minute event in late March, off Ravens Point on Lake Winnibigoshish. Pick 
 
 `src/data/perch.js` holds the numbers, `src/sim/schools.js` moves the schools, `src/event/perch.js` runs the day and `src/world/perchbay.js` draws it. `npm run perch` tests it. It runs on the lake with the id `winnie`, off its `ravens` spot.
 
-## Easygoing or Old Timer
+## Easygoing, Old Timer or Uff Da
 
 Pick one on the main menu or the pause screen. You can switch at any time.
 
 - **Easygoing** is where you start. A fish almost never gets off once it is hooked.
 - **Old Timer** fish bite just as often, but they fight dirty. They run again, swim at you to make slack, and dive when they see the light. Reel against a run and the hook tears out or the line parts. A late hook set barely holds. Pike and muskie chew the line. The rod nods and the phone buzzes just before a run.
+- **Uff Da** is Old Timer on a slow day. You catch a bit over half as many fish. A bite is over sooner, fish spook more easily, and they pull a bit harder. The water still wakes up after a long dry spell.
 
-`npm run fights` plays thousands of fights with careful and careless bots and prints how many fish get off.
+`npm run rates [lake] [normal, old or uffda]` prints how often fish bite. `npm run fights` plays thousands of fights with careful and careless bots and prints how many fish get off.
 
 ## Controls
 

@@ -9,6 +9,7 @@
     "fry": "node test/fry.mjs",
     "keep": "node test/keep.mjs",
     "goals": "node test/goals.mjs",
+    "hardness": "node test/hardness.mjs",
     "fights": "node test/oldtimer.mjs",
     "roam": "node test/roam.mjs",
     "baits": "node test/baits.mjs",

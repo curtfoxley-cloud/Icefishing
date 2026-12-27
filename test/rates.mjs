@@ -2,7 +2,7 @@
 // spot, time and kind of weather. The good one jigs well and has a second rod out. The
 // plain one has one rod, any lure, a rough idea of the depth, and is late to one bite in three.
 // The third jigs well but has one rod and a swimming minnow, which many fish do not care for.
-// Run: npm run rates [lake]
+// Run: npm run rates [lake] [normal, old or uffda]
 import { LAKES } from '../src/data/lakes.js';
 import { WEATHER_IDS } from '../src/data/weather.js';
 import { LURES } from '../src/data/lures.js';
@@ -11,7 +11,7 @@ import { Deadstick } from '../src/sim/deadstick.js';
 import { Lure } from '../src/sim/lure.js';
 import { makeRng } from '../src/sim/rng.js';
 
-const dt = 1 / 30, M = 20, N = 8, FIGHT = 14, REST = 5, lakes = process.argv[2] ? [process.argv[2]] : Object.keys(LAKES), kits = Object.values(LURES);
+const dt = 1 / 30, M = 20, N = 8, FIGHT = 14, REST = 5, difficulty = process.argv[3] ?? 'normal', lakes = process.argv[2] ? [process.argv[2]] : Object.keys(LAKES), kits = Object.values(LURES);
 const good = t => { const c = t % 6; return c < 2.4 ? Math.max(0, Math.sin(c / 1.2 * Math.PI * 2)) * 0.6 : 0; };
 // Jigs in fits: small, big, too long, or not at all for a while.
 function plain(rng) {
@@ -20,7 +20,7 @@ function plain(rng) {
 }
 function outing(zone, time, air, seed, who) {
   const skilled = who !== 'PLAIN', both = who === 'GOOD';
-  const rng = makeRng(seed), own = makeRng(seed + 900), sim = new FishSim({ zone, time, air, rng }), two = both ? new Deadstick({ zone, time, air, rng, bait: 'shiner' }) : null; if (!two) sim.pace = SOLO;
+  const rng = makeRng(seed), own = makeRng(seed + 900), sim = new FishSim({ zone, time, air, rng, difficulty }), two = both ? new Deadstick({ zone, time, air, rng, difficulty, bait: 'shiner' }) : null; if (!two) sim.pace = SOLO;
   const lure = new Lure(zone.depth, both ? LURES.spoon : skilled ? LURES.swimmer : kits[seed % kits.length]), jig = skilled ? good : plain(own), up = skilled ? 1.2 : own.range(0.5, Math.min(9, zone.depth * 0.35));
   const at = [], kinds = [], felt = []; let hook = -1, busy = 0; const land = (f, t) => { if (skilled || own.chance(0.8)) { at.push(t); kinds.push(f.species); } busy = FIGHT + REST; };
   for (let t = 0; t < M * 60; t += dt) {

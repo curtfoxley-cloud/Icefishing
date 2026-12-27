@@ -13,7 +13,7 @@ import { feel, mood } from './weather.js';
 // energy     jigging energy the fish likes, in feet of lure travel per second [low, high]
 // pause      seconds the lure must sit still before the fish commits [min, max]
 // strike     how the bite feels on the spring bobber
-// teeth      how fast it chews through a tight line. Only counts in Old Timer
+// teeth      how fast it chews through a tight line. Only counts in Old Timer and Uff Da
 export const SPECIES = {
   walleye: {
     water: [13, 27], habitat: { reef: 1.5, sand: 1.1 },
