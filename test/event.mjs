@@ -26,6 +26,9 @@ B.add('a', f(2), 10); B.add('b', f(2.004), 11); assert.equal(B.rank('a'), 1); as
 for (let i = 0; i < 10; i++) B.add('c', f(0.3), 20 + i); assert.equal(B.rank('c'), 3);
 
 assert.equal(Rules.drop(719.9, 0).level, 'warn'); assert.ok(Rules.drop(720, 0).ok); assert.ok(!Rules.drop(900, 0).ok); assert.ok(!Rules.drop(722, 725).ok); assert.ok(!Rules.bait(7).ok); assert.ok(!Rules.holes(3).ok); assert.ok(!Rules.weigh(f(3), 800, 0, 915).ok); assert.ok(!Rules.weigh(f(3), 916, 1, 915).ok); assert.ok(!Rules.weigh(f(9, 'muskie'), 800, 1, 915).ok); assert.ok(KIT.filter(k => !k.ok).length >= 5);
+// Gull's own rules hold at the scale: a pike from 30 to 40 inches has to go right back.
+for (const [id, length, ok] of [['pike', 29.75, true], ['pike', 30, false], ['pike', 40, false], ['pike', 40.25, true], ['smallmouth', 15, false], ['walleye', 24, true]]) assert.equal(Rules.counts({ species: id, length, weight: 5 }).ok, ok, `${id} ${length}`);
+for (const q of make(2031).queue) assert.ok(Rules.counts(q.fish).ok, 'the crowd follows them too');
 assert.deepEqual([C.warn(), C.warn(), C.warn()], ['warn', 'warn', 'held']); const R = make(2027, 'normal', true); assert.deepEqual([R.warn(), R.warn()], ['warn', 'out']); assert.ok(R.out);
 
 // The board must not care what you do.

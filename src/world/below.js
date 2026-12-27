@@ -64,7 +64,6 @@ function litter(kind, rand) {
 }
 
 const FLOORS = { weeds: '#7c7350', sand: '#b09a70', reef: '#8d846c', rock: '#8d846c', mud: '#6b5a42', wood: '#6e5a40' };
-const DIM = { overcast: 0.8, snow: 0.72, heavy: 0.55, fog: 0.7 };
 const TIME = { morning: 0.72, day: 1, night: 0.05 };
 
 const TWO = V(SECOND.x * 3.28, 0, (SECOND.z + 1.62) * 3.28), ZERO = V();      // the second hole, from the first
@@ -86,8 +85,8 @@ export class Below {
     this.swimmers = new Map(); this.spare = {}; this.at = 1; this.clock = 0;
   }
   // What this spot looks like down there.
-  setSpot(lake, spot, time, air) {
-    const w = { ...lake.water, ...spot.water }, k = TIME[time] * (DIM[air] ?? 1), key = `${lake.id} ${spot.id} ${spot.depth}`, tint = C(w.color).convertLinearToSRGB(), deep = 1 - clamp(spot.depth / 110) * 0.45;
+  setSpot(lake, spot, time, light = 1) {
+    const w = { ...lake.water, ...spot.water }, k = TIME[time] * light, key = `${lake.id} ${spot.id} ${spot.depth}`, tint = C(w.color).convertLinearToSRGB(), deep = 1 - clamp(spot.depth / 110) * 0.45;
     water.uTop.value.copy(tint).multiplyScalar((0.13 + k) * deep * 1.35); water.uDeep.value.copy(tint).multiplyScalar((0.09 + k * 0.55) * deep); water.uSun.value = (0.1 + k) * deep * 1.35; water.uLamp.value = time === 'night' ? 2.2 : 0.65; water.uHaze.value = 1.9 / w.see;
     if (this.key === key) return; this.key = key; this.bottom = spot.depth; let q = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const rand = () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296);
     this.stuff.geometry.dispose(); this.stuff.geometry = litter(spot.litter ?? spot.bottom, rand); this.stuff.position.y = this.floor.position.y = -spot.depth - 0.06; this.floor.material.uniforms.uColor.value.set(FLOORS[spot.bottom] ?? '#7a6b50').convertLinearToSRGB(); this.at = 1;

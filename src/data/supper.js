@@ -6,7 +6,7 @@
 // one     the most that one fish can add, in the same pounds. A trophy adds half of that
 // bonus   what a good supper adds to the points of every fish on the next trip
 export const SUPPER = {
-  eat: { walleye: 1, sauger: 1, perch: 1, crappie: 1, bluegill: 1, pumpkinseed: 1, rockbass: 0.8, eelpout: 0.9, whitefish: 0.9, laketrout: 0.8, coho: 0.9, chinook: 0.8, steelhead: 0.8, browntrout: 0.7, tullibee: 0.7, pike: 0.7, bass: 0.5, smallmouth: 0.5, carp: 0.2, bowfin: 0.1, goldeye: 0.3, quillback: 0.2, ruffe: 0.1, goby: 0.1 },
+  eat: { walleye: 1, sauger: 1, perch: 1, crappie: 1, bluegill: 1, pumpkinseed: 1, rockbass: 0.8, eelpout: 0.9, whitefish: 0.9, roundwhite: 0.9, bullhead: 0.7, laketrout: 0.8, coho: 0.9, chinook: 0.8, steelhead: 0.8, browntrout: 0.7, tullibee: 0.7, pike: 0.7, bass: 0.5, smallmouth: 0.5, carp: 0.2, bowfin: 0.1, goldeye: 0.3, quillback: 0.2, ruffe: 0.1, goby: 0.1 },
   fillet: 0.4, good: 0.8, one: 0.7, feast: 2.5, bonus: 0.25
 };
 // care    how a lake answers when you let big fish go, 0 to 1. A trophy counts more than a great

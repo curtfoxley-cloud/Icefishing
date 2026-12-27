@@ -17,11 +17,6 @@ const mix = o => Object.fromEntries(Object.entries(o).map(([id, rate]) => [id, {
 export const SCHOOL = { ...mix({ perch: 1, walleye: 0.05, tullibee: 0.08 }), perch: { water: [1, 99], rate: 1, size: { median: 9.8, spread: 0.16, max: 14.5 } } };
 export const STRAYS = mix({ perch: 0.12, tullibee: 0.4, pike: 0.3, walleye: 0.2, eelpout: 0.4 });
 
-// By late March the inland season is closed for these, from the DNR's 2026 rules. Perch stay
-// open all year, 20 a day. Tullibee and eelpout are open too.
-const CLOSED = ['walleye', 'sauger', 'pike', 'bass', 'smallmouth', 'muskie'];
-export const closed = id => CLOSED.includes(id);
-
 export const lake = () => LAKES.winnie ?? LAKES.leech;           // Leech stands in until Winnie is built
 export const ready = () => !!LAKES.winnie;
 export const SKIES = { clear: 'Sunny, 43°F', overcast: 'Gray and soft, 37°F' };

@@ -1,5 +1,6 @@
 import CLIPS from 'voice-clips';
 import { loonWail } from './loon.js';
+import { gustAt } from './data/weather.js';
 
 // A recording waits outside the script until it is played: in a file under sounds/ in the
 // Android app and on the web, or as text at the end of the page in the one-file game.
@@ -23,7 +24,7 @@ export class Audio {
     // Long, soft tail for sounds that cross the lake.
     const ir = c.createBuffer(2, c.sampleRate * 3.2, c.sampleRate); for (let ch = 0; ch < 2; ch++) { const q = ir.getChannelData(ch); let lp = 0; for (let i = 0; i < q.length; i++) { lp += ((Math.random() * 2 - 1) - lp) * 0.22; q[i] = lp * Math.pow(1 - i / q.length, 2.6); } }
     this.verb = c.createConvolver(); this.verb.buffer = ir; const vg = this.vg = c.createGain(); vg.gain.value = 0.9; vg.connect(this.out);
-    this.wind = [this.windLayer(260, 0.7), this.windLayer(720, 2.2)];
+    this.wind = [this.windLayer(260, 0.7), this.windLayer(720, 2.2)]; this.grit = this.windLayer(3400, 0.7);
     this.auger = this.makeAuger(); this.setVolumes(this.vol);
   }
   // Walls take the edge off the wind, and the heater hums.
@@ -111,6 +112,8 @@ export class Audio {
   barWin(n) { for (let i = 0; i < (n > 9 ? 9 : 4); i++) this.thump(0.2 + (i % 3 === 0) * 0.14, i * 0.13); }      // hands on the bar
   sip() { this.hiss({ f: 1300, f2: 2600, q: 3, dur: 0.42, gain: 0.09, attack: 0.12 }); }
   pour() { this.hiss({ f: 700, f2: 1500, q: 2, dur: 1.1, gain: 0.12, attack: 0.15 }); }
+  // One flake on a coat sleeve, or on the roof when you are indoors.
+  flake() { this.hiss({ f: this.inside ? 1500 : 4200 + Math.random() * 2600, q: 1.4, dur: 0.012 + Math.random() * 0.02, gain: 0.012 + Math.random() * 0.02, amb: true }); }
   // Lake ice shifting: a crack, then a boom that rolls away under the snow. Kept low, so
   // it never sounds like a note.
   iceSong() { const far = 0.5 + Math.random() * 0.5; if (Math.random() < 0.6) this.hiss({ f: 1300, f2: 240, q: 0.6, dur: 0.22, gain: 0.09 * far, wet: 1.1, amb: true }); this.tone({ f: 72, f2: 34, dur: 1.8, gain: 0.2 * far, attack: 0.05, wet: 1.6, amb: true }); this.hiss({ f: 190, f2: 70, q: 0.8, dur: 1.2, gain: 0.12 * far, attack: 0.03, wet: 1.2, amb: true }); }
@@ -139,8 +142,10 @@ export class Audio {
   // made-up bird calls: a bird needs a real recording.
   update(time, clock) {
     if (!this.ctx || this.ctx.state !== 'running') return; if (this.verb.plugged && this.ctx.currentTime > this.echoUntil) this.plug(this.verb, this.vg, false); const c = this.ctx, air = this.air ?? { blow: 0.5, veil: 0 }, lvl = (0.18 + air.blow * 0.95) * ({ morning: 0.9, day: 1, night: 0.8 }[time] ?? 1), calm = air.blow < 1 && !air.muffle;
-    this.wind.forEach((w, i) => { const gust = 0.5 + 0.35 * Math.sin(clock * 0.23 + i * 2) + 0.25 * Math.sin(clock * 0.61 + i); w.g.gain.setTargetAtTime(Math.max(0.05, gust) * lvl * (i ? 0.05 + 0.05 * clamp01(air.blow - 0.9) : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
+    this.wind.forEach((w, i) => { const gust = i ? Math.max(0.05, 0.5 + 0.35 * Math.sin(clock * 0.23 + 2) + 0.25 * Math.sin(clock * 0.61 + 1)) : gustAt(clock); w.g.gain.setTargetAtTime(gust * lvl * (i && air.muffle ? 0.5 : 1) * (i ? 0.05 + 0.05 * clamp01(air.blow - 0.9) : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
+    // Dry snow hissing over the ice. It comes up with the gusts, when you can see it run.
+    this.grit.g.gain.setTargetAtTime(this.inside ? 0 : 0.05 * clamp01((air.blow * (0.5 + 0.55 * gustAt(clock)) - 0.55) / 0.75), c.currentTime, 0.4);
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
-    air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', air.sings ? 40 : 70, air.sings ? 110 : 190, this.iceSong); if (calm) on('sled', 90, 240, this.sled); this.listen(clock, calm);
+    air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', air.sings ? 40 : 70, air.sings ? 110 : 190, this.iceSong); if (air.snow > 0.3) on('flake', 0.12, 0.7 / air.snow, this.flake); if (calm) on('sled', 90, 240, this.sled); this.listen(clock, calm);
   }
 }

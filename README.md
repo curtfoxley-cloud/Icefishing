@@ -2,7 +2,7 @@
 
 A first-person ice fishing game set in northern Minnesota, for Android and Steam Deck.
 
-This is an early build. It has twelve lakes, twenty-seven kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion, Gull Lake, Fish Lake, Pike Lake, Mille Lacs and Lake Winnibigoshish each have five or six spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
+This is an early build. It has twelve lakes, twenty-nine kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion, Gull Lake, Fish Lake, Pike Lake, Mille Lacs and Lake Winnibigoshish each have five or six spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
 
 There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. On Lake of the Woods it is a resort rental, and the holes are drilled before you get there. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
 
@@ -12,9 +12,15 @@ The journal has a second page of 23 optional challenges, each done once. They pa
 
 Keeping and releasing fish matters after the trip. Good eaters in the pail make a supper, and supper pays 25% more points on the next trip. Big fish that you could have kept but let go make that lake better. Keeping many fish from one spot slows it for a few trips. The rules live in `src/keep.js`, the numbers in `src/data/supper.js`, and `npm run keep` checks them. The two events do not count.
 
+Daily limits count every fish you kept that day, on any lake. The record is `keep.day` in the save. Selling the pail, changing lakes, closing the app and moving the journal do not change it. A day ends only when the player taps **Start a new day** on the main menu, or sleeps from the rules page. Changing between morning, day and night does not end it. The Perch Power Hour is a day of its own, with its own pail. Fish weighed at the Extravaganza go back alive, so they are never on the record.
+
+The journal has a log with a page for each day. Every fish you land writes its own line: its size, where it came from and what became of it. The reason a fish went back is saved in words, so a later change to the rules can't rewrite an old page. The log only remembers. `judge` in `src/data/limits.js` still decides what may stay, and `keep.day` still counts the limits. Each event gets a page of its own, because its fish don't count that day. The save holds 2,000 fish in full. Before that, each day keeps a count and its longest fish. The code that moves a journal holds the last 60 fish and 40 days, so it stays short enough to paste. The rules are in `src/log.js`, the page is in `src/logbook.js`, and `npm run log` checks them.
+
 The bait shop also sells things for the fish house. `src/data/decor.js` lists them, `src/world/decor.js` draws them, and `ROOM` in `src/world/houses.js` says where each house has room. One thing fits in each place, and it hangs on every lake. Team pieces use colors and jokes only, with no real names or marks.
 
 The pail also sells at the fish fry, and the money goes in the bank. The bank is `event.cash` in the save. It is the one balance for the fry, the bait shop and the Extravaganza, and it moves with the journal. Money on the bar is kept apart, and only that money can be lost on pull tabs. Each pull tab game has its own pictures, price, rule, odds and prizes in `src/data/tabs.js`, prices are in `src/data/shop.js`, the rules are in `src/fry.js`, and `npm run fry` checks all of it. It is pretend money. Nothing in the game takes real money.
+
+The weather changes what bites. Each kind of weather is a temperature, a wind, a cloud cover and a snowfall. Fish notice three things: how dim it is, how hard it blows and how cold it is for the hour. Each species has its own `sky` row in `src/data/species.js`. Walleye and crappie like it dim. Perch and bluegill like the sun. A fish that likes the sky shows up more often, feeds harder and rides higher off the bottom. A fish that does not sits low. No weather is good or bad for every fish. One kind holds for 9 to 15 minutes and takes two and a half to turn. The numbers are in `src/data/weather.js`, and `npm run weather` checks them. The weather never costs you anything: there is no cold, no forecast and no gear for it.
 
 There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
 
@@ -95,7 +101,7 @@ Pick one on the main menu or the pause screen. You can switch at any time.
 - `src/data` holds species, lakes, lighting, weather, coffee and the lines you say when a fish gets away. Tune the game here first.
 - `src/sim/roam.js` moves the perch school on Big Winnie. It leaves after five to eight minutes, and moving to another of its spots finds it again. A lake turns this on with `roam` in `src/data/lakes.js`. `npm run roam` checks that moving pays.
 - `src/data/bait.js` holds the baits and which fish take them. `rig` in `src/data/lures.js` puts a bait on a lure. A change of bait should change what bites, not how often. `npm run baits` prints both.
-- `src/data/limits.js` holds what you may keep on each lake, from the 2026 Minnesota winter rules. Check it each year. `npm run limits` tests it.
+- `src/data/limits.js` holds what you may keep on each lake, from the 2026 Minnesota winter rules. Its `judge` is the only place that decides whether a fish is kept, released or turned in. The catch card, the pail, the fish fry, both events and the rules page (`src/rulebook.js`) all read it. The top of the file says where each rule was checked. Check it each March, and each December for Upper Red and Mille Lacs. `npm run limits` tests it, and `npm run limits x` prints every rule as the player reads it.
 - `src/sim` holds the lure, fish behavior and the fight. It has no graphics code, so it runs in Node.
 - `src/world` holds the 3D scene, built with three.js. All art is generated in code.
 - `src/world/scenery.js` has two parts. The shore belongs to the lake and is built once. The place belongs to the spot and is built when the spot changes: islands, banks, rocks, reeds, neighbors, road and landmarks. Each spot's `scene` in `src/data/lakes.js` says what is there, and the top of that file explains the fields. The landmarks are in `src/world/marks.js`.

@@ -12,7 +12,6 @@ export const RULES = {
   warnings: { casual: 3, run: 2 },                               // casual: they hold your rod a while. run: you are out
   held: 5,                                                       // contest minutes they keep the rod
   alive: { casual: 170, run: 80 },                               // seconds a fish lasts in the pail
-  closed: ['muskie', 'smallmouth', 'sturgeon'],                  // season closed, so they can't count
   prizes: 150,
   board: [
     'Contest fishing runs from noon to 3 PM. The cannon starts it and the cannon ends it.',
