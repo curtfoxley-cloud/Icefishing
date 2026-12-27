@@ -1,6 +1,7 @@
 import { FlagLine, Runner } from './sim/flags.js';
 import { clamp } from './sim/rng.js';
 import { COFFEE } from './data/coffee.js';
+import { DOES } from './data/shop.js';
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), $ = id => document.getElementById(id);
 const HOLE = -1.62;
@@ -17,12 +18,12 @@ export const FlagUp = {
       const a = base + this.rng.range(-0.22, 0.22), d = this.rng.range(20, 33), p = { x: Math.sin(a) * d, z: -Math.cos(a) * d };
       if (i === 59 || houses.every(h => Math.hypot(h.x - p.x, h.z - p.z) > 6)) { places.push(p); break; }
     }
-    this.flags = new FlagLine({ sim: this.sim, spot: this.spot, rng: this.rng, places, bait: this.store.under }); this.active = 0; this.spills = 0; this.run = new Runner();
+    this.stock(); if (this.store.fry.fresh) this.sim.slow *= DOES.fresh.taste; this.flags = new FlagLine({ sim: this.sim, spot: this.spot, rng: this.rng, places, bait: this.store.under }); this.active = 0; this.spills = 0; this.run = new Runner();
     W.openYard(true, this.flags.tips, 0); W.ground.setDrilled(true); W.ground.setSlush(0.7); W.ground.setFloat(0); W.ground.setIce(this.flags.tips[0].ice); W.yard.aside(0, false);
     this.home(true); if (!this.tips.flags) { this.tips.flags = true; this.ui.say('Four flags out. Two are yours, two are your buddy’s', 5); } else this.ui.say(COFFEE[this.store.coffee].hint, 4);
   },
   home(quiet) {
-    const o = this.world.yard.origin; this.run.x = -o.x; this.run.z = -o.z; this.run.vx = this.run.vz = 0; this.cup = { level: 1, sip: false }; this.world.yard.tidy(); this.world.faceHole(); if (!quiet) this.ui.say('Fresh cup', 2); this.go('sit');
+    const o = this.world.yard.origin; this.run.x = -o.x; this.run.z = -o.z; this.run.vx = this.run.vz = 0; this.cup = { level: 1, sip: false }; this.world.yard.tidy(); this.world.faceHole(); if (!quiet) { const n = this.flags.tips.filter(t => !t.up).length; this.ui.say('Fresh cup', 3, '', n === 4 ? 'All four flags are set' : `${n} of 4 flags are set`); } this.go('sit');
   },
   fade(fn) { const f = $('fade'); f.classList.add('on'); this.fading = 0.34; this.fadeFn = fn; },
   tickFade(dt) { if (this.fading > 0 && (this.fading -= dt) <= 0) { this.fading = 0; this.fadeFn(); $('fade').classList.remove('on'); } },
@@ -34,8 +35,14 @@ export const FlagUp = {
   flagEvents(dt, calm) {
     for (const e of this.flags.update(dt, calm)) {
       if (e.type === 'pop') { this.audio.flag(); this.input.buzz([80, 40, 80], 1, this.set.haptics); this.ui.say('Flag up!', 2.6, 'big'); if (this.state === 'sit') { this.prompt(); } }
+      if (e.type === 'set' && this.state === 'sit') { this.ui.say('Your buddy reset a flag', 2.4); this.prompt(); }
       if (e.type === 'gone' && this.state === 'sit') { this.flags.reset(e.tip); this.ui.say('It dropped the bait. Your buddy reset the flag', 2.6); this.prompt(); }
     }
+  },
+  // One little flag for each tip-up, so you can see at a glance which are set
+  pips() {
+    const F = this.flags, key = F ? F.tips.map(t => +t.up).join('') : ''; if (key === this.pipKey) return; this.pipKey = key; const el = document.getElementById('pips'); el.hidden = !F; if (!F) return;
+    [...el.querySelectorAll('i')].forEach((e, i) => e.classList.toggle('up', key[i] === '1')); el.lastChild.textContent = `${key.split('0').length - 1} set`;
   },
   mark(dt) {
     const up = this.flags.tips.filter(t => t.up), o = this.world.yard.origin, el = $('mark'); if (!up.length || !this.set.assist || !['sit', 'run'].includes(this.state)) { el.hidden = true; return; }

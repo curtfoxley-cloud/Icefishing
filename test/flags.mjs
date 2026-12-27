@@ -1,0 +1,14 @@
+// Flag up: tip-ups must keep going off for as long as you sit there, even when nobody tends the empty ones.
+import assert from 'node:assert/strict';
+import { FlagLine } from '../src/sim/flags.js';
+import { FishSim } from '../src/sim/fishSim.js';
+import { makeRng } from '../src/sim/rng.js';
+import { LAKES } from '../src/data/lakes.js';
+
+let low = 99, sum = 0, n = 0;
+for (const lake of Object.values(LAKES)) for (const time of ['morning', 'day', 'night']) for (let seed = 1; seed <= 4; seed++) {
+  const rng = makeRng(seed * 31), spot = lake.spots[2], sim = new FishSim({ zone: spot, time, rng, air: 'clear' }), F = new FlagLine({ sim, spot, rng, places: [0, 1, 2, 3].map(x => ({ x: x * 9, z: -25 })) });
+  const pops = []; for (let t = 0; t < 2400; t += 0.1) for (const e of F.update(0.1, true)) if (e.type === 'pop') pops.push(t);
+  const late = pops.filter(t => t >= 1200).length; low = Math.min(low, late); sum += late; n++;
+}
+console.log(`flags in the last 20 minutes of 40, with nobody resetting them: ${(sum / n).toFixed(1)} on average, ${low} at worst`); assert(low >= 8, 'flags dry up');

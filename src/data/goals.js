@@ -31,5 +31,7 @@ export const GOALS = {
   all: { name: 'Every lake', text: `Land a fish on all ${Object.keys(LAKES).length} lakes`, of: Object.keys(LAKES).length, pts: 300, gear: 'box-map', at: s => s.tally.lakes.length },
   dozen: { name: 'A dozen kinds', text: 'Land 12 kinds of fish', of: 12, pts: 150, gear: 'pail-red', at: kinds },
   every: { name: 'The whole book', text: `Land all ${Object.keys(SPECIES).length} kinds of fish`, of: Object.keys(SPECIES).length, pts: 500, gear: 'pail-copper', at: kinds },
+  fry: { name: 'Fish on Friday', text: 'Bring home three good suppers', of: 3, pts: 100, gear: 'pail-enamel', at: s => s.keep?.suppers ?? 0 },
+  grow: { name: 'Let them grow', text: 'Let ten great or trophy fish go that you could have kept', of: 10, pts: 150, gear: 'rod-cedar', at: s => s.keep?.freed ?? 0 },
   wall: { name: 'Wall hangers', text: 'Land a trophy of three kinds', of: 3, pts: 300, gear: 'rod-copper', at: trophies }
 };

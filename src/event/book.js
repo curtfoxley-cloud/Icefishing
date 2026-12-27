@@ -9,12 +9,17 @@ export function book(store) {
   E.year ??= CALENDAR.first; E.salt ??= 1 + Math.floor(Math.random() * 1e6); E.cash ??= ENTRY.pocket; E.years ??= []; E.runs ??= []; E.feats ??= {}; E.gear ??= {}; E.wear ??= {}; E.raffles ??= []; E.met ??= false;
   E.set = { length: 'standard', level: 'normal', porter: false, crowd: 'auto', holes: 1, full: true, ...E.set }; if (!FORMATS[E.set.length]) E.set.length = 'standard'; return E;
 }
+// A neighbor lends you what you are short on the way in. Whatever is left of it goes back
+// before any prize money, so a loan never fills your bank.
+export function borrow(E) { payBack(E); E.lent = Math.max(0, ENTRY.pocket - E.cash); E.cash += E.lent; return E.cash; }
+export function payBack(E) { if (E.lent) E.cash = Math.max(0, E.cash - E.lent); E.lent = 0; }
 export const owns = (E, id) => !!GEAR[id]?.free || !!E.gear[id];
 export function give(E, id) { if (owns(E, id)) return false; E.gear[id] = true; return true; }
 export const worn = (E, slot) => GEAR[E?.wear?.[slot]]?.slot === slot && owns(E, E.wear[slot]) ? E.wear[slot] : `${slot}-plain`;
 
 // Write one finished event in the book. Returns what was new.
 export function finish(E, { year, run, rank, of, best, bestAt, prize, landed, weighed, personal }) {
+  payBack(E);
   const list = run ? E.runs : E.years, before = E.years.find(y => y.year === year - 1), news = { feats: [], gear: [], cash: prize?.cash ?? 0, record: !!best && !records(E).best.some(b => b.w >= best.w) };
   const row = { year, rank: rank ?? null, of, landed, weighed, prize: prize?.name ?? null, ...(best && { species: best.species, length: best.length, w: best.w }) };
   const i = list.findIndex(y => y.year === year); i < 0 ? list.push(row) : list.splice(i, 1, row); E.cash += news.cash;
@@ -41,5 +46,5 @@ export function tidy(d) {
   if (!d || typeof d !== 'object') return undefined; const n = (v, lo, hi) => (Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo), yr = v => Math.round(n(v, CALENDAR.first, 9999));
   const rows = l => (Array.isArray(l) ? l.slice(0, 500) : []).filter(y => y && Number.isFinite(y.year)).map(y => ({ year: yr(y.year), rank: Number.isFinite(y.rank) ? Math.round(n(y.rank, 1, 9999)) : null, of: Math.round(n(y.of, 0, 9999)), landed: Math.round(n(y.landed, 0, 999)), weighed: Math.round(n(y.weighed, 0, 999)), prize: typeof y.prize === 'string' ? y.prize.slice(0, 60) : null, ...(Object.hasOwn(SPECIES, y.species ?? '') && { species: y.species, length: n(y.length, 0, 99), w: n(y.w, 0, 199) }) }));
   const keys = (o, table) => Object.fromEntries(Object.keys(o ?? {}).filter(k => Object.hasOwn(table, k)).map(k => [k, table === FEATS ? yr(o[k]) : true]));
-  return { year: yr(d.year), salt: Math.round(n(d.salt, 1, 1e6)), cash: Math.round(n(d.cash, 0, 1e7)), years: rows(d.years), runs: rows(d.runs), feats: keys(d.feats, FEATS), gear: keys(d.gear, GEAR), perch: tidyPerch(d.perch), wear: Object.fromEntries(Object.entries(d.wear ?? {}).filter(([, v]) => Object.hasOwn(GEAR, v ?? ''))), met: !!d.met };
+  return { year: yr(d.year), salt: Math.round(n(d.salt, 1, 1e6)), cash: Math.round(n(d.cash, 0, 1e7)), lent: Math.round(n(d.lent, 0, ENTRY.pocket)), years: rows(d.years), runs: rows(d.runs), feats: keys(d.feats, FEATS), gear: keys(d.gear, GEAR), perch: tidyPerch(d.perch), wear: Object.fromEntries(Object.entries(d.wear ?? {}).filter(([, v]) => Object.hasOwn(GEAR, v ?? ''))), met: !!d.met };
 }

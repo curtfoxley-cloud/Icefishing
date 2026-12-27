@@ -92,7 +92,7 @@ export class Audio {
   tick(g = 0.12) { this.tone({ f: 210, f2: 95, dur: 0.045, gain: g * 1.5 }); this.hiss({ f: 1100, q: 0.8, dur: 0.012, gain: g * 0.8 }); }
   // Line close to breaking creaks.
   creak(k = 0) { this.hiss({ f: 520 + k * 420, f2: 420 + k * 300, q: 2.2, dur: 0.05, gain: 0.16 + k * 0.1 }); }
-  thump(g = 0.4) { this.tone({ f: 120, f2: 48, dur: 0.18, gain: g }); this.hiss({ f: 900, q: 1, dur: 0.05, gain: g * 0.35 }); }
+  thump(g = 0.4, at = 0) { this.tone({ f: 120, f2: 48, dur: 0.18, gain: g, at }); this.hiss({ f: 900, q: 1, dur: 0.05, gain: g * 0.35, at }); }
   bottom() { this.tone({ f: 170, f2: 80, dur: 0.09, gain: 0.16 }); }
   splash(k = 1) { this.hiss({ f: 1500, f2: 500, q: 0.6, dur: 0.35 * k + 0.1, gain: 0.32 * k, attack: 0.02 }); for (let i = 0; i < 5; i++) this.tone({ f: 420 + Math.random() * 500, f2: 900 + Math.random() * 600, dur: 0.06, gain: 0.05 * k, at: 0.08 + Math.random() * 0.35 }); }
   breakthrough() { this.thump(0.6); this.hiss({ f: 500, f2: 1300, q: 0.5, dur: 0.9, gain: 0.5, attack: 0.05 }); for (let i = 0; i < 12; i++) this.tone({ f: 180 + Math.random() * 260, f2: 460 + Math.random() * 420, dur: 0.09, gain: 0.09, at: 0.1 + Math.random() * 0.9 }); }
@@ -104,6 +104,11 @@ export class Audio {
   // The trip lets go, the spring slaps the flag up, and the cloth shakes.
   flag() { this.thump(0.5); for (const at of [0, 0.09]) this.hiss({ f: 1900, f2: 1100, q: 1, dur: 0.04, gain: 0.7, at }); for (let i = 0; i < 6; i++) this.hiss({ f: 620 + i * 40, q: 0.7, dur: 0.05, gain: 0.3 * (1 - i * 0.12), at: 0.2 + i * 0.085, attack: 0.012 }); }
   mug() { this.splash(0.6); [0.55, 0.68].forEach(at => { this.tone({ f: 190, f2: 110, dur: 0.05, gain: 0.16, at }); this.hiss({ f: 1300, q: 0.9, dur: 0.03, gain: 0.2, at }); }); }
+  // Paper: a rip gets higher as it goes, then the tab snaps off
+  rip(p) { for (let i = 0; i < 3; i++) this.hiss({ f: 2300 + p * 1500 + Math.random() * 900, q: 1.6, dur: 0.02 + Math.random() * 0.025, gain: 0.34, at: i * 0.017 }); }
+  tear() { this.hiss({ f: 3400, f2: 5200, q: 0.9, dur: 0.11, gain: 0.42 }); this.hiss({ f: 1200, q: 0.8, dur: 0.04, gain: 0.2, at: 0.1 }); }
+  paper() { this.hiss({ f: 2600, f2: 3600, q: 0.8, dur: 0.16, gain: 0.14, attack: 0.05 }); }
+  barWin(n) { for (let i = 0; i < (n > 9 ? 9 : 4); i++) this.thump(0.2 + (i % 3 === 0) * 0.14, i * 0.13); }      // hands on the bar
   sip() { this.hiss({ f: 1300, f2: 2600, q: 3, dur: 0.42, gain: 0.09, attack: 0.12 }); }
   pour() { this.hiss({ f: 700, f2: 1500, q: 2, dur: 1.1, gain: 0.12, attack: 0.15 }); }
   // Lake ice shifting: a crack, then a boom that rolls away under the snow. Kept low, so
@@ -121,7 +126,13 @@ export class Audio {
       const d = c.createDelay(2), dg = c.createGain(), df = c.createBiquadFilter(); d.delayTime.value = 0.85; dg.gain.value = 0.3; df.type = 'lowpass'; df.frequency.value = 1100; g.connect(d).connect(df).connect(dg).connect(this.amb); dg.connect(this.verb);      // back off the far shore
       s.start(t); s.onended = () => setTimeout(() => dg.disconnect(), 1500);
     };
-    this.echo(); const k = real.length ? 2 : 1; sing(0, 0.045 * k, real.length ? 5000 : 2600); if (Math.random() < 0.45) sing(5 + Math.random() * 1.5, 0.02 * k, 1500);
+    this.echo(); const k = real.length ? 2 : 1; sing(0, 0.055 * k, real.length ? 5000 : 2600); if (Math.random() < 0.45) sing(5 + Math.random() * 1.5, 0.02 * k, 1500);
+  }
+  // A loon is rare. Only time spent on quiet water in calm weather counts toward the next call,
+  // so a new spot or a passing storm holds the wait and does not start it over.
+  listen(clock, calm) {
+    const dt = Math.min(1, Math.max(0, clock - (this.heard ?? clock))); this.heard = clock; if (!this.loons || !calm) return;
+    if ((this.loonIn = (this.loonIn ?? 180 + Math.random() * 300) - dt) <= 0) { this.loonIn = 900 + Math.random() * 900; this.loon(); }
   }
   sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); this.echo(); g.connect(this.verb); o.start(); o.stop(t + 13.1); }
   // Wind, ice, a far-off snowmobile, and the recorded loon. There is no music, and no
@@ -130,6 +141,6 @@ export class Audio {
     if (!this.ctx || this.ctx.state !== 'running') return; if (this.verb.plugged && this.ctx.currentTime > this.echoUntil) this.plug(this.verb, this.vg, false); const c = this.ctx, air = this.air ?? { blow: 0.5, veil: 0 }, lvl = (0.18 + air.blow * 0.95) * ({ morning: 0.9, day: 1, night: 0.8 }[time] ?? 1), calm = air.blow < 1 && !air.muffle;
     this.wind.forEach((w, i) => { const gust = 0.5 + 0.35 * Math.sin(clock * 0.23 + i * 2) + 0.25 * Math.sin(clock * 0.61 + i); w.g.gain.setTargetAtTime(Math.max(0.05, gust) * lvl * (i ? 0.05 + 0.05 * clamp01(air.blow - 0.9) : 0.2), c.currentTime, 0.4); w.bp.frequency.setTargetAtTime(w.f * (0.75 + 0.6 * gust), c.currentTime, 0.5); });
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
-    air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', air.sings ? 40 : 70, air.sings ? 110 : 190, this.iceSong); if (calm) on('sled', 90, 240, this.sled); if (this.loons && calm) on('loon', 260, 640, this.loon); else this.next.loon = null;
+    air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', air.sings ? 40 : 70, air.sings ? 110 : 190, this.iceSong); if (calm) on('sled', 90, 240, this.sled); this.listen(clock, calm);
   }
 }

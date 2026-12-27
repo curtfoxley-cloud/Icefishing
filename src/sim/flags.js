@@ -3,6 +3,7 @@ import { BAITS } from '../data/bait.js';
 
 // Which fish take a shiner hanging still under a tip-up.
 const LIKES = { pike: 3.5, walleye: 1.3, eelpout: 1.3, sauger: 0.9, perch: 0.3, whitefish: 0.35, laketrout: 2, coho: 0.8, crappie: 0.5, bluegill: 0.12, bass: 1.6, pumpkinseed: 0.12, rockbass: 0.5, smallmouth: 0.7, muskie: 2.5, bowfin: 1.2, carp: 0.1, tullibee: 0.4, sturgeon: 1.5, drum: 0.9, goldeye: 0.5, quillback: 0.05, steelhead: 0.7, browntrout: 1.2, chinook: 0.8, ruffe: 0.1, goby: 0.08 };
+export const REST = 9;              // seconds an empty flag stays up before your buddy sets it again
 export const HOLD = [17, 30];      // seconds a fish hangs on after the flag pops
 
 // Four tip-ups spread around the bucket. Each flag is its own small story:
@@ -11,7 +12,7 @@ export class FlagLine {
   constructor({ sim, spot, rng, places, bait = 'shiner' }) {
     this.bait = bait;
     this.sim = sim; this.spot = spot; this.rng = rng;
-    this.tips = places.map((p, k) => ({ k, ...p, up: false, fish: null, t: 0, ice: Math.round(rng.range(...spot.ice)) }));
+    this.tips = places.map((p, k) => ({ k, ...p, up: false, fish: null, t: 0, empty: 0, ice: Math.round(rng.range(...spot.ice)) }));
     this.next = rng.range(7, 12);
   }
   pick() {
@@ -22,9 +23,9 @@ export class FlagLine {
   // calm: the angler is seated or running, so a new flag may pop
   update(dt, calm) {
     const out = [], { rng } = this; this.sim.clock += dt;
-    for (const t of this.tips) if (t.up) { t.t += dt; if (t.fish && !t.busy && t.t > t.hold) { t.fish = null; out.push({ type: 'gone', tip: t }); } }
-    const up = this.tips.filter(t => t.up).length;
-    if (calm && up < 2) this.next -= dt * this.sim.activity * this.sim.diff.rate * (up ? 0.4 : 1);
+    for (const t of this.tips) if (t.up) { t.t += dt; if (t.busy) t.empty = 0; else if (!t.fish) { if ((t.empty += dt) > REST) { this.reset(t); out.push({ type: 'set', tip: t }); } } else if (t.t > t.hold) { t.fish = null; t.empty = 0; out.push({ type: 'gone', tip: t }); } }
+    const up = this.tips.filter(t => t.up && t.fish).length;      // an empty flag holds nothing up
+    if (calm && up < 2) this.next -= dt * this.sim.activity * this.sim.slow * this.sim.diff.rate * (up ? 0.4 : 1);
     if (this.next <= 0) {
       const set = this.tips.filter(t => !t.up); if (!set.length) return out; const t = set[rng.int(0, set.length - 1)];
       t.up = true; t.t = 0; t.fish = this.pick(); t.hold = rng.range(...HOLD) * (0.55 + 0.45 * this.sim.diff.window); this.next = 8 - Math.log(1 - rng.next()) * 13;
@@ -32,7 +33,7 @@ export class FlagLine {
     }
     return out;
   }
-  reset(t) { t.up = false; t.fish = null; t.busy = false; t.t = 0; t.ice = Math.round(this.rng.range(...this.spot.ice)); this.next = Math.max(this.next, 4); }
+  reset(t) { t.up = false; t.fish = null; t.busy = false; t.t = t.empty = 0; t.ice = Math.round(this.rng.range(...this.spot.ice)); this.next = Math.max(this.next, 4); }
 }
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
