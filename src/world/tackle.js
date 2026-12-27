@@ -144,6 +144,8 @@ export function makeLure() {
   a = kind('b-waxworm'); a(ball, m('#f1e2b4'), [0.009, -0.001, 0], [0.0045, 0.012, 0.0045], [0, 0, 0.6]);
   a = kind('b-euro'); [['#f0e6d2', 0.004, 0.5], ['#e8707a', 0.009, 1.1], ['#f0e6d2', 0.002, -0.4]].forEach(([c, x, t]) => a(ball, m(c), [x, -0.003, 0], [0.0022, 0.0072, 0.0022], [0, 0, t]));
   a = kind('b-cut'); a(new THREE.BoxGeometry(0.022, 0.012, 0.006), m('#e7b9a8'), [0.007, -0.002, 0], [1, 1, 1], [0, 0, -0.2]); a(new THREE.BoxGeometry(0.022, 0.0035, 0.0064), m('#8fa3b0'), [0.0085, 0.0045, 0], [1, 1, 1], [0, 0, -0.2]);
+  // Hooked through the middle, so it hangs level
+  a = kind('b-hotdog'); a(new THREE.CapsuleGeometry(0.0105, 0.062, 8, 16), m('#c4553a', { roughness: 0.35 }), [0.002, -0.004, 0], [1, 1, 1], [0, 0, 1.5]); for (const x of [-0.02, 0.002, 0.024]) a(new THREE.TorusGeometry(0.0104, 0.0011, 6, 18), m('#6e2416'), [x, -0.004 + (x - 0.002) * -0.07, 0], [1, 1, 1], [0, 1.25, 0]);
   const bend = { spoon: [0, -0.043], rattle: [0, -0.039], minnow: [-0.004, -0.015], waxie: [-0.002, -0.005], hook: [0, 0] };
   g.userData.pick = (id, bait) => { for (const k in kinds) kinds[k].visible = k in lures ? k === id : k === `b-${bait}`; const b = kinds[`b-${bait}`], at = bend[id]; if (b && at) b.position.set(at[0], at[1], 0); }; g.userData.pick('spoon');
   return g;

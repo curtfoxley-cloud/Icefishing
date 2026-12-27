@@ -52,7 +52,7 @@ export function openTab(s, i) { const F = s.fry, t = F.ticket; t.open[i] = true;
 export const has = (s, id) => (id in COLORS ? owns(book(s), id) : SHOP[id]?.trip ? s.fry[id] : !!s.fry.own[id]);
 export const price = id => COLORS[id] ?? (SHOP[id] ?? DECOR[id]).cost;
 export function buy(s, id) {
-  if (has(s, id) || banked(s) < price(id)) return false; pay(s, -price(id));
+  if (has(s, id) || DECOR[id]?.prize || banked(s) < price(id)) return false; pay(s, -price(id));
   if (id in COLORS) give(book(s), id); else if (SHOP[id]?.trip) s.fry[id] = true; else { s.fry.own[id] = true; if (DECOR[id]) s.fry.up[DECOR[id].place] = id; } return true;
 }
 // Put something you own up in the fish house, or take it down. Returns whether it is up.

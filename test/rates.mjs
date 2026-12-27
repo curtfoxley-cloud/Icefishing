@@ -26,7 +26,7 @@ function outing(zone, time, air, seed, who) {
   for (let t = 0; t < M * 60; t += dt) {
     if ((busy -= dt) > 0) continue;
     lure.update(dt, jig(t), 0, lure.line < zone.depth - up ? 1 : 0); sim.update(dt, lure); two?.update(dt);
-    for (const e of sim.drain()) { felt.push(t); if (e.type === 'strike') hook = skilled ? 0.45 : own.chance(0.67) ? own.range(0.5, 1.1) : 5; }
+    for (const e of sim.drain()) { if (e.type === 'nibble' || e.type === 'strike' || e.type === 'dropped') felt.push(t); if (e.type === 'strike') hook = skilled ? 0.45 : own.chance(0.67) ? own.range(0.5, 1.1) : 5; }
     if (hook > 0 && (hook -= dt) <= 0) { const f = sim.setHook().fish; if (f) { lure.reset(); land(f, t); } }
     else if (two?.striker?.strikeT > 1.5) { const f = two.grab(); two.rebait(); felt.push(t); land(f, t); }
   }

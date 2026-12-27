@@ -17,6 +17,7 @@
     "rates": "node test/rates.mjs",
     "weather": "node test/weather.mjs",
     "log": "node test/log.mjs",
+    "thief": "node test/thief.mjs",
     "event": "node test/event.mjs",
     "perch": "node test/perch.mjs"
   },

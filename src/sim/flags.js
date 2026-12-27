@@ -17,6 +17,7 @@ export class FlagLine {
   }
   pick() {
     const { sim, rng } = this, odds = population(this.spot, sim.time, sim.air), ids = Object.keys(odds), { taste } = BAITS[this.bait], usual = BAITS.shiner.taste, w = ids.map(id => odds[id] * LIKES[id] * (taste[id] / usual[id]) ** 0.8);
+    if (sim.thief && !this.tips.some(t => t.fish?.thief) && rng.chance(sim.time === 'night' ? 0.04 : 0.15)) return { ...sim.makeFish('pike'), ...sim.thief, thief: true };
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0; while ((r -= w[i]) > 0 && i < w.length - 1) i++;
     return sim.makeFish(ids[i]);
   }

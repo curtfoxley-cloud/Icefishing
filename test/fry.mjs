@@ -83,7 +83,7 @@ for (const [id, d] of Object.entries(DESIGNS)) {
 console.log('fry, bank, pull tabs and shop hold up');
 // Decorations: one thing in each place, kept with the journal, and a bad save can't break a house
 {
-  const s = fresh(1000); for (const id in DECOR) { const was = banked(s); assert(buy(s, id) && !buy(s, id)); assert.equal(banked(s), was - DECOR[id].cost); assert.equal(s.fry.up[DECOR[id].place], id, 'a new one goes right up'); }
+  const s = fresh(1000); for (const id in DECOR) if (DECOR[id].prize) assert(!buy(s, id) && !has(s, id), 'a prize is not for sale'); else { const was = banked(s); assert(buy(s, id) && !buy(s, id)); assert.equal(banked(s), was - DECOR[id].cost); assert.equal(s.fry.up[DECOR[id].place], id, 'a new one goes right up'); }
   assert(hang(s, 'flag-navy')); assert.equal(s.fry.up.flag, 'flag-navy'); assert(!hang(s, 'flag-navy')); assert.equal(s.fry.up.flag, undefined); hang(s, 'flag-maroon');
   const j = unpack(pack(s)); assert.deepEqual(j.fry.up, s.fry.up); assert.deepEqual(j.fry.own, s.fry.own);
   const bad = fresh(5); assert(!hang(bad, 'loon')); bad.fry = { up: { flag: 'loon', wall: 'nope', shelf: 'loon', junk: 1 }, own: { loon: true, nope: true } }; tidyFry(bad); assert.deepEqual(bad.fry.up, { shelf: 'loon' }); bad.fry = { own: { line: true } }; tidyFry(bad); assert.deepEqual(bad.fry.up, {});
