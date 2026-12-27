@@ -1,5 +1,4 @@
-import { SPECIES, weightFor, population } from '../data/species.js';
-import { WEATHER } from '../data/weather.js';
+import { SPECIES, weightFor, population, taken } from '../data/species.js';
 import { clamp, lerp } from './rng.js';
 
 const SIGHT = 16;       // ft
@@ -24,6 +23,7 @@ export class FishSim {
     this.events = [];
     this.clock = 0;
     this.quiet = 0;          // seconds since a fish so much as touched the lure
+    this.sky = 1;            // how well this sky suits what lives here
     this.wake = 1;           // how fast a dry spell runs out. More than 1 for a short contest
     this.calm = 0;           // seconds the big fish stay close after a quiet auger
     this.dry = 45;           // seconds since one was hooked
@@ -41,22 +41,29 @@ export class FishSim {
   }
 
   // What lives down there right now, and how much of it.
-  get odds() { const o = population(this.zone, this.time, this.air); for (const id in this.crowd) if (o[id]) o[id] *= this.crowd[id]; return o; }
+  count(air) { const o = population(this.zone, this.time, air); for (const id in this.crowd) if (o[id]) o[id] *= this.crowd[id]; return o; }
+  get odds() { return this.count(this.air); }
   setCrowd(c) { this.crowd = c; this.richAt = null; }
-  // How good this water is right now. A spot full of fish that like the hour and the sky
-  // sends more of them past the hole than one that does not.
+  // How good this water is right now. A spot full of fish that like the hour sends more of them
+  // past the hole than one that does not. The sky then moves that up or down, by what lives here:
+  // a bright day slows a walleye reef and wakes up a perch flat.
   get richness() {
-    const k = `${this.time} ${this.air}`; if (this.richAt !== k) { this.richAt = k; this.rich = clamp((Object.values(this.odds).reduce((a, b) => a + b, 0) / 3.2) ** 0.7, 0.62, 1.2); } return this.rich;
+    const k = this.richAt; if (!k || k.time !== this.time || k.air !== this.air) {
+      const sum = o => Object.values(o).reduce((a, b) => a + b, 0), plain = sum(this.count()); this.richAt = { time: this.time, air: this.air };
+      this.sky = plain ? (sum(this.odds) / plain) ** 1.4 : 1;
+      this.rich = clamp((plain / 3.2) ** 0.7, 0.62, 1.2) * this.sky;
+    }
+    return this.rich;
   }
   // Slow swell between quiet water and a hot bite. Two periods that never line up.
   get activity() {
     const t = this.clock + this.phase;
-    return clamp(0.8 + 0.5 * Math.sin(t / 41) + 0.5 * Math.sin(t / 97 + 1.3), 0.12, 1.8) * this.richness * (WEATHER[this.air]?.pace ?? 1);
+    return clamp(0.8 + 0.5 * Math.sin(t / 41) + 0.5 * Math.sin(t / 97 + 1.3), 0.12, 1.8) * this.richness;
   }
 
-  // Luck evens out. After two quiet minutes the water starts to wake up, and by four
+  // Luck evens out. After two quiet minutes, a bit more under a poor sky, the water starts to wake up, and by four
   // the next fish past is hungry, comes in at the lure's depth and will take whatever is down there.
-  get luck() { return clamp((this.dry - 110) / 110); }
+  get luck() { return clamp((this.dry - 110 / this.sky) / 110); }
 
   // A lake can grow its own size of fish.
   sizeFor(id) {
@@ -75,10 +82,11 @@ export class FishSim {
     const ids = Object.keys(odds), w = ids.map(id => odds[id] * clamp(kit?.taste[id] ?? 1, 0.3, 2));
     let r = rng.next() * w.reduce((a, b) => a + b, 0), i = 0;
     while ((r -= w[i]) > 0 && i < w.length - 1) i++;
-    const id = ids[i], sp = SPECIES[id];
+    const id = ids[i], sp = SPECIES[id], keen = taken(id, this.time, this.air);
     const n = rng.int(...sp.school);
     const dir = rng.range(0, Math.PI * 2), off = rng.range(-7, 7) * (1 - 0.7 * luck);
-    let above = Math.min(rng.range(...sp.band), zone.depth * 0.6); const up = zone.depth - lure.depth;
+    // A fish that likes this weather rides higher and feeds harder. One that does not sits low and looks.
+    let above = Math.min(rng.range(...sp.band) * keen ** 1.6, zone.depth * 0.6); const up = zone.depth - lure.depth;
     if (lure.depth > zone.depth * 0.4) above = lerp(above, clamp(above, up - 2, up + 2), luck);
     for (let k = 0; k < n; k++) {
       this.fish.push({
@@ -87,7 +95,7 @@ export class FishSim {
         z: Math.sin(dir) * SIGHT + Math.cos(dir) * off + rng.range(-2, 2),
         dir: dir + Math.PI + rng.range(-0.15, 0.15), speed: rng.range(0.9, 1.7),
         depth: clamp(zone.depth - above + rng.range(-0.4, 0.4), 1, zone.depth),
-        state: 'roam', interest: 0, mood: rng.range(0.55, 1.25), left: 0, t: 0
+        state: 'roam', interest: 0, mood: rng.range(0.55, 1.25) * Math.sqrt(keen), left: 0, t: 0
       });
     }
   }

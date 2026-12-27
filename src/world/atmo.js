@@ -7,12 +7,12 @@ export const sky = {
   uZenith: { value: c('#000') }, uMid: { value: c('#000') }, uHorizon: { value: c('#000') },
   uGlow: { value: c('#000') }, uGlowPower: { value: 0 }, uSun: { value: new THREE.Vector3(0, 1, 0) },
   uDisc: { value: 0 }, uHalo: { value: 0 }, uCloud: { value: 0 }, uCloudColor: { value: c('#fff') },
-  uStars: { value: 0 }, uAurora: { value: 0 }, uFog: { value: 0.002 }, uMist: { value: 0 }, uTime: { value: 0 }, uVeil: { value: 0 }
+  uStars: { value: 0 }, uAurora: { value: 0 }, uFog: { value: 0.002 }, uMist: { value: 0 }, uTime: { value: 0 }, uRoll: { value: 0 }, uVeil: { value: 0 }
 };
 
 export const SKY_GLSL = /* glsl */`
 uniform vec3 uZenith,uMid,uHorizon,uGlow,uSun,uCloudColor;
-uniform float uGlowPower,uDisc,uHalo,uCloud,uStars,uAurora,uFog,uMist,uTime;
+uniform float uGlowPower,uDisc,uHalo,uCloud,uStars,uAurora,uFog,uMist,uTime,uRoll;
 vec3 skyBase(vec3 d){
   float h=max(d.y,0.);
   vec3 col=mix(uHorizon,uMid,smoothstep(0.,.24,h));
@@ -78,7 +78,7 @@ void main(){
   vec3 col=skyBase(normalize(vec3(d.x,max(y,.0),d.z)));
   float s=dot(d,uSun);
   if(uCloud>.02&&y>0.){
-    vec2 p=d.xz/(y+.13)*vec2(.7,1.7)+uTime*.004;
+    vec2 p=d.xz/(y+.13)*vec2(.7,1.7)+uRoll;
     float c=smoothstep(.46,.86,fbm(p+fbm(p*.6)*1.2))*smoothstep(.0,.16,y);
     vec3 cc=mix(uCloudColor,uGlow,.55*pow(max(s,0.),4.)*uGlowPower);
     col=mix(col,cc,c*uCloud);

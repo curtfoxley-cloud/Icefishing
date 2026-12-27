@@ -15,6 +15,7 @@
     "balance": "node test/balance.mjs",
     "limits": "node test/limits.mjs",
     "rates": "node test/rates.mjs",
+    "weather": "node test/weather.mjs",
     "event": "node test/event.mjs",
     "perch": "node test/perch.mjs"
   },

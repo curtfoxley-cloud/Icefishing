@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { TIMES } from '../data/times.js';
-import { conditions } from '../data/weather.js';
+import { cloudAt, conditions, gustAt } from '../data/weather.js';
 import { LAKES } from '../data/lakes.js';
 import { makeSky, sky } from './atmo.js';
 import { makeGround, HOLE_R } from './ground.js';
@@ -54,7 +54,15 @@ export class World {
   tune(late) {
     this.frames.push(late); if (this.frames.length < 40) return;
     const bad = this.frames.filter(Boolean).length; this.frames = [];
-    if (bad > 16) { if (this.scale > 0.75) { this.scale = Math.max(0.75, this.scale * 0.85); this.resize(); } else this.tired = true; }
+    if (bad > 16) { if (this.scale > 0.75) { this.scale = Math.max(0.75, this.scale * 0.85); this.resize(); } else { this.tired = true; this.thinSnow(); } }
+  }
+  // A slow device draws fewer flakes.
+  thinSnow() { this.snow.show((this.T?.snow ?? 0) * (this.tired || this.plain ? 0.45 : 1)); }
+  // Gusts and passing clouds, worked out once a frame. They only move numbers the shaders already use.
+  blow(dt) {
+    const T = this.T, gust = gustAt(this.clock), over = T.pass * cloudAt(this.clock);
+    sky.uRoll.value += dt * (0.002 + 0.004 * T.blow); this.ground.uBlown.value = (this.ground.uBlown.value - dt * (0.05 + 0.13 * T.blow * (0.6 + 0.5 * gust))) % 1; this.ground.uDrift.value = T.drift * (0.45 + 0.7 * gust);
+    this.sun.intensity = T.sun.power * (1 - over); sky.uDisc.value = T.disc * (1 - over * 0.8);
   }
   // `T` comes from conditions() in data/weather.js. A sky that is still changing skips
   // the reflections, which cost the most and hardly show.
@@ -65,9 +73,9 @@ export class World {
     // The light sits a little above the drawn sun so low light still reaches the ice.
     const le = Math.max(e, rad(13)); this.sun.position.set(Math.sin(a) * Math.cos(le), Math.sin(le), -Math.cos(a) * Math.cos(le)).multiplyScalar(28); this.sunDir.copy(this.sun.position); this.sun.position.add(this.sun.target.position);
     this.sun.color.set(T.sun.color); this.sun.intensity = T.sun.power; this.hemi.color.set(T.hemi.sky); this.hemi.groundColor.set(T.hemi.ground); this.hemi.intensity = T.hemi.power;
-    this.r.toneMappingExposure = T.exposure; this.scenery.apply(T); this.ground.uDrift.value = T.drift; this.ground.uAmb.value.set(T.mid).lerp(new THREE.Color(T.zenith), 0.45).multiplyScalar(0.42); this.ground.uSparkle.value = id === 'night' ? 0.5 : 1;
+    this.r.toneMappingExposure = T.exposure; this.scenery.apply(T); this.ground.uAmb.value.set(T.mid).lerp(new THREE.Color(T.zenith), 0.45).multiplyScalar(0.42); this.ground.uSparkle.value = id === 'night' ? 0.5 : 1;
     this.ground.light(id === 'night' ? 0.4 : id === 'morning' ? 0.75 : 1, new THREE.Color(T.mid).lerp(new THREE.Color(T.zenith), 0.4));
-    this.snow.show(T.snow); this.snow.visible = T.snow > 0; this.snow.userData.uSize.value = T.flake; this.setGust(T.gust); this.snow.userData.uCol.value.set(id === 'night' ? '#8ea4c4' : '#ffffff'); this.bits.uCol.value.set(id === 'night' ? '#8fa6b8' : '#e8f2f8');
+    this.thinSnow(); this.snow.visible = T.snow > 0; this.snow.userData.uSize.value = T.flake; this.setGust(T.gust); this.snow.userData.uCol.value.set(id === 'night' ? '#8ea4c4' : '#ffffff'); this.bits.uCol.value.set(id === 'night' ? '#8fa6b8' : '#e8f2f8');
     this.head.intensity = T.headlamp * 9; this.shanty.apply(T, id); this.lamps(); this.rod.lineMat.color.set(id === 'night' ? '#9fb2c2' : '#27303a'); this.second.line.material.color.copy(this.rod.lineMat.color);
     if (moving) return; if (this.plain) { this.hemi.intensity *= 1.35; return; }     // no reflections: more light from the sky instead
     boot.mark('drawing the reflections');
@@ -90,7 +98,7 @@ export class World {
   // g: snapshot of the game this frame
   update(dt, g) {
     this.clock += dt; sky.uTime.value = this.clock; const t = this.clock, cam = this.cam;
-    this.scenery.update(dt, t); if (this.shanty.root.visible) this.shanty.update(t); this.ground.update(dt, t); this.bits.update(dt); this.breath.update(dt); this.snow.userData.uT.value = t;
+    this.blow(dt); this.scenery.update(dt, t); if (this.shanty.root.visible) this.shanty.update(t); this.ground.update(dt, t); this.bits.update(dt); this.breath.update(dt); this.snow.userData.uT.value = t;
     const k = 1 - Math.exp(-dt * 2.6); this.stand += ((g.standing || g.running ? 1 : 0) - this.stand) * k;
     // Camera: seated on the bucket or standing over the auger
     // `aim` is where the finger asks for. `look` closes on it fast enough to feel

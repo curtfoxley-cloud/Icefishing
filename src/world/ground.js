@@ -98,11 +98,11 @@ export function makeGround() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const uNoise = { value: noise }, uDrift = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() }, uBare = { value: 0 };
+  const uNoise = { value: noise }, uDrift = { value: 0 }, uBlown = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() }, uBare = { value: 0 };
   const snow = atmo(new THREE.MeshLambertMaterial({ color: '#f3f6fa' })   /* covers most of the screen: keep it cheap */, sh => {
-    Object.assign(sh.uniforms, { uNoise, uDrift, uSparkle, uAmb, uOff, uBare });
+    Object.assign(sh.uniforms, { uNoise, uDrift, uBlown, uSparkle, uAmb, uOff, uBare });
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uSparkle,uBare;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
+      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uBlown,uSparkle,uBare;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
       .replace('#include <normal_fragment_maps>', `
         float gd=length(vWp-cameraPosition);
         vec2 p=vWp.xz+uOff; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
@@ -120,8 +120,8 @@ export function makeGround() {
                 outgoingLight+=sp*uSparkle*reflectedLight.directDiffuse*3.2; }
         outgoingLight+=diffuseColor.rgb*uAmb;
         if(uDrift>.1&&gd>3.){
-          float dr=texture2D(uNoise,vec2(p.x*.035-uTime*.19,p.y*.16)).b*(.35+.4*n2b.b);
-          outgoingLight=mix(outgoingLight,outgoingLight*1.2+.035,uDrift*smoothstep(.2,.42,dr)*smoothstep(3.,20.,gd));
+          float dr=texture2D(uNoise,vec2(p.x*.035+uBlown,p.y*.16)).b*(.35+.4*n2b.b);
+          outgoingLight=mix(outgoingLight,outgoingLight*(.9+.38*smoothstep(.2,.42,dr))+.035*smoothstep(.2,.42,dr),uDrift*smoothstep(3.,14.,gd));
         }
         #include <opaque_fragment>`);
   });
@@ -187,7 +187,7 @@ export function makeGround() {
     },
     // Pack the snow flat, or let it drift again.
     setFlat(on) { if (waves === (on ? 0 : 1)) return; waves = on ? 0 : 1; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, i < A ? 0 : snowHeight(x, z) * (Math.hypot(x, z + 1.62) > 200 ? 0 : 1)); } p.needsUpdate = true; geo.computeVertexNormals(); },
-    group, uDrift, uSparkle, uAmb, uOff, uBare, setSlush, setFloat,
+    group, uDrift, uBlown, uSparkle, uAmb, uOff, uBare, setSlush, setFloat,
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },
     ripple(a) { uRip.value = Math.max(uRip.value, a); },
