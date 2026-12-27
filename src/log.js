@@ -1,4 +1,4 @@
-import { placeOf, standing, tally } from './data/limits.js';
+import { standing, tally } from './data/limits.js';
 import { SPECIES } from './data/species.js';
 import { LAKES } from './data/lakes.js';
 import { TIMES } from './data/times.js';
@@ -14,7 +14,7 @@ import { clamp } from './sim/rng.js';
 //   fish  { id, length, weight, lake, spot, time, down, fate, why }. `why` is the reason in plain
 //         words, saved here so that a later change to the rules can't rewrite an old page
 //   limits  how the day's limits stood when it ended, from standing() in data/limits.js. It is saved for
-//         the same reason as `why`
+//         the same reason as `why`. `sums` is 2 when a lake's own limit counts only its own fish
 //   more  { lake: { n, kept, best: [id, length] } }: fish from this page that are now only counted
 // cut     true once whole pages had to go
 //
@@ -37,7 +37,9 @@ export function tidyLog(s) {
     const o = EVENTS.includes(p.event) ? { event: p.event, year: Math.round(num(p.year, 9999)) } : { day: Math.max(1, Math.round(num(p.day, 1e6))) }; if (num(p.on, 1e14)) o.on = p.on;
     o.sky = list(p.sky).filter(w => known(TIMES, w.time) && str(w.says, 40)).slice(-12).map(w => ({ time: w.time, says: str(w.says, 40) })); o.fish = list(p.fish).map(tidyFish).filter(Boolean);
     for (const [lake, m] of Object.entries(p.more ?? {})) if (known(LAKES, lake) && m && num(m.n, 1e5) && known(SPECIES, m.best?.[0]) && num(m.best[1], 99)) (o.more ??= {})[lake] = { n: Math.round(num(m.n, 1e5)), kept: Math.round(num(m.kept, 1e5)), best: [m.best[0], num(m.best[1], 99)] };
-    const limits = list(p.limits).slice(0, 20).map(g => ({ who: str(g.who, 40), rows: list(g.rows).filter(r => str(r.name, 40)).slice(0, 20).map(r => ({ name: str(r.name, 40), had: Math.round(num(r.had, 1e4)), n: Math.round(num(r.n, 1e4)) })) })).filter(g => g.rows.length); if (limits.length) o.limits = limits;
+    const limits = list(p.limits).slice(0, 20).map(g => ({ who: str(g.who, 40), rows: list(g.rows).filter(r => str(r.name, 40)).slice(0, 20).map(r => ({ name: str(r.name, 40), had: Math.round(num(r.had, 1e4)), n: Math.round(num(r.n, 1e4)) })) })).filter(g => g.rows.length); if (p.sums === 2 && limits.length) { o.limits = limits; o.sums = 2; }
+    // Version 0.11.25 counted every fish toward every lake. Count those pages again.
+    else if (limits.length && !p.more) { const l = plain(standing(o.fish.filter(f => KEPT.includes(f.fate)))); if (l.length) { o.limits = l; o.sums = 2; } }
     if (o.fish.length || o.more) s.log.pages.push(o);
   }
   return s;
@@ -59,7 +61,7 @@ export function fold(log, max = HOLD) {
   if (log.pages.length > max.pages) { log.pages.splice(0, log.pages.length - max.pages); log.cut = true; }
   return log;
 }
-export function carried(log) { const L = fold(structuredClone(log), CARRY); for (const p of L.pages) if (!p.fish.length) delete p.limits; return L; }
+export function carried(log) { const L = fold(structuredClone(log), CARRY); for (const p of L.pages) if (!p.fish.length) { delete p.limits; delete p.sums; } return L; }
 
 const isPage = (p, w) => (w.event ? p.event === w.event && p.year === w.year : !p.event && p.day === w.day);
 export const pageOf = (log, w) => log.pages.findLast(p => isPage(p, w));
@@ -73,12 +75,10 @@ export function write(s, w, f, { lake, spot, time, says, down, act, why }) {
   if (LAKES[lake].spots.some(q => q.id === spot)) e.spot = spot; if (down) e.down = down; if (why) e.why = why.replace(/(\. It)? goes back$/, '').replace(/\. Turn it in.*$/, '');
   p.fish.push(e); fold(L); return e;
 }
-// The places a page went to, newest first. The harbor has its own rules, so it counts as a place.
-export const placesOn = p => [...new Set(p.fish.map(f => placeOf(f.lake, f.spot)).reverse())];
-// How the limits stand on every place you fished today, and on any others in `also`
-export const today = (s, also = []) => standing([...also, ...placesOn(pageOf(s.log, { day: s.keep.day.n }) ?? { fish: [] }), ...s.keep.day.kept.map(f => f.lake).reverse()], s.keep.day.kept);
+export const today = s => standing(s.keep.day.kept);
+const plain = l => l.map(g => ({ who: g.who, rows: g.rows.map(({ name, had, n }) => ({ name, had, n })) }));
 // The day is over. Save how its limits came out on its page.
-export function closeDay(s) { const p = pageOf(s.log, { day: s.keep.day.n }), l = today(s); if (p && l.length) p.limits = l.map(g => ({ who: g.who, rows: g.rows.map(({ name, had, n }) => ({ name, had, n })) })); }
+export function closeDay(s) { const p = pageOf(s.log, { day: s.keep.day.n }), l = today(s); if (p && l.length) { p.limits = plain(l); p.sums = 2; } }
 // What happened on each lake of a page, newest first: { lake, says }
 export function lakesOn(p) {
   const ids = [...new Set([...p.fish.map(f => f.lake).reverse(), ...Object.keys(p.more ?? {})])];

@@ -1,13 +1,14 @@
-import { placeOf } from './data/limits.js';
 import { LAKES, spotOf } from './data/lakes.js';
 import { SKIES } from './data/perch.js';
 import { SPECIES } from './data/species.js';
 import { reading } from './data/weather.js';
 import { Rules } from './event/contest.js';
 import { h } from './event/screens.js';
+import { pack } from './carry.js';
 import { fateOf, lakesIn, lakesOn, logged, pageOf, skyOf, titleOf, today, write } from './log.js';
+import { asText, countOf, dateOf, limitsOf, moreOf } from './logtext.js';
 import { canSave } from './save.js';
-import { inches, pounds } from './ui.js';
+import { inches, pounds } from './size.js';
 
 // The log page of the journal, and the writing of it. Mixed into Game.
 const $ = id => document.getElementById(id), SHOW = 60;          // fish to put on the screen at a time
@@ -21,12 +22,23 @@ export const Logbook = {
     this.line = write(this.store, this.logPage, f, { lake: this.lake.id, spot: this.spot.id, time: this.time, says: this.perch ? SKIES[this.perch.sky] : reading(this.time, this.airNow, this.free ? this.mild : 0), down: Math.round(this.caughtAt), act: v.act, why: v.ok ? '' : v.why });
   },
   drawLog() {
+    // The button has a row of its own. Left and right on the lake list change the lake, so a controller could not get past it
     const L = this.store.log, ids = lakesIn(L); this.logLake = ''; this.logMax = SHOW;
     const pick = h('select', { 'aria-label': 'Lake' }, h('option', { value: '' }, 'All lakes'), ids.map(id => h('option', { value: id }, LAKES[id].name))); pick.value = this.logLake;
     // The controller and the arrow keys send `input`, and so does a finger
     pick.addEventListener('input', () => { this.logLake = pick.value; this.logMax = SHOW; this.drawPages(); });
-    $('log').replaceChildren(...(ids.length > 1 ? [h('label', null, 'Show', pick)] : []), h('div')); this.drawPages();
+    this.logSay = h('p.dim', { role: 'status' });
+    $('log').replaceChildren(...[ids.length > 1 && h('label', null, 'Show', pick), h('div.tools', null, h('button', { on: () => this.saveText() }, 'Save as a text file'), this.logSay), h('div')].filter(Boolean)); this.drawPages();
   },
+  // Save the log where other apps can reach it. The Android app asks where to put it. Elsewhere it is
+  // a download. The Android app and the Steam Deck app call textSaved() when they know how it went.
+  saveText() {
+    const d = new Date(), name = `icebound-log-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}.txt`, text = asText(this.store, pack(this.store));
+    if (window.IceApp?.saveText) { this.logSay.textContent = ''; return window.IceApp.saveText(name, text); }
+    const url = URL.createObjectURL(new Blob([text], { type: 'text/plain;charset=utf-8' })); h('a', { href: url, download: name }).click(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+    this.logSay.textContent = `Look for ${name} in your downloads.`;
+  },
+  textSaved(ok, name) { if (this.logSay) this.logSay.textContent = ok ? (name ? `Saved ${name} in your Downloads folder.` : 'Saved.') : 'The file did not save. Try again, or pick another place.'; },
   drawPages() {
     const L = this.store.log, lake = this.logLake, now = this.logPage, cur = pageOf(L, now) ?? { ...now, sky: [], fish: [] }, out = []; let room = this.logMax, rest = false;
     for (const p of [cur, ...L.pages.filter(p => p !== cur).reverse()]) {
@@ -38,17 +50,17 @@ export const Logbook = {
     $('log').lastChild.replaceChildren(...[!canSave() && h('p.warn', null, 'This copy of the game can’t save right now. These pages will be gone when you close it.'), ...out, older, end && h('p.dim', null, end)].filter(Boolean));
   },
   logDay(p, fish, more, cur) {
-    const date = !p.event && p.on && new Date(p.on).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }), sky = skyOf(p);
-    return h('section', null, h('h3', null, titleOf(p), h('small', null, cur && !p.event ? 'Today' : date || '')), sky && h('p.dim', null, sky), !p.event && this.dayTop(p, cur),
-      fish.map((f, i) => [f.lake !== fish[i - 1]?.lake && h('h4', null, LAKES[f.lake].name), this.logLine(f, p)]).flat(), more.map(([id, m]) => h('p.more', null, `${LAKES[id].name}: ${fish.length ? `${m.n} more` : m.n} fish, ${m.kept} kept. The longest was a ${inches(m.best[1])} ${SPECIES[m.best[0]].name.toLowerCase()}.`)));
+    const date = dateOf(p), sky = skyOf(p);
+    return h('section', null, h('h3', null, titleOf(p), h('small', null, cur && !p.event ? 'Today' : date)), sky && h('p.dim', null, sky), !p.event && this.dayTop(p, cur),
+      fish.map((f, i) => [f.lake !== fish[i - 1]?.lake && h('h4', null, LAKES[f.lake].name), this.logLine(f, p)]).flat(), more.map(([id, m]) => h('p.more', null, moreOf(id, m, fish.length))));
   },
   // The whole day at a glance: each lake, then the statewide limits, then each lake's own. An old page
   // shows the limits as they were saved when that day ended.
   dayTop(p, cur) {
-    const lakes = lakesOn(p), limits = cur ? today(this.store, [placeOf(this.lake.id, this.spot.id)]) : p.limits ?? [], table = rows => h('table.day', null, rows.map(([a, b]) => h('tr', null, h('th', null, a), h('td', null, b))));
+    const lakes = lakesOn(p), limits = cur ? today(this.store) : p.limits ?? [], table = rows => h('table.day', null, rows.map(([a, b]) => h('tr', null, h('th', null, a), h('td', null, b))));
     return [lakes.length ? table(lakes.map(l => [LAKES[l.lake].name, l.says])) : h('p.more', null, 'No fish yet today.'),
-      ...limits.flatMap(g => [h('h4', null, g.who ? `${g.who}’s own limits` : 'Statewide limits'), table(g.rows.map(r => [r.name, `${r.had > r.n ? `${r.had} kept. The limit is ${r.n}` : `${r.had} of ${r.n} kept`}${!cur ? '' : r.left ? `, ${r.left} left${r.but ? ` (${r.but})` : ''}` : r.had > r.n ? '' : '. Limit reached'}`]))]),
-      cur && h('p.dim', null, limits.length ? 'Fish from every lake count toward each limit. A lake’s own limit is the one that holds on that lake.' : 'You kept nothing so far today, so every limit is whole.')].filter(Boolean);
+      ...limits.flatMap(g => [h('h4', null, limitsOf(g)), table(g.rows.map(r => [r.name, countOf(r, cur)]))]),
+      cur && h('p.dim', null, limits.length ? 'Statewide limits count the fish you kept on every lake. A lake’s own limits count only the fish you kept there.' : 'You kept nothing so far today, so every limit is whole.')].filter(Boolean);
   },
   logLine(f, p) {
     const spot = f.spot && spotOf(f.lake, f.spot)?.name, tell = h('span.tell', { hidden: true }, [f.weight && pounds(f.weight), f.down && `${f.down} ft down`].filter(Boolean).join(', '));

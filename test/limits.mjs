@@ -25,6 +25,12 @@ const cases = [
 ];
 for (const [lake, id, len, pail, ok] of cases) assert.equal(judge(lake, f(id, len), pail).ok, ok, `${lake} ${id} ${len}, ${pail.length} in the pail`);
 assert.equal(judge('superior', f('steelhead', 24, { wild: true }), []).ok, false); assert.equal(judge('superior', f('steelhead', 24, { wild: false }), []).ok, true);
+// Which lakes count toward which limit
+{ const on = (lake, n, id, length) => many(n, id, length).map(k => ({ ...k, lake })), ok = (lake, id, len, pail) => judge(lake, f(id, len), pail).ok;
+  assert(ok('vermilion', 'pike', 24, on('lotw', 2, 'pike', 24)), 'two pike from Lake of the Woods leave Vermilion whole'); assert(!ok('vermilion', 'pike', 24, on('fish', 2, 'pike', 24)), 'one limit for the northeast zone'); assert(ok('gull', 'pike', 24, on('fish', 2, 'pike', 24)), 'Gull has its own'); assert(!ok('gull', 'pike', 24, on('gull', 2, 'pike', 24)));
+  assert.equal(judge('gull', f('pike', 24), [...on('minnetonka', 7, 'pike', 20), ...on('red', 3, 'pike', 24)]).why, 'Daily limit reached: 10 pike statewide. It goes back'); assert(ok('leech', 'pike', 28, on('millelacs', 2, 'pike', 28)), 'size caps stay in their zone');
+  assert(ok('millelacs', 'perch', 9, on('gull', 15, 'perch', 9))); assert(!ok('millelacs', 'perch', 9, on('gull', 20, 'perch', 9))); assert(!ok('gull', 'perch', 9, on('superior', 21, 'perch', 9))); assert(!ok('vermilion', 'walleye', 27, on('gull', 1, 'walleye', 22)), 'one over 20 across the state');
+  assert(!ok('gull', 'walleye', 15, [...on('red', 4, 'walleye', 15), ...on('vermilion', 2, 'walleye', 15)])); assert.equal(judge('vermilion', f('walleye', 15), on('gull', 5, 'walleye', 15)).why, '5 of 6 walleye and sauger kept today, statewide'); }
 // Both ends of every size rule, to the quarter inch the card shows, on every lake
 for (const place of [...Object.keys(LAKES), 'harbor']) for (const id of Object.keys(LAKES[place === 'harbor' ? 'superior' : place].fish)) {
   const r = ruleFor(place, id), ok = len => judge(place, f(id, len), []).ok, is = (len, want) => assert.equal(ok(len), want, `${place} ${id} at ${len}`); if (!r || r.shut) continue;

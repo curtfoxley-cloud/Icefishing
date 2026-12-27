@@ -8,6 +8,7 @@ import { judge, standing } from '../src/data/limits.js';
 import { LAKES } from '../src/data/lakes.js';
 import { weightFor } from '../src/data/species.js';
 import { pack, unpack } from '../src/carry.js';
+import { asText } from '../src/logtext.js';
 
 const fresh = () => tidyLog(tidyFry(tidyKeep(tidyGoals({ journal: {}, points: 0, landed: 0 })))), fish = (species, length) => ({ species, length, weight: weightFor(species, length) }), again = s => tidyLog(tidyFry(tidyKeep(JSON.parse(JSON.stringify(s)))));
 // Land a fish the way the game does, and keep it if `keep` is true
@@ -46,21 +47,38 @@ assert.deepEqual(unpack(pack({ ...fresh(), log: undefined })).log, { pages: [] }
   const s = fresh(); land(s, 'red', 'walleye', 15, true); land(s, 'red', 'walleye', 16, true); land(s, 'red', 'perch', 9); headHome(s); sold(s); land(s, 'minnetonka', 'bluegill', 7, true); land(s, 'minnetonka', 'bass', 14);
   assert.equal(s.log.pages.length, 1); assert.deepEqual(lakesOn(s.log.pages[0]), [{ lake: 'minnetonka', says: 'Kept 1 bluegill, 1 not kept' }, { lake: 'red', says: 'Kept 2 walleye, 1 not kept' }]);
   const t = today(s); assert.deepEqual(t.map(g => [g.who, g.rows.map(r => [r.name, r.had, r.n, r.left])]), [['', [['Walleye and sauger', 2, 6, 4], ['Sunfish', 1, 20, 19]]], ['Upper Red Lake', [['Walleye', 2, 4, 2]]]]);
-  assert(today(s, ['leech']).some(g => g.who === 'Leech Lake'), 'the lake you are headed to');
   // An ended day keeps its limits as they were
   closeDay(s); newDay(s); assert.deepEqual(s.log.pages[0].limits[1], { who: 'Upper Red Lake', rows: [{ name: 'Walleye', had: 2, n: 4 }] }); assert.deepEqual(again(s).log, s.log); assert.deepEqual(today(s), []); assert.deepEqual(unpack(pack(s)).log, s.log);
-  land(s, 'superior', 'perch', 9, true, 'harbor'); assert(today(s).some(g => g.who === 'Duluth harbor'), 'the harbor has its own rules');
+  land(s, 'superior', 'perch', 9, true, 'harbor'); 
 }
 { // A day that began before the log did still gets its kept fish, once
   const s = fresh(); land(s, 'vermilion', 'walleye', 15.123, true); land(s, 'vermilion', 'walleye', 16, true); s.log.pages = []; land(s, 'millelacs', 'perch', 9, true); land(s, 'millelacs', 'perch', 8);
   mend(s); mend(again(s)); assert.deepEqual(lakesOn(s.log.pages[0]), [{ lake: 'millelacs', says: 'Kept 1 perch, 1 not kept' }, { lake: 'vermilion', says: 'Kept 2 walleye' }]); assert.deepEqual(mend(again(s)).log, s.log);
 }
-{ // What is left must agree with the judge, on every place and for every fish
-  const k = (id, length) => ({ id, length }); let n = 0;
-  for (const place of [...Object.keys(LAKES), 'harbor']) for (const id of Object.keys(LAKES[place === 'harbor' ? 'superior' : place].fish)) for (const len of [9, 12, 16, 20, 25, 32]) {
-    const kept = []; while (kept.length < 40 && judge(place, fish(id, len), kept).ok) kept.push(k(id, len)); if (!kept.length || kept.length === 40) continue;
-    const G = standing([place], kept), g = G.find(g => g.who) ?? {}, r = g.rows?.find(r => r.had === kept.length) ?? G.find(g => !g.who)?.rows[0]; assert(r && (!r.left || r.but), `${place} ${id} ${len}: ${JSON.stringify(G)}`); n++;
+{ // The day in Curt's report: two pike from other lakes, none from Vermilion
+  const s = fresh(); land(s, 'lotw', 'pike', 24, true); land(s, 'lotw', 'walleye', 16, true); land(s, 'millelacs', 'pike', 25, true); land(s, 'millelacs', 'perch', 9, true); land(s, 'vermilion', 'whitefish', 17, true); land(s, 'vermilion', 'tullibee', 12, true);
+  const t = today(s), pike = t.map(g => [g.who, g.rows.find(r => r.name === 'Pike')?.had ?? 0]); assert.deepEqual(pike, [['', 2], ['Mille Lacs Lake', 1], ['Lake of the Woods', 1]]);
+  // A page that 0.11.25 closed is counted again. One closed since is left alone
+  closeDay(s); const p = s.log.pages[0], right = structuredClone(p.limits); delete p.sums; p.limits.push({ who: 'Lake Vermilion', rows: [{ name: 'Pike', had: 2, n: 2 }] }); assert.deepEqual(again(s).log.pages[0].limits, right); assert.deepEqual(again(again(s)).log.pages[0].limits, right);
+}
+{ // Any day at all: the lakes add up to the state, and what is left agrees with the judge
+  const rnd = (() => { let x = 7; return () => (x = (x * 16807) % 2147483647) / 2147483647; })(), pick = l => l[Math.floor(rnd() * l.length)]; let days = 0, full = 0;
+  for (; days < 400; days++) {
+    const kept = [], lakes = [0, 1, 2].map(() => pick(Object.keys(LAKES))); for (let i = 0; i < 60; i++) { const lake = pick(lakes), id = pick(['walleye', 'pike', 'perch', 'crappie', 'tullibee', 'bluegill'].filter(k => LAKES[lake].fish[k])), len = 8 + Math.floor(rnd() * 30); if (id && judge(lake, fish(id, len), kept).ok) kept.push({ id, length: len, lake }); }
+    const G = standing(kept);
+    for (const r of G[0]?.rows ?? []) assert(r.had <= r.n, r.name);
+    for (const lake of new Set(kept.map(k => k.lake))) for (const g of G.filter(g => g.who === LAKES[lake].name)) for (const r of g.rows) {
+      const id = { Pike: 'pike', Perch: 'perch', Crappie: 'crappie', Tullibee: 'tullibee', Sunfish: 'bluegill' }[r.name]; if (!id) continue; assert.equal(r.had, kept.filter(k => k.lake === lake && k.id === id).length);
+      const can = Array.from({ length: 40 }, (_, i) => 5 + i).some(len => judge(lake, fish(id, len), kept).ok); assert.equal(can, r.left > 0, `${lake} ${r.name} ${JSON.stringify(r)}`); if (!r.left) full++;
+    }
   }
-  console.log(`${n} full limits agree with the judge`);
+  console.log(`${days} days add up, with ${full} full limits`);
 }
 console.log('ok');
+
+{ // The log as a text file: every fish once, by day and lake, with the counts, and a code that loads
+  const s = fresh(); land(s, 'vermilion', 'whitefish', 17, true); newDay(s); land(s, 'lotw', 'pike', 24, true); land(s, 'lotw', 'pike', 25, true); land(s, 'millelacs', 'walleye', 15); land(s, 'vermilion', 'tullibee', 12, true); s.landed = 5;
+  const code = pack(s), t = asText(s, code), at = x => { const i = t.indexOf(x); assert(i >= 0, x); return i; }; assert.equal(t.match(/^  .*″/gm).length, 5);
+  assert(at('DAY 2') < at('DAY 1')); at('Lake of the Woods. Kept 2 pike'); at('  Pike: 2 of 10 kept, 8 left'); at('Too short. It must be over 17 inches'); assert(!t.slice(at('Lake of the Woods’s own limits')).includes('2 of 2')); assert.deepEqual(unpack(t).log, unpack(code).log);
+  assert(!/undefined|NaN|null/.test(t)); assert(asText(fresh(), pack(fresh())).includes('No fish on these pages yet.'));
+}

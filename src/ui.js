@@ -9,9 +9,9 @@ import { LURES, favorite, rigName } from './data/lures.js';
 import { BAITS } from './data/bait.js';
 import { MAP_SVG, spotOnMap } from './map.js';
 import { clamp } from './sim/rng.js';
+import { inches, pounds } from './size.js';
 const $ = id => document.getElementById(id);
-export const inches = n => { const q = Math.round(n * 4), w = q >> 2, f = ['', '¼', '½', '¾'][q & 3]; return `${w}${f}″`; };
-export const pounds = w => { const oz = Math.max(1, Math.round(w * 16)); return oz < 16 ? `${oz} oz` : `${oz >> 4} lb${oz & 15 ? ` ${oz & 15} oz` : ''}`; };
+export { inches, pounds };
 
 const NAMES = { touch: { act: 'Tap', reel: 'Reel', rod: 'Drag up and down on the right side' }, pad: { act: 'Press A', reel: 'X', rod: 'Push the right stick up' }, keys: { act: 'Press Space', reel: 'R', rod: 'Drag the mouse up, or hold W' } };
 export class UI {
