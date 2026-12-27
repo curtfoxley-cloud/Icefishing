@@ -144,7 +144,7 @@ export function fold(g) {
 const tex = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
 
 // A picture of lights, laid over a painted shore and only bright after dark.
-const overlay = (group, lit) => (geo, cv, from) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.position.copy(from.position); m.rotation.copy(from.rotation); m.renderOrder = from.renderOrder + 0.0005; lit.push(m); group.add(m); };
+const overlay = (group, lit) => (geo, cv, from) => { const m = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ map: tex(cv), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, opacity: 0 })); m.position.copy(from.position); m.rotation.copy(from.rotation); m.renderOrder = from.renderOrder + 0.0005; lit.push(m); group.add(m); return m; };
 
 // The painted shore all the way round a lake. It is made once for each lake, and every
 // spot stands in its own place inside it.
@@ -156,7 +156,7 @@ function makeShore(look, glowTex) {
     far.position.y = shore.y; far.renderOrder = -9; group.add(far); if (lc) lights(geo, lc, far);
   } else pines();
   if (look.shore === 'duluth') {
-    const addGlow = (to, x, y, z, size, color) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(size); m.renderOrder = -7.95; beacons.push(m); to.add(m); };
+    const addGlow = (to, x, y, z, size, color) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(size); m.renderOrder = -7.95; beacons.push(m); to.add(m); return m; };
     fold(piers = buildDuluth({ group, tex, backdropMat, lights, atmo, addGlow }));
     // Open water, where the ice ends. Its edge is ragged and full of floes.
     const p = [], ix = [], N = 220; for (let i = 0; i <= N; i++) { const az = 2.2 + i / N * (Math.PI * 2 - 3.95), e = Math.min(1, Math.min(i, N - i) / 26), r = 50 + 800 * (1 - e) ** 2 + 5 * Math.sin(i * 0.31) + 3 * Math.sin(i * 0.93) + rng.range(-1, 2); p.push(Math.sin(az) * r, 0.34, -Math.cos(az) * r, Math.sin(az) * 1480, 0.34, -Math.cos(az) * 1480); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
@@ -175,17 +175,17 @@ function makeShore(look, glowTex) {
     group,
     // Stand somewhere else on the lake. `off` is [bearing, share of the way to that shore], and
     // `rise` makes the land higher or lower, so it looks nearer or farther off.
-    stand(view, off, rise) { group.rotation.y = view; group.scale.y = rise; const d = off[1] * (shore?.r ?? 900), a = THREE.MathUtils.degToRad(off[0]); group.position.set(-Math.sin(a) * d, 0, Math.cos(a) * d); },
+    stand(view, off, rise) { group.rotation.y = view; group.scale.y = rise; for (const m of lit) m.userData.away = rise < 1; const d = off[1] * (shore?.r ?? 900), a = THREE.MathUtils.degToRad(off[0]); group.position.set(-Math.sin(a) * d, 0, Math.cos(a) * d); },
     // From the harbor everything trades sides: the bridge is the same, the piers and the open lake are behind it.
     inside(on) { group.scale.x = on ? -1 : 1; for (const o of [piers, sea, steam]) if (o) o.visible = !on; },
     apply(T) {
-      light(lit, T); for (const m of beacons) { m.material.opacity = (T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0) * (1 - T.veil * 0.75); m.visible = m.material.opacity > 0; }
+      light(lit, T); for (const m of beacons) { m.material.opacity = m.userData.night ? T.lantern * (0.3 + 0.6 * T.veil) : (T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0) * (1 - T.veil * 0.75); m.visible = m.material.opacity > 0; }
       if (sea) sea.material.color.set(T.mid).multiplyScalar(T.lantern ? 0.35 : 0.42).lerp(new THREE.Color('#0b2c40'), 0.55); if (steam) steam.material.color.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.05 : 0.6);
     },
     update(t) { if (steam) steam.material.map.offset.x = t * 0.004; }
   };
 }
-const light = (lit, T) => { for (const m of lit) { m.material.opacity = (T.lantern ? 1 : T.windows > 0.3 ? 0.35 : 0) * (1 - T.veil * 0.9); m.visible = m.material.opacity > 0; } };
+const light = (lit, T) => { for (const m of lit) { m.material.opacity = (T.lantern ? 1 : T.windows > 0.3 && !m.userData.night ? 0.35 : 0) * (1 - T.veil * 0.9); m.visible = m.material.opacity > 0 && !(m.userData.night && m.userData.away); } };          // no glow on the ice from far down the shore
 
 // What stands around one spot: islands, near shores, landmarks, neighbors, and what sticks
 // out of the ice. `look` is the lake's own look with the spot's `scene` laid over it. Bearings
