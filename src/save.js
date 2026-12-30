@@ -23,6 +23,8 @@ export function load() {
   if (!s.journal && s.bests) for (const [id, b] of Object.entries(s.bests)) if (SPECIES[id]) { const e = out.journal[id] = emptyEntry(), n = stars(id, b.length); e.count = 1; e.sizes[n - 1] = true; e.best = { length: b.length, weight: b.weight, time: b.time }; out.points += 100; }
   out.month = monthOf(out); delete out.bests; delete out.spot; return tidyThief(mend(tidyLog(tidyFry(tidyKeep(tidyGoals(out))))));
 }
+// The plainest scene to open on. The app asks for it after a start that failed. The journal, points and gear stay.
+export function plainTrip(s) { Object.assign(s, { lake: base.lake, time: base.time, mode: base.mode, month: 'jan', spots: {} }); s.settings.view = base.settings.view; }
 let ok = true;
 export const canSave = () => ok;
 export function save(s) { try { box.setItem(KEY, JSON.stringify(s)); ok = true; } catch { ok = false; /* storage is off or full: play on without it, and the log says so */ } }
