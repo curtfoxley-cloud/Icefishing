@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { atmo, sky } from './atmo.js';
+import { atmo, sky, WIND_GLSL } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 
 export const HOLE_R = 0.15, WINDOW_R = 1.02;
@@ -83,15 +83,15 @@ export function makeGround() {
     // Low sun: the snow toward it shines through, and the crests glitter in a path. High sun throws
     // the shadows of the clouds, which slide over the lake. Both only change the sun's own light, so
     // shaded snow stays dark. They change slowly, so they are worked out per vertex.
-    sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform sampler2D uNoise;uniform vec2 uOff;varying vec2 vLit;\nvoid main() {').replace('#include <project_vertex>', `#include <project_vertex>
+    sh.vertexShader = sh.vertexShader.replace('void main() {', `uniform sampler2D uNoise;uniform vec2 uOff;varying vec2 vLit;${WIND_GLSL}\nvoid main() {`).replace('#include <project_vertex>', `#include <project_vertex>
       vec3 vd=vWp-cameraPosition; float gv=length(vd), to=max(dot(normalize(vd.xz+1e-4),normalize(uSun.xz+1e-4)),0.);
       vLit=vec2((1.-smoothstep(.1,.5,uSun.y))*pow(to,12.)*smoothstep(1.5,9.,gv)*(1.-smoothstep(150.,300.,gv)),
-        uDisc>.05&&uSun.y>.2&&uStars<.01?min(uCloud,.6)*.62*smoothstep(.5,.68,texture2D(uNoise,(vWp.xz+uOff)*.0034+uRoll*vec2(.9,.35)).b):0.);`);
+        uDisc>.05&&uSun.y>.2&&uStars<.01?min(uCloud,.6)*.62*smoothstep(.5,.68,texture2D(uNoise,(vWp.xz+uOff)*.0034-uRoll*WIND).b):0.);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uBlown,uSparkle,uBare,uBlack,uWet;uniform vec3 uGlow;varying vec2 vLit;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
+      .replace('void main() {', `uniform sampler2D uNoise;uniform float uDrift,uBlown,uSparkle,uBare,uBlack,uWet;uniform vec3 uGlow;varying vec2 vLit;uniform vec3 uAmb;uniform vec2 uOff;${WIND_GLSL}\nvoid main() {`)
       .replace('#include <normal_fragment_maps>', `
         float gd=length(vWp-cameraPosition);
-        vec2 p=vWp.xz+uOff; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
+        vec2 p=vWp.xz+uOff, pw=vec2(dot(p,WIND),p.y*WIND.x-p.x*WIND.y); vec2 sas=pw*vec2(.57,1.53);      // along the wind and across it: ridges and blown snow run with it
         vec4 n1=vec4(.502,.502,.5,0.); if(gd<30.) n1=texture2D(uNoise,p*.55); vec4 n2b=texture2D(uNoise,sas*.13),n3=texture2D(uNoise,sas*.021+.3);
         vec2 sl=(n1.rg-.502)*.42*exp(-gd*.07)+(n2b.rg-.502)*.34*exp(-gd*.02)+(n3.rg-.502)*.3;
         normal=normalize(normal+(viewMatrix*vec4(-sl.x,0.,-sl.y,0.)).xyz);
@@ -110,7 +110,7 @@ export function makeGround() {
         outgoingLight+=reflectedLight.directDiffuse*(uGlow*vLit.x*(.3+1.9*smoothstep(.5,.72,n2b.b*.6+n1.b*.4))-vLit.y);
         outgoingLight+=diffuseColor.rgb*uAmb;
         if(uDrift>.1&&gd>3.){
-          float dr=texture2D(uNoise,vec2(p.x*.035+uBlown,p.y*.16)).b*(.35+.4*n2b.b);
+          float dr=texture2D(uNoise,vec2(pw.x*.035+uBlown,pw.y*.16)).b*(.35+.4*n2b.b);
           outgoingLight=mix(outgoingLight,outgoingLight*(.9+.38*smoothstep(.2,.42,dr))+.035*smoothstep(.2,.42,dr),uDrift*smoothstep(3.,14.,gd));
         }
         #include <opaque_fragment>`);
