@@ -14,6 +14,14 @@ const $ = id => document.getElementById(id);
 export { inches, pounds };
 
 const NAMES = { touch: { act: 'Tap', reel: 'Reel', rod: 'Drag up and down on the right side' }, pad: { act: 'Press A', reel: 'X', rod: 'Push the right stick up' }, keys: { act: 'Press Space', reel: 'R', rod: 'Drag the mouse up, or hold W' } };
+// What the line is doing, and what to do about it. Fight.call picks one.
+const CALLS = {
+  good: { z: 'good', say: 'Good' }, slack: { z: 'slack', say: 'Slack. Reel', hand: 'Slack. Pull' }, taking: { z: 'slip' },
+  stiff: { z: 'good', say: 'Drag too tight. Loosen it', hand: 'Grip too tight. Loosen it' },
+  slipping: { z: 'slip', say: 'Drag slipping. Tighten it', hand: 'Line slipping. Grip it' }, locked: { z: 'hot', say: 'Spool locked. Stop reeling', hand: 'Too tight. Stop pulling' },
+  thumbed: { z: 'hot', say: 'Too tight. Lift your thumb', hand: 'Too tight. Stop squeezing' }, over: { z: 'hot', say: 'Too tight. Loosen the drag', hand: 'Too tight. Loosen your grip' }, hot: { z: 'hot', say: 'Too tight. Ease off' }
+};
+const FITS = { loose: 'Loose', good: 'Good', tight: 'Tight', over: 'Too tight' };
 export class UI {
   constructor() {
     this.trace = $('trace'); this.g = this.trace.getContext('2d'); this.hist = []; this.thumbs = {}; this.todo = []; this.soon = []; this.sayT = 0; this.cache = {};
@@ -63,10 +71,14 @@ export class UI {
     g.beginPath(); this.hist.forEach((v, i) => { const x = (135 - n + i) / 135 * (w - 9 * d); i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.6 * d; g.stroke();
     g.fillStyle = '#ff6a2b'; g.beginPath(); g.arc(w - 7 * d, y(lure.depth), 4.5 * d, 0, 7); g.fill();
   }
-  // `test` is what the line can take right now, so the whole bar moves with it.
-  tension(ten, drag, strain, test, charge) {
-    const pc = v => Math.min(100, v / test * 100); $('tfill').style.width = pc(ten) + '%'; $('tdrag').style.left = pc(drag) + '%';
-    const z = strain > 0.02 ? 'hot' : ten < 0.35 || charge ? 'slack' : 'good'; if (this.zone !== z) { this.zone = z; $('tens').dataset.z = z; } this.text('tword', z === 'hot' ? 'Too tight. Ease off' : z === 'slack' ? 'Slack. Reel' : 'Good');
+  // `test` is what the line can take right now, so the whole bar moves with it. The mark is where the
+  // drag lets go. A thumb on the spool pushes the mark along. `hand` is true for a tip-up, which has no reel.
+  tension(dt, F, drag, reel, hand) {
+    const pc = v => Math.min(100, v / F.test * 100), put = (e, k, v) => { if (e.dataset[k] !== v) e.dataset[k] = v; }, box = $('tens'); $('tfill').style.width = pc(F.tension) + '%'; $('tdrag').style.left = `min(${pc(F.held)}%, 100% - 9px)`;
+    // Bad news shows at once. Anything else stays long enough to read.
+    const c = F.call(reel), z = CALLS[c].z; this.callT = (this.callT ?? 0) - dt; if (c !== this.call && (z === 'hot' || this.callT <= 0)) { this.call = c; this.callT = 0.45; }
+    const now = CALLS[this.call]; put(box, 'z', now.z); this.text('tword', this.call === 'taking' ? `Taking line, ${Math.max(1, Math.round(F.took))} ft` : hand && now.hand || now.say);
+    const fit = F.fit(drag); put($('dragbox'), 'fit', fit); this.text('dragw', FITS[fit]); this.text('dragv', `${drag} lb`);
   }
   catch(f, R) {
     $('c-name').textContent = SPECIES[f.species].name; $('c-len').textContent = inches(f.length); $('c-wt').textContent = pounds(f.weight);

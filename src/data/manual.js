@@ -1,0 +1,53 @@
+import { DIFFICULTY } from '../sim/fishSim.js';
+
+// The manual in the menu. Each chapter is a list of short entries: a heading, a few plain
+// sentences, and sometimes a tension bar drawn as { line, drag, hot } in percent of what the line holds.
+// Words in braces, such as {reel}, turn into the player's own buttons from BUTTONS.
+export const BUTTONS = {
+  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
+  pad: { reel: 'X', out: 'LB', thumb: 'LB', act: 'A', set: 'Press A', rod: 'Use the right stick', drag: 'LT and RT', two: 'Press Y', view: 'the View button', lure: 'Press LT or RT' },
+  keys: { reel: 'R', out: 'F', thumb: 'F', act: 'Space', set: 'Press Space', rod: 'Drag the mouse, or hold W', drag: 'Q and E', two: 'Press G', view: 'T', lure: 'Press Q or E' }
+};
+export const MANUAL = {
+  basics: { name: 'Basics', items: [
+    ['Get a line down', 'Hold {act} to drill. Skim the slush, then drop your jig. It stops on the bottom. Reel up a foot or two, because most fish swim just above it.'],
+    ['Jig, then wait', '{rod} to lift the jig, and let it fall. Do that a few times. Then hold still. Most fish hit on the pause.'],
+    ['Set the hook', 'A nibble is a light tap. Hold still for it. A strike is a hard pull. {set}. Too soon or too late, and you miss.'],
+    ['Bring it up', 'Hold {reel} to reel. Stop when the fish runs. At the hole, use {act} to land it. A big fish that is still fresh will bolt, so tire it first.']
+  ] },
+  drag: { name: 'Drag', items: [
+    ['What drag does', 'Drag is how hard a fish must pull before your reel gives it line. Set it to 3 pounds, and the line slips out when the pull goes over 3. The line slips so that it doesn’t break. Change the drag with {drag} during a fight.'],
+    ['Read the bar', 'The blue is the pull on your line. The white mark is your drag. The red end is where the line starts to give. Keep the white mark out of the red.', { line: 40, drag: 45 }],
+    ['Too loose', 'The fish takes a lot of line and hardly tires. When the bar says the drag is slipping, tighten it.', { line: 15, drag: 15 }],
+    ['Too tight', 'A big fish runs, the drag can’t slip, and the line breaks. Loosen it.', { line: 88, drag: 93, hot: true }],
+    ['Let it run', 'Stop reeling when a fish runs. Reeling locks the spool, and then the drag can’t help you. A run is good for you. Every foot of line it pulls against the drag tires it.'],
+    ['Thumb the spool', 'Hold {thumb} in a fight to press your thumb on the spool. It adds 2½ pounds of drag while you hold it. The run gets shorter and the fish tires faster. Let go before the pull reaches the red.'],
+    ['Near the hole', 'A long line stretches and softens a run. A short line doesn’t. A good fish pulls harder in the last 9 feet, so loosen the drag a little as it comes up.'],
+    ['One good fight', 'Start near 3 pounds. Let it run. Tighten as it tires. Loosen a click or two near the hole. Perch and other small fish can’t pull that hard, so just reel them in.']
+  ] },
+  lures: { name: 'Lures', items: [
+    ['Change your lure', 'Reel all the way up. {lure}. Each fish has its favorite. Tiny jigs are for perch and panfish. Rattles and swimming minnows call bigger fish.'],
+    ['Bait box', 'Some lures take bait. Open the bait box while your line is up. New bait changes what bites.'],
+    ['Second rod', 'It fishes by itself in its own hole. When it gets a bite, grab it. {two}.'],
+    ['Make some noise', 'Four hard pops of a spoon can call a pike. After dark, pounding the bottom with a big lure can call an eelpout.']
+  ] },
+  finder: { name: 'Finder', items: [
+    ['Flasher', 'The top of the dial is the ice. Follow it clockwise to the bottom, which is brown. The thin white line is your lure. Colored bars are fish. Blue is weak, yellow is stronger, and red is strong.'],
+    ['Use it', 'Keep your lure just above the fish. If a bar moves up toward your lure, a fish came to look.'],
+    ['Underwater camera', 'Use {view} to change from the flasher to the camera. It shows the lure and any fish close by.'],
+    ['Weather and light', 'Weather and time of day change what bites. Walleye and crappie like it dim. Perch and bluegill like the sun. No weather is bad for every fish.']
+  ] },
+  flags: { name: 'Flag up', items: [
+    ['Four tip-ups', 'Sit by your bucket and watch. When a flag pops, run to it. The longer you take, the more line the fish has.'],
+    ['Fight by hand', 'A tip-up has no reel. You pull the line in with your hands. Your grip works like drag, and Squeeze works like a thumb on the spool.'],
+    ['Coffee', 'Dark roast makes you quick and shaky. Decaf does nothing. Kahlúa makes your arms strong and your feet wander.']
+  ] },
+  keeping: { name: 'Keeping', items: [
+    ['Keep it or let it go', 'Good eaters make a supper. A good supper pays more points on your next trip. Let the big ones go, and that lake gets better.'],
+    ['Limits', 'The card tells you if you may keep a fish. Some limits count every lake you fished that day. Tap Rules to see them all.'],
+    ['Start a new day', 'Your limits start over when you sleep. Tap See your day on the main menu.'],
+    ['Easygoing or Old Timer', 'In Easygoing, a hooked fish rarely gets off. Old Timer fish run twice, swim at you, and dive at the hole. The hook can tear out, so the red comes sooner. Pike chew the line, so watch the white mark creep toward the red.'],
+    ...(DIFFICULTY.uffda ? [['Uff Da', 'The hardest way to fish. You get fewer bites, the fish spook easily, and they fight a little harder than Old Timer fish.']] : [])
+  ] },
+  controls: { name: 'Controls', items: [] }
+};

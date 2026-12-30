@@ -23,7 +23,7 @@ function play(fish, depth, rng, mode, bot) {
     const want = bot.see[0] > 90 ? 1 : danger ? 0 : 1;
     if (want !== reel && want !== plan) { plan = want; due = t + rng.range(...bot.see) + (want === 0 && rng.chance(bot.slip) ? 1.2 : 0); } if (want === reel) plan = null;
     if (plan !== null && t >= due) { reel = plan; plan = null; }
-    F.update(dt, { reel, lift: 0.3, drag: Math.min(bot.drag, bot.see[0] > 90 ? 9 : F.test * 0.68) }); F.drain(); if (F.atHole && (F.state !== 'run')) F.land();
+    F.update(dt, { reel, lift: 0.3, drag: Math.min(bot.drag, bot.see[0] > 90 ? 9 : F.test * 0.6) }); F.drain(); if (F.atHole && (F.state !== 'run')) F.land();
   }
   return { r: F.result ?? 'timeout', t };
 }

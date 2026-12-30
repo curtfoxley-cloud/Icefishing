@@ -88,7 +88,10 @@ export class Audio {
   }
   crunch(at = 0, g = 0.3) { for (let i = 0; i < 7; i++) this.hiss({ f: 1500 + Math.random() * 2600, q: 2.5, dur: 0.025 + Math.random() * 0.03, gain: g * (0.4 + Math.random() * 0.6), at: at + i * 0.021 + Math.random() * 0.012 }); this.hiss({ f: 260, q: 0.8, dur: 0.12, gain: g * 0.7, at }); }
   clickReel(g = 0.07) { this.hiss({ f: 3300, q: 5, dur: 0.012, gain: g * 2.4 }); }
-  zing() { this.hiss({ f: 4600 + Math.random() * 500, q: 3, dur: 0.018, gain: 0.26 }); }
+  // The drag giving line. A faster fish sings higher, and a thumb on the spool dulls it.
+  zing(speed = 3, thumb = 0) { this.hiss({ f: (3900 + Math.min(9, speed) * 190 + Math.random() * 400) * (1 - thumb * 0.4), q: 3 - thumb * 1.6, dur: 0.018 + thumb * 0.014, gain: 0.26 }); }
+  // One click of the drag knob, 0 for loose and 1 for tight.
+  detent(k) { this.hiss({ f: 1500 + k * 1500, q: 4, dur: 0.02, gain: 0.3 }); this.tone({ f: 190 + k * 170, f2: 110 + k * 90, dur: 0.035, gain: 0.12 }); }
   // A tap felt through the rod: a dull knock, with no note in it.
   tick(g = 0.12) { this.tone({ f: 210, f2: 95, dur: 0.045, gain: g * 1.5 }); this.hiss({ f: 1100, q: 0.8, dur: 0.012, gain: g * 0.8 }); }
   // Line close to breaking creaks.
