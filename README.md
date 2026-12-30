@@ -118,4 +118,6 @@ Pick one on the main menu or the pause screen. You can switch at any time.
 
 Lake depths and fish lists start from Minnesota DNR and Lake-Link pages, then bend to suit the game. Spot names are made up, except the bays on Lake Minnetonka. The state outline is US Census boundary data.
 
+Fish Lake, Rice Lake, Pike Lake and Lake Superior are held to real facts. `dow` in `src/data/lakes.js` is the state's number for each water. Their fish follow state surveys, and `npm run lakes` checks their kinds, depths and rules. **See the lake** on the lake map shows a true outline with the landings. The outlines are in `src/data/charts.js`. `tools/charts.py` draws them from US Geological Survey data, which is in the public domain. The shore is real, and the spots on it are the game's. `hear` in `src/data/lakes.js` sets what each lake sounds like.
+
 The National Park typeface is under the SIL Open Font License 1.1. See `src/vendor/OFL.txt`.

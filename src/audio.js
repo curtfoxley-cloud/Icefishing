@@ -138,6 +138,14 @@ export class Audio {
     if ((this.loonIn = (this.loonIn ?? 180 + Math.random() * 300) - dt) <= 0) { this.loonIn = 900 + Math.random() * 900; this.loon(); }
   }
   sled() { if (!this.ctx) return; const c = this.ctx, t = c.currentTime, o = c.createOscillator(), l = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; l.type = 'lowpass'; l.frequency.value = 420; o.frequency.setValueAtTime(92, t); o.frequency.linearRampToValueAtTime(128, t + 5); o.frequency.linearRampToValueAtTime(84, t + 13); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.022, t + 6); g.gain.linearRampToValueAtTime(0.0001, t + 13); o.connect(l).connect(g).connect(this.amb); this.echo(); g.connect(this.verb); o.start(); o.stop(t + 13.1); }
+  // A swell breaking on the edge of the ice, and the slush it drags back.
+  wave() { const k = 0.6 + Math.random() * 0.4; this.hiss({ f: 240, f2: 520, q: 0.5, dur: 2.6, gain: 0.1 * k, attack: 1.1, amb: true }); this.hiss({ f: 1500, f2: 700, q: 0.7, dur: 1.9, gain: 0.025 * k, at: 1.3, attack: 0.5, amb: true }); }
+  // A freighter's horn, a long way over the harbor: one long and two short.
+  ship() { for (const [at, dur] of [[0, 2.8], [3.6, 1], [5.2, 1]]) for (const [f, g] of [[98, 0.05], [147, 0.022]]) this.tone({ f, f2: f * 0.985, dur, gain: g, at, attack: 0.18, wet: 1.4, amb: true, type: 'triangle' }); }
+  // Somebody else drilling, across the bay.
+  farAuger() { for (let i = 0, at = 0; i < 1 + Math.random() * 3; i++, at += 7) for (let n = 0; n < 5; n++) this.hiss({ f: 330 + Math.random() * 60, f2: 290, q: 5, dur: 1.2, gain: 0.03, at: at + n * 0.9, attack: 0.3, wet: 0.5, amb: true }); }
+  // Dry stalks rubbing in a gust.
+  reeds() { for (let i = 0; i < 4; i++) this.hiss({ f: 3000 + Math.random() * 1800, q: 1.3, dur: 0.3 + Math.random() * 0.4, gain: 0.018, at: i * 0.22, attack: 0.12, amb: true }); }
   // Wind, ice, a far-off snowmobile, and the recorded loon. There is no music, and no
   // made-up bird calls: a bird needs a real recording.
   update(time, clock) {
@@ -146,6 +154,7 @@ export class Audio {
     // Dry snow hissing over the ice. It comes up with the gusts, when you can see it run.
     this.grit.g.gain.setTargetAtTime(this.inside ? 0 : 0.05 * clamp01((air.blow * (0.5 + 0.55 * gustAt(clock)) - 0.55) / 0.75), c.currentTime, 0.4);
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
-    air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', air.sings ? 40 : 70, air.sings ? 110 : 190, this.iceSong); if (air.snow > 0.3) on('flake', 0.12, 0.7 / air.snow, this.flake); if (calm) on('sled', 90, 240, this.sled); this.listen(clock, calm);
+    const ice = this.hear?.ice ?? 1; air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', (air.sings ? 40 : 70) * ice, (air.sings ? 110 : 190) * ice, this.iceSong); if (air.snow > 0.3) on('flake', 0.12, 0.7 / air.snow, this.flake); const H = this.hear ?? {}, some = (k, n, min, max, fn) => { if (n) on(k, min / n, max / n, fn); };
+    if (calm) some('sled', H.sled ?? 1, 90, 240, this.sled); some('wave', H.waves, 4, 9, this.wave); some('ship', H.ship, 240, 600, this.ship); if (calm && time !== 'night') some('augers', H.augers, 50, 150, this.farAuger); some('reeds', H.reeds && clamp01(air.blow), 3, 8, this.reeds); this.listen(clock, calm);
   }
 }
