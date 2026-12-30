@@ -1,7 +1,7 @@
 // The four waters around Duluth against the facts in Curt's lake spec and the state's surveys.
 // Run: npm run lakes
 import assert from 'node:assert/strict';
-import { LAKES } from '../src/data/lakes.js';
+import { LAKES, spotOf } from '../src/data/lakes.js';
 import { CHARTS } from '../src/data/charts.js';
 import { judge, sheet } from '../src/data/limits.js';
 import { population } from '../src/data/species.js';
@@ -19,6 +19,7 @@ for (const [id, [dow, deep, has, not]] of Object.entries(FACTS)) {
   assert.deepEqual(Object.keys(c.spots).sort(), l.spots.map(s => s.id).sort(), `the ${id} chart shows every spot`); for (const [x, y] of Object.values(c.spots)) assert.ok(x > 0 && x < 599 && y > 0 && y < 640);
   assert.ok(sheet(id).length);
 }
+assert.equal(spotOf('superior', 'lester').name, 'River mouth', 'old journals keep the name'); assert.equal(spotOf('superior', 'point').name, 'Minnesota Point');
 const spot = (lake, id) => LAKES[lake].spots.find(s => s.id === id);
 assert.ok(spot('pike', 'basin').depth >= 55); assert.ok(LAKES.pike.fish.walleye.rate > LAKES.pike.fish.pike.rate, 'Pike Lake is a walleye lake');
 for (const s of LAKES.superior.spots.filter(s => s.depth > 40)) { const o = population(s, 'day'); assert.equal(Object.keys(o).sort((a, b) => o[b] - o[a])[0], 'laketrout', `lake trout come first at ${s.name}`); assert.ok(share(s, 'walleye') + share(s, 'pike') + share(s, 'perch') < 0.03, `no inland fish at ${s.name}`); }

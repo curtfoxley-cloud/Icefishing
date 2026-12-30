@@ -25,8 +25,8 @@ LAKES = {
         spots=dict(weeds=(-92.2865, 46.8712), point=(-92.2958, 46.8664, 'down'), drop=(-92.2885, 46.8672, 'up'), shelf=(-92.3150, 46.8658, 'down'), basin=(-92.3045, 46.8672, 'up'))),
     'superior': dict(hu='04010201', name='Lake Superior', pad=(-92.235, 46.655, -91.885, 46.875), fine=0.0005, mile=4, at=(40, 90),
         marks=[('dam', 'Lift Bridge', -92.0930, 46.7790, 'left')],
-        words=[('DULUTH', -92.150, 46.800), ('SUPERIOR, WIS.', -92.135, 46.688), ('Minnesota Point', -92.013, 46.738), ('Wisconsin Point', -91.955, 46.704), ('St. Louis Bay', -92.178, 46.757), ('North Shore', -92.050, 46.860)],
-        spots=dict(harbor=(-92.0915, 46.7690), canal=(-92.0800, 46.7830), lester=(-91.9960, 46.8290), clay=(-91.9700, 46.8130), ledge=(-91.9300, 46.8420), open=(-91.9400, 46.7700, 'down'))),
+        words=[('DULUTH', -92.150, 46.800), ('SUPERIOR, WIS.', -92.135, 46.688), ('Wisconsin Point', -91.955, 46.704), ('St. Louis Bay', -92.178, 46.757), ('North Shore', -92.050, 46.860)],
+        spots=dict(harbor=(-92.0915, 46.7690), canal=(-92.0800, 46.7830), point=(-92.0330, 46.7440), clay=(-91.9700, 46.8130), ledge=(-91.9300, 46.8420), open=(-91.9400, 46.7700, 'down'))),
 }
 def table(hu, kind):
     r = shapefile.Reader(os.path.join(ROOT, hu, 'Shape', kind)); names = [f[0].lower() for f in r.fields[1:]]

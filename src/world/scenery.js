@@ -177,7 +177,8 @@ function makeShore(look, glowTex) {
     group, festive,
     // Stand somewhere else on the lake. `off` is [bearing, share of the way to that shore], and
     // `rise` makes the land higher or lower, so it looks nearer or farther off.
-    stand(view, off, rise) { group.rotation.y = view; group.scale.y = rise; for (const m of lit) m.userData.away = rise < 1; const d = off[1] * (shore?.r ?? 900), a = THREE.MathUtils.degToRad(off[0]); group.position.set(-Math.sin(a) * d, 0, Math.cos(a) * d); },
+    stand(view, off, rise) { group.rotation.y = view; group.scale.y = rise; for (const m of lit) m.userData.away = rise < 1; const d = off[1] * (shore?.r ?? 900), a = THREE.MathUtils.degToRad(off[0]); group.position.set(-Math.sin(a) * d, 0, Math.cos(a) * d);
+      for (const o of [sea, steam]) if (o) { const p = group.position.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -view); o.position.x = -p.x; o.position.z = -p.z; } },          // the edge of the ice keeps its distance from you,
     // From the harbor everything trades sides: the bridge is the same, the piers and the open lake are behind it.
     inside(on) { group.scale.x = on ? -1 : 1; for (const o of [piers, sea, steam]) if (o) o.visible = !on; },
     apply(T) {
