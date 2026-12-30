@@ -7,7 +7,7 @@ import { isShut, placeOf } from './limits.js';
 // January is the game as lakes.js has it, so it has no entry here. A month with no entry only
 // brings its date.
 //
-// ice     thickness, against January. `least` is the thinnest, in inches: 5 to 7 carries a snowmobile
+// ice     thickness, against January, on a lake with no `grow` of its own. `least` is the thinnest, in inches: 5 to 7 carries a snowmobile
 // says    a few words for the page where you pick the month
 // bare    how much bare ice shows, at least. `deep` is the share that new snow leaves
 // black   how far that ice goes from blue to clear and black, and how wide it is. 0 to 1
@@ -76,7 +76,7 @@ function shift(id, fish, [deep, many]) {
   const [lo, hi] = fish.water ?? SPECIES[id].water;
   return { ...fish, water: deep < 1 ? [lo * deep, Math.max(hi * (1 + deep) / 2, lo * deep + 3)] : [lo, hi], rate: (fish.rate ?? 1) * many };
 }
-const inches = (S, v) => Math.max(S.least ?? 0, Math.round(v * S.ice));
+const inches = (S, v, times = S.ice) => Math.max(S.least ?? 0, Math.round(v * times));
 function build(id, month) {
   const L = LAKES[id], S = SEASON[month], road = !S.roads || S.roads.includes(id), air = { ...L.air }, bare = v => Math.max(v * (S.deep ?? 1), S.bare ?? 0);
   // Superior's harbor has its own seasons, so each spot asks about the water it is on
@@ -85,7 +85,7 @@ function build(id, month) {
   // `month` in the look tells the shore and the houses what time of the season they stand in
   const look = { ...L.look, month, houses: S.houses?.[L.look.houses] ?? L.look.houses, road: L.look.road && road, bare: bare(L.look.bare), black: S.black ?? 0, wet: S.wet ?? 0, packed: !!S.packed }; if (!road) delete look.city;
   const spots = L.spots.filter(s => !S.shut?.includes(id) || s.inside).map(s => {
-    const o = { ...s, fish: all[placeOf(id, s.id)] ??= fishOf(placeOf(id, s.id)), ice: [inches(S, s.ice[0]), inches(S, s.ice[1]) + 1] }; if (S.ground?.[s.id]) o.ground = S.ground[s.id]; if (!s.scene) return o;
+    const o = { ...s, fish: all[placeOf(id, s.id)] ??= fishOf(placeOf(id, s.id)), ice: [inches(S, s.ice[0], L.grow?.[month]), inches(S, s.ice[1], L.grow?.[month]) + 1] }; if (S.ground?.[s.id]) o.ground = S.ground[s.id]; if (!s.scene) return o;
     const c = o.scene = { ...s.scene }; if (!road) { delete c.city; if (c.road) c.road = false; } if (c.bare !== undefined) c.bare = bare(c.bare); if (c.folk) c.folk = [c.folk[0] * S.crowd, ...c.folk.slice(1)]; return o;
   });
   return { ...L, fish: all[id], air, look, spots, about: S.about?.[id] ?? L.about, house: S.hub?.includes(id) ? { style: 'hub', is: `a pop-up hub tent, ${S.why}` } : L.house };
