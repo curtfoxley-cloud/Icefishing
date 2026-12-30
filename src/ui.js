@@ -124,7 +124,7 @@ export class UI {
   who(box, ids, journal) { box.replaceChildren(...ids.map(id => { const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = journal[id] ? shortName(id) : '?'; f.append(this.thumb(id, !!journal[id]), c); return f; })); }
   // The state, with a pin on every lake. Tap a pin to read about the lake.
   map(cur, journal, pick) {
-    const lake = LAKES[cur], pins = $('pins');
+    const lake = this.lakeOf?.(cur) ?? LAKES[cur], pins = $('pins');
     // The pins by Duluth crowd each other. A tap goes to the closest name under the finger.
     const nearest = e => { if (!e.detail) return null; const mid = b => { const r = b.getBoundingClientRect(); return Math.abs(e.clientY - (r.top + r.bottom) / 2); }; return [...pins.children].filter(b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top && e.clientY <= r.bottom; }).sort((a, b) => mid(a) - mid(b))[0]?.dataset.lake; };
     if (!$('mn').firstElementChild) $('mn').innerHTML = MAP_SVG;
@@ -132,7 +132,7 @@ export class UI {
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
     // The four waters by Duluth have a true chart, in the same frame as the state.
     const chart = chartOf(lake), see = $('l-see'), show = on => { $('chart').hidden = !on; $('mn').hidden = pins.hidden = on; see.textContent = on ? 'See the state' : 'See the lake'; }; see.hidden = !chart; $('chart').innerHTML = chart ?? ''; show(false); see.onclick = () => show($('chart').hidden);
-    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur); $('l-facts').textContent = `${S[0].depth} to ${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
+    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur); $('l-facts').textContent = `${S.length > 1 ? `${S[0].depth} to ` : ''}${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
     const kinds = Object.keys(lake.fish), more = kinds.length - 9; this.who($('l-who'), kinds.slice(0, more > 1 ? 9 : 10), journal); if (more > 1) { const m = document.createElement('figure'); m.className = 'more'; m.textContent = `${more} more`; $('l-who').append(m); }
   }
   // The lake in cross-section. Tap a spot to see its depth, ice and fish.

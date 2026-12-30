@@ -45,17 +45,18 @@ import { Deadstick } from './sim/deadstick.js';
 import { pack, unpack } from './carry.js';
 import { collected } from './progress.js';
 import { SPECIES, skyWord } from './data/species.js';
+import { lakeIn, sunIn, warmIn } from './data/season.js';
 
 const $ = id => document.getElementById(id);
 
 class Game {
   constructor(store) {
     this.store = store; this.set = this.store.settings; this.rng = makeRng();
-    book(this.store); if (cashIn(this.store)) save(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); this.world = new World($('view'), LAKES[store.lake]); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.ui.water = { tired: (l, s) => isTired(this.store, l, s), kept: l => wellKept(this.store, l), thief: (l, s) => { const A = thiefAt(this.store, l, s); return A ? ` The jig thief lives here. It has ${count(A.jigs.length)} of yours.` : ''; } }; this.input = new Input($('view'), document.body);
-    this.lake = LAKES[this.store.lake]; this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
+    book(this.store); if (cashIn(this.store)) save(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); this.world = new World($('view'), lakeIn(store.lake, monthOf(store))); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.ui.lakeOf = id => lakeIn(id, monthOf(this.store)); this.ui.water = { tired: (l, s) => isTired(this.store, l, s), kept: l => wellKept(this.store, l), thief: (l, s) => { const A = thiefAt(this.store, l, s); return A ? ` The jig thief lives here. It has ${count(A.jigs.length)} of yours.` : ''; } }; this.input = new Input($('view'), document.body);
+    this.lake = lakeIn(this.store.lake, monthOf(this.store)); this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2] ?? this.lake.spots[0]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
     this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time; this.mild = this.rng.range(-MILD, MILD); this.air = this.store.landed ? rollWeather(this.rng, this.lake, this.time) : 'snow'; this.aurora = this.rng.chance(AURORA);
     this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden || !!this.sheet; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => ['run', 'ride', 'sit', 'stroll'].includes(this.state); this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
-    document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setHard(this.set.difficulty); this.setCoffee(this.store.coffee); this.setLake(this.lake.id); this.ui.score(this.store); this.dressUp(); this.quietSky = false; this.setAir(this.air); this.comeHome();
+    document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setHard(this.set.difficulty); this.setCoffee(this.store.coffee); this.drawMonth(); this.setLake(this.lake.id); this.ui.score(this.store); this.dressUp(); this.quietSky = false; this.setAir(this.air); this.comeHome();
   }
   wire() {
     for (const [id, n] of [['b-act', 'act'], ['b-reel', 'reel'], ['b-out', 'out'], ['b-loose', 'looser'], ['b-tight', 'tighter'], ['b-two', 'two'], ['b-d1', 'do1'], ['b-d2', 'do2'], ['b-d3', 'do3'], ['b-view', 'view'], ['b-aug', 'two']]) this.input.bind($(id), n);
@@ -69,7 +70,7 @@ class Game {
     // Only the Steam Deck build has a window to close.
     if (window.icebound?.quit) document.querySelectorAll('[data-quit]').forEach(b => { b.hidden = false; b.addEventListener('click', () => window.icebound.quit()); });
     $('l-go').addEventListener('click', () => { const id = this.pin; if (this.state !== 'menu') this.toMenu(); this.close(); this.setLake(id); this.showFry(); });
-    document.querySelectorAll('[data-rules]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.openRules(b); })); $('b-day').addEventListener('click', () => { this.audio.start(); this.openDay(); });
+    document.querySelectorAll('[data-rules]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.openRules(b); })); $('b-day').addEventListener('click', () => { this.audio.start(); this.openDay(); }); $('month').addEventListener('click', () => { this.audio.start(); this.nextMonth(); });
     $('b-town').addEventListener('click', () => { this.audio.start(); this.townOpen('shop'); });
     $('b-bait').addEventListener('click', () => { $('b-bait').blur(); this.openBait(); }); $('under').addEventListener('click', () => { this.audio.start(); this.openBait('flag'); this.from = $('under'); });
     $('air').addEventListener('click', () => { this.audio.start(); this.setAir(WEATHER_IDS[(WEATHER_IDS.indexOf(this.air) + 1) % WEATHER_IDS.length]); });
@@ -103,7 +104,7 @@ class Game {
     const D = this.atTwo ? null : this.two; B.setSpot(this.lake, this.spot, this.time, W.T.under); B.update(dt, { fish: this.sim.fish, clock: this.sim.clock, lure: this.lure.depth, kind: this.atTwo ? 'hook' : this.store.lure, bait: this.atTwo ? this.store.bait : this.jigBait, tug: this.sim.tug, fight: F, paint: id => this.ui.paintSoon(id), two: D && { fish: D.sim.fish, clock: D.sim.clock, lure: D.lure.depth, bait: this.store.bait, tug: D.tug, robbed: D.robbed } }); $('lens').classList.toggle('two', B.onTwo);
   }
   setTime(id) { if (id === 'night' && this.time !== id) this.aurora = this.rng.chance(AURORA); this.time = id; this.store.time = id; save(this.store); document.querySelectorAll('[data-time]').forEach(b => b.setAttribute('aria-pressed', b.dataset.time === id)); for (const s of [this.sim, this.two?.sim]) if (s) { s.time = id; s.fish = s.fish.filter(f => f.state !== 'roam'); } if (this.sim) { this.lure.kit = this.kit(); if (this.two) this.two.lure.kit = this.tune(BAITS[this.store.bait], true); } document.body.dataset.time = id; this.setAir(this.air); }
-  sky(air = this.air) { const T = conditions(this.time, air, this.spot.open ?? this.lake.open ?? 1); if (!this.aurora) T.aurora = 0; return T; }
+  sky(air = this.air) { const T = conditions(this.time, air, this.spot.open ?? this.lake.open ?? 1); if (!this.aurora) T.aurora = 0; if (this.time === 'day') T.sun.el += this.free ? sunIn(monthOf(this.store)) : 0; return T; }
   // Weather moves in slowly. `airNow` is what you would call it, and `felt` is what the fish make of it.
   // The events keep their own weather, with no warm or cold days.
   get airNow() { const S = this.shift; return S && S.k < 0.5 ? S.was : this.air; }
@@ -121,7 +122,9 @@ class Game {
     const S = this.shift, to = this.sky(), T = S ? between(S.from, to, S.k * S.k * (3 - 2 * S.k)) : to; this.world.setTime(this.time, T, moving); if (!moving) this.world.dirty = true;
     const f = this.felt; for (const s of [this.sim, this.two?.sim]) if (s) s.air = f; this.audio.air = { blow: T.blow, snow: T.snow, muffle: this.airNow === 'heavy', sings: this.airNow === 'fog' };
   }
-  nameAir() { for (const e of document.querySelectorAll('[data-air]')) e.textContent = reading(this.time, this.airNow, this.free ? this.mild : 0); }
+  nameAir() { for (const e of document.querySelectorAll('[data-air]')) e.textContent = reading(this.time, this.airNow, this.warmth); }
+  // What the thermometer adds to the usual: this outing's own few degrees, and the month's. Fish feel only the first
+  get warmth() { return this.free ? this.mild + warmIn(monthOf(this.store)) : 0; }
   // Weather moves while you fish. The sky is redrawn once a second as it turns.
   tickAir(dt) {
     const S = this.shift, C = this.show?.clock; if (S) { S.k = Math.min(1, S.k + dt / (C ? 45 * C.k : TURN)); if ((S.step += dt) > (C ? 0.5 : 1) || S.k === 1) { S.step = 0; if (S.k === 1) this.shift = null; this.showAir(!!this.shift); this.nameAir(); if (!this.shift) this.drawSpots(); } return; }
@@ -175,7 +178,7 @@ class Game {
   clearTwo() { this.two = null; if (this.atTwo) { this.atTwo = false; this.world.lure.userData.pick(this.store.lure, this.jigBait); } this.world.setSecond(false); $('b-two').hidden = true; }
   // The heaviest fish in the journal hangs on the wall.
   goInside(on) { if (on) this.world.shanty.hang(Object.entries(this.store.journal).filter(e => e[1].best).sort((a, b) => b[1].best.weight - a[1].best.weight)[0]?.[0]); if (on) this.world.shanty.decorate({ ...this.store.fry.up, ...(this.store.fry.up.wall === 'thief' && { won: this.store.thief.won }) }); this.world.goInside(on); this.audio.setInside(on && this.world.shanty); }
-  setLake(id) { const moved = this.lake.id !== id; this.lake = LAKES[id]; if (moved) { this.air = rollWeather(this.rng, this.lake, this.time); this.mild = this.rng.range(-MILD, MILD); this.shift = this.airLeft = this.before = null; this.aurora = this.rng.chance(AURORA); } this.store.lake = id; this.world.setMonth(monthOf(this.store)); this.world.setLake(this.lake); $('where').textContent = `${this.lake.name}, Minnesota`; const ev = this.eventAt(id); $('b-ev').hidden = !ev; if (ev) { $('b-ev').firstElementChild.textContent = ev[0]; $('b-ev').lastElementChild.textContent = ev[1]; } this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2]).id); this.checkIn(); }
+  setLake(id) { const was = this.lake; this.lake = lakeIn(id, monthOf(this.store)); const moved = this.lake !== was; if (moved) { this.air = rollWeather(this.rng, this.lake, this.time); this.mild = this.rng.range(-MILD, MILD); this.shift = this.airLeft = this.before = null; this.aurora = this.rng.chance(AURORA); } this.store.lake = id; this.world.setMonth(monthOf(this.store)); this.world.setLake(this.lake); $('where').textContent = this.lake.name; const ev = this.eventAt(id); $('b-ev').hidden = !ev; if (ev) { $('b-ev').firstElementChild.textContent = ev[0]; $('b-ev').lastElementChild.textContent = ev[1]; } this.setSpot((this.lake.spots.find(s => s.id === this.store.spots[id]) ?? this.lake.spots[2] ?? this.lake.spots[0]).id); this.checkIn(); }
   perchHere() { return perchReady() && this.lake.id === 'winnie'; }
   // Each event has one lake, and its button shows only there. The lake map says which lakes have one.
   eventAt(id) { return id === 'gull' ? ['Extravaganza', 'The big contest on Gull Lake'] : id === 'winnie' && perchReady() ? ['Perch Power Hour', 'Late March on Winnie'] : null; }
@@ -192,7 +195,7 @@ class Game {
     const n = collected(j.journal), was = collected(this.store.journal);
     if (was && !this.sure) { this.sure = true; $('y-load').textContent = 'Yes, replace mine'; return void ($('y-say').textContent = `This code has ${n} sizes and ${j.points} points. Yours has ${was} sizes and ${this.store.points} points. Replace yours?`); }
     try { localStorage.setItem('icebound.v1.old', JSON.stringify(this.store)); } catch { /* storage is off */ }
-    Object.assign(this.store, j); mend(this.store); this.setThief(); settle(this.store); this.purse(); this.drawDay(); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
+    Object.assign(this.store, j); mend(this.store); if (this.state === 'menu') this.showMonth(); this.setThief(); settle(this.store); this.purse(); this.drawDay(); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
   }
   calm() { this.sure = false; $('y-load').textContent = 'Load this code'; }
   // The Back button on a phone. False means there is nothing to back out of.
