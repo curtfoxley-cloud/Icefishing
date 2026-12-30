@@ -33,15 +33,15 @@ export function cashIn(s) { const n = s.fry.hand; s.fry.hand = 0; if (n) pay(s, 
 // Which prize three pictures win, or -1
 export function wins(d, r) {
   const top = d.prizes.length - 1, tops = r.filter(k => k === top).length, alike = r[0] === r[1] && r[1] === r[2] && r[0] <= top;
-  if (d.rule === 'lone' && tops) return top; if (alike) return d.rule === 'pair' && !tops ? -1 : r[0];
+  if (d.rule === 'lone' && tops) return top; if (d.rule === 'couple') { const rest = r.filter(k => k <= top); return rest.length === 1 && r.includes(top + 1) && r.includes(top + 2) ? rest[0] : -1; } if (alike) return d.rule === 'pair' && !tops ? -1 : r[0];
   return d.rule === 'pair' && tops === 2 ? r.find(k => k !== top) : -1;
 }
 export const winner = t => t.rows.findIndex(r => wins(DESIGNS[t.design], r) >= 0);
 export const worth = t => { const i = winner(t); return i < 0 ? 0 : DESIGNS[t.design].prizes[wins(DESIGNS[t.design], t.rows[i])].pay; };
 export function print(design, rand = Math.random) {
   const d = DESIGNS[design], top = d.prizes.length - 1, pick = n => Math.floor(rand() * n); let r = rand() * d.box; const k = d.prizes.findIndex(p => (r -= p.n) < 0), at = pick(d.tabs);
-  const dud = () => { let q; do q = [0, 1, 2].map(() => pick(d.art.length)); while (wins(d, q) >= 0 || (q[0] === q[1] && q[1] === q[2])); return q; };
-  const win = () => { if (d.rule === 'lone' && k === top) { const q = dud(); q[pick(3)] = top; return q; } if (d.rule === 'alike' || d.rule === 'lone' || k === top) return [k, k, k]; const q = [top, top, top]; q[pick(3)] = k; return q; };
+  const dud = () => { let q; do q = [0, 1, 2].map(() => pick(d.art.length)); while (wins(d, q) >= 0 || (q[0] === q[1] && q[1] === q[2]) || (d.rule === 'couple' && q.includes(top + 1) && q.includes(top + 2))); return q; };
+  const win = () => { if (d.rule === 'lone' && k === top) { const q = dud(); q[pick(3)] = top; return q; } if (d.rule === 'couple') { const q = pick(2) ? [top + 1, top + 2] : [top + 2, top + 1]; q.splice(pick(3), 0, k); return q; } if (d.rule === 'alike' || d.rule === 'lone' || k === top) return [k, k, k]; const q = [top, top, top]; q[pick(3)] = k; return q; };
   const rows = Array.from({ length: d.tabs }, (_, i) => (k >= 0 && i === at ? win() : dud())); return { v: 2, design, rows, open: rows.map(() => false) };
 }
 export function buyTab(s, design, rand) { const F = s.fry, cost = DESIGNS[design].price; if (F.ticket || F.hand < cost) return false; F.hand -= cost; F.ticket = print(design, rand); return true; }
