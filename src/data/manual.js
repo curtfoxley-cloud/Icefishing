@@ -49,5 +49,12 @@ export const MANUAL = {
     ['Easygoing or Old Timer', 'In Easygoing, a hooked fish rarely gets off. Old Timer fish run twice, swim at you, and dive at the hole. The hook can tear out, so the red comes sooner. Pike chew the line, so watch the white mark creep toward the red.'],
     ...(DIFFICULTY.uffda ? [['Uff Da', 'The hardest way to fish. You get fewer bites, the fish spook easily, and they fight a little harder than Old Timer fish.']] : [])
   ] },
+  survival: { name: 'Survival', items: [
+    ['One day, out and back', 'Survival is on Lake of the Woods, under the red button in the menu. You leave Wheelers Point at 8 in the morning with gas, bait, lures and a hot meal. The clock runs while you fish. A whole day is about 15 minutes.'],
+    ['Get home', 'Points and fish are yours when you get back to the landing. If you get too cold, or you are still out at 6:30 PM, somebody comes for you and the trip’s points and fish are lost. Your gear and your journal are always safe.'],
+    ['Gas', 'Miles of gas run the sled and the heater. A hole with the gas auger takes 2 miles. The hand auger takes none. The corner of the screen shows how much gas the road home needs. Wind and heavy snow make it more.'],
+    ['Two ways across', 'The staked road is safe, and longer. Straight across saves gas, but the dark patches are thin ice. Steer around them. If you break through, you lose warmth, gas and half your bait. The ice chisel puts flags where it is safe.'],
+    ['Stay warm', 'Cold hands make a fish harder to fight. Open Camp to eat, to use the heater, to hear the radio, and to ride.']
+  ] },
   controls: { name: 'Controls', items: [] }
 };

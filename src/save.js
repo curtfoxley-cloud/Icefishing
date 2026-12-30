@@ -8,6 +8,7 @@ import { tidyKeep } from './keep.js';
 import { tidyFry } from './fry.js';
 import { mend, tidyLog } from './log.js';
 import { tidyThief } from './thief.js';
+import { tidySurvival } from './sim/survival.js';
 import { FLAG, TWO } from './data/bait.js';
 import { monthOf } from './data/months.js';
 const KEY = 'icebound.v1', app = window.IceApp;
@@ -21,7 +22,7 @@ export function load() {
   if (out.settings.flasher === false) out.settings.view = 'off'; delete out.settings.flasher; if (!LAKES[out.lake]) out.lake = 'lotw'; if (!LURES[out.lure]) out.lure = 'spoon'; if (out.bait !== 'off' && !TWO.includes(out.bait)) out.bait = 'shiner'; if (!FLAG.includes(out.under)) out.under = 'shiner'; out.tips = { ...out.tips };
   // Saves from the first prototype held only a best fish per species.
   if (!s.journal && s.bests) for (const [id, b] of Object.entries(s.bests)) if (SPECIES[id]) { const e = out.journal[id] = emptyEntry(), n = stars(id, b.length); e.count = 1; e.sizes[n - 1] = true; e.best = { length: b.length, weight: b.weight, time: b.time }; out.points += 100; }
-  out.month = monthOf(out); delete out.bests; delete out.spot; return tidyThief(mend(tidyLog(tidyFry(tidyKeep(tidyGoals(out))))));
+  out.month = monthOf(out); delete out.bests; delete out.spot; return tidySurvival(tidyThief(mend(tidyLog(tidyFry(tidyKeep(tidyGoals(out)))))));
 }
 // The plainest scene to open on. The app asks for it after a start that failed. The journal, points and gear stay.
 export function plainTrip(s) { Object.assign(s, { lake: base.lake, time: base.time, mode: base.mode, month: 'jan', spots: {} }); s.settings.view = base.settings.view; }

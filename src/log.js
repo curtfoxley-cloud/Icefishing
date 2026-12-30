@@ -11,7 +11,7 @@ import { clamp } from './sim/rng.js';
 //
 // pages   oldest first. The last page a fish went on is not always today's, because events have their own
 //   day   the day number, for an ordinary day       on    the real date it began
-//   event 'gull', 'practice' or 'perch', and its year
+//   event 'gull', 'practice' or 'perch', and its year. For 'surv' the year is the number of the trip
 //   month   what time of the season it was. Pages from before the game had months have none
 //   sky   [{ time, says }]: the weather, each time it was new when you landed a fish
 //   fish  { id, length, weight, lake, spot, time, down, fate, why }. `why` is the reason in plain
@@ -23,8 +23,9 @@ import { clamp } from './sim/rng.js';
 //
 // fate    back: it swam off        kept: in the pail         fry: sold at the fish fry
 //         turnin: to the DNR       scale: on its way to the weigh-in, then weighed or died
-export const FATES = ['back', 'kept', 'fry', 'turnin', 'scale', 'weighed', 'died'];
-const KEPT = ['kept', 'fry'], EVENTS = ['gull', 'practice', 'perch'];
+//         lost: kept on a Survival trip that did not make it home
+export const FATES = ['back', 'kept', 'fry', 'turnin', 'scale', 'weighed', 'died', 'lost'];
+const KEPT = ['kept', 'fry'], EVENTS = ['gull', 'practice', 'perch', 'surv'];
 // How much to hold, in the save and in the code that moves a journal
 export const HOLD = { fish: 2000, pages: 1000 }, CARRY = { fish: 60, pages: 40 };
 
@@ -96,9 +97,9 @@ export const logged = log => log.pages.reduce((a, p) => a + p.fish.length + Obje
 export const lakesIn = log => Object.keys(LAKES).filter(id => log.pages.some(p => p.more?.[id] || p.fish.some(f => f.lake === id)));
 
 // What to read on a page
-export const FATE = { back: 'Went back', kept: 'Kept', fry: 'Kept. Went to the fish fry', turnin: 'Turned in to the DNR', scale: 'Off to the scale', weighed: 'Weighed in, then let go', died: 'Died before the weigh-in' };
+export const FATE = { back: 'Went back', kept: 'Kept', fry: 'Kept. Went to the fish fry', turnin: 'Turned in to the DNR', scale: 'Off to the scale', weighed: 'Weighed in, then let go', died: 'Died before the weigh-in', lost: 'Lost. You did not get back to the landing with it' };
 export const fateOf = f => (f.fate === 'weighed' && f.why ? `Weighed in at ${f.why}, then let go` : f.why ? `${FATE[f.fate]}. ${f.why}` : f.fate === 'back' ? 'You let it go' : FATE[f.fate]);
-export const titleOf = p => ({ gull: `Extravaganza, ${p.year}`, practice: `Extravaganza practice, ${p.year}`, perch: `Perch Power Hour, ${p.year}` })[p.event] ?? `Day ${p.day}${p.month ? `, ${midline(p.month)}` : ''}`;
+export const titleOf = p => ({ gull: `Extravaganza, ${p.year}`, practice: `Extravaganza practice, ${p.year}`, perch: `Perch Power Hour, ${p.year}`, surv: `Survival trip ${p.year}` })[p.event] ?? `Day ${p.day}${p.month ? `, ${midline(p.month)}` : ''}`;
 // "Morning: overcast, 8°F, then light snow, 6°F. Night: clear, −20°F."
 export function skyOf(p) {
   const by = [], kind = t => t.split(',')[0]; for (const w of p.sky) { const says = w.says[0].toLowerCase() + w.says.slice(1), last = by.at(-1); if (last?.time === w.time) { if (kind(last.says.at(-1)) !== kind(says)) last.says.push(says); } else by.push({ time: w.time, says: [says] }); }

@@ -21,7 +21,7 @@ export function wayTo(id, s, trip) {
   const goal = Object.entries(GOALS).find(([, g]) => g.gear === id); if (goal) return { where: `Challenge: ${goal[1].name}`, text: goal[1].text, ...progress(goal[0], s, trip) };
   const cost = COLORS[id] ?? SHOP[id]?.cost; if (cost) return { where: `Bait shop, ${usd(cost)}`, text: SHOP[id]?.does ?? 'You can buy it any time' };
   for (const v of VENDORS) for (const i of v.sells) if (i.id === `g:${id}`) return { where: `Extravaganza, ${usd(i.cost)}`, text: `Sold at ${v.name}` };
-  const { win } = GEAR[id]; return { where: win.includes('Perch Power Hour') ? 'Perch Power Hour' : 'Extravaganza', text: win };
+  const { win } = GEAR[id]; return { where: win.includes('Survival') ? 'Survival' : win.includes('Perch Power Hour') ? 'Perch Power Hour' : 'Extravaganza', text: win };
 }
 
 // The Gear screen. What you own is on one page, and what you don't have yet is on the other.

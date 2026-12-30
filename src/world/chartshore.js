@@ -43,7 +43,7 @@ function outline(id) {
   const C = CHARTS[id]; return cache[id] ??= { unit: C.mile[0] * 1609 / C.mile[1], rings: C.water.split('M').filter(Boolean).map(r => r.replace(/Z/g, '').split('L').map(p => p.trim().split(/[ ,]+/).map(Number))) };
 }
 // An event stands in the middle of its bay, which is not one of the spots.
-const BAYS = { gull: [427, 173] }, stand = (id, spot) => CHARTS[id].spots[spot] ?? BAYS[id] ?? Object.values(CHARTS[id].spots)[0];
+const BAYS = { gull: [427, 173] }, stand = (id, spot) => Array.isArray(spot) ? spot : CHARTS[id].spots[spot] ?? BAYS[id] ?? Object.values(CHARTS[id].spots)[0];
 // From the spot, what land lies on every bearing: a sorted list of [where it starts, where it ends].
 export function survey(id, spot) {
   const { unit, rings } = outline(id), [sx, sy] = stand(id, spot), hits = Array.from({ length: N }, () => []), rim = v => v < 0.6 || v > 598.4, brim = v => v < 0.6 || v > 639.4;

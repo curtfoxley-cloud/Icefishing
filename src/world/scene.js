@@ -220,6 +220,8 @@ export class World {
     if (on && !this.sled) { this.sled = new Sled(); this.scene.add(this.sled.group); } if (!this.sled) return; if (on) { this.stand = this.lean = 0; this.pitch = -0.13; }
     this.sled.group.visible = on; this.head.distance = on ? 60 : 26; this.head.intensity = this.T.headlamp * (on ? 60 : 9); this.head.target.position.y = on ? 0.12 : -0.32;
   }
+  // Thin ice to ride around, or null to clear it away
+  setThin(ice) { this.thin?.dispose(); this.thin = ice; if (ice) this.scene.add(ice.root); this.dirty = true; }
   // Give every hand in sight an arm that reaches back to the angler's shoulder.
   sleeves() {
     const [L, R] = this.arms, cam = this.cam, own = (this.mine ??= [V(), V(), V(), V()]); L.mesh.visible = R.mesh.visible = false;
@@ -258,7 +260,7 @@ export class World {
   // Build what stands around a spot: the lake's own look, with the spot's scene laid over it.
   standAt(look, view = 0) { this.scenery.stand(look, view); this.view = view; this.blocks = null; this.ground.uBare.value = look.bare; this.ground.uBlack.value = look.black ?? 0; this.ground.uWet.value = look.wet ?? 0; if (this.T) { this.scenery.apply(this.T); this.lamps(); } this.dirty = true; }
   setSpot(spot) {
-    if (this.spot !== spot) { this.spot = spot; this.standAt({ ...this.lake.look, ...spot.scene, lake: this.lake.id, spot: spot.id }, spot.view); } this.bearings = spot.sun ?? this.lake.look.sun ?? SUN; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
+    if (this.spot !== spot) { this.spot = spot; this.standAt({ ...this.lake.look, ...spot.scene, lake: this.lake.id, spot: spot.place ?? spot.id }, spot.view); } this.bearings = spot.sun ?? this.lake.look.sun ?? SUN; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
     if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }
   }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.

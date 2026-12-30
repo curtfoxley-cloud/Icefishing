@@ -27,7 +27,7 @@ export const Screens = {
   },
   evBack(view, data) { return btn('Back', () => this.evOpen(view, data)); },
   // What closing the sheet means on the pages that must go somewhere.
-  evClosed() { const v = this.evView; this.evView = null; if (v === 'slip' && this.state === 'weigh') this.doneWeigh(); if ((v === 'results' || v === 'perchdone') && this.state === 'results') this.toMenu(); },
+  evClosed() { const v = this.evView; this.evView = null; if (v === 'slip' && this.state === 'weigh') this.doneWeigh(); if ((v === 'results' || v === 'perchdone' || v === 'survdone') && this.state === 'results') this.toMenu(); },
   ready() { const E = book(this.store); if (this.year?.year !== E.year) { this.year = edition(E.year, E.salt); this.holes = new Holes(this.year); this.contest = null; } this.pick ??= { holes: 1, kit: new Set(KIT.filter(k => k.on).map(k => k.id)) }; return E; },
   ev_lobby() {
     const E = this.ready(), y = this.year, R = records(E), S = E.set, set = (k, v) => { S[k] = v; this.contest = null; save(this.store); };
