@@ -22,6 +22,8 @@ import { dress } from './tackle.js';
 
 import { boot } from '../boot.js';
 export const HOLE_Z = -1.62;
+// Where the sun really stands over Minnesota in winter, as true bearings.
+const SUN = { morning: 124, day: 195 };
 const V = (x, y, z) => new THREE.Vector3(x, y, z), rad = THREE.MathUtils.degToRad;
 
 export class World {
@@ -150,7 +152,7 @@ export class World {
   }
   // An event: put up its site, or take it down and go back to `lake`. The Extravaganza's site is
   // built here. Other events bring their own, and the way they face.
-  openSite(lake, o, site, view = 0) { this.setLake(lake); this.standAt(lake.look, view); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; this.setMonth(this.month); }
+  openSite(lake, o, site, view = 0) { this.setLake(lake); this.standAt({ ...lake.look, lake: lake.id }, view); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; this.setMonth(this.month); }
   closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.setMonth(this.month); this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
   // The time of the season, an id from data/months.js. An event keeps its own date.
   setMonth(id) { this.month = id; this.scenery.festive(id === 'dec' && !this.site); this.dirty = true; }
@@ -256,7 +258,7 @@ export class World {
   // Build what stands around a spot: the lake's own look, with the spot's scene laid over it.
   standAt(look, view = 0) { this.scenery.stand(look, view); this.view = view; this.blocks = null; this.ground.uBare.value = look.bare; this.ground.uBlack.value = look.black ?? 0; this.ground.uWet.value = look.wet ?? 0; if (this.T) { this.scenery.apply(this.T); this.lamps(); } this.dirty = true; }
   setSpot(spot) {
-    if (this.spot !== spot) { this.spot = spot; this.standAt({ ...this.lake.look, ...spot.scene, spot: spot.id }, spot.view); } this.bearings = spot.sun ?? this.lake.look.sun; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
+    if (this.spot !== spot) { this.spot = spot; this.standAt({ ...this.lake.look, ...spot.scene, lake: this.lake.id, spot: spot.id }, spot.view); } this.bearings = spot.sun ?? this.lake.look.sun ?? SUN; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
     if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }
   }
   // Lights that are off are taken out of the scene, because every one costs work on every pixel.
@@ -269,7 +271,7 @@ export class World {
     this.lamps(); this.dirty = true;
   }
   setLake(lake, first) {
-    if (this.lake === lake) return; this.lake = lake; this.bearings = lake.look.sun; this.scenery.setLake(lake.look); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.spot = null; this.blocks = null;
+    if (this.lake === lake) return; this.lake = lake; this.bearings = lake.look.sun; this.scenery.setLake(); this.shanty.setStyle(lake.house.style); if (this.shanty.inside) this.keepDry(); this.spot = null; this.blocks = null;
     if (!first) this.dirty = true;
   }
   // Build the shaders for what is on screen without holding up the page. The rest follow
