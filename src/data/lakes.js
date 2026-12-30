@@ -78,8 +78,9 @@ export const LAKES = {
       { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.62, inside: true, hear: { ship: 1.6, sled: 0 }, open: 0.8, sun: { morning: 53, day: 123 } },
       { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 0.4,
         scene: { ridge: 1, folk: [1, 1, 0, 0] } },
-      { id: 'lester', name: 'River mouth', depth: 48, bottom: 'reef', ground: 'over rock off a river mouth', ice: [8, 13], view: 1.2,
-        scene: { banks: [[-42, 105, 130, 27, 41, { rise: 0.2 }], [44, 130, 120, 25, 42, { rise: 0.2 }]], rocks: [-12, 34], ridge: 0, rise: 0.75, folk: [0.5, 1.4, 60, 0] } },
+      // Off the long sand spit, on the lake side. The Lift Bridge stands at its north end, to the right.
+      { id: 'point', name: 'Minnesota Point', depth: 44, bottom: 'sand', ground: 'over sand off Minnesota Point', ice: [8, 13], view: -0.32,
+        scene: { banks: [[-22, 150, 230, 19, 41, { sand: 1, rise: 0.16, homes: 5 }]], ridge: 0, off: [215, 0.65], rise: 0.95, folk: [0.5, 1.4, 42, 0] } },
       { id: 'clay', name: 'Clay slope', depth: 66, bottom: 'mud', ground: 'on a long clay slope', ice: [7, 12], view: -0.1,
         scene: { banks: [[34, 135, 230, 34, 43, { clay: 1, rise: 0.42, tall: 0.5 }]], ridge: 0, rise: 0.6, folk: [0.5, 1.5, -70, 1] } },
       { id: 'ledge', name: 'The ledge', depth: 88, bottom: 'reef', ground: 'where the ledge falls away', ice: [6, 10], view: -1.5,
@@ -362,4 +363,6 @@ export const LAKES = {
 };
 for (const [id, lake] of Object.entries(LAKES)) { lake.id = id; for (const s of lake.spots) { s.lake = id; s.fish = lake.fish; } }
 // The Extravaganza is fished on Gull, on a bay with no spot of its own.
-export const spotOf = (lake, id) => (id === 'extravaganza' ? { name: 'the Extravaganza' } : LAKES[lake ?? 'lotw']?.spots.find(s => s.id === id));
+export const spotOf = (lake, id) => (id === 'extravaganza' ? { name: 'the Extravaganza' } : LAKES[lake ?? 'lotw']?.spots.find(s => s.id === id) ?? GONE[`${lake}.${id}`]);
+// Spots the game no longer has. Old journals and logs still name them.
+const GONE = { 'superior.lester': { name: 'River mouth' } };
