@@ -46,7 +46,7 @@ export const LAKES = {
     // No lake trout: they live in the deep Ontario bays, not down here by Baudette.
     fish: {
       walleye: { size: { median: 16, max: 31.5 } }, sauger: {}, perch: { size: { median: 8.6, max: 13 } }, pike: { rate: 1.1, size: { median: 27, min: 18, max: 42 } }, eelpout: {}, whitefish: { rate: 0.7 },
-      tullibee: { water: [22, 45], rate: 0.7, size: { median: 10.5 } }, crappie: { water: [7, 22], habitat: { weeds: 1.3, reef: 1.2 }, rate: 0.25 }, smallmouth: { rate: 0.7 }, sturgeon: { water: [14, 40], rate: 1.7, size: { median: 42, spread: 0.24, max: 72 } },
+      tullibee: { water: [21, 45], rate: 0.7, size: { median: 10.5 } }, crappie: { water: [7, 22], habitat: { weeds: 1.3, reef: 1.2 }, rate: 0.25 }, smallmouth: { rate: 0.7 }, sturgeon: { water: [14, 40], rate: 1.7, size: { median: 42, spread: 0.24, max: 72 } },
       rockbass: { rate: 0.4 }, pumpkinseed: { rate: 0.35 }, muskie: { rate: 0.6 }
     },
     house: { style: 'rental', is: 'a resort rental with the holes drilled', rental: true },
@@ -56,7 +56,7 @@ export const LAKES = {
         scene: { islands: [], banks: [[-28, 92, 150, 22, 21, { homes: 2 }], [70, 120, 130, 21, 22]], reeds: [48, 26], road: false, ridge: 0, folk: [0.35, 1.2, 150, 0] } },
       { id: 'break', name: 'Sand break', depth: 16, bottom: 'sand', ground: 'on a sand break', ice: [20, 30], view: 1.1,
         scene: { islands: [[-52, 330, 150, 27, 11, 0.86], [98, 380, 160, 28, 15, 0.85]], banks: [[24, 165, 170, 23, 23, { homes: 7, rise: 0.16 }]], marks: [['landing', 6, 118]], ridge: 0, folk: [1, 1, 0, 0] } },
-      { id: 'reef', name: 'Rock reef', depth: 22, bottom: 'reef', ground: 'beside a rock reef', ice: [16, 24], view: 0,
+      { id: 'reef', name: 'Rock reef', depth: 21, bottom: 'reef', ground: 'beside a rock reef', ice: [17, 25], view: 0,
         scene: { islands: [[-34, 112, 74, 24, 31, 0.84, 0.26], [18, 175, 96, 25, 32, 0.84, 0.22], [80, 140, 80, 23, 33, 0.84, 0.24]], rocks: [12, 38], marks: [['marker', -7, 46]], ridge: 0, folk: [0.5, 1.15, 0, 1] } },
       { id: 'mud', name: 'Mud flat', depth: 29, bottom: 'mud', ground: 'over soft mud', ice: [13, 21], view: -1.0,
         scene: { islands: [[-27, 330, 150, 27, 11, 0.86], [46, 270, 190, 30, 13, 0.86]], ridge: 1, folk: [0.65, 1.5, -20, 0] } },
