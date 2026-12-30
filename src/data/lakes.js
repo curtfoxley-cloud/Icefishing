@@ -63,7 +63,7 @@ export const LAKES = {
   },
   superior: {
     water: { color: '#3f8494', see: 15 },
-    name: 'Lake Superior', open: 1.4, air: { fog: 1.6, heavy: 1.7, windy: 1.5 }, at: [-91.55, 46.95], label: 'right', dow: '16000100', note: ['The real lake is dangerous. The ice is only near shore, and wind can break it up in an hour.'],
+    name: 'Lake Superior', open: 1.4, air: { fog: 1.6, heavy: 1.7, windy: 1.5 }, at: [-91.55, 46.95], label: 'right', dow: '16000100', note: ['The real lake is dangerous. The ice is only near shore, and wind can break it up fast.'],
     about: 'The west end, off Duluth. It freezes only near shore, and only some winters. Lake trout country.',
     fish: {
       // Lake trout come first, from about 35 feet down. Salmon are now and then. The harbor fish stay in the harbor.

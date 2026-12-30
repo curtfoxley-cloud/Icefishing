@@ -50,7 +50,7 @@ export const GOALS = {
   slam: { name: 'Superior slam', text: 'Land a lake trout, a coho, a steelhead, a brown trout and a chinook', of: 5, pts: 300, gear: 'rod-steel', at: s => SALMON.filter(id => got(s, id)).length },
   // Streaks, one for each lake. Pick a fish that can be most of the catch at one of its spots: npm run goals
   // checks that. `hot` comes last, so that the streak that finishes it counts.
-  rowpike: row('True to its name', 3, 'pike', 'pike', 150),
+  rowpike: row('True to its name', 2, 'pike', 'pike', 100),
   rowrice: row('Out in the rice', 3, 'bluegill', 'rice', 100),
   rowlotw: row('The other walleye', 4, 'sauger', 'lotw', 100),
   rowsuperior: row('Down in the dark', 4, 'laketrout', 'superior', 100),
