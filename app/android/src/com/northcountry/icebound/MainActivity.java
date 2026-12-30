@@ -1,10 +1,13 @@
 package com.northcountry.icebound;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.pm.ActivityInfo;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.os.Build;
@@ -33,6 +36,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.DateFormat;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -64,6 +69,9 @@ public class MainActivity extends Activity {
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
+    // Turning the phone while the graphics start can close the app. So hold the screen the way it is
+    // until the picture is up. letTurn() gives it back, and the screen turns then if the phone did.
+    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
     if (Build.VERSION.SDK_INT >= 28) {
       WindowManager.LayoutParams p = getWindow().getAttributes();
@@ -162,6 +170,7 @@ public class MainActivity extends Activity {
         }
       });
     }
+    @JavascriptInterface public String stops() { return readStops(MainActivity.this); }
     @JavascriptInterface public void step(String text) {
       report = text;
       stepAt = SystemClock.elapsedRealtime();
@@ -217,6 +226,34 @@ public class MainActivity extends Activity {
     }
   }
 
+  // The last few times the app closed by itself while the player was in it, in Android's own words.
+  // The settings page shows them, so a player can send a picture. Android 11 and later keep this.
+  static String readStops(Context c) {
+    if (Build.VERSION.SDK_INT < 30) return "";
+    StringBuilder all = new StringBuilder();
+    int n = 0;
+    for (ApplicationExitInfo i : c.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 0)) {
+      String why;
+      switch (i.getReason()) {
+        case ApplicationExitInfo.REASON_CRASH: why = "error in the app"; break;
+        case ApplicationExitInfo.REASON_CRASH_NATIVE: why = "crash in WebView or the graphics"; break;
+        case ApplicationExitInfo.REASON_ANR: why = "stopped answering"; break;
+        case ApplicationExitInfo.REASON_LOW_MEMORY: why = "out of memory"; break;
+        case ApplicationExitInfo.REASON_SIGNALED: why = "killed, signal " + i.getStatus(); break;
+        default: continue;
+      }
+      // Android may close an app nobody is looking at. That is not a fault.
+      if (i.getImportance() > ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) continue;
+      String what = i.getDescription(), where = i.getProcessName();
+      if (n++ > 0) all.append('\n');
+      all.append(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(i.getTimestamp()))).append(": ").append(why);
+      if (!c.getPackageName().equals(where)) all.append(" (").append(where.substring(where.lastIndexOf(':') + 1)).append(')');
+      if (what != null) all.append(". ").append(what.length() > 160 ? what.substring(0, 160) : what);
+      if (n == 4) break;
+    }
+    return all.toString();
+  }
+
   // The page or the graphics can be stuck, so this runs on a thread of its own.
   private final Runnable watch = new Runnable() {
     @Override public void run() {
@@ -234,7 +271,8 @@ public class MainActivity extends Activity {
     try {
       PixelCopy.request(getWindow(), b, new PixelCopy.OnPixelCopyFinishedListener() {
         @Override public void onPixelCopyFinished(int result) {
-          if (result != PixelCopy.SUCCESS || !shown) return;
+          if (!shown) return;          // onResume looks again
+          if (result != PixelCopy.SUCCESS) { letTurn(); return; }
           Set<Integer> colors = new HashSet<>();
           for (int y = 0; y < 120; y++) for (int x = 0; x < 120; x++) colors.add(b.getPixel(x, y) & 0xf8f8f8);
           String what = colors.size() + (colors.size() == 1 ? " color, " : " colors, ") + String.format("#%06x", b.getPixel(60, 60) & 0xffffff);
@@ -245,11 +283,19 @@ public class MainActivity extends Activity {
       }, clock);
     } catch (IllegalArgumentException e) {
       Log.w("Icebound", "Could not look at the screen", e);
+      letTurn();
     }
+  }
+
+  private void letTurn() {
+    runOnUiThread(new Runnable() {
+      @Override public void run() { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER); }
+    });
   }
 
   private void drew() {
     seen = true;
+    letTurn();
     start.edit().putString("way", way).apply();
     runOnUiThread(new Runnable() {
       @Override public void run() { web.setKeepScreenOn(true); }
@@ -261,6 +307,7 @@ public class MainActivity extends Activity {
   private synchronized void failed(String why) {
     if (troubled) return;
     troubled = true;
+    letTurn();   // the player can come back here from the help screen
     String log = getIntent().getStringExtra("log"), name = probe != null ? probe : way.isEmpty() ? "-" : way;
     log = (log == null ? "" : log + "\n") + name + ": " + why;
     Log.e("Icebound", log + "\n" + report);

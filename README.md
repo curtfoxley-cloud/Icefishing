@@ -65,6 +65,8 @@ npm run build      # writes dist/icebound.html
 
 **Keep how the Android app starts.** Versions 0.11.0 to 0.11.4 ran on a Galaxy S21+ with WebView 159 but showed a blank screen, while the same page drew fine in the phone's browser. 0.11.5 fixed it. It loads the page from its file, hides the system bars through the WebView, builds no shaders in the background, and does not fade the 3D picture in. Those changed together, so we don't know which one mattered. Do not bring the old way back as the default without trying it on a real phone. `WAYS` in `MainActivity.java` lists the ways to start. The app looks at its own screen after each start, and moves to the next way if it is blank. The save is kept by the app (`IceApp.get` and `IceApp.set`), not by the page.
 
+**Turning the phone.** The app holds the screen the way it is while the game starts, because a phone closed the app when it was turned then. `letTurn` in `MainActivity.java` gives it back once the picture is up. Settings shows the last few times Android closed the app, and why (`readStops`).
+
 **Steam Deck.** `tools/build-deck.sh` writes `dist/deck/Icebound-SteamDeck.AppImage`. It wraps the same file with Electron. In Desktop Mode, make it executable and add it to Steam as a non-Steam game.
 
 Each copy keeps its own journal. Settings, then "Move my journal", gives you a code to paste into another copy.
