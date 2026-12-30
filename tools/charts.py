@@ -7,7 +7,9 @@
 # `also` adds more waterbodies: a list of names, or an area in square km that takes in everything bigger.
 # Town, bay and island positions come from the US Board on Geographic Names. The landings come from the Minnesota DNR's list of public accesses. The dams are where the Beaver River
 # leaves each reservoir. Superior's spots are where NOAA's BlueTopo survey has the depth the game gives them, within
-# about 2 feet, below the low water level of 601.1 feet. Gull Narrows is a fishing guide's GPS point. The other spots are placed by hand to suit their names and depths.
+# about 2 feet, below the low water level of 601.1 feet. Gull Narrows is a fishing guide's GPS point. Spots on the
+# other lakes sit where the DNR's lake depth survey (water_lake_bathymetry, digitized from its 1944 to 1994 maps) has
+# their depth, near the place in their name. Lake of the Woods and Upper Red are not in that survey: those are guesses.
 import json, math, os, sys
 import shapefile, shapely
 from shapely.geometry import Point, box, shape
@@ -16,19 +18,19 @@ ROOT = sys.argv[1]
 W, H = 599, 640            # the same frame as the Minnesota map
 LAKES = {
     'fish': dict(hu='04010202', name='Fish Lake Reservoir', pad=(-92.334, 46.906, -92.177, 46.972), fine=0.00012, mile=1, at=(30, 470),
-        marks=[('dam', 'Dam and north landing', -92.2783, 46.9566, 'up'), ('landing', 'South landing', -92.3093, 46.9405, 'up')],
+        marks=[('dam', 'Dam and landing', -92.2783, 46.9566, 'left'), ('landing', 'South landing', -92.3093, 46.9405, 'up')],
         words=[('East Bay', -92.208, 46.937)],
-        spots=dict(bay=(-92.3225, 46.9315, 'up'), stumps=(-92.2915, 46.9325, 'down'), point=(-92.2695, 46.9425), hump=(-92.2800, 46.9485), river=(-92.2690, 46.9345), dam=(-92.2745, 46.9545))),
+        spots=dict(bay=(-92.3222, 46.9311, 'up'), stumps=(-92.2149, 46.9527, 'up'), point=(-92.2671, 46.9450), hump=(-92.2737, 46.9504), river=(-92.2602, 46.9610, 'right'), dam=(-92.2632, 46.9597, 'top'))),
     'rice': dict(hu='04010202', name='Wild Rice Lake Reservoir', pad=(-92.211, 46.8705, -92.157, 46.9155), fine=0.00012, mile=0.5, at=(30, 600),
         marks=[('dam', 'Dam and landing', -92.1630, 46.9096, 'up')], words=[],
-        spots=dict(ricebed=(-92.1945, 46.9050), cabbage=(-92.1690, 46.8950), flat=(-92.1780, 46.9030), stumps=(-92.1900, 46.8795), channel=(-92.1840, 46.8925))),
+        spots=dict(ricebed=(-92.1935, 46.9048), cabbage=(-92.1690, 46.8950), flat=(-92.1860, 46.9065), stumps=(-92.1896, 46.8866), channel=(-92.1800, 46.8980))),
     'pike': dict(hu='04010201', name='Pike Lake', pad=(-92.3245, 46.8575, -92.2785, 46.8775), fine=0.00006, mile=0.5, at=(30, 500),
         marks=[('landing', 'Public landing', -92.2826, 46.8654, 'down')], words=[],
-        spots=dict(weeds=(-92.2865, 46.8712), point=(-92.2958, 46.8664, 'down'), drop=(-92.2885, 46.8672, 'up'), shelf=(-92.3150, 46.8658, 'down'), basin=(-92.3045, 46.8672, 'up'))),
+        spots=dict(weeds=(-92.2873, 46.8716), point=(-92.2960, 46.8668, 'down'), drop=(-92.2856, 46.8672, 'up'), shelf=(-92.3150, 46.8660, 'down'), basin=(-92.3011, 46.8672, 'up'))),
     'superior': dict(hu='04010201', name='Lake Superior', also=[], pad=(-92.235, 46.655, -91.885, 46.875), fine=0.0005, mile=4, at=(40, 90),
         marks=[('dam', 'Lift Bridge', -92.0930, 46.7790, 'left')],
         words=[('DULUTH', -92.150, 46.800), ('SUPERIOR, WIS.', -92.135, 46.688), ('Wisconsin Point', -91.955, 46.704), ('St. Louis Bay', -92.178, 46.757), ('North Shore', -92.050, 46.860)],
-        spots=dict(harbor=(-92.0892, 46.7600), canal=(-92.0870, 46.7830), point=(-92.0493, 46.7433), clay=(-91.9961, 46.7234, 'right'), ledge=(-92.0300, 46.8180), open=(-91.9111, 46.7783, 'down'))),
+        spots=dict(harbor=(-92.0892, 46.7580), canal=(-92.0870, 46.7830), point=(-92.0493, 46.7433), clay=(-91.9961, 46.7234, 'right'), ledge=(-92.0300, 46.8180), open=(-91.9111, 46.7783, 'down'))),
     'lotw': dict(hu='09030009', name='Lake of the Woods', also=20, pad=(-95.39, 48.80, -94.565, 49.385), fine=0.0012, least=4e-5, mile=10, at=(30, 600),
         marks=[('town', 'Warroad', -95.3144, 48.9053, 'down'), ('town', 'Wheelers Point', -94.6977, 48.8378, 'down')],
         words=[('Northwest Angle', -95.09, 49.285), ('Garden Island', -94.858, 49.200), ('Buffalo Bay', -95.20, 49.115), ('Long Point', -95.00, 48.945)],
@@ -36,11 +38,11 @@ LAKES = {
     'minnetonka': dict(hu='07010206', name='Lake Minnetonka', also=['Saint Albans Bay', 'Grays Bay', 'Black Lake', 'Seton Lake', 'Tanager Lake', 'Forest Lake', 'Libbs Lake'], pad=(-93.715, 44.875, -93.475, 44.985), fine=0.00015, mile=2, at=(30, 600),
         marks=[('town', 'Wayzata', -93.5066, 44.9741, 'up'), ('town', 'Mound', -93.6661, 44.9366, 'up')],
         words=[('Big Island', -93.566, 44.929), ('Upper Lake', -93.650, 44.894)],
-        spots=dict(grays=(-93.4936, 44.9538, 'down'), excelsior=(-93.5640, 44.9075, 'left'), albans=(-93.5524, 44.9072, 'right'), wayzata=(-93.5120, 44.9630, 'left'), crystal=(-93.6020, 44.9490, 'up'))),
+        spots=dict(grays=(-93.4921, 44.9538, 'down'), excelsior=(-93.5640, 44.9071, 'left'), albans=(-93.5516, 44.9072, 'right'), wayzata=(-93.5115, 44.9632, 'left'), crystal=(-93.6005, 44.9485, 'up'))),
     'leech': dict(hu='07010102', name='Leech Lake', pad=(-94.685, 47.025, -94.195, 47.325), fine=0.0006, least=3e-6, mile=4, at=(30, 600),
         marks=[('town', 'Walker', -94.5872, 47.1013, 'down'), ('dam', 'Federal Dam', -94.2200, 47.2480, 'up')],
-        words=[('Sucker Bay', -94.430, 47.245), ('Bear Island', -94.300, 47.115), ('Ottertail Point', -94.425, 47.200)],
-        spots=dict(boy=(-94.2450, 47.1780, 'down'), goose=(-94.4960, 47.1800, 'down'), edge=(-94.3900, 47.1450, 'down'), hump=(-94.5950, 47.1400, 'up'), walker=(-94.5800, 47.1180, 'right'))),
+        words=[('Sucker Bay', -94.430, 47.245), ('Bear Island', -94.290, 47.108), ('Ottertail Point', -94.425, 47.200)],
+        spots=dict(boy=(-94.2553, 47.1764, 'down'), goose=(-94.4826, 47.1825, 'down'), edge=(-94.3831, 47.1427, 'down'), hump=(-94.5868, 47.1097, 'right'), walker=(-94.5895, 47.1232, 'up'))),
     'red': dict(hu='09020302', name='Upper Red Lake', also=['Lower Red Lake'], pad=(-95.06, 47.94, -94.38, 48.31), fine=0.0006, mile=5, at=(30, 600),
         marks=[('town', 'Waskish', -94.5125, 48.1614, 'right')],
         words=[('Red Lake Nation waters', -94.900, 48.150), ('Lower Red Lake', -94.960, 47.985)],
@@ -48,19 +50,19 @@ LAKES = {
     'vermilion': dict(hu='09030002', name='Vermilion Lake', pad=(-92.685, 47.775, -92.155, 47.975), fine=0.0003, least=2e-6, mile=4, at=(30, 600),
         marks=[('town', 'Tower', -92.2746, 47.8055, 'down')],
         words=[('Wakemup Bay', -92.600, 47.890), ('Frazer Bay', -92.490, 47.862)],
-        spots=dict(pike=(-92.3200, 47.8110, 'left'), narrows=(-92.4713, 47.9110, 'up'), island=(-92.2800, 47.8640, 'up'), big=(-92.3300, 47.8450, 'left'), trench=(-92.6050, 47.9300, 'up'))),
+        spots=dict(pike=(-92.3200, 47.8110, 'left'), narrows=(-92.4710, 47.9112, 'right'), island=(-92.6077, 47.9194, 'up'), big=(-92.3031, 47.8642, 'left'), trench=(-92.2450, 47.8587, 'down'))),
     'gull': dict(hu='07010106', name='Gull Lake', pad=(-94.425, 46.380, -94.290, 46.517), fine=0.0002, mile=1, at=(30, 600),
         marks=[('dam', 'Dam', -94.3540, 46.4120, 'right')],
         words=[('Hole-in-the-Day Bay', -94.318, 46.480), ('Rocky Point', -94.363, 46.4676)],
-        spots=dict(wilson=(-94.3950, 46.4030, 'up'), narrows=(-94.34542, 46.51067, 'left'), steamboat=(-94.3580, 46.3920, 'right'), hump=(-94.3350, 46.4620, 'right'), basin=(-94.3480, 46.4400, 'right'))),
+        spots=dict(wilson=(-94.4005, 46.4082, 'up'), narrows=(-94.34542, 46.51067, 'left'), steamboat=(-94.3564, 46.3912, 'right'), hump=(-94.3342, 46.4633, 'right'), basin=(-94.3423, 46.4402, 'right'))),
     'millelacs': dict(hu='07010207', name='Mille Lacs Lake', pad=(-93.845, 46.095, -93.445, 46.380), fine=0.0004, least=1e-6, mile=4, at=(30, 610),
         marks=[('town', 'Garrison', -93.8269, 46.2944, 'right'), ('town', 'Isle', -93.4708, 46.1380, 'left')],
         words=[('Vineland Bay', -93.715, 46.165), ('Malmo Bay', -93.565, 46.333)],
-        spots=dict(wahkon=(-93.5360, 46.1320, 'left'), garrison=(-93.8000, 46.2820, 'right'), main=(-93.7450, 46.2250, 'right'), gravel=(-93.6300, 46.2000, 'right'), flat=(-93.6500, 46.3050, 'up'), hole=(-93.6200, 46.2600, 'right'))),
+        spots=dict(wahkon=(-93.5360, 46.1320, 'left'), garrison=(-93.8139, 46.2797, 'right'), main=(-93.7494, 46.2160, 'right'), gravel=(-93.5765, 46.2198, 'up'), flat=(-93.6445, 46.3038, 'up'), hole=(-93.6200, 46.2859, 'right'))),
     'winnie': dict(hu='07010101', name='Lake Winnibigoshish', pad=(-94.340, 47.335, -94.035, 47.530), fine=0.0004, mile=2, at=(400, 600),
         marks=[('town', 'Bena', -94.2072, 47.3408, 'left'), ('dam', 'Dam', -94.0500, 47.4300, 'left')],
         words=[('Tamarack Point', -94.112, 47.437), ('Third River', -94.255, 47.523)],
-        spots=dict(mallard=(-94.2540, 47.5020, 'right'), ravens=(-94.2640, 47.4600, 'right'), timber=(-94.0850, 47.4650, 'up'), moses=(-94.1700, 47.4900, 'right'), center=(-94.2100, 47.4300, 'up'), hole=(-94.2200, 47.4000, 'right'))),
+        spots=dict(mallard=(-94.2500, 47.5030, 'right'), ravens=(-94.2679, 47.4543, 'right'), timber=(-94.0845, 47.4652, 'up'), moses=(-94.1729, 47.4893, 'right'), center=(-94.1895, 47.4048, 'up'), hole=(-94.2487, 47.3817, 'down'))),
 }
 def table(hu, kind):
     r = shapefile.Reader(os.path.join(ROOT, hu, 'Shape', kind)); names = [f[0].lower() for f in r.fields[1:]]
