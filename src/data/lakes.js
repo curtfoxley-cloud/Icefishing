@@ -31,10 +31,13 @@
 // note    more to say on the rules page
 // hear    what carries over the ice, by how often. 1 is usual and 0 is never: `waves` on open water, a `ship` in
 //         the harbor, `augers` far off, dry `reeds`, and the `sled` and `ice` that every lake has. A spot can have its own
+// grow    how thick the ice is in the other months, against January, where we know. Else season.js says
 // spots   shallowest to deepest. `ice` is the range of thickness in inches; every new
 //         hole draws its own. `view` turns the horizon, in radians. `loons` marks the
 //         quiet spots, on lakes with few people, where a loon may call. `inside` is the harbor side of the Duluth canal,
 //         and `sun` there replaces the lake's
+// Lakes in the hills above Duluth, by tools/ice.py: 30 winters of airport weather and the usual freeze dates
+const DULUTH_ICE = { dec: 0.7, feb: 1.3, mar: 1.45 };
 export const LAKES = {
   lotw: {
     water: { color: '#5f7d6a', see: 8 },
@@ -91,7 +94,7 @@ export const LAKES = {
   },
   rice: {
     water: { color: '#80713f', see: 7 },
-    name: 'Rice Lake', open: 0.75, at: [-92.17, 47.01], label: 'left', dow: '69037100',
+    name: 'Rice Lake', open: 0.75, at: [-92.17, 47.01], label: 'left', dow: '69037100', grow: DULUTH_ICE,
     about: 'Wild Rice Lake Reservoir, north of Duluth. Weeds, stumps, and no deep water at all.',
     note: ['Walleye here follow the statewide rule, not Fish Lake’s 13 to 17 inch rule.', 'This lake has a real notice about PFOS, a chemical, in its fish. If you fish it for real, check Minnesota’s current advice on eating them.'],
     // Sizes and numbers follow the 2019 and 2024 state surveys. Walleye here hatch in the lake, and there are many.
@@ -106,15 +109,15 @@ export const LAKES = {
     house: { style: 'plywood', is: 'a homemade plywood shack' }, hear: { reeds: 1, sled: 0.4 },
     look: { shore: 'bog', ridge: 0, road: false, houses: 'marsh', bare: 0, rice: true },
     spots: [
-      { id: 'ricebed', name: 'Rice bed', depth: 5, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [20, 28], view: 0.2,
+      { id: 'ricebed', name: 'Rice bed', depth: 5, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [15, 21], view: 0.2,
         scene: { rice: [5.5, 0], banks: [[-24, 100, 130, 15, 51]], folk: [0.1, 3.4, 60, 0] } },
-      { id: 'cabbage', name: 'Weed line', depth: 6, bottom: 'weeds', ground: 'along the last green weeds', ice: [20, 28], view: 1.4,
+      { id: 'cabbage', name: 'Weed line', depth: 6, bottom: 'weeds', ground: 'along the last green weeds', ice: [15, 21], view: 1.4,
         scene: { rice: false, reeds: [-58, 24], off: [30, 0.45], folk: [1, 1, 80, 0] } },
-      { id: 'flat', name: 'Sand flat', depth: 8, bottom: 'sand', ground: 'on a wide sand flat', ice: [18, 26], view: 2.7,
+      { id: 'flat', name: 'Sand flat', depth: 8, bottom: 'sand', ground: 'on a wide sand flat', ice: [14, 20], view: 2.7,
         scene: { rice: false, off: [180, 0.2], rise: 0.75, marks: [['landing', 32, 150]], folk: [1, 1, 0, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 9, bottom: 'reef', ground: 'over old drowned stumps', ice: [17, 25], view: -2.2,
+      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 9, bottom: 'reef', ground: 'over old drowned stumps', ice: [14, 20], view: -2.2,
         scene: { rice: false, stumps: true, banks: [[38, 96, 120, 16, 52]], marks: [['nest', -26, 84]], folk: [0.1, 2.4, -150, 0] } },
-      { id: 'channel', name: 'Old channel', depth: 11, bottom: 'mud', ground: 'in the old river channel', ice: [14, 22], view: -1.0,
+      { id: 'channel', name: 'Old channel', depth: 11, bottom: 'mud', ground: 'in the old river channel', ice: [11, 17], view: -1.0,
         scene: { rice: [8, 7], banks: [[-66, 88, 110, 15, 53], [66, 92, 110, 15, 54]], folk: [0.1, 2.6, 24, 0] } }
     ]
   },
@@ -251,7 +254,7 @@ export const LAKES = {
   },
   fish: {
     water: { color: '#7f693c', see: 7 },
-    name: 'Fish Lake', open: 0.8, at: [-92.43, 47.35], label: 'left', dow: '69049100',
+    name: 'Fish Lake', open: 0.8, at: [-92.43, 47.35], label: 'left', dow: '69049100', grow: DULUTH_ICE,
     about: 'A big, winding reservoir north of Duluth, with islands and long arms. Always somebody out there.',
     // The Fish Lake Reservoir in St. Louis County. Most of it is shallow. The kinds, numbers and sizes follow
     // the 2025 state survey and the state's count of winter anglers in 2005 and 2006.
@@ -265,23 +268,23 @@ export const LAKES = {
     house: { style: 'darkhouse', is: 'a dark house, rented from the resort', rental: true }, hear: { augers: 1, sled: 1.6 },
     look: { shore: 'flooded', ridge: 0, road: true, houses: 'reservoir', bare: 0, stumps: true, islands: [[-58, 170, 60, 17, 24, 0.84, 0.03], [74, 210, 90, 18, 25, 0.84, 0.03]] },
     spots: [
-      { id: 'bay', name: 'Back bay', depth: 5, bottom: 'weeds', ground: 'over weeds in a quiet back bay', ice: [20, 28], view: 2.6, open: 0.6,
+      { id: 'bay', name: 'Back bay', depth: 5, bottom: 'weeds', ground: 'over weeds in a quiet back bay', ice: [14, 20], view: 2.6, open: 0.6,
         scene: { stumps: false, reeds: [30, 22], islands: [], off: [-20, 0.35], banks: [[-26, 90, 130, 20, 111], [74, 104, 110, 19, 112]], road: false, folk: [0.3, 1.2, 120, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump flat', depth: 9, bottom: 'reef', ground: 'over stumps from before the dam', ice: [18, 26], view: 1.3,
+      { id: 'stumps', litter: 'wood', name: 'Stump flat', depth: 9, bottom: 'reef', ground: 'over stumps from before the dam', ice: [14, 20], view: 1.3,
         scene: { islands: [[-58, 170, 60, 17, 24, 0.84, 0.03]], marks: [['nest', 24, 82]], road: false, folk: [0.3, 1.4, -70, 0] } },
-      { id: 'point', name: 'Island point', depth: 14, bottom: 'sand', ground: 'off the point of an island', ice: [16, 24], view: 0,
+      { id: 'point', name: 'Island point', depth: 14, bottom: 'sand', ground: 'off the point of an island', ice: [13, 19], view: 0,
         scene: { stumps: false, islands: [], banks: [[-22, 90, 96, 21, 113, { rise: 0.16 }]], folk: [1, 1, 0, 0] } },
-      { id: 'hump', name: 'Rock hump', depth: 20, bottom: 'reef', ground: 'on top of a rock hump', ice: [15, 22], view: -1.2,
+      { id: 'hump', name: 'Rock hump', depth: 20, bottom: 'reef', ground: 'on top of a rock hump', ice: [13, 18], view: -1.2,
         scene: { stumps: false, rocks: [-14, 34], marks: [['marker', -24, 42]], rise: 0.8, folk: [0.35, 1.4, 0, 1] } },
-      { id: 'river', name: 'Old river', depth: 27, bottom: 'mud', ground: 'in the old river bed', ice: [13, 20], view: -2.3,
+      { id: 'river', name: 'Old river', depth: 27, bottom: 'mud', ground: 'in the old river bed', ice: [11, 16], view: -2.3,
         scene: { islands: [], banks: [[-58, 92, 110, 20, 114], [58, 92, 110, 20, 115]], folk: [0.3, 1.3, 10, 0], road: false } },
-      { id: 'dam', name: 'Dam hole', depth: 35, bottom: 'mud', ground: 'in the deep hole above the dam', ice: [11, 18], view: 0.7,
+      { id: 'dam', name: 'Dam hole', depth: 35, bottom: 'mud', ground: 'in the deep hole above the dam', ice: [9, 15], view: 0.7,
         scene: { stumps: false, islands: [], off: [0, 0.3], marks: [['dam', 0, 108]], banks: [[-62, 112, 92, 20, 116], [64, 112, 92, 20, 117]], road: false, folk: [1, 1, 60, 0] } }
     ]
   },
   pike: {
     water: { color: '#4d8a80', see: 12.5 },
-    name: 'Pike Lake', open: 0.75, at: [-92.43, 46.67], label: 'left', dow: '69049000', note: ['The state stocks walleye here.', 'Pike Lake has no rules of its own. It follows the statewide rules and the northeast pike zone.'],
+    name: 'Pike Lake', open: 0.75, at: [-92.43, 46.67], label: 'left', dow: '69049000', grow: DULUTH_ICE, note: ['The state stocks walleye here.', 'Pike Lake has no rules of its own. It follows the statewide rules and the northeast pike zone.'],
     about: 'A small, clear, deep lake near Twig. Find the edge of the basin and you find the walleye.',
     // The Pike Lake near Twig, northeast of Highway 53 in St. Louis County. There are many others.
     // Kinds, numbers and sizes follow the 2019 state survey: plenty of walleye, and a few pike that run big.
@@ -294,15 +297,15 @@ export const LAKES = {
     house: { style: 'homemade', is: 'a homemade portable you dragged out' }, hear: { augers: 0.35, sled: 0.4 },
     look: { shore: 'ring', ridge: 0, road: false, houses: 'quiet', bare: 0.35 },
     spots: [
-      { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over the last green weeds', ice: [14, 20], view: 2.4,
+      { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over the last green weeds', ice: [13, 19], view: 2.4,
         scene: { reeds: [-34, 23], off: [24, 0.35], folk: [1, 1, 60, 0] } },
-      { id: 'point', name: 'Weed point', depth: 17, bottom: 'reef', ground: 'on a point past the weed edge', ice: [13, 19], view: 1.2,
+      { id: 'point', name: 'Weed point', depth: 17, bottom: 'reef', ground: 'on a point past the weed edge', ice: [13, 18], view: 1.2,
         scene: { banks: [[-22, 88, 92, 24, 121, { rise: 0.2, homes: 1 }]], rocks: [8, 42], folk: [1, 1, 80, 1] } },
       { id: 'drop', name: 'The drop', depth: 26, bottom: 'sand', ground: 'where the lake starts to fall away', ice: [12, 17], view: 0,
         scene: { marks: [['landing', 18, 118]], folk: [1, 1, 0, 0] } },
-      { id: 'shelf', name: 'Mud shelf', depth: 38, bottom: 'mud', ground: 'on a mud shelf halfway down', ice: [11, 16], view: -1.2,
+      { id: 'shelf', name: 'Mud shelf', depth: 38, bottom: 'mud', ground: 'on a mud shelf halfway down', ice: [12, 17], view: -1.2,
         scene: { off: [0, 0.4], rise: 1.1, bare: 0.5, folk: [0.6, 1.2, 0, 1] } },
-      { id: 'basin', name: 'Deep basin', depth: 60, bottom: 'mud', ground: 'over the deepest part of the lake', ice: [9, 14], view: -2.4,
+      { id: 'basin', name: 'Deep basin', depth: 60, bottom: 'mud', ground: 'over the deepest part of the lake', ice: [10, 15], view: -2.4,
         scene: { rise: 0.72, bare: 0.6, ridge: 0.6, folk: [0.3, 2, 30, 0] } }
     ]
   },

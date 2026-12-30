@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { LAKES, spotOf } from '../src/data/lakes.js';
 import { CHARTS } from '../src/data/charts.js';
 import { chartOf } from '../src/map.js';
+import { lakeIn } from '../src/data/season.js';
 import { judge, sheet } from '../src/data/limits.js';
 import { population } from '../src/data/species.js';
 
@@ -35,4 +36,6 @@ for (const [len, ok] of [[12.75, false], [13, true], [13.25, true], [16.75, true
 assert.ok(!keep('fish', 'walleye', 27, some(3, 'walleye', 15)), 'the big one is not a fourth walleye');
 for (const id of ['crappie', 'bluegill']) { assert.ok(!keep('fish', id, 8, some(5, id, 8))); assert.ok(!keep('rice', id, 8, some(5, id, 8))); assert.ok(keep('pike', id, 8, some(5, id, 8))); }
 for (const l of ['fish', 'rice', 'pike']) for (const [len, ok] of [[29.75, true], [30, false], [40, false], [40.25, true]]) assert.equal(keep(l, 'pike', len), ok);
+// Typical ice in inches from tools/ice.py: the least and most a hole should show, by month
+for (const [m, lo, hi] of [['dec', 6, 16], ['jan', 9, 21], ['feb', 12, 29], ['mar', 13, 32]]) for (const id of ['fish', 'rice', 'pike']) for (const s of lakeIn(id, m).spots) assert.ok(s.ice[0] >= lo && s.ice[1] <= hi, `${id} ${s.id} in ${m}: ${s.ice}`);
 console.log('the four Duluth waters match');
