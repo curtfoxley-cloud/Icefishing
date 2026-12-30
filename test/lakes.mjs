@@ -3,6 +3,7 @@
 import assert from 'node:assert/strict';
 import { LAKES, spotOf } from '../src/data/lakes.js';
 import { CHARTS } from '../src/data/charts.js';
+import { chartOf } from '../src/map.js';
 import { judge, sheet } from '../src/data/limits.js';
 import { population } from '../src/data/species.js';
 
@@ -14,10 +15,14 @@ const FACTS = {                                                  // state number
 };
 const share = (spot, id, time = 'day') => { const o = population(spot, time); return (o[id] ?? 0) / Object.values(o).reduce((a, b) => a + b, 0); };
 for (const [id, [dow, deep, has, not]] of Object.entries(FACTS)) {
-  const l = LAKES[id], c = CHARTS[id]; assert.equal(l.dow, dow); assert.ok(l.spots.at(-1).depth <= deep, `${id} is no deeper than ${deep}`);
+  const l = LAKES[id]; assert.equal(l.dow, dow); assert.ok(l.spots.at(-1).depth <= deep, `${id} is no deeper than ${deep}`);
   for (const f of has) assert.ok(l.fish[f], `${id} has ${f}`); for (const f of not) assert.ok(!l.fish[f], `${id} has no ${f}`);
-  assert.deepEqual(Object.keys(c.spots).sort(), l.spots.map(s => s.id).sort(), `the ${id} chart shows every spot`); for (const [x, y] of Object.values(c.spots)) assert.ok(x > 0 && x < 599 && y > 0 && y < 640);
   assert.ok(sheet(id).length);
+}
+for (const [id, l] of Object.entries(LAKES)) {                   // "See the lake": every lake has a true chart with every spot on it
+  const c = CHARTS[id]; assert.ok(c?.water && chartOf(l).includes('</svg>'), `${id} has a chart`);
+  assert.deepEqual(Object.keys(c.spots).sort(), l.spots.map(s => s.id).sort(), `the ${id} chart shows every spot`);
+  for (const [x, y] of Object.values(c.spots)) assert.ok(x > 0 && x < 599 && y > 0 && y < 640);
 }
 assert.equal(spotOf('superior', 'lester').name, 'River mouth', 'old journals keep the name'); assert.equal(spotOf('superior', 'point').name, 'Minnesota Point');
 const spot = (lake, id) => LAKES[lake].spots.find(s => s.id === id);
