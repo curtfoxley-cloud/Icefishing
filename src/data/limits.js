@@ -82,8 +82,9 @@ export function ruleFor(place, id) { const r = [...(HERE[place] ?? []), ...STATE
 
 const quarter = n => Math.round(n * 4) / 4, plural = id => SPECIES[id].name.replace(/^(Yellow|Northern|Lake(?= W)|Largemouth|Common) /, '').toLowerCase();
 const about = (r, id) => !r.over?.[2] || r.over[2] === id, minOf = (r, id) => r.min?.[id] ?? (typeof r.min === 'number' ? r.min : 0);
-const ended = (r, [m, d]) => !!r.till && (m > r.till[0] || (m === r.till[0] && d > r.till[1]));
-export const WINTER = [1, 15];                                   // a usual trip is in the middle of the season
+// A winter runs over New Year's, so December comes before January here.
+const order = m => (m > 6 ? m - 12 : m), ended = (r, [m, d]) => !!r.till && (order(m) > r.till[0] || (m === r.till[0] && d > r.till[1]));
+export const WINTER = [1, 15];                                   // when nobody says. months.js has the date of each month
 export const isShut = (place, id, when = WINTER) => { const r = ruleFor(place, id); return !!r && (!!r.shut || ended(r, when)); };
 // The fish in `group` that count toward a rule at a place. Fish with no lake on them were kept right here.
 const own = (r, place) => !!HERE[place]?.some(q => q.of.includes(r.of[0]));

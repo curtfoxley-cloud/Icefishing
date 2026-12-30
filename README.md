@@ -8,7 +8,9 @@ There are three ways to fish. **Open ice** is one rod and one hole. **Fish house
 
 While your line is up you can pick one of five lures. Each fish has its own taste, so the lure changes what bites. A second rod soaks a shiner or a waxworm in its own hole. When its bobber dips, grab it. The flasher shows the bottom, your lure and the fish under you. The button beside it (or T, or View on a gamepad) swaps it for the underwater camera, which shows the lure and any fish that come to look. Press again to turn both off. Settings has the same choice.
 
-The journal has a second page of 23 optional challenges, each done once. They pay points and gear in new colors. They live in `src/data/goals.js`, and `npm run goals` checks that every one can be finished. A trip starts on the main menu and ends when you go back there.
+The journal has a page of 45 optional challenges, each done once. They pay points and gear in new colors. Twelve of them are streaks, one for each lake: land so many of one fish in a row there. Another kind of fish on that lake starts the streak over. A lost fish does not, and neither does leaving. The two events do not count. The challenges live in `src/data/goals.js`, and `npm run goals` checks that every one can be finished. A trip starts on the main menu and ends when you go back there.
+
+The **Gear** button on the main menu and the pause screen opens one page for what you own and one for what you still have to get, with how to get each thing and how far along you are. The screen is `src/gear.js`. A new piece of gear needs a line in `GEAR` in `src/data/event.js` and a way to earn it, and `npm run gear` checks that every piece has one.
 
 Keeping and releasing fish matters after the trip. Good eaters in the pail make a supper, and supper pays 25% more points on the next trip. Big fish that you could have kept but let go make that lake better. Keeping many fish from one spot slows it for a few trips. The rules live in `src/keep.js`, the numbers in `src/data/supper.js`, and `npm run keep` checks them. The two events do not count.
 
@@ -18,7 +20,11 @@ The journal has a log with a page for each day. Every fish you land writes its o
 
 The bait shop also sells things for the fish house. `src/data/decor.js` lists them, `src/world/decor.js` draws them, and `ROOM` in `src/world/houses.js` says where each house has room. One thing fits in each place, and it hangs on every lake. Team pieces use colors and jokes only, with no real names or marks.
 
-The pail also sells at the fish fry, and the money goes in the bank. The bank is `event.cash` in the save. It is the one balance for the fry, the bait shop and the Extravaganza, and it moves with the journal. Money on the bar is kept apart, and only that money can be lost on pull tabs. Each pull tab game has its own pictures, price, rule, odds and prizes in `src/data/tabs.js`, prices are in `src/data/shop.js`, the rules are in `src/fry.js`, and `npm run fry` checks all of it. It is pretend money. Nothing in the game takes real money.
+Each house has its own light and sound. `air` in `src/world/houses.js` says what burns there, how much wind gets in, and what else you hear: wood that pops, a tent wall that flaps, logs that creak, a radio, a hot tub. The sounds are made in `src/audio.js` and stay quieter than a bite. `under(x, z, w, d)` puts soft shade under something on the floor, and `shell` puts it in the corners. All the shade in a house is one mesh. Keep both holes and the rod stand clear.
+
+The pail also sells at the fish fry, and the money goes in the bank. The bank is `event.cash` in the save. It is the one balance for the fry, the bait shop and the Extravaganza, and it moves with the journal. Money on the bar is kept apart, and only that money can be lost on pull tabs. Each pull tab game has its own pictures, price, rule, odds and prizes in `src/data/tabs.js`, prices are in `src/data/shop.js`, the rules are in `src/fry.js`, and `npm run fry` checks all of it. Four more games are seasonal: Ho Ho Dough in December everywhere, Mush Money in January around Duluth, Sven & Lena in February up north, and Hopper Stopper in March by Lake Vermilion. Each has a `season` and a list of `lakes` in `src/data/tabs.js`, and it is on the rack only then and there. The date comes from `monthOf(store)` in `src/data/months.js`, which is mid January until something sets `store.month`. It is pretend money. Nothing in the game takes real money.
+
+The month is on the main menu, beside the name of the lake. Mid January is the usual game. Late December has thin, dark ice, shallow walleye and pike, few eelpout, few neighbors and no plowed roads outside Lake of the Woods. Pop-up tents stand in for the heaviest fish houses, and on Superior only the harbor is safe. A new month starts a new day. `src/data/months.js` has the dates, and `src/data/season.js` says what each month changes and which months you can pick.
 
 The weather changes what bites. Each kind of weather is a temperature, a wind, a cloud cover and a snowfall. Fish notice three things: how dim it is, how hard it blows and how cold it is for the hour. Each species has its own `sky` row in `src/data/species.js`. Walleye and crappie like it dim. Perch and bluegill like the sun. A fish that likes the sky shows up more often, feeds harder and rides higher off the bottom. A fish that does not sits low. No weather is good or bad for every fish. One kind holds for 9 to 15 minutes and takes two and a half to turn. The numbers are in `src/data/weather.js`, and `npm run weather` checks them. The weather never costs you anything: there is no cold, no forecast and no gear for it.
 
@@ -71,14 +77,29 @@ A ten minute event in late March, off Ravens Point on Lake Winnibigoshish. Pick 
 
 `src/data/perch.js` holds the numbers, `src/sim/schools.js` moves the schools, `src/event/perch.js` runs the day and `src/world/perchbay.js` draws it. `npm run perch` tests it. It runs on the lake with the id `winnie`, off its `ravens` spot.
 
-## Easygoing or Old Timer
+## Easygoing, Old Timer or Uff Da
 
 Pick one on the main menu or the pause screen. You can switch at any time.
 
 - **Easygoing** is where you start. A fish almost never gets off once it is hooked.
 - **Old Timer** fish bite just as often, but they fight dirty. They run again, swim at you to make slack, and dive when they see the light. Reel against a run and the hook tears out or the line parts. A late hook set barely holds. Pike and muskie chew the line. The rod nods and the phone buzzes just before a run.
+- **Uff Da** is Old Timer on a slow day. You catch a bit over half as many fish. A bite is over sooner, fish spook more easily, and they pull a bit harder. The water still wakes up after a long dry spell.
 
-`npm run fights` plays thousands of fights with careful and careless bots and prints how many fish get off.
+## Drag
+
+The drag is how many pounds a fish must pull before the reel gives line. It starts at 3 lb on 8 lb line.
+
+- A fish over about 1 lb runs harder than it swims, so a set drag slips and a stiff one does not. Panfish are easy on any setting.
+- Reeling during a run locks the spool, and then the drag can't help.
+- Every foot a fish pulls against the drag tires it.
+- **Thumb** (Let out, during a fight) adds 2.5 lb while you hold it.
+- Under 9 feet of line, a run pulls up to 30% harder, because a short line does not stretch.
+
+The numbers are `DRAG` and `FEEL` in `src/sim/fight.js`. `Fight.call` picks the words under the tension bar, and `Fight.fit` picks the word in the drag box. `npm run drag` checks that a loose drag never tires a big fish, a tight one breaks off, a good one lands it, and small fish stay easy. In Flag up the same rules are called Grip and Squeeze.
+
+The manual is on the main menu and the pause page. Its words are in `src/data/manual.js`. Change them when a mechanic changes.
+
+`npm run rates [lake] [normal, old or uffda]` prints how often fish bite. `npm run fights` plays thousands of fights with careful and careless bots and prints how many fish get off.
 
 ## Controls
 
@@ -91,6 +112,7 @@ Pick one on the main menu or the pause screen. You can switch at any time.
 | Drag looser, tighter | − and + | LT, RT | Q, E |
 | Change lure (line up) | Tap a lure | LT, RT | Q, E |
 | Second rod | Tap Second rod | Y | G |
+| Thumb the spool, in a fight | Hold Thumb | LB | F |
 | Look around | Drag sideways anywhere, or any way on the left side | Left stick | Right-drag, or A and D |
 | Run (flag up) | Hold Run, drag to steer | Hold A or left stick, right stick to steer | Hold Space or W, A and D to steer |
 | Walk (Extravaganza) | Hold Walk, drag to steer | Left stick | Hold W, A and D to steer |
@@ -114,8 +136,11 @@ Pick one on the main menu or the pause screen. You can switch at any time.
 - `src/world/duluth.js` draws the Lift Bridge, the canal lights and the town, set out in real metres.
 - `src/voice` holds those recordings. Its README says where each one came from. `npm run build` packs them in.
 - `npm run balance` plays the simulation with bots and prints catch rates and fight lengths. Add a lake id, such as `npm run balance superior`.
+- `npm run months` checks that January is untouched, that late December differs in the right ways, and that the date reaches the rules, the log and the journal code.
 - `npm run rates` plays 20 minutes with a jig and a second rod on every spot, time and weather, and prints how often fish come. Add a lake id for one lake. The aim is about 10 fish in 20 minutes.
 
 Lake depths and fish lists start from Minnesota DNR and Lake-Link pages, then bend to suit the game. Spot names are made up, except the bays on Lake Minnetonka. The state outline is US Census boundary data.
+
+Fish Lake, Rice Lake, Pike Lake and Lake Superior are held to real facts. `dow` in `src/data/lakes.js` is the state's number for each water. Their fish follow state surveys, and `npm run lakes` checks their kinds, depths and rules. **See the lake** on the lake map shows a true outline with the landings. The outlines are in `src/data/charts.js`. `tools/charts.py` draws them from US Geological Survey data, which is in the public domain. The shore is real, and the spots on it are the game's. `hear` in `src/data/lakes.js` sets what each lake sounds like.
 
 The National Park typeface is under the SIL Open Font License 1.1. See `src/vendor/OFL.txt`.

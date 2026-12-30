@@ -7,13 +7,21 @@ import { fishCanvas, fishOutline, painted } from './world/fish.js';
 import { LAKES, spotOf } from './data/lakes.js';
 import { LURES, favorite, rigName } from './data/lures.js';
 import { BAITS } from './data/bait.js';
-import { MAP_SVG, spotOnMap } from './map.js';
+import { MAP_SVG, chartOf, spotOnMap } from './map.js';
 import { clamp } from './sim/rng.js';
 import { inches, pounds } from './size.js';
 const $ = id => document.getElementById(id);
 export { inches, pounds };
 
 const NAMES = { touch: { act: 'Tap', reel: 'Reel', rod: 'Drag up and down on the right side' }, pad: { act: 'Press A', reel: 'X', rod: 'Push the right stick up' }, keys: { act: 'Press Space', reel: 'R', rod: 'Drag the mouse up, or hold W' } };
+// What the line is doing, and what to do about it. Fight.call picks one.
+const CALLS = {
+  good: { z: 'good', say: 'Good' }, slack: { z: 'slack', say: 'Slack. Reel', hand: 'Slack. Pull' }, taking: { z: 'slip' },
+  stiff: { z: 'good', say: 'Drag too tight. Loosen it', hand: 'Grip too tight. Loosen it' },
+  slipping: { z: 'slip', say: 'Drag slipping. Tighten it', hand: 'Line slipping. Grip it' }, locked: { z: 'hot', say: 'Spool locked. Stop reeling', hand: 'Too tight. Stop pulling' },
+  thumbed: { z: 'hot', say: 'Too tight. Lift your thumb', hand: 'Too tight. Stop squeezing' }, over: { z: 'hot', say: 'Too tight. Loosen the drag', hand: 'Too tight. Loosen your grip' }, hot: { z: 'hot', say: 'Too tight. Ease off' }
+};
+const FITS = { loose: 'Loose', good: 'Good', tight: 'Tight', over: 'Too tight' };
 export class UI {
   constructor() {
     this.trace = $('trace'); this.g = this.trace.getContext('2d'); this.hist = []; this.thumbs = {}; this.todo = []; this.soon = []; this.sayT = 0; this.cache = {};
@@ -63,15 +71,19 @@ export class UI {
     g.beginPath(); this.hist.forEach((v, i) => { const x = (135 - n + i) / 135 * (w - 9 * d); i ? g.lineTo(x, y(v)) : g.moveTo(x, y(v)); }); g.strokeStyle = 'rgba(255,255,255,.7)'; g.lineWidth = 1.6 * d; g.stroke();
     g.fillStyle = '#ff6a2b'; g.beginPath(); g.arc(w - 7 * d, y(lure.depth), 4.5 * d, 0, 7); g.fill();
   }
-  // `test` is what the line can take right now, so the whole bar moves with it.
-  tension(ten, drag, strain, test, charge) {
-    const pc = v => Math.min(100, v / test * 100); $('tfill').style.width = pc(ten) + '%'; $('tdrag').style.left = pc(drag) + '%';
-    const z = strain > 0.02 ? 'hot' : ten < 0.35 || charge ? 'slack' : 'good'; if (this.zone !== z) { this.zone = z; $('tens').dataset.z = z; } this.text('tword', z === 'hot' ? 'Too tight. Ease off' : z === 'slack' ? 'Slack. Reel' : 'Good');
+  // `test` is what the line can take right now, so the whole bar moves with it. The mark is where the
+  // drag lets go. A thumb on the spool pushes the mark along. `hand` is true for a tip-up, which has no reel.
+  tension(dt, F, drag, reel, hand) {
+    const pc = v => Math.min(100, v / F.test * 100), put = (e, k, v) => { if (e.dataset[k] !== v) e.dataset[k] = v; }, box = $('tens'); $('tfill').style.width = pc(F.tension) + '%'; $('tdrag').style.left = `min(${pc(F.held)}%, 100% - 9px)`;
+    // Bad news shows at once. Anything else stays long enough to read.
+    const c = F.call(reel), z = CALLS[c].z; this.callT = (this.callT ?? 0) - dt; if (c !== this.call && (z === 'hot' || this.callT <= 0)) { this.call = c; this.callT = 0.45; }
+    const now = CALLS[this.call]; put(box, 'z', now.z); this.text('tword', this.call === 'taking' ? `Taking line, ${Math.max(1, Math.round(F.took))} ft` : hand && now.hand || now.say);
+    const fit = F.fit(drag); put($('dragbox'), 'fit', fit); this.text('dragw', FITS[fit]); this.text('dragv', `${drag} lb`);
   }
   catch(f, R) {
     $('c-name').textContent = SPECIES[f.species].name; $('c-len').textContent = inches(f.length); $('c-wt').textContent = pounds(f.weight);
     $('c-tag').textContent = R.up ? `New rank: ${R.after.name}` : R.first ? 'Your first one' : R.stars === 5 ? 'Trophy fish' : R.best ? 'Personal best' : R.fresh ? 'New size' : ''; $('c-tag').hidden = !$('c-tag').textContent;
-    $('c-stars').firstChild.textContent = '★'.repeat(R.stars) + '☆'.repeat(5 - R.stars); $('c-stars').lastChild.textContent = CLASSES[R.stars - 1]; $('c-than').textContent = `Bigger than ${Math.round(biggerThan(f.usual, f.length) * 100)}% of ${SPECIES[f.species].name.toLowerCase()} here`;
+    $('c-stars').firstChild.textContent = '★'.repeat(R.stars) + '☆'.repeat(5 - R.stars); $('c-stars').lastChild.textContent = CLASSES[R.stars - 1]; $('c-than').textContent = R.streak || `Bigger than ${Math.round(biggerThan(f.usual, f.length) * 100)}% of ${SPECIES[f.species].name.toLowerCase()} here`;
     $('c-pts').replaceChildren(...[...R.rows, ['Points', R.total]].flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = `+${b}`; return [t, d]; }));
     this.rank('c', R.after);
   }
@@ -112,13 +124,15 @@ export class UI {
   who(box, ids, journal) { box.replaceChildren(...ids.map(id => { const f = document.createElement('figure'), c = document.createElement('figcaption'); c.textContent = journal[id] ? shortName(id) : '?'; f.append(this.thumb(id, !!journal[id]), c); return f; })); }
   // The state, with a pin on every lake. Tap a pin to read about the lake.
   map(cur, journal, pick) {
-    const lake = LAKES[cur], pins = $('pins');
+    const lake = this.lakeOf?.(cur) ?? LAKES[cur], pins = $('pins');
     // The pins by Duluth crowd each other. A tap goes to the closest name under the finger.
     const nearest = e => { if (!e.detail) return null; const mid = b => { const r = b.getBoundingClientRect(); return Math.abs(e.clientY - (r.top + r.bottom) / 2); }; return [...pins.children].filter(b => { const r = b.getBoundingClientRect(); return e.clientX >= r.left - 12 && e.clientX <= r.right + 12 && e.clientY >= r.top && e.clientY <= r.bottom; }).sort((a, b) => mid(a) - mid(b))[0]?.dataset.lake; };
     if (!$('mn').firstElementChild) $('mn').innerHTML = MAP_SVG;
     if (!pins.children.length) for (const l of Object.values(LAKES)) { const b = document.createElement('button'), [x, y] = spotOnMap(l.at); b.dataset.lake = l.id; b.className = l.label; b.style.left = x + '%'; b.style.top = y + '%'; b.setAttribute('aria-label', l.name); b.append(document.createElement('i'), l.short ?? l.name.replace(/^Lake (?!of)| Lake$/g, '')); b.addEventListener('click', e => pick(nearest(e) ?? l.id)); pins.append(b); }
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
-    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur); $('l-facts').textContent = `${S[0].depth} to ${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
+    // The four waters by Duluth have a true chart, in the same frame as the state.
+    const chart = chartOf(lake), see = $('l-see'), show = on => { $('chart').hidden = !on; $('mn').hidden = pins.hidden = on; see.textContent = on ? 'See the state' : 'See the lake'; }; see.hidden = !chart; $('chart').innerHTML = chart ?? ''; show(false); see.onclick = () => show($('chart').hidden);
+    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur); $('l-facts').textContent = `${S.length > 1 ? `${S[0].depth} to ` : ''}${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
     const kinds = Object.keys(lake.fish), more = kinds.length - 9; this.who($('l-who'), kinds.slice(0, more > 1 ? 9 : 10), journal); if (more > 1) { const m = document.createElement('figure'); m.className = 'more'; m.textContent = `${more} more`; $('l-who').append(m); }
   }
   // The lake in cross-section. Tap a spot to see its depth, ice and fish.

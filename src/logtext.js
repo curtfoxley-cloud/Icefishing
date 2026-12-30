@@ -7,7 +7,8 @@ import { inches, pounds } from './size.js';
 export const limitsOf = g => (!g.who ? 'Statewide limits' : / zone$/.test(g.who) ? g.who : `${g.who}’s own limits`);
 export const countOf = (r, cur) => `${r.had > r.n ? `${r.had} kept. The limit is ${r.n}` : `${r.had} of ${r.n} kept`}${!cur ? '' : r.left ? `, ${r.left} left${r.but ? ` (${r.but})` : ''}` : r.had > r.n ? '' : '. Limit reached'}`;
 export const moreOf = (id, m, some) => `${LAKES[id].name}: ${some ? `${m.n} more` : m.n} fish, ${m.kept} kept. The longest was a ${inches(m.best[1])} ${SPECIES[m.best[0]].name.toLowerCase()}.`;
-export const dateOf = p => (!p.event && p.on ? new Date(p.on).toLocaleDateString('en-US', { month: 'long', day: 'numeric' }) : '');
+// The real date. A page that says what month it is in the game says that this is when you played.
+export const dateOf = p => (!p.event && p.on ? `${p.month ? 'played ' : ''}${new Date(p.on).toLocaleDateString('en-US', { month: 'long', day: 'numeric' })}` : '');
 
 const fishLine = f => [`${SPECIES[f.id].name}, ${inches(f.length)}`, f.weight && pounds(f.weight), [f.spot && spotOf(f.lake, f.spot)?.name, f.time].filter(Boolean).join(', ') || 'Earlier in the day', f.down && `${f.down} ft down`, fateOf(f)].filter(Boolean).join('. ');
 // The whole log as plain text, today first. `code` is the same journal as a code the game can load.

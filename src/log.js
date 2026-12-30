@@ -2,6 +2,8 @@ import { standing, tally } from './data/limits.js';
 import { SPECIES } from './data/species.js';
 import { LAKES } from './data/lakes.js';
 import { TIMES } from './data/times.js';
+import { MONTHS } from './data/months.js';
+import { midline } from './data/season.js';
 import { clamp } from './sim/rng.js';
 
 // The log: every fish you land, written down by itself, one page for each day. No graphics here.
@@ -10,6 +12,7 @@ import { clamp } from './sim/rng.js';
 // pages   oldest first. The last page a fish went on is not always today's, because events have their own
 //   day   the day number, for an ordinary day       on    the real date it began
 //   event 'gull', 'practice' or 'perch', and its year
+//   month   what time of the season it was. Pages from before the game had months have none
 //   sky   [{ time, says }]: the weather, each time it was new when you landed a fish
 //   fish  { id, length, weight, lake, spot, time, down, fate, why }. `why` is the reason in plain
 //         words, saved here so that a later change to the rules can't rewrite an old page
@@ -34,7 +37,7 @@ function tidyFish(f) {
 export function tidyLog(s) {
   const L = s.log ?? {}; s.log = { pages: [] }; if (L.cut) s.log.cut = true;
   for (const p of list(L.pages)) {
-    const o = EVENTS.includes(p.event) ? { event: p.event, year: Math.round(num(p.year, 9999)) } : { day: Math.max(1, Math.round(num(p.day, 1e6))) }; if (num(p.on, 1e14)) o.on = p.on;
+    const o = EVENTS.includes(p.event) ? { event: p.event, year: Math.round(num(p.year, 9999)) } : { day: Math.max(1, Math.round(num(p.day, 1e6))) }; if (num(p.on, 1e14)) o.on = p.on; if (!o.event && known(MONTHS, p.month)) o.month = p.month;
     o.sky = list(p.sky).filter(w => known(TIMES, w.time) && str(w.says, 40)).slice(-12).map(w => ({ time: w.time, says: str(w.says, 40) })); o.fish = list(p.fish).map(tidyFish).filter(Boolean);
     for (const [lake, m] of Object.entries(p.more ?? {})) if (known(LAKES, lake) && m && num(m.n, 1e5) && known(SPECIES, m.best?.[0]) && num(m.best[1], 99)) (o.more ??= {})[lake] = { n: Math.round(num(m.n, 1e5)), kept: Math.round(num(m.kept, 1e5)), best: [m.best[0], num(m.best[1], 99)] };
     const limits = list(p.limits).slice(0, 20).map(g => ({ who: str(g.who, 40), rows: list(g.rows).filter(r => str(r.name, 40)).slice(0, 20).map(r => ({ name: str(r.name, 40), had: Math.round(num(r.had, 1e4)), n: Math.round(num(r.n, 1e4)) })) })).filter(g => g.rows.length); if (p.sums === 2 && limits.length) { o.limits = limits; o.sums = 2; }
@@ -65,7 +68,7 @@ export function carried(log) { const L = fold(structuredClone(log), CARRY); for 
 
 const isPage = (p, w) => (w.event ? p.event === w.event && p.year === w.year : !p.event && p.day === w.day);
 export const pageOf = (log, w) => log.pages.findLast(p => isPage(p, w));
-// Write down a fish. `w` says which page: { day } or { event, year }. Returns the line, so that what
+// Write down a fish. `w` says which page: { day, month } or { event, year }. Returns the line, so that what
 // happens to the fish next can be added to it. Until then it went back, which is what becomes of a
 // fish that nobody decides about.
 export function write(s, w, f, { lake, spot, time, says, down, act, why }) {
@@ -95,7 +98,7 @@ export const lakesIn = log => Object.keys(LAKES).filter(id => log.pages.some(p =
 // What to read on a page
 export const FATE = { back: 'Went back', kept: 'Kept', fry: 'Kept. Went to the fish fry', turnin: 'Turned in to the DNR', scale: 'Off to the scale', weighed: 'Weighed in, then let go', died: 'Died before the weigh-in' };
 export const fateOf = f => (f.fate === 'weighed' && f.why ? `Weighed in at ${f.why}, then let go` : f.why ? `${FATE[f.fate]}. ${f.why}` : f.fate === 'back' ? 'You let it go' : FATE[f.fate]);
-export const titleOf = p => ({ gull: `Extravaganza, ${p.year}`, practice: `Extravaganza practice, ${p.year}`, perch: `Perch Power Hour, ${p.year}` })[p.event] ?? `Day ${p.day}`;
+export const titleOf = p => ({ gull: `Extravaganza, ${p.year}`, practice: `Extravaganza practice, ${p.year}`, perch: `Perch Power Hour, ${p.year}` })[p.event] ?? `Day ${p.day}${p.month ? `, ${midline(p.month)}` : ''}`;
 // "Morning: overcast, 8°F, then light snow, 6°F. Night: clear, −20°F."
 export function skyOf(p) {
   const by = [], kind = t => t.split(',')[0]; for (const w of p.sky) { const says = w.says[0].toLowerCase() + w.says.slice(1), last = by.at(-1); if (last?.time === w.time) { if (kind(last.says.at(-1)) !== kind(says)) last.says.push(says); } else by.push({ time: w.time, says: [says] }); }

@@ -150,8 +150,10 @@ export class World {
   }
   // An event: put up its site, or take it down and go back to `lake`. The Extravaganza's site is
   // built here. Other events bring their own, and the way they face.
-  openSite(lake, o, site, view = 0) { this.setLake(lake); this.standAt(lake.look, view); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; }
-  closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
+  openSite(lake, o, site, view = 0) { this.setLake(lake); this.standAt(lake.look, view); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; this.setMonth(this.month); }
+  closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.setMonth(this.month); this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
+  // The time of the season, an id from data/months.js. An event keeps its own date.
+  setMonth(id) { this.month = id; this.scenery.festive(id === 'dec' && !this.site); this.dirty = true; }
   // Work from this hole. It moves to the origin, where the full hole is drawn.
   atHole(h, mine) { this.base.x = h.x; this.base.z = h.z - HOLE_Z; this.site.hideHoles(mine ? [h] : []); this.scenery.near.visible = mine; this.scenery.tracks.visible = false; this.sit(false); }
   // What the angler carries on foot: a pail with a fish in it, and the contest ticket.
@@ -252,7 +254,7 @@ export class World {
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
   // Build what stands around a spot: the lake's own look, with the spot's scene laid over it.
-  standAt(look, view = 0, inside = false) { this.scenery.stand(look, view, inside); this.view = view; this.blocks = null; this.ground.uBare.value = look.bare; if (this.T) { this.scenery.apply(this.T); this.lamps(); } this.dirty = true; }
+  standAt(look, view = 0, inside = false) { this.scenery.stand(look, view, inside); this.view = view; this.blocks = null; this.ground.uBare.value = look.bare; this.ground.uBlack.value = look.black ?? 0; if (this.T) { this.scenery.apply(this.T); this.lamps(); } this.dirty = true; }
   setSpot(spot) {
     if (this.spot !== spot) { this.spot = spot; this.standAt({ ...this.lake.look, ...spot.scene }, spot.view, !!spot.inside); } this.bearings = spot.sun ?? this.lake.look.sun; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
     if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }

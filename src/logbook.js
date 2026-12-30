@@ -2,6 +2,7 @@ import { LAKES, spotOf } from './data/lakes.js';
 import { SKIES } from './data/perch.js';
 import { SPECIES } from './data/species.js';
 import { reading } from './data/weather.js';
+import { monthOf } from './data/months.js';
 import { Rules } from './event/contest.js';
 import { h } from './event/screens.js';
 import { pack } from './carry.js';
@@ -15,11 +16,11 @@ const $ = id => document.getElementById(id), SHOW = 60;          // fish to put 
 
 export const Logbook = {
   // The page you are on: today, or the event you are at
-  get logPage() { const S = this.show, P = this.perch; return S ? { event: S.kind === 'practice' ? 'practice' : 'gull', year: S.y.year } : P ? { event: 'perch', year: P.year } : { day: this.store.keep.day.n }; },
+  get logPage() { const S = this.show, P = this.perch; return S ? { event: S.kind === 'practice' ? 'practice' : 'gull', year: S.y.year } : P ? { event: 'perch', year: P.year } : { day: this.store.keep.day.n, month: monthOf(this.store) }; },
   // Write down the fish on the card. `v` is what the rules said about it.
   logFish(f, v) {
     const S = this.show; if (S) v = S.kind === 'practice' ? { ok: false, why: 'Practice day' } : Rules.counts(f);
-    this.line = write(this.store, this.logPage, f, { lake: this.lake.id, spot: this.spot.id, time: this.time, says: this.perch ? SKIES[this.perch.sky] : reading(this.time, this.airNow, this.free ? this.mild : 0), down: Math.round(this.caughtAt), act: v.act, why: v.ok ? '' : v.why });
+    this.line = write(this.store, this.logPage, f, { lake: this.lake.id, spot: this.spot.id, time: this.time, says: this.perch ? SKIES[this.perch.sky] : reading(this.time, this.airNow, this.warmth), down: Math.round(this.caughtAt), act: v.act, why: v.ok ? '' : v.why });
   },
   drawLog() {
     // The button has a row of its own. Left and right on the lake list change the lake, so a controller could not get past it
@@ -51,7 +52,7 @@ export const Logbook = {
   },
   logDay(p, fish, more, cur) {
     const date = dateOf(p), sky = skyOf(p);
-    return h('section', null, h('h3', null, titleOf(p), h('small', null, cur && !p.event ? 'Today' : date)), sky && h('p.dim', null, sky), !p.event && this.dayTop(p, cur),
+    return h('section', null, h('h3', null, titleOf(p), h('small', null, cur && !p.event ? 'Today' : date && date[0].toUpperCase() + date.slice(1))), sky && h('p.dim', null, sky), !p.event && this.dayTop(p, cur),
       fish.map((f, i) => [f.lake !== fish[i - 1]?.lake && h('h4', null, LAKES[f.lake].name), this.logLine(f, p)]).flat(), more.map(([id, m]) => h('p.more', null, moreOf(id, m, fish.length))));
   },
   // The whole day at a glance: each lake, then the statewide limits, then each lake's own. An old page

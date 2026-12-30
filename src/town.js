@@ -1,11 +1,12 @@
 import { COLORS, SHOP } from './data/shop.js';
 import { DECOR } from './data/decor.js';
-import { cheapest, DESIGNS, TAKE } from './data/tabs.js';
+import { cheapest, DESIGNS, onRack, sold, TAKE } from './data/tabs.js';
 import { SIGN } from './data/sign.js';
 import { GEAR } from './data/event.js';
 import { TALK } from './data/bartalk.js';
 import { spotOf, LAKES } from './data/lakes.js';
 import { banked, buy, buyTab, cashIn, hang, has, openTab, price, take, winner, wins } from './fry.js';
+import { monthOf, MONTHS } from './data/months.js';
 import { TicketView } from './pulltab.js';
 import { save } from './save.js';
 import { btn, h, head, row } from './event/screens.js';
@@ -19,10 +20,12 @@ export const Town = {
     const s = this.store; if (!note && (view === 'fry' || (view === 'bar' && !this.atBar))) this.overhear(); this.atBar = view === 'bar' || view === 'tab'; if (view !== 'bar' && view !== 'tab' && cashIn(s)) save(s); if (view === 'bar' && s.fry.ticket) view = 'tab'; this.ticket = null; const box = $('town').firstElementChild, top = note ? box.scrollTop : 0; box.className = `t-${view}`; box.replaceChildren(...this[`town_${view}`](note).flat().filter(Boolean));
     if (this.sheet !== 'town') this.open('town', $('b-town')); const on = [`[data-item=${item}]:not(:disabled)`, `[data-item=${item}] ~ button:not(:disabled)`, '[data-first]', view === 'shop' ? 'button:not(:disabled)' : '.main', 'button:not(:disabled)'].map(q => box.querySelector(q)).find(Boolean); on?.focus({ preventScroll: true }); box.scrollTop = top;
   },
+  // What the bar in this town has at this time of the season
+  tabsHere() { return onRack(this.store.lake, MONTHS[monthOf(this.store)].when); },
   // Somebody always has something to say. No line comes back until all of them have had a turn.
   overhear() {
-    const T = this.store.thief, pile = (this.gossip ??= []); if (!pile.length) pile.push(...[...TALK].sort(() => Math.random() - 0.5));
-    this.heard = T.at && Math.random() < 0.35 ? `Heard a pike on ${LAKES[T.at.lake].name} has your jigs. ${spotOf(T.at.lake, T.at.spot).name}, they say` : pile.pop();
+    const T = this.store.thief, local = DESIGNS[this.tabsHere()[0]].talk, pile = (this.gossip ??= []); if (!pile.length) pile.push(...[...TALK].sort(() => Math.random() - 0.5));
+    this.heard = T.at && Math.random() < 0.35 ? `Heard a pike on ${LAKES[T.at.lake].name} has your jigs. ${spotOf(T.at.lake, T.at.spot).name}, they say` : local && Math.random() < 0.4 ? local[this.localAt = ((this.localAt ?? Math.random() * 9 | 0) + 1) % local.length] : pile.pop();
   },
   talk() { return h('p.talk', null, `“${this.heard}.”`); },
   townShut() { this.ticket = null; this.atBar = false; if (cashIn(this.store)) save(this.store); this.purse(); if (this.state === 'menu' && this.mode === 'house') this.goInside(true); },      // what you just bought is up when you look
@@ -34,26 +37,26 @@ export const Town = {
   // Pick a game, read its odds, then buy.
   town_bar() {
     const s = this.store, F = s.fry, bank = banked(s), some = n => btn(usd(n), () => { take(s, n); save(s); this.audio.thump(0.18); this.townOpen('bar'); }), sums = [...new Set([...TAKE, this.fry?.cash, bank < TAKE[0] ? bank : 0])].filter(n => n >= cheapest && n <= bank).sort((a, b) => a - b);
-    const box = h('.flare'), end = h('.row'), leave = btn(F.hand ? `Leave with ${usd(F.hand)}` : 'Leave', () => this.close()), rack = h('.rack', { role: 'group', 'aria-label': 'Pull tabs' }, Object.entries(DESIGNS).map(([id, d]) => h('button', { 'data-design': id, style: `background:${d.paper};color:${d.ink}`, on: () => show(id) }, svg(d.hero), h('b', null, d.name), h('small', null, d.say), h('i', null, usd(d.price)))));
+    const here = this.tabsHere(), box = h('.flare'), end = h('.row'), leave = btn(F.hand ? `Leave with ${usd(F.hand)}` : 'Leave', () => this.close()), rack = h('.rack', { role: 'group', 'aria-label': 'Pull tabs' }, here.map(id => [id, DESIGNS[id]]).map(([id, d]) => h('button', { 'data-design': id, style: `background:${d.paper};color:${d.ink}`, on: () => show(id) }, svg(d.hero), h('b', null, d.name), h('small', null, d.say), h('i', null, usd(d.price)))));
     const show = id => {
       const d = DESIGNS[this.lastTab = id], b = btn(F.hand < d.price ? `Costs ${usd(d.price)}` : `Buy one for ${usd(d.price)}`, () => this.buyTab(id), 'main'); b.disabled = F.hand < d.price;
-      box.replaceChildren(h('p.how', null, `${d.how}. Top prize ${usd(d.top)}`), this.odds(d)); end.replaceChildren(b, leave); for (const e of rack.children) e.setAttribute('aria-pressed', e.dataset.design === id);
+      box.replaceChildren(h('p.how', null, `${d.how}. Top prize ${usd(d.top)}`), d.season && h('p.dim', null, sold(d)), this.odds(d)); end.replaceChildren(b, leave); for (const e of rack.children) e.setAttribute('aria-pressed', e.dataset.design === id);
     };
-    show(this.lastTab ?? 'loon'); if (F.hand >= cheapest) rack.querySelector('[aria-pressed=true]').dataset.first = '';
+    show(here.includes(this.lastTab) ? this.lastTab : DESIGNS[here[0]].season ? here[0] : 'loon'); if (F.hand >= cheapest) rack.querySelector('[aria-pressed=true]').dataset.first = '';
     return [head('Pull tabs', 'What you do not spend goes back in the bank'), this.talk(), h('p.now', null, h('b', null, `On the bar: ${usd(F.hand)}`), h('span.dim', null, `In the bank: ${usd(bank)}`)),
       sums.length ? h('.stake', null, h('span', null, F.hand ? 'Take out more' : 'Take some out'), row(...sums.map(some))) : F.hand < cheapest && h('p.dim', null, 'The bank is empty. Sell a pail at the fry first.'), h('.rackrow', null, rack, box), end];
   },
   odds(d) {
-    const top = d.prizes.length - 1, line = i => (d.rule === 'lone' && i === top ? [i] : d.rule === 'pair' ? [top, top, i] : [i, i, i]);
+    const top = d.prizes.length - 1, line = i => (d.rule === 'lone' && i === top ? [i] : d.rule === 'couple' ? [top + 1, top + 2, i] : d.rule === 'pair' ? [top, top, i] : [i, i, i]);
     return h('.odds', null, h('table', null, d.prizes.map((p, i) => h('tr', null, h('td', { 'aria-label': `Prize ${i + 1}` }, ...line(i).map(k => svg(d.art[k])), line(i).length === 1 && h('small', null, 'just one')), h('td', null, usd(p.pay)), h('td', null, `1 in ${p.odds < 10 ? +p.odds.toFixed(1) : Math.round(p.odds)}`)))), h('p.dim', null, `1 in ${(1 / d.winners).toFixed(1)} wins. Pays back ${Math.round(100 * d.back / d.price)}% on average. Pretend money.`));
   },
-  buyTab(design) { this.lastTab = design; if (!buyTab(this.store, design)) return; save(this.store); this.audio.thump(0.14); this.audio.paper(); this.townOpen('tab'); },
+  buyTab(design) { this.lastTab = design; if (!this.tabsHere().includes(design) || !buyTab(this.store, design)) return; save(this.store); this.audio.thump(0.14); this.audio.paper(); this.townOpen('tab'); },
   town_tab() {
     const s = this.store, t = s.fry.ticket, d = DESIGNS[t.design], cv = h('canvas', { 'aria-label': `${d.name}, a pull tab` }), say = h('p.say', { role: 'status' }), act = h('.acts');
     const left = () => { const n = t.open.filter(o => !o).length; say.textContent = n === t.rows.length ? 'Drag a tab to the right' : `${n} tab${n === 1 ? '' : 's'} to go`; };
     const over = won => {
       const F = s.fry, big = won >= d.price * 5, more = btn(`Another one, ${usd(d.price)}`, () => this.buyTab(t.design), 'main'); if (won) { V.win(); act.nextElementSibling.querySelectorAll('tr')[wins(d, t.rows[winner(t)])].className = 'hit'; this.audio.barWin(big ? 10 : 1); this.input.buzz(big ? 260 : 90, big ? 0.9 : 0.5, this.set.haptics); }
-      say.textContent = won ? `${won === d.top ? 'Holy buckets! ' : 'A winner! '}${usd(won)}` : ['Not a winner', 'Nope. Nice paper, though', 'That one goes in the bucket', 'Close only counts in horseshoes'][Math.random() * 4 | 0]; more.disabled = F.hand < d.price;
+      say.textContent = won ? `${won === d.top ? 'Holy buckets! ' : 'A winner! '}${usd(won)}` : (d.lines ?? ['Not a winner', 'Nope. Nice paper, though', 'That one goes in the bucket', 'Close only counts in horseshoes'])[Math.random() * 4 | 0]; more.disabled = F.hand < d.price || !this.tabsHere().includes(t.design);
       act.replaceChildren(h('p.dim', null, `On the bar: ${usd(F.hand)}`), more, row(btn('Other tabs', () => this.townOpen('bar')), btn('Leave', () => this.close()))); act.querySelector('button:not(:disabled)').focus();
     };
     const V = this.ticket = new TicketView(cv, t, { rip: p => { this.audio.rip(p); this.input.buzz(9, 0.2, this.set.haptics); }, torn: i => { this.audio.tear(); this.input.buzz(35, 0.5, this.set.haptics); const won = openTab(s, i); save(s); won === null ? left() : (act.replaceChildren(), setTimeout(() => this.ticket === V && over(won), 420)); } });
@@ -69,6 +72,6 @@ export const Town = {
       const got = has(s, id), up = s.fry.up[d.place] === id, short = d.cost > bank; return h('button', { disabled: !got && short, 'data-item': id, ...(got && { 'aria-pressed': up }), on: () => { const old = DECOR[s.fry.up[d.place]]; let on = true; if (got) on = hang(s, id); else if (!buy(s, id)) return; save(s); this.audio.thump(0.2); this.purse(); this.townOpen('shop', on ? `${d.name}. It is up${old && old !== d ? `, and the ${old.name[0].toLowerCase() + old.name.slice(1)} is put away` : ' in every fish house'}` : `${d.name}. Put away`, id); } },
         h('span', null, h('b', null, d.name), h('small', null, d.does)), h('u', { style: `background:linear-gradient(135deg,${d.show[0]} 50%,${d.show[1]} 50%)` }), h('i', null, got ? up ? 'Up' : 'Put up' : usd(d.cost)));
     };
-    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The nine baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, 'Change it any time under Challenges in your journal', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
+    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The nine baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, 'Change it any time under Gear', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
   }
 };

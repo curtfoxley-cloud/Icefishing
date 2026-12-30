@@ -27,6 +27,10 @@
 //         `city` is blocks of far-off fish houses, [bearing, distance, houses]
 // house   the fish house here: `style` is a name from world/houses.js, and `is` finishes
 //         "The fish house is...". `rental` means a resort drills the holes before you come
+// dow     the state's number for the water, so there is no doubt which lake this is
+// note    more to say on the rules page
+// hear    what carries over the ice, by how often. 1 is usual and 0 is never: `waves` on open water, a `ship` in
+//         the harbor, `augers` far off, dry `reeds`, and the `sled` and `ice` that every lake has. A spot can have its own
 // spots   shallowest to deepest. `ice` is the range of thickness in inches; every new
 //         hole draws its own. `view` turns the horizon, in radians. `loons` marks the
 //         quiet spots, on lakes with few people, where a loon may call. `inside` is the harbor side of the Duluth canal,
@@ -59,19 +63,19 @@ export const LAKES = {
   },
   superior: {
     water: { color: '#3f8494', see: 15 },
-    name: 'Lake Superior', open: 1.4, air: { fog: 1.6, heavy: 1.7, windy: 1.5 }, at: [-90.2, 47.3], label: 'below',
-    about: 'Off Duluth, in sight of the Lift Bridge. Deep water, thin ice, and a harbor full of surprises.',
+    name: 'Lake Superior', open: 1.4, air: { fog: 1.6, heavy: 1.7, windy: 1.5 }, at: [-91.55, 46.95], label: 'right', dow: '16000100', note: ['The real lake is dangerous. The ice is only near shore, and wind can break it up fast.'],
+    about: 'The west end, off Duluth. It freezes only near shore, and only some winters. Lake trout country.',
     fish: {
-      // The first five follow the winter bite. The harbor fish stay in the harbor.
-      whitefish: { water: [17, 85], habitat: {}, rate: 0.85, size: { median: 20 } }, walleye: { water: [14, 25], habitat: {}, rate: 0.95, size: { median: 18, spread: 0.18, min: 12, max: 28.5 } }, coho: { water: [17, 75], habitat: { sand: 1.2, mud: 0.8 } }, laketrout: { size: { median: 24, max: 46 } }, eelpout: { water: [18, 200], habitat: {}, rate: 0.8 },
+      // Lake trout come first, from about 35 feet down. Salmon are now and then. The harbor fish stay in the harbor.
+      laketrout: { water: [36, 200], rate: 1.35, size: { median: 24, max: 46 } }, whitefish: { water: [17, 85], habitat: {}, rate: 0.7, size: { median: 20 } }, walleye: { water: [14, 25], habitat: {}, rate: 0.95, size: { median: 18, spread: 0.18, min: 12, max: 28.5 } }, coho: { water: [17, 75], habitat: { sand: 1.2, mud: 0.8 }, rate: 0.75 }, eelpout: { water: [18, 200], habitat: {}, rate: 0.6 },
       perch: { water: [8, 25], habitat: {}, rate: 0.55, size: { median: 8, max: 10.5 } }, pike: { water: [6, 25], habitat: {}, rate: 1.1, size: { median: 27, min: 18, max: 38 } }, smallmouth: { water: [12, 26], habitat: { reef: 1.5 }, rate: 0.7, size: { median: 14.8, max: 20 } }, browntrout: {}, steelhead: {}, tullibee: { water: [24, 90], habitat: {}, rate: 0.35 },
       crappie: { water: [10, 24], habitat: {}, rate: 0.15 }, rockbass: { water: [8, 24], habitat: {}, rate: 0.25 }, ruffe: {}, goby: {}, drum: { water: [8, 25], rate: 0.5 }, chinook: {}, sturgeon: { water: [10, 25], rate: 0.7 }, muskie: { water: [10, 25], habitat: {}, rate: 0.6 }, roundwhite: {}
     },
-    house: { style: 'flipover', is: 'a flip-over on a sled' },
+    house: { style: 'flipover', is: 'a flip-over on a sled' }, hear: { waves: 1, ship: 1, ice: 0.6, sled: 0 },
     look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: -176, day: -113 } },
     spots: [
       // Inside the canal, looking back out at the bridge. Seen from here the town is on the left.
-      { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.62, inside: true, open: 0.8, sun: { morning: 53, day: 123 } },
+      { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.62, inside: true, hear: { ship: 1.6, sled: 0 }, open: 0.8, sun: { morning: 53, day: 123 } },
       { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 0.4,
         scene: { ridge: 1, folk: [1, 1, 0, 0] } },
       { id: 'lester', name: 'River mouth', depth: 48, bottom: 'reef', ground: 'over rock off a river mouth', ice: [8, 13], view: 1.2,
@@ -86,19 +90,20 @@ export const LAKES = {
   },
   rice: {
     water: { color: '#80713f', see: 7 },
-    name: 'Rice Lake', open: 0.75, at: [-92.17, 47.01], label: 'left',
-    about: 'A shallow reservoir north of Duluth, full of wild rice and quiet.',
-    // Sizes and numbers follow state surveys of Wild Rice Reservoir.
+    name: 'Rice Lake', open: 0.75, at: [-92.17, 47.01], label: 'left', dow: '69037100',
+    about: 'Wild Rice Lake Reservoir, north of Duluth. Weeds, stumps, and no deep water at all.',
+    note: ['Walleye here follow the statewide rule, not Fish Lake’s 13 to 17 inch rule.', 'This lake has a real notice about PFOS, a chemical, in its fish. If you fish it for real, check Minnesota’s current advice on eating them.'],
+    // Sizes and numbers follow the 2019 and 2024 state surveys. Walleye here hatch in the lake, and there are many.
     fish: {
-      walleye: { water: [6, 14], habitat: { mud: 1.4, sand: 1.2 }, rate: 0.65, size: { median: 15.2, spread: 0.22, max: 27.5 } },
+      walleye: { water: [5, 14], habitat: { mud: 1.4, sand: 1.3, reef: 1.1 }, rate: 1, size: { median: 15.6, spread: 0.22, max: 28 } },
       crappie: { water: [7, 14], habitat: { reef: 1.7, mud: 1.3 }, rate: 0.7, size: { median: 10.8, max: 15 } },
       bluegill: { water: [3, 10], rate: 1.2, size: { median: 7.2, max: 10 } },
       perch: { water: [5, 24], rate: 1.25, size: { median: 8.6, max: 13 } },
       pike: { rate: 1.4, habitat: { weeds: 2, sand: 1.2, reef: 1.2 }, size: { median: 23.5, max: 37 } },
-      bass: { water: [4, 12], rate: 0.55 }, pumpkinseed: { rate: 0.6 }, rockbass: { rate: 0.6 }
+      bass: { water: [4, 12], rate: 0.4, size: { max: 19 } }, pumpkinseed: { rate: 0.6 }, rockbass: { rate: 0.6 }
     },
-    house: { style: 'plywood', is: 'a homemade plywood shack' },
-    look: { shore: 'bog', ridge: 0, road: false, houses: 'few', bare: 0, rice: true },
+    house: { style: 'plywood', is: 'a homemade plywood shack' }, hear: { reeds: 1, sled: 0.4 },
+    look: { shore: 'bog', ridge: 0, road: false, houses: 'marsh', bare: 0, rice: true },
     spots: [
       { id: 'ricebed', name: 'Rice bed', depth: 5, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [20, 28], view: 0.2,
         scene: { rice: [5.5, 0], banks: [[-24, 100, 130, 15, 51]], folk: [0.1, 3.4, 60, 0] } },
@@ -245,18 +250,19 @@ export const LAKES = {
   },
   fish: {
     water: { color: '#7f693c', see: 7 },
-    name: 'Fish Lake', open: 0.8, at: [-92.43, 47.35], label: 'left',
-    about: 'A winding reservoir north of Duluth. Walleye all day, crappie after dark.',
-    // The Fish Lake Reservoir in St. Louis County. Most of it is shallow.
+    name: 'Fish Lake', open: 0.8, at: [-92.43, 47.35], label: 'left', dow: '69049100',
+    about: 'A big, winding reservoir north of Duluth, with islands and long arms. Always somebody out there.',
+    // The Fish Lake Reservoir in St. Louis County. Most of it is shallow. The kinds, numbers and sizes follow
+    // the 2025 state survey and the state's count of winter anglers in 2005 and 2006.
     fish: {
-      walleye: { water: [6, 30], habitat: { reef: 1.5, sand: 1.4, mud: 1 }, size: { median: 16.5, spread: 0.2, max: 28.5 } },
-      crappie: { water: [8, 32], habitat: { reef: 1.6, mud: 1.3, weeds: 1.2 }, rate: 0.95, size: { median: 10.8, max: 15 } },
-      perch: { water: [4, 26], rate: 1.35, size: { median: 7.8, spread: 0.14, max: 11 } }, bluegill: { water: [3, 14], rate: 1.1, size: { median: 7.4, max: 10 } },
-      pike: { rate: 1.1, habitat: { weeds: 2, sand: 1.4, reef: 1.4 }, size: { median: 26, spread: 0.17, max: 41 } }, bass: { water: [4, 14], rate: 0.5 }, eelpout: { water: [16, 40], rate: 0.35 },
+      walleye: { water: [6, 34], habitat: { reef: 1.5, sand: 1.4, mud: 1 }, size: { median: 15, spread: 0.22, max: 28.5 } },
+      crappie: { water: [8, 32], habitat: { reef: 1.6, mud: 1.3, weeds: 1.2 }, rate: 0.8, size: { median: 9.8, max: 14 } },
+      perch: { water: [4, 33], rate: 1.35, size: { median: 7.8, spread: 0.14, max: 11 } }, bluegill: { water: [3, 14], rate: 1, size: { median: 6.9, max: 9.5 } },
+      pike: { rate: 1.3, habitat: { weeds: 2, sand: 1.4, reef: 1.4 }, size: { median: 25, spread: 0.17, max: 41 } }, bass: { water: [4, 14], rate: 0.35 }, eelpout: { water: [16, 40], rate: 0.12 },
       pumpkinseed: { water: [3, 12], rate: 0.6 }, rockbass: { water: [5, 22], rate: 0.3 }
     },
-    house: { style: 'darkhouse', is: 'a dark house, rented from the resort', rental: true },
-    look: { shore: 'flooded', ridge: 0, road: true, houses: 'dark', bare: 0, stumps: true, islands: [[-58, 170, 60, 17, 24, 0.84, 0.03], [74, 210, 90, 18, 25, 0.84, 0.03]] },
+    house: { style: 'darkhouse', is: 'a dark house, rented from the resort', rental: true }, hear: { augers: 1, sled: 1.6 },
+    look: { shore: 'flooded', ridge: 0, road: true, houses: 'reservoir', bare: 0, stumps: true, islands: [[-58, 170, 60, 17, 24, 0.84, 0.03], [74, 210, 90, 18, 25, 0.84, 0.03]] },
     spots: [
       { id: 'bay', name: 'Back bay', depth: 5, bottom: 'weeds', ground: 'over weeds in a quiet back bay', ice: [20, 28], view: 2.6, open: 0.6,
         scene: { stumps: false, reeds: [30, 22], islands: [], off: [-20, 0.35], banks: [[-26, 90, 130, 20, 111], [74, 104, 110, 19, 112]], road: false, folk: [0.3, 1.2, 120, 0] } },
@@ -265,25 +271,27 @@ export const LAKES = {
       { id: 'point', name: 'Island point', depth: 14, bottom: 'sand', ground: 'off the point of an island', ice: [16, 24], view: 0,
         scene: { stumps: false, islands: [], banks: [[-22, 90, 96, 21, 113, { rise: 0.16 }]], folk: [1, 1, 0, 0] } },
       { id: 'hump', name: 'Rock hump', depth: 20, bottom: 'reef', ground: 'on top of a rock hump', ice: [15, 22], view: -1.2,
-        scene: { stumps: false, rocks: [-14, 34], marks: [['marker', -24, 42]], rise: 0.8, folk: [0.7, 1.2, 0, 1] } },
+        scene: { stumps: false, rocks: [-14, 34], marks: [['marker', -24, 42]], rise: 0.8, folk: [0.35, 1.4, 0, 1] } },
       { id: 'river', name: 'Old river', depth: 27, bottom: 'mud', ground: 'in the old river bed', ice: [13, 20], view: -2.3,
         scene: { islands: [], banks: [[-58, 92, 110, 20, 114], [58, 92, 110, 20, 115]], folk: [0.3, 1.3, 10, 0], road: false } },
       { id: 'dam', name: 'Dam hole', depth: 35, bottom: 'mud', ground: 'in the deep hole above the dam', ice: [11, 18], view: 0.7,
-        scene: { stumps: false, islands: [], off: [0, 0.3], marks: [['dam', 0, 108]], banks: [[-62, 112, 92, 20, 116], [64, 112, 92, 20, 117]], road: false, folk: [0.4, 1.2, 60, 0] } }
+        scene: { stumps: false, islands: [], off: [0, 0.3], marks: [['dam', 0, 108]], banks: [[-62, 112, 92, 20, 116], [64, 112, 92, 20, 117]], road: false, folk: [1, 1, 60, 0] } }
     ]
   },
   pike: {
     water: { color: '#4d8a80', see: 12.5 },
-    name: 'Pike Lake', open: 0.75, at: [-92.43, 46.67], label: 'left',
-    about: 'A small, deep lake near Twig. Walk out and earn it.',
+    name: 'Pike Lake', open: 0.75, at: [-92.43, 46.67], label: 'left', dow: '69049000', note: ['The state stocks walleye here.', 'Pike Lake has no rules of its own. It follows the statewide rules and the northeast pike zone.'],
+    about: 'A small, clear, deep lake near Twig. Find the edge of the basin and you find the walleye.',
     // The Pike Lake near Twig, northeast of Highway 53 in St. Louis County. There are many others.
+    // Kinds, numbers and sizes follow the 2019 state survey: plenty of walleye, and a few pike that run big.
+    // The survey found no eelpout. Crappie hang over the deep basin.
     fish: {
-      pike: { rate: 1.9, water: [5, 38], habitat: { weeds: 2, reef: 1.8, sand: 1.6, mud: 1 }, size: { median: 24.5, spread: 0.17, max: 41 } }, walleye: { water: [12, 36], rate: 0.8, size: { median: 15.8, spread: 0.19, max: 27 } },
-      perch: { water: [6, 38], rate: 1.15, size: { median: 7.3, spread: 0.17, max: 10.5 } }, eelpout: { water: [20, 62], habitat: { mud: 1.4, reef: 1.2, sand: 1 }, rate: 1.1 }, crappie: { water: [8, 34], rate: 0.4 },
-      bass: { rate: 0.4 }, rockbass: { water: [5, 24], rate: 0.45 }, bluegill: { rate: 0.4 }, pumpkinseed: { rate: 0.2 }
+      walleye: { water: [12, 46], habitat: { reef: 1.4, sand: 1.4, mud: 1.1 }, rate: 1.25, size: { median: 16, spread: 0.2, max: 26 } }, pike: { rate: 0.95, water: [5, 34], habitat: { weeds: 2, reef: 1.8, sand: 1.4, mud: 0.8 }, size: { median: 26.5, spread: 0.17, min: 16, max: 40 } },
+      perch: { water: [6, 58], rate: 1, size: { median: 7, spread: 0.15, max: 9.5 } }, crappie: { water: [14, 62], habitat: { mud: 1.4, sand: 1.1 }, rate: 0.6, size: { median: 11, spread: 0.13, max: 14 } }, bluegill: { rate: 0.7, size: { median: 6, max: 8.5 } },
+      bass: { rate: 0.4, size: { max: 18.5 } }, rockbass: { water: [5, 24], rate: 0.6, size: { max: 9.5 } }, pumpkinseed: { rate: 0.25, size: { max: 8 } }
     },
-    house: { style: 'homemade', is: 'a homemade portable you dragged out' },
-    look: { shore: 'ring', ridge: 0, road: false, houses: 'hauled', bare: 0.35 },
+    house: { style: 'homemade', is: 'a homemade portable you dragged out' }, hear: { augers: 0.35, sled: 0.4 },
+    look: { shore: 'ring', ridge: 0, road: false, houses: 'quiet', bare: 0.35 },
     spots: [
       { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over the last green weeds', ice: [14, 20], view: 2.4,
         scene: { reeds: [-34, 23], off: [24, 0.35], folk: [1, 1, 60, 0] } },
@@ -293,7 +301,7 @@ export const LAKES = {
         scene: { marks: [['landing', 18, 118]], folk: [1, 1, 0, 0] } },
       { id: 'shelf', name: 'Mud shelf', depth: 38, bottom: 'mud', ground: 'on a mud shelf halfway down', ice: [11, 16], view: -1.2,
         scene: { off: [0, 0.4], rise: 1.1, bare: 0.5, folk: [0.6, 1.2, 0, 1] } },
-      { id: 'basin', name: 'Deep basin', depth: 57, bottom: 'mud', ground: 'over the deepest part of the lake', ice: [9, 14], view: -2.4,
+      { id: 'basin', name: 'Deep basin', depth: 60, bottom: 'mud', ground: 'over the deepest part of the lake', ice: [9, 14], view: -2.4,
         scene: { rise: 0.72, bare: 0.6, ridge: 0.6, folk: [0.3, 2, 30, 0] } }
     ]
   },

@@ -1,14 +1,21 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { fishCanvas } from './fish.js';
+import { glowTexture } from './scenery.js';
 
 // The things you bought for the fish house. Each one is a single mesh, and only what is up exists.
 // `spot` is [x, y, z, turn, scale, lean]: where its middle goes, and which way it faces.
 const PI = Math.PI, V = (x, y, z) => new THREE.Vector3(x, y, z), INK = '#15181b';
 const canvas = (w, h) => { const cv = document.createElement('canvas'); cv.width = w; cv.height = h; return [cv, cv.getContext('2d')]; };
 const texture = cv => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
-// Cloth and boards in a dim house need a little light of their own to read
-const cut = (cv, glow = 0.2) => { const map = texture(cv); return new THREE.MeshLambertMaterial({ map, emissive: '#fff', emissiveMap: map, emissiveIntensity: glow, alphaTest: 0.5, side: THREE.DoubleSide }); };
+// Cloth and boards in a dim house need a little light of their own to read. Each picture gets a
+// margin, PAD of its width on every side, with a soft shadow painted in it, so it hangs on the wall.
+const PAD = 0.06;
+const cut = (art, glow = 0.2) => {
+  const p = Math.round(art.width * PAD), [cv, g] = canvas(art.width + 2 * p, art.height + 2 * p); g.shadowColor = 'rgba(8,5,3,.6)'; g.shadowBlur = p * 0.7; g.shadowOffsetY = p * 0.3; g.shadowOffsetX = p * 0.12; g.drawImage(art, p, p);
+  const map = texture(cv); return new THREE.MeshLambertMaterial({ map, emissive: '#fff', emissiveMap: map, emissiveIntensity: glow, transparent: true, depthWrite: false, alphaTest: 0.02, side: THREE.DoubleSide });
+};
+const padded = (w, h, n = 1) => new THREE.PlaneGeometry(w * (1 + 2 * PAD), h + 2 * PAD * w, n, 1);
 const path = (g, d, fill, stroke, wide = 5) => { const p = new Path2D(d); if (fill) { g.fillStyle = fill; g.fill(p); } if (stroke) { g.strokeStyle = stroke; g.lineWidth = wide; g.lineJoin = g.lineCap = 'round'; g.stroke(p); } };
 const word = (g, s, x, y, size, color, wide = 999) => { const f = n => `850 ${n}px "National Park",sans-serif`; g.font = f(size); const w = g.measureText(s).width; if (w > wide) g.font = f(size * wide / w); g.fillStyle = color; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(s, x, y); };
 
@@ -26,21 +33,21 @@ function flag(id) {
   g.strokeStyle = trim; g.lineWidth = 16; g.beginPath(); g.moveTo(6, 6); g.lineTo(892, 150); g.lineTo(6, 294); g.stroke(); g.restore(); g.save(); g.translate(24, 21); g.scale(0.86, 0.86); art(g); g.restore();
   // The letters shrink with the cloth
   const n = [...text]; let x = 232; n.forEach((c, i) => { const k = 1 - (x - 6) / 886, size = Math.max(26, 176 * k); g.font = `850 ${size}px "National Park",sans-serif`; const w = g.measureText(c).width; x += w / 2; g.save(); g.translate(x, 150 + size * 0.04); g.scale(1, 1.08); word(g, c, 0, 0, size, cloth === '#14284b' ? '#fff' : trim); g.restore(); x += w / 2 + 3; });
-  const geo = new THREE.PlaneGeometry(1, 1 / 3, 16, 1), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.012 + 0.012 * Math.sin((p.getX(i) + 0.5) * 9)); geo.computeVertexNormals(); return new THREE.Mesh(geo, cut(cv, 0.28));
+  const geo = padded(1, 1 / 3, 18), p = geo.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, 0.012 + 0.012 * Math.sin((p.getX(i) + 0.5) * 9)); geo.computeVertexNormals(); return new THREE.Mesh(geo, cut(cv, 0.28));
 }
 // A flat cutout with a picture on it, h over w
-const panel = (w, h, px, draw, glow, z = 0.03) => { const [cv, g] = canvas(px, Math.round(px * h / w)); draw(g, cv.width, cv.height); return new THREE.Mesh(new THREE.PlaneGeometry(w, h).translate(0, 0, z), cut(cv, glow)); };
+const panel = (w, h, px, draw, glow, z = 0.03) => { const [cv, g] = canvas(px, Math.round(px * h / w)); draw(g, cv.width, cv.height); return new THREE.Mesh(padded(w, h).translate(0, 0, z), cut(cv, glow)); };
 const MOUTH = { x: 90, y: 230, step: 26 };       // where the jaw is on the jig thief's board, in its picture
 const WALL = {
   sweater() {
     return panel(0.74, 0.74, 512, g => {
-      const body = 'M182 62L112 92L22 262L108 312L140 254V474H372V254L404 312L490 262L400 92L330 62C300 100 212 100 182 62Z', red = '#a6192e', wheat = '#e8d3a2'; path(g, body, '#154734'); g.save(); g.clip(new Path2D(body));
+      const body = 'M182 62L112 92L22 262L108 312L140 254V474H372V254L404 312L490 262L400 92L330 62C300 100 212 100 182 62Z', red = '#a6192e', wheat = '#e8d3a2'; path(g, 'M256 60V34C256 16 280 14 280 30', null, '#9aa3a8', 7); path(g, 'M192 74C226 50 244 46 256 46S286 50 320 74', null, '#c79a5e', 13); path(g, body, '#154734'); g.save(); g.clip(new Path2D(body));
       for (const [y, h, c] of [[356, 18, wheat], [374, 44, red], [418, 18, wheat]]) { g.fillStyle = c; g.fillRect(130, y, 252, h); }
       for (const s of [1, -1]) { g.save(); if (s < 0) { g.translate(512, 0); g.scale(-1, 1); } g.translate(64, 288); g.rotate(0.51); for (const [y, h, c] of [[-86, 14, wheat], [-72, 34, red], [-38, 14, wheat]]) { g.fillStyle = c; g.fillRect(-70, y, 140, h); } g.restore(); } g.restore();
       path(g, 'M182 62C212 100 300 100 330 62L314 54C290 80 222 80 198 54Z', red, INK, 5); path(g, 'M244 92l24 26M268 92l-24 26', null, '#f4efe2', 6);
       // The crest: a pine and a north star, on a puck
       g.beginPath(); g.arc(256, 226, 78, 0, 7); g.fillStyle = wheat; g.fill(); g.lineWidth = 9; g.strokeStyle = red; g.stroke(); path(g, 'M256 172L292 222H274L302 258H266V280H246V258H210L238 222H220Z', '#154734'); path(g, 'M304 176l5 12 13 1-10 8 3 13-11-7-11 7 3-13-10-8 13-1Z', red); path(g, body, null, INK, 7);
-      path(g, 'M150 262V344M362 262V344', null, 'rgba(0,0,0,.35)', 6);
+      path(g, 'M150 262V344M362 262V344', null, 'rgba(0,0,0,.35)', 6); path(g, 'M196 330C204 380 192 420 200 466M322 322C312 372 326 424 316 466M160 128C172 160 172 190 162 226M352 128C340 160 340 190 350 226', null, 'rgba(0,0,0,.2)', 7);
     }, 0.24);
   },
   sticks() {
@@ -79,7 +86,10 @@ const WALL = {
     g.fillStyle = '#101418'; g.beginPath(); g.roundRect(6, 6, 628, 468, 26); g.fill(); tube('M40 60C40 44 48 36 64 36H576C592 36 600 44 600 60V420C600 436 592 444 576 444H64C48 444 40 436 40 420Z', '#ff8a2a', 7);
     tube('M178 236C150 236 150 206 168 192C154 158 176 122 214 126C246 130 252 162 240 190C270 176 380 160 460 214C478 224 486 214 500 206C498 246 462 282 380 288C300 294 214 290 178 236Z', '#5fe3ff'); tube('M168 158L112 172L170 178', '#ffd34a', 8); tube('M172 206C190 220 216 222 236 210', '#fff', 6); for (const [x, y] of [[300, 210], [344, 206], [388, 212], [322, 236], [368, 238], [412, 238]]) tube(`M${x} ${y}l18 6`, '#fff', 6); g.fillStyle = '#ff4438'; g.beginPath(); g.arc(200, 158, 9, 0, 7); g.fill(); tube('M96 312C140 296 180 328 224 312S312 296 356 312S444 328 488 312S530 304 548 310', '#3f8bff', 7);
     g.font = '850 72px "National Park",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; for (const [w, a] of [[26, 0.14], [16, 0.25]]) { g.globalAlpha = a; g.strokeStyle = '#ff4f7b'; g.lineWidth = w; g.strokeText('COLD ENOUGH', 320, 382, 480); } g.globalAlpha = 1; g.fillStyle = '#ffc2d2'; g.fillText('COLD ENOUGH', 320, 382, 480); g.strokeStyle = '#ff4f7b'; g.lineWidth = 3; g.strokeText('COLD ENOUGH', 320, 382, 480);
-    return new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.05).translate(0, 0, 0.035), [0, 1, 2, 3, 4, 5].map(i => (i === 4 ? new THREE.MeshBasicMaterial({ map: texture(cv) }) : edge)));
+    const face = new THREE.MeshBasicMaterial({ map: texture(cv) }), sign = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.6, 0.05).translate(0, 0, 0.035), [0, 1, 2, 3, 4, 5].map(i => (i === 4 ? face : edge)));
+    // Its light on the wall behind it. The old tubes dip now and then.
+    const wash = new THREE.Mesh(new THREE.PlaneGeometry(2.5, 2.1).translate(0, 0, 0.008), new THREE.MeshBasicMaterial({ map: glowTexture(), color: '#ff6a8c', transparent: true, blending: THREE.AdditiveBlending, depthWrite: false })); sign.add(wash);
+    sign.userData.tick = t => { const p = t % 19, k = p < 0.07 || (p > 0.16 && p < 0.21) ? 0.72 : 1; face.color.setScalar(k); wash.material.opacity = 0.7 * k; }; return sign;
   }
 };
 const edge = new THREE.MeshBasicMaterial({ color: '#0c0f12' });
@@ -87,41 +97,44 @@ const edge = new THREE.MeshBasicMaterial({ color: '#0c0f12' });
 // Bulbs on a wire that sags from hook to hook. The bulbs and the wire are one mesh.
 const BULBS = { 'lights-purple': ['#a45bff', '#ffc62f'], 'lights-green': ['#35d878', '#ff4a3c'], 'lights-cabin': ['#ff5a46', '#ffc04a', '#58d88a', '#57b9ff', '#ff8ad0'] };
 function lights(id, pts) {
-  const parts = [], color = new THREE.Color(), paint = (g, c) => { color.set(c); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([color.r, color.g, color.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); parts.push(g); }; let n = 0;
+  const spots = [], tones = [], parts = [], color = new THREE.Color(), paint = (g, c) => { color.set(c); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([color.r, color.g, color.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.deleteAttribute('uv'); parts.push(g); }; let n = 0;
   for (let i = 0; i < pts.length - 1; i++) {
     const a = V(...pts[i]), b = V(...pts[i + 1]), len = a.distanceTo(b), at = k => a.clone().lerp(b, k).add(V(0, -4 * k * (1 - k) * 0.03 * len, 0)), count = Math.max(2, Math.round(len / 0.21));
     paint(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(Array.from({ length: 9 }, (_, k) => at(k / 8))), 16, 0.0045, 5), '#161c18');
-    for (let k = 0; k < count; k++) { const p = at((k + 0.5) / count), list = BULBS[id]; paint(new THREE.CylinderGeometry(0.009, 0.009, 0.022, 8).translate(p.x, p.y - 0.012, p.z), '#161c18'); paint(new THREE.SphereGeometry(0.019, 10, 8).scale(1, 1.35, 1).translate(p.x, p.y - 0.042, p.z), list[n++ % list.length]); }
+    for (let k = 0; k < count; k++) { const p = at((k + 0.5) / count), list = BULBS[id]; paint(new THREE.CylinderGeometry(0.009, 0.009, 0.022, 8).translate(p.x, p.y - 0.012, p.z), '#161c18'); paint(new THREE.SphereGeometry(0.019, 8, 6).scale(1, 1.35, 1).translate(p.x, p.y - 0.042, p.z), list[n++ % list.length]); spots.push(p.x, p.y - 0.042, p.z); tones.push(color.r, color.g, color.b); }
   }
-  return new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true }));
+  // A small glow around every bulb, all drawn at once
+  const glow = new THREE.BufferGeometry(); glow.setAttribute('position', new THREE.Float32BufferAttribute(spots, 3)); glow.setAttribute('color', new THREE.Float32BufferAttribute(tones, 3));
+  const string = new THREE.Mesh(mergeGeometries(parts), new THREE.MeshBasicMaterial({ vertexColors: true })); string.add(new THREE.Points(glow, new THREE.PointsMaterial({ map: glowTexture(), size: 0.36, vertexColors: true, transparent: true, opacity: 1, blending: THREE.AdditiveBlending, depthWrite: false }))); return string;
 }
-// Two panels, tied back, under a short valance: w and h are the glass
+// Two panels, tied back, under a short valance: w and h are the glass. They hang in front of the
+// frame and stop above the sill, so the wood never cuts through the cloth.
 function curtains(w, h) {
   const [cv, g] = canvas(256, 256); g.fillStyle = '#b3261e'; g.fillRect(0, 0, 256, 256); g.fillStyle = 'rgba(12,10,12,.62)'; for (const i of [0, 128]) { g.fillRect(i, 0, 64, 256); g.fillRect(0, i, 256, 64); }
   const map = texture(cv); map.wrapS = map.wrapT = THREE.RepeatWrapping; const parts = [], S = 0.24, cloth = (x0, x1, y0, y1, waist, lift) => {
     const W = x1 - x0, geo = new THREE.PlaneGeometry(W, y1 - y0, 22, 8), p = geo.attributes.position, uv = geo.attributes.uv; for (let i = 0; i < p.count; i++) { const u = p.getX(i) / W + 0.5, v = p.getY(i) / (y1 - y0) + 0.5, pull = waist ? 1 - 0.36 * Math.exp(-(((v - 0.3) / 0.22) ** 2)) : 1, side = waist < 0 ? 0 : 1; uv.setXY(i, (x0 + W * u) / S, (y0 + (y1 - y0) * v) / S); p.setXYZ(i, x0 + W * (waist ? (side ? 1 - (1 - u) * pull : u * pull) : u), y0 + (y1 - y0) * v, lift + 0.014 * Math.sin(u * W * 62)); } geo.computeVertexNormals(); parts.push(geo); };
-  const p = Math.min(0.26, w * 0.24); cloth(-w / 2 - 0.13, -w / 2 - 0.13 + p, -h / 2 - 0.05, h / 2 + 0.05, -1, 0.062); cloth(w / 2 + 0.13 - p, w / 2 + 0.13, -h / 2 - 0.05, h / 2 + 0.05, 1, 0.062); cloth(-w / 2 - 0.15, w / 2 + 0.15, h / 2 - 0.07, h / 2 + 0.08, 0, 0.085);
+  const p = Math.min(0.26, w * 0.24); cloth(-w / 2 - 0.13, -w / 2 - 0.13 + p, -h / 2 + 0.006, h / 2 + 0.05, -1, 0.084); cloth(w / 2 + 0.13 - p, w / 2 + 0.13, -h / 2 + 0.006, h / 2 + 0.05, 1, 0.084); cloth(-w / 2 - 0.15, w / 2 + 0.15, h / 2 - 0.07, h / 2 + 0.08, 0, 0.11);
   return new THREE.Mesh(mergeGeometries(parts), new THREE.MeshLambertMaterial({ map, emissive: '#fff', emissiveMap: map, emissiveIntensity: 0.14, side: THREE.DoubleSide }));
 }
 
 // A loon carved out of basswood and painted by hand. `shelf` puts a board under it.
 function loon(shelf) {
   const parts = [], tint = new THREE.Color(), BLACK = '#171b1e', WHITE = '#efe9da', put = (g, c) => { const q = g.index ? g.toNonIndexed() : g, n = q.attributes.position.count, a = new Float32Array(n * 3); tint.set(c); for (let i = 0; i < n; i++) a.set([tint.r, tint.g, tint.b], i * 3); q.setAttribute('color', new THREE.BufferAttribute(a, 3)); q.deleteAttribute('uv'); parts.push(q); };
-  const ball = (x, y, z, a, b, c, col, rz = 0) => put(new THREE.SphereGeometry(1, 22, 16).scale(a, b, c).rotateZ(rz).translate(x, y, z), col);
+  const ball = (x, y, z, a, b, c, col, rz = 0, n = 22) => put(new THREE.SphereGeometry(1, n, n > 9 ? 16 : 4).scale(a, b, c).rotateZ(rz).translate(x, y, z), col);
   ball(0, 0.062, 0, 0.165, 0.062, 0.078, BLACK, 0.05); ball(0.01, 0.045, 0, 0.158, 0.045, 0.072, WHITE); ball(-0.155, 0.078, 0, 0.05, 0.018, 0.034, BLACK, -0.35);      // body, belly, tail
   const neck = new THREE.CatmullRomCurve3([V(0.105, 0.07, 0), V(0.138, 0.115, 0), V(0.132, 0.158, 0), V(0.146, 0.186, 0)]); put(new THREE.TubeGeometry(neck, 18, 0.03, 14), BLACK); put(new THREE.TorusGeometry(0.0305, 0.0055, 8, 24).rotateX(PI / 2 - 0.1).rotateZ(-0.12).translate(0.137, 0.127, 0), WHITE);
   ball(0.156, 0.194, 0, 0.041, 0.031, 0.029, BLACK); put(new THREE.ConeGeometry(0.0125, 0.082, 12).rotateZ(-PI / 2 - 0.05).translate(0.226, 0.189, 0), '#2a2f33'); for (const s of [1, -1]) { ball(0.171, 0.2, s * 0.0245, 0.0065, 0.0065, 0.005, '#c4261d'); ball(0.173, 0.202, s * 0.0288, 0.0024, 0.0024, 0.002, '#fff'); }
   // The checkered back, one dab of the brush at a time
-  for (let i = 0; i < 9; i++) for (let k = -3; k <= 3; k++) { const u = -0.115 + i * 0.026, w = k / 3.6, x = u + (k & 1) * 0.013, e = 1 - (x / 0.165) ** 2 - w * w; if (e < 0.1) continue; ball(x, 0.062 + 0.063 * Math.sqrt(e) + x * 0.05, w * 0.078, 0.0062, 0.0026, 0.0045, WHITE); }
+  for (let i = 0; i < 9; i++) for (let k = -3; k <= 3; k++) { const u = -0.115 + i * 0.026, w = k / 3.6, x = u + (k & 1) * 0.013, e = 1 - (x / 0.165) ** 2 - w * w; if (e < 0.1) continue; ball(x, 0.062 + 0.063 * Math.sqrt(e) + x * 0.05, w * 0.078, 0.0062, 0.0026, 0.0045, WHITE, 0, 6); }
   if (shelf) { put(new THREE.BoxGeometry(0.46, 0.022, 0.18).translate(0.02, -0.011, 0), '#7a5230'); for (const x of [-0.14, 0.18]) put(new THREE.BoxGeometry(0.022, 0.09, 0.1).translate(x, -0.066, -0.035), '#7a5230'); }
   return new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, emissive: '#1a1510' }));
 }
 
 // `up` says what hangs in each place. `at` is where this house has room.
 export function hangUp(up, at) {
-  const root = new THREE.Group(), add = (m, [x, y, z, ry = 0, k = 1, rx = 0]) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); m.scale.setScalar(k); m.renderOrder = -18; root.add(m); };
+  const root = new THREE.Group(), add = (m, [x, y, z, ry = 0, k = 1, rx = 0]) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); m.scale.setScalar(k); m.renderOrder = -18; root.add(m); if (m.userData.tick) root.userData.tick = m.userData.tick; };
   if (FLAGS[up.flag]) add(flag(up.flag), at.flag); if (WALL[up.wall]) add(WALL[up.wall](up.won), at.wall); if (BULBS[up.lights]) add(lights(up.lights, at.lights), [0, 0, 0]);
   if (up.shelf === 'loon') { const m = loon(at.shelf[1] > 0.4); m.castShadow = true; add(m, at.shelf); }
   if (up.window === 'curtains') { const [x, y, z, w, h, ry = 0, rx = 0] = at.window; add(curtains(w, h), [x, y, z, ry, 1, rx]); } return root;
 }
-export function takeDown(root) { root.traverse(o => { if (!o.isMesh) return; o.geometry.dispose(); for (const m of [o.material].flat()) if (m !== edge) { m.map?.dispose(); m.dispose(); } }); root.removeFromParent(); }
+export function takeDown(root) { root.traverse(o => { if (!o.isMesh && !o.isPoints) return; o.geometry.dispose(); for (const m of [o.material].flat()) if (m !== edge) { m.map?.dispose(); m.dispose(); } }); root.removeFromParent(); }
