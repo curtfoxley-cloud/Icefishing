@@ -12,7 +12,7 @@
 # their depth, near the place in their name. Lake of the Woods and Upper Red are not in that survey.
 # Lake of the Woods spots sit on printed depths of NOAA chart 14999 (14th edition, 1990). Upper Red
 # has no state survey: its spots go by a map app and by Red Lake Nation's own depth map, which stops at the edge of its water.
-# Rice Lake uses the state's newer GPS survey, not the 1955 map. `edge` is a line on the lake: anglers with a state license
+# Rice Lake uses the state's newer GPS survey for depth, and the 1955 map for where the dead trees stand. `edge` is a line on the lake: anglers with a state license
 # stay east of it (dnr.state.mn.us/regulations/fishing/redlake.html).
 import json, math, os, sys
 import shapefile, shapely
@@ -27,7 +27,7 @@ LAKES = {
         spots=dict(bay=(-92.3222, 46.9311, 'up'), stumps=(-92.2149, 46.9527, 'up'), point=(-92.2671, 46.9450), hump=(-92.2737, 46.9504), river=(-92.2602, 46.9610, 'right'), dam=(-92.2632, 46.9597, 'top'))),
     'rice': dict(hu='04010202', name='Wild Rice Lake Reservoir', pad=(-92.211, 46.8705, -92.157, 46.9155), fine=0.00012, mile=0.5, at=(30, 600),
         marks=[('dam', 'Dam and landing', -92.1630, 46.9096, 'up')], words=[],
-        spots=dict(ricebed=(-92.1935, 46.9048), cabbage=(-92.1655, 46.8920, 'left'), flat=(-92.1860, 46.9065), stumps=(-92.1896, 46.8866), channel=(-92.1800, 46.8980))),
+        spots=dict(ricebed=(-92.1935, 46.9048), cabbage=(-92.1655, 46.8920, 'left'), flat=(-92.1860, 46.9065), stumps=(-92.1890, 46.8772), channel=(-92.1800, 46.8980))),
     'pike': dict(hu='04010201', name='Pike Lake', pad=(-92.3245, 46.8575, -92.2785, 46.8775), fine=0.00006, mile=0.5, at=(30, 500),
         marks=[('landing', 'Public landing', -92.2826, 46.8654, 'down')], words=[],
         spots=dict(weeds=(-92.2873, 46.8716), point=(-92.2960, 46.8668, 'down'), drop=(-92.2856, 46.8672, 'up'), shelf=(-92.3150, 46.8660, 'down'), basin=(-92.3011, 46.8672, 'up'))),
@@ -62,7 +62,7 @@ LAKES = {
     'millelacs': dict(hu='07010207', name='Mille Lacs Lake', pad=(-93.845, 46.095, -93.445, 46.380), fine=0.0004, least=1e-6, mile=4, at=(30, 610),
         marks=[('town', 'Garrison', -93.8269, 46.2944, 'right'), ('town', 'Isle', -93.4708, 46.1380, 'left')],
         words=[('Vineland Bay', -93.715, 46.165), ('Malmo Bay', -93.565, 46.333)],
-        spots=dict(wahkon=(-93.5360, 46.1320, 'left'), garrison=(-93.8139, 46.2797, 'right'), main=(-93.7494, 46.2160, 'right'), gravel=(-93.5765, 46.2198, 'up'), flat=(-93.6445, 46.3038, 'up'), hole=(-93.6200, 46.2859, 'right'))),
+        spots=dict(wahkon=(-93.5360, 46.1320, 'left'), garrison=(-93.8139, 46.2797, 'right'), main=(-93.7855, 46.2156, 'right'), gravel=(-93.5765, 46.2198, 'down'), flat=(-93.7465, 46.3009, 'up'), hole=(-93.6835, 46.2380, 'right'))),
     'winnie': dict(hu='07010101', name='Lake Winnibigoshish', pad=(-94.340, 47.335, -94.035, 47.530), fine=0.0004, mile=2, at=(400, 600),
         marks=[('town', 'Bena', -94.2072, 47.3408, 'left'), ('dam', 'Dam', -94.0500, 47.4300, 'left')],
         words=[('Tamarack Point', -94.112, 47.437), ('Third River', -94.255, 47.523)],

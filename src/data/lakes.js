@@ -109,12 +109,12 @@ export const LAKES = {
     spots: [
       { id: 'ricebed', name: 'Rice bed', depth: 4, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [15, 21], view: 0.35,
         scene: { rice: [5.5, 0], folk: [0.1, 3.4, 60, 0] } },
+      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 4, bottom: 'reef', ground: 'over old drowned stumps', ice: [15, 21], view: 4.19,
+        scene: { rice: false, stumps: true, folk: [0.1, 2.4, -150, 0] } },
       { id: 'cabbage', name: 'Weed line', depth: 5, bottom: 'weeds', ground: 'along the last green weeds', ice: [15, 21], view: 1.05,
         scene: { rice: false, reeds: [-58, 24], folk: [1, 1, 80, 0] } },
       { id: 'flat', name: 'Sand flat', depth: 6, bottom: 'sand', ground: 'on a wide sand flat', ice: [15, 21], view: 5.06,
         scene: { rice: false, folk: [1, 1, 0, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 6, bottom: 'reef', ground: 'over old drowned stumps', ice: [15, 21], view: 4.19,
-        scene: { rice: false, stumps: true, folk: [0.1, 2.4, -150, 0] } },
       { id: 'channel', name: 'Old channel', depth: 7, bottom: 'mud', ground: 'in the old river channel', ice: [14, 20], view: 0.52,
         scene: { rice: [8, 7], folk: [0.1, 2.6, 24, 0] } }
     ]
