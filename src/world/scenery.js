@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { atmo, sky, snowy, SKY_GLSL } from './atmo.js';
+import { WIND, atmo, sky, snowy, SKY_GLSL } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 import { snowHeight } from './ground.js';
 import { riceTuft } from './shores.js';
@@ -143,6 +143,17 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
     const lone = Array.isArray(look.rocks);        // one pile, at [bearing, distance]
     for (let i = 0; i < n; i++) { const pile = i % 8, a = lone ? rad(look.rocks[0]) + rng.normal() * 3.6 / look.rocks[1] : pile * 0.785 + 0.33 + rng.normal() * 0.09, d = lone ? look.rocks[1] + rng.normal() * 2.4 : 38 + (pile * 5 % 8) * 4 + rng.normal() * 2.4, x = Math.sin(a) * d, z = -Math.cos(a) * d, s = rng.range(0.35, lone ? 1.9 : 1.5), y = snowHeight(x, z); if (s > 0.8) solid.push({ x, z }); M.compose(V(x, y + s * 0.12, z), Q.setFromEuler(E.set(rng.range(-0.3, 0.3), rng.range(0, 6), rng.range(-0.3, 0.3))), V(s * (lone ? 1.05 : 1.3), s * (lone ? 1.15 : 0.75), s)); stone.setMatrixAt(i, M); if (s > 0.6 && i % 3 === 0) shade.add(x, z, 0, s * 1.5, s * 1.4, s * 0.8); }
     group.add(stone);
+  }
+
+  if (look.trees) {             // dead trees that still stand where the water rose: [bearing, distance], or true for all around
+    const limb = (y, a, len, up) => new THREE.CylinderGeometry(0.014, 0.06, len, 5).translate(0, len / 2, 0).rotateZ(-up).rotateY(a).translate(0, y, 0), snag = k => mergeGeometries([new THREE.CylinderGeometry(0.05, 0.17, 1, 7).translate(0, 0.5, 0).scale(1, 6.2, 1), ...Array.from({ length: 9 }, (_, i) => limb(1.5 + i * 0.5, i * 2.4 + k, (2.6 - i * 0.2) * (0.35 + 0.65 * Math.abs(Math.sin(i * 3.1 + k * 2))), 1.15 - i * 0.03))]);
+    const [side, away] = Array.isArray(look.trees) ? look.trees : [null, 40], bark = snowy(new THREE.MeshStandardMaterial({ color: '#8a8278', roughness: 1, flatShading: true }));
+    for (const k of [0, 1]) {
+      const n = 15, m = new THREE.InstancedMesh(snag(k), bark, n); for (let i = 0; i < n; i++) {
+        const b = side === null ? rng.range(0, 6.28) : rad(side), along = side === null ? 0 : rng.range(-1, 1) * away * 1.15, out = away + Math.abs(rng.normal()) * away * 0.35, x = Math.sin(b) * out + Math.cos(b) * along, z = -Math.cos(b) * out + Math.sin(b) * along, s = rng.range(0.55, 1.25), wide = rng.range(0.8, 1.2);
+        M.compose(V(x, snowHeight(x, z) - 0.1, z), Q.setFromEuler(E.set(rng.range(-0.1, 0.1), rng.range(0, 6.28), rng.range(-0.1, 0.1))), V(s * wide, s, s * wide)); m.setMatrixAt(i, M); solid.push({ x, z }); shade.add(x, z, 0, 0.3, 0.3, s * 3); }
+      group.add(m);
+    }
   }
 
   if (look.stumps) {            // what the dam drowned: gray stubs in the ice, with snow on top
@@ -388,7 +399,7 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
   const homes = group.children.filter(o => o.userData.house), door = homes[0] ?? new THREE.Object3D(), houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6);
   trim.build(group, winMat); const trail = makeTrail([...homes.map(h => ({ x: h.position.x, z: h.position.z, r: 4.4 })), ...trees.map(t => ({ x: t.x, z: t.z, r: 1.7 }))], look.reeds || look.rice || look.houses === 'none'); if (trail) group.add(trail); group.add(shade.build());
   houseLamp.position.set(door.position.x * 0.71, 1.5, door.position.z * 0.83); group.add(houseLamp);
-  const smokeCol = new THREE.Color(), festive = [strings.build(0.33, { first: 0.7 }), blocksLit.build(0.12)]; group.add(...festive);
+  let lean = 0.8; const smokeCol = new THREE.Color(), festive = [strings.build(0.33, { first: 0.7 }), blocksLit.build(0.12)]; group.add(...festive);
   return {
     group, festive, homes, trees, houseLamp,
     apply(T) {
@@ -396,11 +407,11 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
       winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#3d5266').multiplyScalar(T.windows > 1 ? 1.25 : 1);
       for (const { pool, halo } of glows) { pool.material.opacity = T.lantern * 0.32; halo.material.opacity = T.lantern * 0.34; pool.visible = halo.visible = !!T.lantern; }
       houseLamp.intensity = T.lantern * 9; for (const c of cloths) c.emissiveIntensity = T.lantern * 0.55;
-      smokeCol.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.02 : 0.35).multiplyScalar(T.lantern ? 1.3 : 0.95);
+      lean = 0.5 + 0.6 * T.blow; smokeCol.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.02 : 0.35).multiplyScalar(T.lantern ? 1.3 : 0.95);
     },
     update(t) {
       for (const p of smokes) {
-        const k = (p.k + t * 0.055) % 1; p.s.position.set(p.o.x + k * k * 4.4 + Math.sin(t * 0.5 + k * 6) * 0.2 * k, p.o.y + k * 3.4 * (1 - 0.35 * k), p.o.z - k * 1.1);
+        const k = (p.k + t * 0.055) % 1; p.s.position.set(p.o.x + k * k * 5.6 * lean * WIND.x + Math.sin(t * 0.5 + k * 6) * 0.2 * k, p.o.y + k * 3.4 * (1 - 0.35 * k), p.o.z + k * k * 5.6 * lean * WIND.z);
         p.s.scale.setScalar((0.28 + k * 2.3) * p.sc); p.s.material.opacity = 0.34 * (1 - k) * Math.min(1, k * 9); p.s.material.color.copy(smokeCol);
       }
     }
