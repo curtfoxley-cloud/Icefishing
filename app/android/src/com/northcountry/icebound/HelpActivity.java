@@ -36,12 +36,14 @@ public class HelpActivity extends Activity {
     } else {
       say("Icebound could not start", 26);
       say("The app tried every way it knows. Please send a picture of this screen.", 17);
-      say(log + "\n" + getIntent().getStringExtra("report") + "\n" + phone(), 14);
+      String stops = MainActivity.readStops(this);
+      say(log + "\n" + getIntent().getStringExtra("report") + "\n" + phone() + (stops.isEmpty() ? "" : "\nClosed by itself:\n" + stops), 14);
       button("Try again", new Runnable() {
         @Override public void run() { again(new Intent()); }
       });
       button("Keep playing anyway", new Runnable() {
-        @Override public void run() { finish(); }
+        // What is behind this screen is the last test page, so start the game itself.
+        @Override public void run() { again(new Intent().putExtra("way", MainActivity.WAYS[0]).putExtra("anyway", true)); }
       });
       final String code = MainActivity.readJournal(this);
       if (code != null) button("Copy my journal", new Runnable() {

@@ -7,8 +7,9 @@ import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
-import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
+import android.graphics.PixelFormat;
 import android.media.AudioManager;
 import android.os.Build;
 import android.os.Bundle;
@@ -20,6 +21,7 @@ import android.util.Log;
 import android.view.KeyEvent;
 import android.view.PixelCopy;
 import android.view.View;
+import android.view.ViewGroup;
 import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.RenderProcessGoneDetail;
@@ -63,15 +65,17 @@ public class MainActivity extends Activity {
   private volatile String report = "Stopped at: opening the page";
   private volatile long stepAt;
   private volatile boolean ready, seen, shown, troubled;
+  private boolean anyway;            // the player asked to play whatever the screen check says
+  private int pushes;                // how many times this start tried to wake a blank screen
+  private String looks = "";         // what each look at the screen saw
+  private final StringBuffer sizes = new StringBuffer();   // the window, and each change to it, for the help screen
+  private final long born = SystemClock.elapsedRealtime();
   private static int falls;          // kept while the app starts itself again
   private Handler clock;
   private static final int SAVE_TEXT = 1;
 
   @Override protected void onCreate(Bundle state) {
     super.onCreate(state);
-    // Turning the phone while the graphics start can close the app. So hold the screen the way it is
-    // until the picture is up. letTurn() gives it back, and the screen turns then if the phone did.
-    setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_LOCKED);
     setVolumeControlStream(AudioManager.STREAM_MUSIC);
     if (Build.VERSION.SDK_INT >= 28) {
       WindowManager.LayoutParams p = getWindow().getAttributes();
@@ -82,6 +86,8 @@ public class MainActivity extends Activity {
     save = getSharedPreferences("save", MODE_PRIVATE);
     probe = getIntent().getStringExtra("probe");
     way = getIntent().getStringExtra("way");
+    anyway = getIntent().getBooleanExtra("anyway", false);
+    noteSize(getResources().getConfiguration());
     if (way == null) way = start.getString("way", WAYS[0]);
     HandlerThread t = new HandlerThread("watch");
     t.start();
@@ -239,7 +245,9 @@ public class MainActivity extends Activity {
         case ApplicationExitInfo.REASON_CRASH_NATIVE: why = "crash in WebView or the graphics"; break;
         case ApplicationExitInfo.REASON_ANR: why = "stopped answering"; break;
         case ApplicationExitInfo.REASON_LOW_MEMORY: why = "out of memory"; break;
-        case ApplicationExitInfo.REASON_SIGNALED: why = "killed, signal " + i.getStatus(); break;
+        case ApplicationExitInfo.REASON_SIGNALED:
+          if (i.getStatus() == Process.SIGNAL_KILL) continue;      // the help screen stops the game this way
+          why = "killed, signal " + i.getStatus(); break;
         default: continue;
       }
       // Android may close an app nobody is looking at. That is not a fault.
@@ -267,36 +275,59 @@ public class MainActivity extends Activity {
   // The page says it is up. Look at the real screen: when WebView cannot draw, it is one or two flat colors.
   private void look() {
     if (!shown || troubled || seen) return;
+    if (anyway) { drew(); return; }
     final Bitmap b = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888);
     try {
       PixelCopy.request(getWindow(), b, new PixelCopy.OnPixelCopyFinishedListener() {
         @Override public void onPixelCopyFinished(int result) {
           if (!shown) return;          // onResume looks again
-          if (result != PixelCopy.SUCCESS) { letTurn(); return; }
+          if (result != PixelCopy.SUCCESS) return;
           Set<Integer> colors = new HashSet<>();
           for (int y = 0; y < 120; y++) for (int x = 0; x < 120; x++) colors.add(b.getPixel(x, y) & 0xf8f8f8);
           String what = colors.size() + (colors.size() == 1 ? " color, " : " colors, ") + String.format("#%06x", b.getPixel(60, 60) & 0xffffff);
           Log.i("Icebound", "On screen: " + what);
-          if (probe != null || colors.size() < 6) failed(what);
-          else drew();
+          looks += (looks.isEmpty() ? "" : ", then ") + what;
+          if (probe != null) failed(what);
+          else if (colors.size() >= 6) drew();
+          else if (pushes++ < 2) push();
+          else failed(looks);
         }
       }, clock);
     } catch (IllegalArgumentException e) {
       Log.w("Icebound", "Could not look at the screen", e);
-      letTurn();
     }
   }
 
-  private void letTurn() {
+  // The game runs but the screen is blank. Before giving up on this way, make WebView draw afresh. First
+  // take it off the window and put it back. Then ask Android for a new window surface. Look again after each.
+  private void push() {
+    final boolean first = pushes == 1;
     runOnUiThread(new Runnable() {
-      @Override public void run() { setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_FULL_USER); }
+      @Override public void run() {
+        if (first) {
+          ((ViewGroup) web.getParent()).removeView(web);
+          setContentView(web);
+          fullScreen();
+        } else getWindow().setFormat(PixelFormat.TRANSLUCENT);
+      }
     });
+    clock.postDelayed(new Runnable() {
+      @Override public void run() { look(); }
+    }, 1500);
+  }
+
+  private void noteSize(Configuration c) {
+    if (sizes.length() < 300) sizes.append(sizes.length() == 0 ? "" : ", ").append(c.screenWidthDp).append('x').append(c.screenHeightDp)
+        .append(String.format(" at %.1f", (SystemClock.elapsedRealtime() - born) / 1000.0));
+  }
+  @Override public void onConfigurationChanged(Configuration c) {
+    super.onConfigurationChanged(c);
+    noteSize(c);
   }
 
   private void drew() {
     seen = true;
-    letTurn();
-    start.edit().putString("way", way).apply();
+    if (!anyway) start.edit().putString("way", way).apply();
     runOnUiThread(new Runnable() {
       @Override public void run() { web.setKeepScreenOn(true); }
     });
@@ -307,7 +338,7 @@ public class MainActivity extends Activity {
   private synchronized void failed(String why) {
     if (troubled) return;
     troubled = true;
-    letTurn();   // the player can come back here from the help screen
+    if (probe == null) report += "\nWindow: " + sizes;
     String log = getIntent().getStringExtra("log"), name = probe != null ? probe : way.isEmpty() ? "-" : way;
     log = (log == null ? "" : log + "\n") + name + ": " + why;
     Log.e("Icebound", log + "\n" + report);
