@@ -32,6 +32,11 @@ p.x+=sin(uT*.7+p.z*2.+p.x*3.)*uv.y*uv.y*.16;p.z+=sin(uT*.5+p.x*2.)*uv.y*uv.y*.12
 #endif
 vec4 w=modelMatrix*vec4(p,1.);vW=w.xyz;vN=normalize(mat3(modelMatrix)*n);gl_Position=projectionMatrix*viewMatrix*w;}`;
 const FRAG = `varying vec3 vW,vN;varying vec2 vU;varying vec3 vC;uniform vec3 uColor;${SEE}
+#ifdef FLOOR
+uniform vec3 uBed;
+float bit(vec2 p){return fract(sin(dot(p,vec2(12.99,78.23)))*43758.5);}
+float grain(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(bit(i),bit(i+vec2(1.,0.)),f.x),mix(bit(i+vec2(0.,1.)),bit(i+vec2(1.,1.)),f.x),f.y)-.5;}
+#endif
 #ifdef FISH
 uniform sampler2D uMap;
 #endif
@@ -42,14 +47,18 @@ vec4 m=texture2D(uMap,vU);if(m.a<.4)discard;col*=pow(m.rgb,vec3(.4545));
 vec3 v=vW-cameraPosition;float far=length(v);vec3 d=v/far,n=normalize(vN);if(dot(n,d)>0.)n=-n;
 float up=.5+.5*n.y,lamp=uLamp*max(0.,-dot(n,d))/(1.+far*far*.035);
 #ifdef FLOOR
-float g=sin(vW.x*3.1+sin(vW.z*2.3)*1.7)*sin(vW.z*2.7+sin(vW.x*1.9)*1.3);col*=.86+.14*g+.07*sin(vW.x*17.+sin(vW.z*13.)*2.)*sin(vW.z*19.);
+// uBed: how much the floor is rippled like sand, how grainy it is, and how blotchy
+float g=sin(vW.x*3.1+sin(vW.z*2.3)*1.7)*sin(vW.z*2.7+sin(vW.x*1.9)*1.3);col*=.86+uBed.z*g+uBed.y*(grain(vW.xz*9.)+grain(vW.xz*23.+4.))*2.*exp(-far*.14);
+float rip=sin(vW.z*8.+vW.x*1.6+sin(vW.x*1.3+vW.z*.4)*1.5+sin(vW.x*3.7)*.35);col*=1.+uBed.x*(rip*abs(rip)*.5+rip*.5)*exp(-far*.12);
 #endif
 col*=uSun*(.42+.78*up)*(.94+.06*sin(vW.x*5.+uT)*sin(vW.z*4.-uT*.8))+lamp;
 gl_FragColor=vec4(mix(wash(d),col,exp(-far*uHaze)),1.);}`;
 const mat = (color, defines = {}, own = {}) => new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, defines, uniforms: { ...water, uColor: { value: C(color).convertLinearToSRGB() }, ...own }, side: THREE.DoubleSide });
 
-// Everything on the bottom, as one mesh: rocks, stumps, or weeds.
-function litter(kind, rand) {
+// Everything on the bottom, as one mesh. `kind` is a spot's `litter`, or else its `bottom`:
+// weeds, sand, gravel, mud, rock or reef (boulders), wood (stumps and fallen logs), trees (drowned
+// trees that still stand), or plain, for a spot where nobody has confirmed what is down there.
+function litter(kind, rand, depth) {
   const pos = [], nor = [], uv = [], col = [], idx = [], c = C('#000');
   const add = (g, m, color, flex) => { g.applyMatrix4(m); const at = pos.length / 3, P = g.attributes.position; c.set(color).convertLinearToSRGB(); for (let i = 0; i < P.count; i++) { pos.push(P.getX(i), P.getY(i), P.getZ(i)); nor.push(g.attributes.normal.getX(i), g.attributes.normal.getY(i), g.attributes.normal.getZ(i)); uv.push(0, flex ? g.attributes.uv.getY(i) : 0); col.push(c.r, c.g, c.b); } if (g.index) for (const i of g.index.array) idx.push(at + i); else for (let i = 0; i < P.count; i++) idx.push(at + i); };
   const place = (x, z, s, tilt = 0) => new THREE.Matrix4().compose(V(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt * (rand() - 0.5), rand() * 6.28, tilt * (rand() - 0.5))), V(s, s, s));
@@ -59,11 +68,21 @@ function litter(kind, rand) {
   if (kind === 'weeds') for (let i = 0; i < 46; i++) { const [x, z] = at(1.3), h = 1 + rand() * 2.6; for (let k = 0; k < 3; k++) { const g = new THREE.PlaneGeometry(0.1 + rand() * 0.12, h, 1, 5); g.translate((rand() - 0.5) * 0.3, h / 2, 0); add(g, place(x, z, 1, 0.35), ['#5c7a34', '#6f8a3a', '#4c6a35', '#7f7f3c'][rand() * 4 | 0], true); } }
   if (kind === 'reef' || kind === 'rock') for (let i = 0; i < 26; i++) { const [x, z] = at(1.4); rock(x, z, 0.25 + rand() * rand() * 1.5); }
   if (kind === 'wood') for (let i = 0; i < 8; i++) { const [x, z] = at(1.9), h = 0.7 + rand() * 1.7, g = new THREE.CylinderGeometry(0.2, 0.42, h, 9, 3); g.translate(0, h / 2, 0); add(g, place(x, z, 0.8 + rand() * 0.6, 0.3), '#5b4632'); if (rand() > 0.4) { const l = new THREE.CylinderGeometry(0.1, 0.16, 3.4, 7); l.rotateZ(1.5); l.translate(0, 0.15, 0); add(l, place(x + rand(), z - 1, 1, 0.1), '#64503a'); } }
-  if (kind !== 'weeds') for (let i = 0; i < 9; i++) { const [x, z] = at(0.7); rock(x, z, 0.05 + rand() * 0.13); }
+  if (kind === 'gravel') for (let i = 0; i < 230; i++) { const [x, z] = at(0.35), s = 0.05 + rand() * rand() * 0.2, g = new THREE.IcosahedronGeometry(1, s > 0.15 ? 1 : 0); g.scale(1.2, 0.6, 0.9); g.translate(0, 0.25, 0); add(g, place(x, z, s, 0.4), ['#8f8778', '#6f6c66', '#a3947b', '#7c6a58', '#b1a895'][rand() * 5 | 0]); }
+  if (kind === 'trees') {
+    const limb = (m, len, r) => { const l = new THREE.CylinderGeometry(r * 0.35, r, len, 6); l.translate(0, len / 2, 0); return [l, m]; };
+    for (let i = 0; i < 7; i++) {          // the trunks go up through the ice when the water is shallow
+      const [x, z] = i < 3 ? [[-2.3, -1.7], [1.7, -2.9], [-0.7, -4.4]][i].map(v => v + rand() * 0.5) : at(2.1), h = Math.max(4, Math.min(depth + 2, 13)) * (0.7 + rand() * 0.4), r = 0.2 + rand() * 0.16, base = place(x, z, 1, 0.16), t = new THREE.CylinderGeometry(r * 0.55, r * 1.25, h, 9, 4); t.translate(0, h / 2, 0); add(t, base.clone(), ['#5f5243', '#6b5f50', '#544838'][i % 3]);
+      for (let k = 0, n = 4 + (rand() * 4 | 0); k < n; k++) { const up = h * (0.22 + 0.7 * rand()), m = base.clone().multiply(new THREE.Matrix4().makeTranslation(0, up, 0)).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, rand() * 6.28, 0.95 + rand() * 0.6, 'YXZ'))), [l, q] = limb(m, 0.7 + rand() * 1.9, 0.055 + rand() * 0.04); add(l, q, '#5c4f40'); }
+    }
+    for (let i = 0; i < 4; i++) { const [x, z] = at(2.2), l = new THREE.CylinderGeometry(0.09, 0.17, 3.6, 7); l.rotateZ(1.5); l.translate(0, 0.14, 0); add(l, place(x, z - 0.8, 1, 0.1), '#64503a'); }
+  }
+  const pebbles = { weeds: 0, mud: 2, gravel: 0 }[kind] ?? 9; for (let i = 0; i < pebbles; i++) { const [x, z] = at(0.7); rock(x, z, 0.05 + rand() * 0.13); }
   const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(idx); return g;
 }
 
-const FLOORS = { weeds: '#7c7350', sand: '#b09a70', reef: '#8d846c', rock: '#8d846c', mud: '#6b5a42', wood: '#6e5a40' };
+const FLOORS = { weeds: '#7c7350', sand: '#b09a70', reef: '#8d846c', rock: '#8d846c', mud: '#6b5a42', wood: '#6e5a40', gravel: '#8f836c', trees: '#66573f', plain: '#7f7560' };
+const BEDS = { sand: [0.34, 0.06, 0.05], gravel: [0, 0.34, 0.08], mud: [0, 0.05, 0.1], plain: [0, 0.1, 0.08] };          // see uBed in the shader
 const TIME = { morning: 0.72, day: 1, night: 0.05 };
 
 const TWO = V(SECOND.x * 3.28, 0, (SECOND.z + 1.62) * 3.28), ZERO = V();      // the second hole, from the first
@@ -74,7 +93,7 @@ export class Below {
   constructor(model) {
     this.model = model; const s = this.scene = new THREE.Scene(); this.cam = new THREE.PerspectiveCamera(58, 1.5, 0.08, 60);
     const back = new THREE.Mesh(new THREE.SphereGeometry(40, 24, 12), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, uniforms: water, vertexShader: 'varying vec3 vD;void main(){vD=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}', fragmentShader: `varying vec3 vD;${SEE}void main(){vec3 d=normalize(vD);float a=atan(d.x,-d.z);float ray=pow(max(0.,sin(a*9.+uT*.11)*sin(a*5.3-uT*.07)),2.)*smoothstep(-.1,.9,d.y)*.1*uSun;gl_FragColor=vec4(wash(d)+uTop*ray,1.);}` })); back.renderOrder = -1; this.back = back; s.add(back);
-    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), mat('#888', { FLOOR: 1 })); s.add(this.floor);
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), mat('#888', { FLOOR: 1 }, { uBed: { value: V(0, 0.07, 0.14) } })); s.add(this.floor);
     this.stuff = new THREE.Mesh(new THREE.BufferGeometry(), mat('#fff', { TINTED: 1, WEED: 1 })); s.add(this.stuff);
     // The ice overhead, and the bright hole in it.
     this.lid = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(Math.PI / 2), mat('#a9c3cc')); this.hole = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(Math.PI / 2), mat('#fff')); s.add(this.lid, this.hole);
@@ -89,7 +108,7 @@ export class Below {
     const w = { ...lake.water, ...spot.water }, k = TIME[time] * light, key = `${lake.id} ${spot.id} ${spot.depth}`, tint = C(w.color).convertLinearToSRGB(), deep = 1 - clamp(spot.depth / 110) * 0.45;
     water.uTop.value.copy(tint).multiplyScalar((0.13 + k) * deep * 1.35); water.uDeep.value.copy(tint).multiplyScalar((0.09 + k * 0.55) * deep); water.uSun.value = (0.1 + k) * deep * 1.35; water.uLamp.value = time === 'night' ? 2.2 : 0.65; water.uHaze.value = 1.9 / w.see;
     if (this.key === key) return; this.key = key; this.bottom = spot.depth; let q = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const rand = () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296);
-    this.stuff.geometry.dispose(); this.stuff.geometry = litter(spot.litter ?? spot.bottom, rand); this.stuff.position.y = this.floor.position.y = -spot.depth - 0.06; this.floor.material.uniforms.uColor.value.set(FLOORS[spot.bottom] ?? '#7a6b50').convertLinearToSRGB(); this.at = 1;
+    this.stuff.geometry.dispose(); const kind = spot.litter ?? spot.bottom, floor = spot.litter && spot.litter !== 'wood' ? spot.litter : spot.bottom; this.stuff.geometry = litter(kind, rand, spot.depth); this.floor.material.uniforms.uBed.value.set(...(BEDS[floor] ?? [0, 0.14, 0.12])); this.stuff.position.y = this.floor.position.y = -spot.depth - 0.06; this.floor.material.uniforms.uColor.value.set(FLOORS[floor] ?? '#7a6b50').convertLinearToSRGB(); this.at = 1;
     for (const s of this.swimmers.values()) this.drop(s); this.swimmers.clear();
   }
   take(id) {
