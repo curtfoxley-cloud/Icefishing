@@ -9,7 +9,8 @@
 # leaves each reservoir. Superior's spots are where NOAA's BlueTopo survey has the depth the game gives them, within
 # about 2 feet, below the low water level of 601.1 feet. Gull Narrows is a fishing guide's GPS point. Spots on the
 # other lakes sit where the DNR's lake depth survey (water_lake_bathymetry, digitized from its 1944 to 1994 maps) has
-# their depth, near the place in their name. Lake of the Woods and Upper Red are not in that survey: those are guesses.
+# their depth, near the place in their name. Lake of the Woods and Upper Red are not in that survey.
+# Lake of the Woods spots sit on printed depths of NOAA chart 14999 (14th edition, 1990). Upper Red's are guesses.
 import json, math, os, sys
 import shapefile, shapely
 from shapely.geometry import Point, box, shape
@@ -34,7 +35,7 @@ LAKES = {
     'lotw': dict(hu='09030009', name='Lake of the Woods', also=20, pad=(-95.39, 48.80, -94.565, 49.385), fine=0.0012, least=4e-5, mile=10, at=(30, 600),
         marks=[('town', 'Warroad', -95.3144, 48.9053, 'down'), ('town', 'Wheelers Point', -94.6977, 48.8378, 'down')],
         words=[('Northwest Angle', -95.09, 49.285), ('Garden Island', -94.858, 49.200), ('Buffalo Bay', -95.20, 49.115), ('Long Point', -95.00, 48.945)],
-        spots=dict(weeds=(-95.2300, 48.9450, 'up'),  reef=(-94.8200, 49.1100, 'up'), mud=(-94.8700, 48.9900, 'up'), deep=(-95.0100, 49.0600, 'up'), **{'break': (-94.8050, 48.8850, 'up')})),
+        spots=dict(weeds=(-95.3025, 48.9358, 'up'), reef=(-94.8650, 49.1551, 'down'), mud=(-94.7292, 48.9234, 'up'), deep=(-94.8729, 48.9709, 'up'), **{'break': (-95.1141, 48.9350, 'down')})),
     'minnetonka': dict(hu='07010206', name='Lake Minnetonka', also=['Saint Albans Bay', 'Grays Bay', 'Black Lake', 'Seton Lake', 'Tanager Lake', 'Forest Lake', 'Libbs Lake'], pad=(-93.715, 44.875, -93.475, 44.985), fine=0.00015, mile=2, at=(30, 600),
         marks=[('town', 'Wayzata', -93.5066, 44.9741, 'up'), ('town', 'Mound', -93.6661, 44.9366, 'up')],
         words=[('Big Island', -93.566, 44.929), ('Upper Lake', -93.650, 44.894)],
