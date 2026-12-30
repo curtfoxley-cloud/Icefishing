@@ -329,7 +329,7 @@ export const LAKES = {
         scene: { city: [[20, 62, 90], [150, 70, 80]], road: false, folk: [0.5, 1.2, 40, 1] } },
       { id: 'garrison', name: 'Pike Point', depth: 15, bottom: 'reef', ground: 'over boulders off Pike Point, south of Garrison', ice: [16, 26], view: 5.32,
         scene: { city: [[115, 60, 110], [-120, 70, 80]], road: false, folk: [0.4, 1.3, 90, 0] } },
-      { id: 'gravel', name: 'Three Mile Reef', depth: 18, bottom: 'reef', ground: 'on a rock reef, three miles out from Hunters Point', ice: [17, 27], view: 1.66,
+      { id: 'gravel', name: 'Three Mile Reef', depth: 18, bottom: 'reef', ground: 'on a rock reef out from Hunters Point', ice: [17, 27], view: 1.66,
         scene: { city: [[-50, 60, 140], [62, 56, 120], [170, 90, 80]], folk: [0.6, 1.2, 0, 1], roadAt: 14 } },
       { id: 'main', name: 'Wigwam Bay', depth: 20, bottom: 'sand', ground: 'on sand in Wigwam Bay, right off the main road', ice: [18, 28], view: 4.19,
         scene: { city: [[-6, 42, 230], [92, 50, 130], [180, 55, 120]] } },
