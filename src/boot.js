@@ -4,10 +4,10 @@
 const KEY = 'icebound.boot', $ = id => document.getElementById(id), app = window.IceApp, t0 = performance.now();
 const way = app?.way() ?? '';
 const read = () => { try { return localStorage.getItem(KEY); } catch { return null; } }, write = v => { try { v ? localStorage.setItem(KEY, v) : localStorage.removeItem(KEY); } catch { /* storage is off */ } };
-const last = read(), steps = []; let at = 'the first step', since = t0, gpu = '', timer, over = false;
+const last = read(), steps = []; let at = 'the first step', since = t0, gpu = '', trip = '', timer, over = false;
 const secs = ms => (ms / 1000).toFixed(1);
 
-function report() { return `Stopped at: ${at}, after ${secs(performance.now() - t0)} seconds${gpu ? `\nGraphics: ${gpu}` : ''}\nSteps: ${steps.join(', ') || 'none'}`; }
+function report() { return `Stopped at: ${at}, after ${secs(performance.now() - t0)} seconds${gpu ? `\nGraphics: ${gpu}` : ''}${trip ? `\nTrip: ${trip}` : ''}\nSteps: ${steps.join(', ') || 'none'}`; }
 function show(head) {
   if (app) return app.trouble(`${head}\n${report()}`); const p = $('l-say'); if (!p) return;
   p.style.whiteSpace = 'pre-line'; p.textContent = `${head}\n\nYour journal is safe. Please send a picture of this screen.\n\nVersion ${VERSION}\n${report()}\n${navigator.userAgent.replace(/^.*?\((.*?)\).*?(Chrome\/[\d.]+).*$/, '$1, $2')}`;
@@ -18,6 +18,10 @@ export const boot = {
   simple: app ? way.includes('s') : !!last,
   // Quiet: build no shaders ahead of time, and do not fade the picture in. Some phones need it.
   quiet: way.includes('q'),
+  // Plain: open on the plainest scene, in place of the last trip.
+  plain: way.includes('d'),
+  // The lake, hour and place of the last trip, for the report.
+  note(what) { trip = what; },
   // The journal from an app version that kept its save in the page.
   old: () => app?.journal(),
   // Called before a step runs.
