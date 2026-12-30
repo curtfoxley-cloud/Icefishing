@@ -190,3 +190,4 @@ body:not(.ready) #menu{visibility:hidden}
 /* The menu scrolls when it is taller than the screen. It takes the touches itself, or a swipe between the buttons goes to the picture behind it. */
 #menu{overflow:hidden auto;touch-action:pan-y;pointer-events:auto;scroll-padding-block:16px;scrollbar-width:none}#menu>*{flex-shrink:0}
 @media (orientation:portrait){#menu .row{flex-wrap:wrap}}
+#s-stops{white-space:pre-line;overflow-wrap:anywhere;color:var(--dim);margin-top:18px}
