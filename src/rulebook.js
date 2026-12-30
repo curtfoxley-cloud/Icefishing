@@ -5,7 +5,7 @@ import { closeDay, lakesOn, pageOf } from './log.js';
 import { save } from './save.js';
 import { btn, h, head, row } from './event/screens.js';
 import { MONTHS, monthOf } from './data/months.js';
-import { OPEN, midline } from './data/season.js';
+import { OPEN, SEASON, midline } from './data/season.js';
 
 const $ = id => document.getElementById(id), fish = n => `${n} fish`;
 
@@ -39,12 +39,13 @@ export const Rulebook = {
     closeDay(this.store); const n = newDay(this.store); this.setTime('morning'); save(this.store); this.drawDay(); this.audio.thump(0.2);
     this.tell(`Good morning. It is day ${n}, and your limits start over.`); $('go').focus();
   },
-  // The month, on the main menu. A new month is a new day, so it asks first if you kept any fish today.
+  // The month, on the main menu. A new month is a new day, so the page says so if you kept any fish today.
   drawMonth() { const { label } = MONTHS[monthOf(this.store)]; $('month').firstElementChild.textContent = label; $('month').setAttribute('aria-label', `${label}. Change month`); },
-  nextMonth() {
-    const id = OPEN[(OPEN.indexOf(monthOf(this.store)) + 1) % OPEN.length], n = keptToday(this.store).length; if (!n) return this.turnMonth(id); this.rulesMap = null;
-    $('rules').firstElementChild.replaceChildren(head(`Go to ${midline(id)}?`), h('p', null, `You kept ${fish(n)} today. A new month starts a new day, with whole limits. This day stays in your log.`), row(btn('Stay here', () => this.close()), btn(MONTHS[id].label, () => { this.close(); this.turnMonth(id); }, 'main')));
-    this.open('rules', $('month')); $('rules').querySelector('.main').focus({ preventScroll: true });
+  openMonths() {
+    const now = monthOf(this.store), n = keptToday(this.store).length; this.rulesMap = null;
+    $('rules').firstElementChild.replaceChildren(...[head('Pick the month'), n > 0 && h('p', null, `You kept ${fish(n)} today. A new month starts a new day, with whole limits. This day stays in your log.`),
+      h('.months', null, OPEN.map(id => h('button', { 'aria-pressed': String(id === now), 'data-month': id, on: () => { this.close(); if (id !== now) this.turnMonth(id); } }, h('b', null, MONTHS[id].label), h('small', null, SEASON[id]?.says ?? 'The heart of the season')))), row(btn(`Stay in ${midline(now)}`, () => this.close(), 'main'))].filter(Boolean));
+    this.open('rules', $('month')); $('rules').querySelector('[aria-pressed=true]').focus({ preventScroll: true });
   },
   turnMonth(id) { const s = this.store; if (keptToday(s).length || pageOf(s.log, { day: s.keep.day.n })) { closeDay(s); newDay(s); } s.month = id; this.showMonth(); this.drawDay(); },
   // Build the lake again as it is in the month you are in

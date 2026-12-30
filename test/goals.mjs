@@ -34,6 +34,9 @@ for (const [, g] of runs) run(...x(g.of, [g.run.fish, SPECIES[g.run.fish].size.m
 { const s = fresh(), t = newTrip(); for (const [, g] of runs.slice(0, 6)) for (let i = 0; i < g.of; i++) for (const id of land(s, t, g.run.fish, 12, { lake: g.run.lake })) won.add(id); assert(s.goals.hot && s.event.gear['mitts-hot']); }
 run(...Object.keys(TIMES).map(time => ['perch', 12, { time }]), ...Object.keys(WEATHER).map(air => ['perch', 8, { air }]), ...Object.keys(LURES).map(lure => ['pike', 20, { lure }]), ...LAKES.gull.spots.map(q => ['walleye', 15, { spot: q.id }]));
 run(...x(100, ['perch', 8]));
+// The months, each in a trip of its own
+run(...x(3, ['walleye', 15, { month: 'dec' }])); run(...['walleye', 'perch', 'pike', 'crappie'].map(id => [id, 12, { month: 'jan' }])); run(...x(4, ['eelpout', 18, { month: 'feb' }])); run(...x(4, ['perch', 8, { month: 'mar' }]), ...x(4, ['crappie', 9, { month: 'mar' }]));
+{ const s = fresh(); for (const month of ['dec', 'jan', 'feb']) land(s, newTrip(), 'perch', 8, { month }); assert(!s.goals.winter); if (land(s, newTrip(), 'perch', 8, { month: 'mar' }).includes('winter')) won.add('winter'); }
 run(...x(3, ['perch', 8, { air: 'heavy', rod: 'flag', screen: null }]), ...x(7, ['perch', 8, { screen: 'off' }]), ['crappie', 9, { rod: 'second' }], ['bass', 14]);
 run(['pike', 40, { old: true, clean: true, time: 'night' }, 15], ['walleye', 29], ['perch', 13], ['sturgeon', 40], ['laketrout', 20], ['eelpout', 18, { lake: 'lotw' }]);
 run(...Object.keys(LAKES).map(lake => ['perch', 8, { lake }]), ...Object.keys(SPECIES).map(id => [id, SPECIES[id].size.median]), ...Object.keys(BAITS).slice(0, 5).map(bait => ['perch', 8, { bait }]));

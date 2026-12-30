@@ -77,9 +77,9 @@ export function makeGround() {
   }
   const geo = new THREE.BufferGeometry();
   geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setIndex(idx); geo.computeVertexNormals();
-  const { uNoise } = sky, uDrift = { value: 0 }, uBlown = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() }, uBare = { value: 0 }, uBlack = { value: 0 };
+  const { uNoise } = sky, uDrift = { value: 0 }, uBlown = { value: 0 }, uSparkle = { value: 1 }, uOff = { value: new THREE.Vector2() }, uAmb = { value: new THREE.Color() }, uBare = { value: 0 }, uBlack = { value: 0 }, uWet = { value: 0 };
   const snow = atmo(new THREE.MeshLambertMaterial({ color: '#f3f6fa' })   /* covers most of the screen: keep it cheap */, sh => {
-    Object.assign(sh.uniforms, { uNoise, uDrift, uBlown, uSparkle, uAmb, uOff, uBare, uBlack });
+    Object.assign(sh.uniforms, { uNoise, uDrift, uBlown, uSparkle, uAmb, uOff, uBare, uBlack, uWet });
     // Low sun: the snow toward it shines through, and the crests glitter in a path. High sun throws
     // the shadows of the clouds, which slide over the lake. Both only change the sun's own light, so
     // shaded snow stays dark. They change slowly, so they are worked out per vertex.
@@ -88,7 +88,7 @@ export function makeGround() {
       vLit=vec2((1.-smoothstep(.1,.5,uSun.y))*pow(to,12.)*smoothstep(1.5,9.,gv)*(1.-smoothstep(150.,300.,gv)),
         uDisc>.05&&uSun.y>.2&&uStars<.01?min(uCloud,.6)*.62*smoothstep(.5,.68,texture2D(uNoise,(vWp.xz+uOff)*.0034+uRoll*vec2(.9,.35)).b):0.);`);
     sh.fragmentShader = sh.fragmentShader
-      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uBlown,uSparkle,uBare,uBlack;uniform vec3 uGlow;varying vec2 vLit;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
+      .replace('void main() {', 'uniform sampler2D uNoise;uniform float uDrift,uBlown,uSparkle,uBare,uBlack,uWet;uniform vec3 uGlow;varying vec2 vLit;uniform vec3 uAmb;uniform vec2 uOff;\nvoid main() {')
       .replace('#include <normal_fragment_maps>', `
         float gd=length(vWp-cameraPosition);
         vec2 p=vWp.xz+uOff; vec2 sas=vec2(p.x*.55+p.y*.2,p.y*1.5-p.x*.3);
@@ -97,7 +97,10 @@ export function makeGround() {
         normal=normalize(normal+(viewMatrix*vec4(-sl.x,0.,-sl.y,0.)).xyz);
         diffuseColor.rgb*=.9+.13*n2b.b+.07*n1.b;
         if(uBare>0.){ float ib=uBare*smoothstep(.47-.05*uBlack,.6-.08*uBlack,n3.b*.72+n2b.b*.28)*smoothstep(1.2,3.,length(vWp.xz-vec2(0.,-1.62)));      // wind-scoured blue ice, black when it is thin and new
-          diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.2,.4,.5),vec3(.05,.12,.17),uBlack)*(.8+.4*n1.b),ib*.8); normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,ib*.7)); }`)
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.2,.4,.5),vec3(.05,.12,.17),uBlack)*(.8+.4*n1.b),ib*.8*(1.-uWet)); normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,ib*.7));
+          if(uWet>0.){ float w=n3.b*.72+n2b.b*.28,near=smoothstep(1.2,3.,length(vWp.xz-vec2(0.,-1.62))); diffuseColor.rgb*=mix(vec3(1.),vec3(.86,.89,.92),uWet);      // March: gray, rotten ice, and water standing in the low places
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.42,.5,.55)*(.75+.5*n1.b),uWet*near*.75*smoothstep(.44,.56,w)); float pool=uWet*near*smoothstep(.565,.58,w);
+            diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.17,.32,.43),pool*.85); normal=normalize(mix(normal,(viewMatrix*vec4(0.,1.,0.,0.)).xyz,pool)); } }`)
       .replace('#include <opaque_fragment>', `
         if(gd<7.){ vec2 cell=floor(p*230.); float hs=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
         vec3 vv=normalize(vWp-cameraPosition);
@@ -174,7 +177,7 @@ export function makeGround() {
     },
     // Pack the snow flat, or let it drift again.
     setFlat(on) { if (waves === (on ? 0 : 1)) return; waves = sky.uWaves.value = on ? 0 : 1; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, i < A ? 0 : snowHeight(x, z) * (Math.hypot(x, z + 1.62) > 200 ? 0 : 1)); } p.needsUpdate = true; geo.computeVertexNormals(); },
-    group, uDrift, uBlown, uSparkle, uAmb, uOff, uBare, uBlack, setSlush, setFloat,
+    group, uDrift, uBlown, uSparkle, uAmb, uOff, uBare, uBlack, uWet, setSlush, setFloat,
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },
     ripple(a) { uRip.value = Math.max(uRip.value, a); },

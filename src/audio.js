@@ -160,6 +160,8 @@ export class Audio {
   ship() { for (const [at, dur] of [[0, 2.8], [3.6, 1], [5.2, 1]]) for (const [f, g] of [[98, 0.05], [147, 0.022]]) this.tone({ f, f2: f * 0.985, dur, gain: g, at, attack: 0.18, wet: 1.4, amb: true, type: 'triangle' }); }
   // Somebody else drilling, across the bay.
   farAuger() { for (let i = 0, at = 0; i < 1 + Math.random() * 3; i++, at += 7) for (let n = 0; n < 5; n++) this.hiss({ f: 330 + Math.random() * 60, f2: 290, q: 5, dur: 1.2, gain: 0.03, at: at + n * 0.9, attack: 0.3, wet: 0.5, amb: true }); }
+  // Meltwater running down the hole and off the roof, in March.
+  drip() { for (let i = 0, at = 0, n = 1 + Math.random() * 4; i < n; i++, at += 0.12 + Math.random() * 0.3) { const f = 620 + Math.random() * 700; this.tone({ f, f2: f * 1.6, dur: 0.05, gain: 0.014 + Math.random() * 0.016, at, attack: 0.004, wet: 0.2, amb: true }); } }
   // Dry stalks rubbing in a gust.
   reeds() { for (let i = 0; i < 4; i++) this.hiss({ f: 3000 + Math.random() * 1800, q: 1.3, dur: 0.3 + Math.random() * 0.4, gain: 0.018, at: i * 0.22, attack: 0.12, amb: true }); }
   // Wind, ice, a far-off snowmobile, and the recorded loon. There is no music, and no
@@ -171,7 +173,7 @@ export class Audio {
     this.grit.g.gain.setTargetAtTime(this.inside ? 0 : 0.05 * clamp01((air.blow * (0.5 + 0.55 * gustAt(clock)) - 0.55) / 0.75), c.currentTime, 0.4);
     const on = (k, min, max, fn) => { this.next[k] ??= clock + min * 0.4 + Math.random() * (max - min); if (clock > this.next[k]) { this.next[k] = clock + min + Math.random() * (max - min); fn.call(this); } };
     const ice = this.hear?.ice ?? 1; air.muffle ? on('hushed', 120, 300, this.iceSong) : on('ice', (air.sings ? 40 : 70) * ice, (air.sings ? 110 : 190) * ice, this.iceSong); if (air.snow > 0.3) on('flake', 0.12, 0.7 / air.snow, this.flake); const H = this.hear ?? {}, some = (k, n, min, max, fn) => { if (n) on(k, min / n, max / n, fn); };
-    if (calm) some('sled', H.sled ?? 1, 90, 240, this.sled); some('wave', H.waves, 4, 9, this.wave); some('ship', H.ship, 240, 600, this.ship); if (calm && time !== 'night') some('augers', H.augers, 50, 150, this.farAuger); some('reeds', H.reeds && clamp01(air.blow), 3, 8, this.reeds); this.listen(clock, calm);
+    if (calm) some('sled', H.sled ?? 1, 90, 240, this.sled); some('wave', H.waves, 4, 9, this.wave); some('ship', H.ship, 240, 600, this.ship); if (calm && time !== 'night') some('augers', H.augers, 50, 150, this.farAuger); if (this.wet && time !== 'night') on('drip', 1.2, 5, this.drip); some('reeds', H.reeds && clamp01(air.blow), 3, 8, this.reeds); this.listen(clock, calm);
     const R = this.inside && this.inside.air; if (!R) return; if (R !== this.room) this.setVolumes(this.vol);             // another lake, another house
     if (R.fire === 'wood') on('fire', 0.2, 2.2, this.crackle); if (R.cloth && air.blow > 0.4) on('cloth', 3, 14 / (0.6 + air.blow), this.flap); if (R.creaks) on('timber', 45, 140, this.timber); if (R.tub) on('tub', 0.08, 0.7, this.bubble); if (R.radio) on('radio', 14, 45, this.murmur);
   }
