@@ -141,11 +141,12 @@ export function buildChart(look, { group, tex, backdropMat, lights, wires }) {
 }
 // The landmarks on the chart that you could make out from a spot, as [name, bearing in radians, how far
 // off to put it, scale]. `more` is what the chart does not have, as [name, x, y].
+// Far ones are drawn larger than life so they can be found. Garrison's walleye would be a speck otherwise.
 export function sights(id, spot, more = [], rim) {
   const { unit } = outline(id), [sx, sy] = stand(id, spot), out = [];
   for (const [name, x, y] of [...CHARTS[id].marks.filter(m => m[0] !== 'town' && !more.some(q => q[0] === m[0])).map(m => [m[0], m[2], m[3]]), ...more]) {
     const e = (x - sx) * unit, n = (sy - y) * unit, d = Math.max(CLOSE, Math.hypot(e, n)), a = Math.atan2(e, n), wall = rim(a); if (d > 3200 || d > wall + 160) continue;
-    const D = Math.min(d, 300, wall) - 4; out.push([name, a, D, D / d * lerp(1, 1.6, clamp((d - 400) / 2000))]);
+    const D = Math.min(d, 300, wall) - 4; out.push([name, a, D, D / d * lerp(1, name === 'bigfish' ? 10 : 1.6, clamp((d - 400) / 2000))]);
   }
   return out;
 }

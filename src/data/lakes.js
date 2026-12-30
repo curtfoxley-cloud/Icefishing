@@ -134,7 +134,7 @@ export const LAKES = {
       pumpkinseed: { water: [3, 15], rate: 0.25 }, rockbass: { water: [6, 30], rate: 0.18 }, smallmouth: { size: { max: 18 } }, muskie: { size: { max: 50 } }, bowfin: {}, carp: {}, bullhead: {}
     },
     house: { style: 'lodge', is: 'nicer than most apartments' },
-    look: { shore: 'homes', ridge: 0, road: true, houses: 'town', bare: 0, sights: [['bridge', 541, 238], ['marina', 366, 409], ['steamer', 372, 414], ['tower', 386, 428], ['depot', 514, 188]] },
+    look: { shore: 'homes', ridge: 0, road: true, houses: 'town', bare: 0, sights: [['bridge', 541, 238], ['marina', 366, 409], ['steamer', 373.8, 409.4], ['tower', 386, 428], ['depot', 514, 188]] },
     spots: [
       { id: 'grays', name: 'Grays Bay', depth: 8, bottom: 'weeds', ground: 'over green weeds in Grays Bay', ice: [15, 22], view: 4.57,
         scene: { road: false, folk: [0.45, 1, 0, 0] } },
@@ -319,7 +319,7 @@ export const LAKES = {
       muskie: { rate: 0.5 }, crappie: { water: [6, 16], habitat: { weeds: 1.4 }, rate: 0.12 }, rockbass: { rate: 0.6 }, bluegill: { rate: 0.12 }, bass: { rate: 0.2 }, pumpkinseed: { rate: 0.06 }
     },
     house: { style: 'suite', is: 'a big resort rental with nine holes', rental: true },
-    look: { shore: 'basin', ridge: 0, road: true, houses: 'city', city: [[-20, 46, 180], [80, 60, 100], [180, 55, 100]], bare: 0.08, sights: [['bigfish', 30, 196]] },
+    look: { shore: 'basin', ridge: 0, road: true, houses: 'city', city: [[-20, 46, 180], [80, 60, 100], [180, 55, 100]], bare: 0.08, sights: [['bigfish', 31.9, 199.6]] },
     spots: [
       { id: 'wahkon', name: 'Wahkon Bay', depth: 10, bottom: 'weeds', ground: 'on the edge of the weeds', ice: [18, 28], view: 2.01, open: 0.9,
         scene: { reeds: [58, 30], city: [[20, 62, 90], [150, 70, 80]], road: false, folk: [0.5, 1.2, 40, 1] } },
