@@ -16,7 +16,7 @@ import { World } from './world/scene.js';
 import { Input, REST } from './input.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
-import { load, save } from './save.js';
+import { load, plainTrip, save } from './save.js';
 import { FlagUp } from './flagup.js';
 import { Ride } from './ride.js';
 import { boot } from './boot.js';
@@ -184,7 +184,9 @@ class Game {
   eventAt(id) { return id === 'gull' ? ['Extravaganza', 'The big contest on Gull Lake'] : id === 'winnie' && perchReady() ? ['Perch Power Hour', 'Late March on Winnie'] : null; }
   setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.setAir(this.air); this.ui.soon = Object.keys(this.spot.fish); this.ui.paintNext(); this.audio.loons = !!this.spot.loons; this.audio.hear = this.spot.hear ?? this.lake.hear; this.audio.wet = !!this.lake.look.wet; this.drawSpots(); }
   drawSpots() { if (this.show || this.perch) return; this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.felt, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.felt, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
-  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'gear') this.drawGear(); if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'manual') this.drawManual(this.state === 'fight' ? 'drag' : this.chapter); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  // The Android app knows when Android closed it on the player, and why.
+  showStops() { const s = window.IceApp?.stops?.() ?? '', e = $('s-stops'); e.hidden = !s; e.textContent = `The app closed by itself. If it keeps happening, send a picture of this.\nVersion ${VERSION}\n${s}`; }
+  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'settings') this.showStops(); if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'gear') this.drawGear(); if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'manual') this.drawManual(this.state === 'fight' ? 'drag' : this.chapter); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {
     const t = $('y-code'); t.value = pack(this.store); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { /* leave it selected */ } }
     $('y-say').textContent = ok ? 'Copied. Paste it into the other copy of the game' : 'Hold your finger on the code, then choose Copy';
@@ -485,7 +487,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 async function start() {
   const step = async (k, name) => { $('l-bar').style.transform = `scaleX(${k})`; boot.mark(name); await rest(); };
   await Promise.race([document.fonts.load('700 1em "National Park"'), wait(600)]); await step(0.2, 'reading the journal');
-  const store = load(), old = !store.landed && unpack(boot.old() ?? ''); if (old) Object.assign(store, old); if (store.landed) boot.keep(pack(store)); const g = new Game(store); g.L = LAKES; await step(0.6, 'preparing the pictures');
+  const store = load(), old = !store.landed && unpack(boot.old() ?? ''); if (old) Object.assign(store, old); boot.note(`${store.lake}, ${store.time}, ${store.mode}, ${store.month}, ${store.settings.view}, spot ${store.spots[store.lake] ?? 'none'}`); if (boot.plain) plainTrip(store); if (store.landed) boot.keep(pack(store)); const g = new Game(store); g.L = LAKES; await step(0.6, 'preparing the pictures');
   g.update(0.04); if (!boot.quiet) await Promise.race([g.world.warm(), wait(8000)]); await step(0.9, 'first picture');
   g.world.render(); await step(1, 'menu');
   game = window.__game = g; document.body.classList.add('ready'); requestAnimationFrame(t => { last = t - 40; frame(t); });

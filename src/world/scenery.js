@@ -151,20 +151,21 @@ const overlay = (group, lit) => (geo, cv, from) => { const m = new THREE.Mesh(ge
 // spot stands in its own place inside it.
 function makeShore(look, glowTex) {
   const group = new THREE.Group(), rng = makeRng(31), lit = [], beacons = [], lights = overlay(group, lit), strings = makeStrings(12), shore = SHORES[look.shore];
-  let steam = null, sea = null, piers = null;
-  if (shore) {
+  let steam = null, sea = null;
+  if (shore?.paint) {
     const [cv, lc] = shore.paint(shore.px, shore), geo = new THREE.CylinderGeometry(shore.r, shore.r, shore.tall, 96, 1, true), far = new THREE.Mesh(geo, backdropMat(tex(cv), 1, shore.haze));
     far.position.y = shore.y; far.renderOrder = -9; group.add(far); if (lc) { lights(geo, lc, far); hangShore(strings, lc, far); }
-  } else pines();
-  if (look.shore === 'duluth') {
+  } else if (look.shore === 'duluth') superior(); else pines();
+  function superior() {
     const addGlow = (to, x, y, z, size, color) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(size); m.renderOrder = -7.95; beacons.push(m); to.add(m); return m; };
-    fold(piers = buildDuluth({ group, tex, backdropMat, lights, atmo, addGlow }));
-    // Open water, where the ice ends. Its edge is ragged and full of floes.
-    const p = [], ix = [], N = 220; for (let i = 0; i <= N; i++) { const az = 2.2 + i / N * (Math.PI * 2 - 3.95), e = Math.min(1, Math.min(i, N - i) / 26), r = 50 + 800 * (1 - e) ** 2 + 5 * Math.sin(i * 0.31) + 3 * Math.sin(i * 0.93) + rng.range(-1, 2); p.push(Math.sin(az) * r, 0.34, -Math.cos(az) * r, Math.sin(az) * 1480, 0.34, -Math.cos(az) * 1480); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
+    const canal = buildDuluth(look.spot, { group, tex, backdropMat, lights, atmo, addGlow, wires: (lc, m) => hangShore(strings, lc, m) }); if (canal) fold(canal); if (!look.sea) return;
+    // Open water, where the ice ends: [bearing of the middle, half its width, how near it comes]. Its edge is ragged and full of floes.
+    const [mid, half, near] = look.sea, wide = THREE.MathUtils.degToRad(half);
+    const p = [], ix = [], N = 220; for (let i = 0; i <= N; i++) { const az = (i / N * 2 - 1) * wide, e = Math.min(1, Math.min(i, N - i) / 26), r = near + (850 - near) * (1 - e) ** 2 + 5 * Math.sin(i * 0.31) + 3 * Math.sin(i * 0.93) + rng.range(-1, 2); p.push(Math.sin(az) * r, 0.34, -Math.cos(az) * r, Math.sin(az) * 1480, 0.34, -Math.cos(az) * 1480); if (i < N) ix.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setIndex(ix); g.computeVertexNormals(); sea = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ side: THREE.DoubleSide })); group.add(sea);
     // Sea smoke: the lake is warmer than the air, so it steams.
     const sm = document.createElement('canvas'); sm.width = 1024; sm.height = 64; const q = sm.getContext('2d'); for (let i = 0; i < 260; i++) { const x = rng.range(20, 1004), h = rng.range(14, 58), w = rng.range(5, 18), k = q.createLinearGradient(0, 64, 0, 64 - h); k.addColorStop(0, 'rgba(255,255,255,.3)'); k.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = k; q.beginPath(); q.ellipse(x, 64, w, h, rng.range(-0.2, 0.2), 0, 7); q.fill(); }
-    steam = new THREE.Mesh(new THREE.CylinderGeometry(260, 260, 13, 64, 1, true, -1.3, 2.5), new THREE.MeshBasicMaterial({ map: tex(sm), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 })); steam.material.map.wrapS = THREE.RepeatWrapping; steam.material.map.repeat.x = 3; steam.position.y = 6.2; { const k = steam.geometry.attributes; for (let i = 0; i < k.position.count; i++) { const u = k.uv.getX(i); if (k.position.getY(i) > 0) k.position.setY(i, -6.5 + 13 * Math.min(1, u * 6, (1 - u) * 6)); } }     /* it thins out at both ends */ steam.renderOrder = -7; group.add(steam);
+    steam = new THREE.Mesh(new THREE.CylinderGeometry(near + 210, near + 210, 13, 64, 1, true, Math.PI - wide * 1.05, wide * 2.1), new THREE.MeshBasicMaterial({ map: tex(sm), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 })); steam.material.map.wrapS = THREE.RepeatWrapping; steam.material.map.repeat.x = 3; steam.position.y = 6.2; { const k = steam.geometry.attributes; for (let i = 0; i < k.position.count; i++) { const u = k.uv.getX(i); if (k.position.getY(i) > 0) k.position.setY(i, -6.5 + 13 * Math.min(1, u * 6, (1 - u) * 6)); } }     /* it thins out at both ends */ steam.renderOrder = -7; group.add(steam); sea.rotation.y = steam.rotation.y = -THREE.MathUtils.degToRad(mid);
   }
   // Far shore on a big northern lake: a thin dark line all the way round, broken where the water opens up.
   function pines() {
@@ -179,8 +180,6 @@ function makeShore(look, glowTex) {
     // `rise` makes the land higher or lower, so it looks nearer or farther off.
     stand(view, off, rise) { group.rotation.y = view; group.scale.y = rise; for (const m of lit) m.userData.away = rise < 1; const d = off[1] * (shore?.r ?? 900), a = THREE.MathUtils.degToRad(off[0]); group.position.set(-Math.sin(a) * d, 0, Math.cos(a) * d);
       for (const o of [sea, steam]) if (o) { const p = group.position.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -view); o.position.x = -p.x; o.position.z = -p.z; } },          // the edge of the ice keeps its distance from you,
-    // From the harbor everything trades sides: the bridge is the same, the piers and the open lake are behind it.
-    inside(on) { group.scale.x = on ? -1 : 1; for (const o of [piers, sea, steam]) if (o) o.visible = !on; },
     apply(T) {
       light(lit, T); for (const m of beacons) { m.material.opacity = m.userData.night ? T.lantern * (0.3 + 0.6 * T.veil) : (T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0) * (1 - T.veil * 0.75); m.visible = m.material.opacity > 0; }
       if (sea) sea.material.color.set(T.mid).multiplyScalar(T.lantern ? 0.35 : 0.42).lerp(new THREE.Color('#0b2c40'), 0.55); if (steam) steam.material.color.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.05 : 0.6);
@@ -521,20 +520,22 @@ export function makeScenery() {
     group: root, near, tracks: tr, lamp,
     get far() { return far; }, get homes() { return P?.homes ?? []; }, get trees() { return P?.trees ?? []; }, get houseLamp() { return P?.houseLamp; },
     // Take down one lake and paint the next. Nothing stands on it until stand() is called.
-    setLake(look) { for (const o of [L, P]) if (o) { far.remove(o.group); o.group.traverse(drop); } P = null; L = makeShore(look, glowTex); far.add(L.group); },
+    setLake(look) { for (const o of [L, P]) if (o) { far.remove(o.group); o.group.traverse(drop); } P = L = null; if (look.shore !== 'duluth') far.add((L = makeShore(look, glowTex)).group); },
     // Go and stand at a spot. The painted shore stays, and everything on the ice is built again.
-    stand(look, view = 0, inside = false) {
-      L.stand(view, look.off ?? [0, 0], look.rise ?? 1); L.inside(inside); if (P) { far.remove(P.group); P.group.traverse(drop); } P = makePlace(look, glowTex, snowMat, dark); far.add(P.group); hangUp();
+    // Superior is too big for one picture, so it is painted again for each spot.
+    stand(look, view = 0) {
+      if (look.shore === 'duluth' && L?.spot !== look.spot) { if (L) { far.remove(L.group); L.group.traverse(drop); } L = makeShore(look, glowTex); L.spot = look.spot; far.add(L.group); }
+      L.stand(view, look.off ?? [0, 0], look.rise ?? 1); if (P) { far.remove(P.group); P.group.traverse(drop); } P = makePlace(look, glowTex, snowMat, dark); far.add(P.group); hangUp();
     },
     // Christmas lights go on or off. They are already hung, so nothing is built again.
     festive(on) { merry = on; hangUp(); },
     apply(T) {
-      uTree.value.set(T.tree); shineStrings(T); mist.apply(T); L.apply(T); P?.apply(T); globe.material.color.set(T.lantern ? '#ffe2ae' : '#7f95a4').multiplyScalar(T.lantern ? 2.4 : 1); globe.material.opacity = T.lantern ? 1 : 0.62;
+      uTree.value.set(T.tree); shineStrings(T); mist.apply(T); L?.apply(T); P?.apply(T); globe.material.color.set(T.lantern ? '#ffe2ae' : '#7f95a4').multiplyScalar(T.lantern ? 2.4 : 1); globe.material.opacity = T.lantern ? 1 : 0.62;
       lamp.userData.on = T.lantern; lanGlow.userData.on = T.lantern;
     },
     update(dt, t) {
       const fl = 0.93 + 0.05 * Math.sin(t * 11) * Math.sin(t * 3.7) + 0.02 * Math.sin(t * 27);
-      lamp.intensity = lamp.userData.on * 2.1 * fl; lanGlow.material.opacity = lanGlow.userData.on * 0.55 * fl; L.update(t); P?.update(t);
+      lamp.intensity = lamp.userData.on * 2.1 * fl; lanGlow.material.opacity = lanGlow.userData.on * 0.55 * fl; L?.update(t); P?.update(t);
     }
   };
 }

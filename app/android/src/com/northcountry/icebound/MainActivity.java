@@ -1,10 +1,13 @@
 package com.northcountry.icebound;
 
 import android.app.Activity;
+import android.app.ActivityManager;
+import android.app.ApplicationExitInfo;
 import android.content.ActivityNotFoundException;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
+import android.content.res.Configuration;
 import android.graphics.Bitmap;
 import android.media.AudioManager;
 import android.os.Build;
@@ -33,6 +36,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
+import java.text.DateFormat;
+import java.util.Date;
 import java.util.HashSet;
 import java.util.Set;
 
@@ -47,7 +52,11 @@ public class MainActivity extends Activity {
   // f  load the page from its file. Without it, load it from the address the first versions used
   // q  quiet: build no shaders in the background, and do not fade the picture in
   // s  simple graphics: no shadows, no reflections and a smaller picture
-  static final String[] WAYS = {"fq", "fqs", "q", "f"};
+  // c  clear what WebView and the graphics chip saved from earlier runs
+  // d  open on the plainest scene, in place of the lake, hour and place of the last trip
+  // A start can fail because of something the app saved. A fresh install then works, and no way of
+  // drawing helps. So c and d come early.
+  static final String[] WAYS = {"fq", "fqc", "fqcd", "fqcds", "qcd", "fcd"};
   // When none of them draws, these pages show how much of WebView works at all.
   static final String[] PROBES = {"text", "3d"};
   private static final String SITE = "https://appassets.androidplatform.net/", FILES = "file:///android_asset/";
@@ -58,6 +67,9 @@ public class MainActivity extends Activity {
   private volatile String report = "Stopped at: opening the page";
   private volatile long stepAt;
   private volatile boolean ready, seen, shown, troubled;
+  private boolean anyway;            // the player asked to play whatever the screen check says
+  private final StringBuffer sizes = new StringBuffer();   // the window, and each change to it, for the help screen
+  private final long born = SystemClock.elapsedRealtime();
   private static int falls;          // kept while the app starts itself again
   private Handler clock;
   private static final int SAVE_TEXT = 1;
@@ -72,14 +84,58 @@ public class MainActivity extends Activity {
     }
     start = getSharedPreferences("start", MODE_PRIVATE);
     save = getSharedPreferences("save", MODE_PRIVATE);
+    // Android can open the app later with the same request the help screen made. Obey each one once.
+    long once = getIntent().getLongExtra("once", 0);
+    if (once != 0 && once == start.getLong("once", 0)) setIntent(new Intent());
+    else if (once != 0) start.edit().putLong("once", once).commit();
     probe = getIntent().getStringExtra("probe");
     way = getIntent().getStringExtra("way");
+    anyway = getIntent().getBooleanExtra("anyway", false);
+    noteSize(getResources().getConfiguration());
     if (way == null) way = start.getString("way", WAYS[0]);
+    // The last start never ended, so something closed the app. Each time that happens, trust less of what is saved.
+    if (start.getBoolean("starting", false) && !getIntent().hasExtra("way") && probe == null) {
+      int n = Math.min(start.getInt("fell", 0) + 1, 3);
+      start.edit().putInt("fell", n).commit();
+      remember(start.getString("trying", "?") + ": closed. " + start.getString("step", ""));
+      way = WAYS[n];
+    }
+    if (way.contains("c")) clean();
+    starting(true);
     HandlerThread t = new HandlerThread("watch");
     t.start();
     clock = new Handler(t.getLooper());
     open();
     clock.postDelayed(watch, 2000);
+  }
+
+  // Written to the phone at once, because a crash gives no warning.
+  private void starting(boolean on) {
+    if (probe == null) start.edit().putBoolean("starting", on).putString("trying", way).commit();
+  }
+
+  // One line for each failed start, newest first. Settings and the help screen show them.
+  private void remember(String what) {
+    String now = DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date());
+    String all = now + ": " + what.replace('\n', ' ') + "\n" + start.getString("fails", "");
+    String[] lines = all.split("\n");
+    StringBuilder keep = new StringBuilder();
+    for (int i = 0; i < lines.length && i < 6; i++) keep.append(i > 0 ? "\n" : "").append(lines[i]);
+    start.edit().putString("fails", keep.toString()).commit();
+  }
+
+  // Drawing caches only. The journal lives in the shared preferences and in journal.txt.
+  private void clean() {
+    File[] saved = getCacheDir().listFiles();
+    if (saved != null) for (File f : saved) if (f.isDirectory()) wipe(f);
+    wipe(getCodeCacheDir());
+    for (String d : new String[] {"GPUCache", "Default/GPUCache", "Default/Code Cache", "Default/DawnCache", "Default/DawnGraphiteCache", "Default/DawnWebGPUCache"})
+      wipe(new File(getDataDir(), "app_webview/" + d));
+  }
+  private static void wipe(File f) {
+    File[] in = f.listFiles();
+    if (in != null) for (File g : in) wipe(g);
+    if (!f.delete() && f.exists()) Log.w("Icebound", "Could not clear " + f.getName());
   }
 
   private void open() {
@@ -162,9 +218,14 @@ public class MainActivity extends Activity {
         }
       });
     }
+    @JavascriptInterface public String stops() {
+      String a = readStops(MainActivity.this), b = readFails(MainActivity.this);
+      return a + (a.isEmpty() || b.isEmpty() ? "" : "\n") + b;
+    }
     @JavascriptInterface public void step(String text) {
       report = text;
       stepAt = SystemClock.elapsedRealtime();
+      if (!ready) start.edit().putString("step", text.split("\n")[0] + ". " + trip()).apply();
     }
     @JavascriptInterface public void trouble(String text) {
       report = text;
@@ -217,6 +278,37 @@ public class MainActivity extends Activity {
     }
   }
 
+  // The last few times the app closed by itself while the player was in it, in Android's own words.
+  // The settings page shows them, so a player can send a picture. Android 11 and later keep this.
+  static String readStops(Context c) {
+    if (Build.VERSION.SDK_INT < 30) return "";
+    StringBuilder all = new StringBuilder();
+    int n = 0;
+    for (ApplicationExitInfo i : c.getSystemService(ActivityManager.class).getHistoricalProcessExitReasons(null, 0, 0)) {
+      String why;
+      switch (i.getReason()) {
+        case ApplicationExitInfo.REASON_CRASH: why = "error in the app"; break;
+        case ApplicationExitInfo.REASON_CRASH_NATIVE: why = "crash in WebView or the graphics"; break;
+        case ApplicationExitInfo.REASON_ANR: why = "stopped answering"; break;
+        case ApplicationExitInfo.REASON_LOW_MEMORY: why = "out of memory"; break;
+        case ApplicationExitInfo.REASON_SIGNALED:
+          if (i.getStatus() == Process.SIGNAL_KILL) continue;      // the help screen stops the game this way
+          why = "killed, signal " + i.getStatus(); break;
+        default: continue;
+      }
+      // Android may close an app nobody is looking at. That is not a fault.
+      if (i.getImportance() > ActivityManager.RunningAppProcessInfo.IMPORTANCE_VISIBLE) continue;
+      String what = i.getDescription(), where = i.getProcessName();
+      if (n++ > 0) all.append('\n');
+      all.append(DateFormat.getDateTimeInstance(DateFormat.SHORT, DateFormat.SHORT).format(new Date(i.getTimestamp()))).append(": ").append(why);
+      if (!c.getPackageName().equals(where)) all.append(" (").append(where.substring(where.lastIndexOf(':') + 1)).append(')');
+      if (what != null) all.append(". ").append(what.length() > 160 ? what.substring(0, 160) : what);
+      if (n == 4) break;
+    }
+    return all.toString();
+  }
+  static String readFails(Context c) { return c.getSharedPreferences("start", MODE_PRIVATE).getString("fails", ""); }
+
   // The page or the graphics can be stuck, so this runs on a thread of its own.
   private final Runnable watch = new Runnable() {
     @Override public void run() {
@@ -230,11 +322,13 @@ public class MainActivity extends Activity {
   // The page says it is up. Look at the real screen: when WebView cannot draw, it is one or two flat colors.
   private void look() {
     if (!shown || troubled || seen) return;
+    if (anyway) { drew(); return; }
     final Bitmap b = Bitmap.createBitmap(120, 120, Bitmap.Config.ARGB_8888);
     try {
       PixelCopy.request(getWindow(), b, new PixelCopy.OnPixelCopyFinishedListener() {
         @Override public void onPixelCopyFinished(int result) {
-          if (result != PixelCopy.SUCCESS || !shown) return;
+          if (!shown) return;          // onResume looks again
+          if (result != PixelCopy.SUCCESS) return;
           Set<Integer> colors = new HashSet<>();
           for (int y = 0; y < 120; y++) for (int x = 0; x < 120; x++) colors.add(b.getPixel(x, y) & 0xf8f8f8);
           String what = colors.size() + (colors.size() == 1 ? " color, " : " colors, ") + String.format("#%06x", b.getPixel(60, 60) & 0xffffff);
@@ -248,9 +342,27 @@ public class MainActivity extends Activity {
     }
   }
 
+  // The line of the page's report that says which trip it opened on
+  private String trip() {
+    int i = report.indexOf("Trip: ");
+    return i < 0 ? "" : report.substring(i).split("\n")[0];
+  }
+
+  private void noteSize(Configuration c) {
+    if (sizes.length() < 300) sizes.append(sizes.length() == 0 ? "" : ", ").append(c.screenWidthDp).append('x').append(c.screenHeightDp)
+        .append(String.format(" at %.1f", (SystemClock.elapsedRealtime() - born) / 1000.0));
+  }
+  @Override public void onConfigurationChanged(Configuration c) {
+    super.onConfigurationChanged(c);
+    noteSize(c);
+  }
+
   private void drew() {
     seen = true;
-    start.edit().putString("way", way).apply();
+    if (way.length() > 0 && start.getInt("fell", 0) > 0 || getIntent().hasExtra("log")) remember("opened with " + way);
+    // c and d are repairs. They are done now, so the next start goes back to the plain way.
+    if (!anyway) start.edit().putString("way", way.replace("c", "").replace("d", "")).putInt("fell", 0).putBoolean("starting", false).commit();
+    else starting(false);
     runOnUiThread(new Runnable() {
       @Override public void run() { web.setKeepScreenOn(true); }
     });
@@ -261,10 +373,12 @@ public class MainActivity extends Activity {
   private synchronized void failed(String why) {
     if (troubled) return;
     troubled = true;
+    if (probe == null) report += "\nWindow: " + sizes;
     String log = getIntent().getStringExtra("log"), name = probe != null ? probe : way.isEmpty() ? "-" : way;
     log = (log == null ? "" : log + "\n") + name + ": " + why;
     Log.e("Icebound", log + "\n" + report);
-    start.edit().remove("way").commit();
+    if (probe == null) remember(name + ": " + why + ". " + trip());
+    start.edit().remove("way").putInt("fell", 0).putBoolean("starting", false).commit();
     startActivity(new Intent(this, HelpActivity.class).putExtra("log", log).putExtra("pid", Process.myPid())
         .putExtra("report", probe != null ? getIntent().getStringExtra("report") : report));
   }
@@ -281,6 +395,7 @@ public class MainActivity extends Activity {
   }
   @Override protected void onPause() {
     shown = false;
+    if (!seen && !troubled) starting(false);     // the player left. That is not a crash
     web.onPause();
     super.onPause();
   }
@@ -288,6 +403,7 @@ public class MainActivity extends Activity {
     super.onResume();
     web.onResume();
     shown = true;
+    if (!seen && !troubled) starting(true);
     if (ready && !seen) clock.postDelayed(new Runnable() {
       @Override public void run() { look(); }
     }, 2000);

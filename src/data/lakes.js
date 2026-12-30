@@ -46,7 +46,7 @@ export const LAKES = {
     // No lake trout: they live in the deep Ontario bays, not down here by Baudette.
     fish: {
       walleye: { size: { median: 16, max: 31.5 } }, sauger: {}, perch: { size: { median: 8.6, max: 13 } }, pike: { rate: 1.1, size: { median: 27, min: 18, max: 42 } }, eelpout: {}, whitefish: { rate: 0.7 },
-      tullibee: { water: [22, 45], rate: 0.7, size: { median: 10.5 } }, crappie: { water: [7, 22], habitat: { weeds: 1.3, reef: 1.2 }, rate: 0.25 }, smallmouth: { rate: 0.7 }, sturgeon: { water: [14, 40], rate: 1.7, size: { median: 42, spread: 0.24, max: 72 } },
+      tullibee: { water: [21, 45], rate: 0.7, size: { median: 10.5 } }, crappie: { water: [7, 22], habitat: { weeds: 1.3, reef: 1.2 }, rate: 0.25 }, smallmouth: { rate: 0.7 }, sturgeon: { water: [14, 40], rate: 1.7, size: { median: 42, spread: 0.24, max: 72 } },
       rockbass: { rate: 0.4 }, pumpkinseed: { rate: 0.35 }, muskie: { rate: 0.6 }
     },
     house: { style: 'rental', is: 'a resort rental with the holes drilled', rental: true },
@@ -56,7 +56,7 @@ export const LAKES = {
         scene: { islands: [], banks: [[-28, 92, 150, 22, 21, { homes: 2 }], [70, 120, 130, 21, 22]], reeds: [48, 26], road: false, ridge: 0, folk: [0.35, 1.2, 150, 0] } },
       { id: 'break', name: 'Sand break', depth: 16, bottom: 'sand', ground: 'on a sand break', ice: [20, 30], view: 1.1,
         scene: { islands: [[-52, 330, 150, 27, 11, 0.86], [98, 380, 160, 28, 15, 0.85]], banks: [[24, 165, 170, 23, 23, { homes: 7, rise: 0.16 }]], marks: [['landing', 6, 118]], ridge: 0, folk: [1, 1, 0, 0] } },
-      { id: 'reef', name: 'Rock reef', depth: 22, bottom: 'reef', ground: 'beside a rock reef', ice: [16, 24], view: 0,
+      { id: 'reef', name: 'Rock reef', depth: 21, bottom: 'reef', ground: 'beside a rock reef', ice: [17, 25], view: 0,
         scene: { islands: [[-34, 112, 74, 24, 31, 0.84, 0.26], [18, 175, 96, 25, 32, 0.84, 0.22], [80, 140, 80, 23, 33, 0.84, 0.24]], rocks: [12, 38], marks: [['marker', -7, 46]], ridge: 0, folk: [0.5, 1.15, 0, 1] } },
       { id: 'mud', name: 'Mud flat', depth: 29, bottom: 'mud', ground: 'over soft mud', ice: [13, 21], view: -1.0,
         scene: { islands: [[-27, 330, 150, 27, 11, 0.86], [46, 270, 190, 30, 13, 0.86]], ridge: 1, folk: [0.65, 1.5, -20, 0] } },
@@ -75,21 +75,23 @@ export const LAKES = {
       crappie: { water: [10, 24], habitat: {}, rate: 0.15 }, rockbass: { water: [8, 24], habitat: {}, rate: 0.25 }, ruffe: {}, goby: {}, drum: { water: [8, 25], rate: 0.5 }, chinook: {}, sturgeon: { water: [10, 25], rate: 0.7 }, muskie: { water: [10, 25], habitat: {}, rate: 0.6 }, roundwhite: {}
     },
     house: { style: 'flipover', is: 'a flip-over on a sled' }, hear: { waves: 1, ship: 1, ice: 0.6, sled: 0 },
-    look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: -176, day: -113 } },
+    look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: 122, day: 192 } },
+    // Here `view` and `sun` are true bearings, with 0 for north. The shore, the bridge and the Point are painted
+    // from where each spot is on the chart, in world/duluth.js. `sea` is the open water: [bearing, half its width, how near].
     spots: [
-      // Inside the canal, looking back out at the bridge. Seen from here the town is on the left.
-      { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.62, inside: true, hear: { ship: 1.6, sled: 0 }, open: 0.8, sun: { morning: 53, day: 123 } },
-      { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 0.4,
-        scene: { ridge: 1, folk: [1, 1, 0, 0] } },
-      // Off the long sand spit, on the lake side. The Lift Bridge stands at its north end, to the right.
-      { id: 'point', name: 'Minnesota Point', depth: 44, bottom: 'sand', ground: 'over sand off Minnesota Point', ice: [8, 13], view: -0.32,
-        scene: { banks: [[-22, 150, 230, 19, 41, { sand: 1, rise: 0.16, homes: 5 }]], ridge: 0, off: [215, 0.65], rise: 0.95, folk: [0.5, 1.4, 42, 0] } },
-      { id: 'clay', name: 'Clay slope', depth: 66, bottom: 'mud', ground: 'on a long clay slope', ice: [7, 12], view: -0.1,
-        scene: { banks: [[34, 135, 230, 34, 43, { clay: 1, rise: 0.42, tall: 0.5 }]], ridge: 0, rise: 0.6, folk: [0.5, 1.5, -70, 1] } },
-      { id: 'ledge', name: 'The ledge', depth: 88, bottom: 'reef', ground: 'where the ledge falls away', ice: [6, 10], view: -1.5,
-        scene: { islands: [[-30, 125, 150, 44, 44, 0.42, 0.6]], rocks: [14, 30], ridge: 1.3, rise: 0.6, folk: [0.4, 1.8, 90, 0] } },
-      { id: 'open', name: 'Big water', depth: 115, bottom: 'mud', ground: 'out by the open water', ice: [5, 9], view: 2.75,
-        scene: { ridge: 2.2, rise: 0.38, folk: [0.1, 3, 40, 0] } }
+      // Inside the canal. Park Point is to the right, the bridge ahead, and the town and its hill to the left.
+      { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.31, inside: true, hear: { ship: 1.6, sled: 0 }, open: 0.8 },
+      { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 4.12,
+        scene: { sea: [95, 48, 60], ridge: 1, folk: [1, 1, 0, 0] } },
+      // Off the long sand spit, on the lake side. The Lift Bridge stands at its north end, to the right, seen from the side.
+      { id: 'point', name: 'Minnesota Point', depth: 44, bottom: 'sand', ground: 'over sand off Minnesota Point', ice: [8, 13], view: 5.20,
+        scene: { sea: [70, 60, 90], ridge: 0, folk: [0.5, 1.4, 42, 0] } },
+      { id: 'clay', name: 'Clay slope', depth: 66, bottom: 'mud', ground: 'on a long clay slope', ice: [7, 12], view: 4.57,
+        scene: { sea: [55, 60, 100], ridge: 0, folk: [0.5, 1.5, -70, 1] } },
+      { id: 'ledge', name: 'The ledge', depth: 88, bottom: 'reef', ground: 'where the ledge falls away', ice: [6, 10], view: 4.57,
+        scene: { sea: [125, 65, 80], ridge: 1.3, folk: [0.4, 1.8, 90, 0] } },
+      { id: 'open', name: 'Big water', depth: 115, bottom: 'mud', ground: 'out by the open water', ice: [5, 9], view: 0.38,
+        scene: { sea: [62, 78, 110], ridge: 2.2, folk: [0.1, 3, 40, 0] } }
     ]
   },
   rice: {
@@ -99,8 +101,8 @@ export const LAKES = {
     note: ['Walleye here follow the statewide rule, not Fish Lake’s 13 to 17 inch rule.', 'This lake has a real notice about PFOS, a chemical, in its fish. If you fish it for real, check Minnesota’s current advice on eating them.'],
     // Sizes and numbers follow the 2019 and 2024 state surveys. Walleye here hatch in the lake, and there are many.
     fish: {
-      walleye: { water: [5, 14], habitat: { mud: 1.4, sand: 1.3, reef: 1.1 }, rate: 1, size: { median: 15.6, spread: 0.22, max: 28 } },
-      crappie: { water: [7, 14], habitat: { reef: 1.7, mud: 1.3 }, rate: 0.7, size: { median: 10.8, max: 15 } },
+      walleye: { water: [3.5, 9], habitat: { mud: 1.4, sand: 1.3, reef: 1.1 }, rate: 1, size: { median: 15.6, spread: 0.22, max: 28 } },
+      crappie: { water: [4.5, 9], habitat: { reef: 1.7, mud: 1.3 }, rate: 0.7, size: { median: 10.8, max: 15 } },
       bluegill: { water: [3, 10], rate: 1.2, size: { median: 7.2, max: 10 } },
       perch: { water: [5, 24], rate: 1.25, size: { median: 8.6, max: 13 } },
       pike: { rate: 1.4, habitat: { weeds: 2, sand: 1.2, reef: 1.2 }, size: { median: 23.5, max: 37 } },
@@ -109,15 +111,15 @@ export const LAKES = {
     house: { style: 'plywood', is: 'a homemade plywood shack' }, hear: { reeds: 1, sled: 0.4 },
     look: { shore: 'bog', ridge: 0, road: false, houses: 'marsh', bare: 0, rice: true },
     spots: [
-      { id: 'ricebed', name: 'Rice bed', depth: 5, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [15, 21], view: 0.2,
+      { id: 'ricebed', name: 'Rice bed', depth: 4, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [15, 21], view: 0.2,
         scene: { rice: [5.5, 0], banks: [[-24, 100, 130, 15, 51]], folk: [0.1, 3.4, 60, 0] } },
-      { id: 'cabbage', name: 'Weed line', depth: 6, bottom: 'weeds', ground: 'along the last green weeds', ice: [15, 21], view: 1.4,
+      { id: 'cabbage', name: 'Weed line', depth: 5, bottom: 'weeds', ground: 'along the last green weeds', ice: [15, 21], view: 1.4,
         scene: { rice: false, reeds: [-58, 24], off: [30, 0.45], folk: [1, 1, 80, 0] } },
-      { id: 'flat', name: 'Sand flat', depth: 8, bottom: 'sand', ground: 'on a wide sand flat', ice: [14, 20], view: 2.7,
+      { id: 'flat', name: 'Sand flat', depth: 6, bottom: 'sand', ground: 'on a wide sand flat', ice: [15, 21], view: 2.7,
         scene: { rice: false, off: [180, 0.2], rise: 0.75, marks: [['landing', 32, 150]], folk: [1, 1, 0, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 9, bottom: 'reef', ground: 'over old drowned stumps', ice: [14, 20], view: -2.2,
+      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 6, bottom: 'reef', ground: 'over old drowned stumps', ice: [15, 21], view: -2.2,
         scene: { rice: false, stumps: true, banks: [[38, 96, 120, 16, 52]], marks: [['nest', -26, 84]], folk: [0.1, 2.4, -150, 0] } },
-      { id: 'channel', name: 'Old channel', depth: 11, bottom: 'mud', ground: 'in the old river channel', ice: [11, 17], view: -1.0,
+      { id: 'channel', name: 'Old channel', depth: 7, bottom: 'mud', ground: 'in the old river channel', ice: [14, 20], view: -1.0,
         scene: { rice: [8, 7], banks: [[-66, 88, 110, 15, 53], [66, 92, 110, 15, 54]], folk: [0.1, 2.6, 24, 0] } }
     ]
   },
@@ -178,11 +180,12 @@ export const LAKES = {
     water: { color: '#8a6a3c', see: 6 },
     name: 'Upper Red Lake', open: 1.35, air: { windy: 1.8, fog: 0.7 }, at: [-94.75, 48.13], label: 'left',
     about: 'Flat, shallow and huge. A town of fish houses. Walleye all day.',
+    note: ['The west side is Red Lake Nation water. It is closed to other anglers unless the tribal council allows it. The fishing here stays on the east side.'],
     // The big flat holds more walleye and perch than anything else. No lake trout: this water
     // is shallow, and the state places lake trout in deep, cold lakes.
     fish: {
       walleye: { water: [6, 16], habitat: { reef: 1.5, sand: 1.2, mud: 1.1 }, rate: 1.3 }, perch: { water: [4, 15], rate: 1.35 },
-      crappie: { water: [8, 16], habitat: { mud: 1.3 }, rate: 0.28 }, pike: { water: [3, 14], habitat: { weeds: 2.4, sand: 1.2 }, rate: 0.8 },
+      crappie: { water: [8, 17], habitat: { mud: 1.3 }, rate: 0.28 }, pike: { water: [3, 15], habitat: { weeds: 2.4, sand: 1.2 }, rate: 0.8 },
       drum: { size: { max: 17 } }, whitefish: { water: [9, 18], habitat: {}, rate: 0.09 }, goldeye: {}, quillback: {}, sturgeon: {},
       eelpout: { water: [8, 20], rate: 0.12 }, bluegill: { water: [3, 9], rate: 0.08 }, rockbass: { rate: 0.12 }, bass: { water: [3, 10], rate: 0.08 }, muskie: { water: [4, 15], rate: 0.3 }
     },
@@ -197,7 +200,7 @@ export const LAKES = {
         scene: { banks: [[0, 190, 260, 13, 83, { homes: 5 }]], marks: [['landing', -12, 128]], folk: [1, 1, 0, 0] } },
       { id: 'rocks', name: 'Rock pile', depth: 11, bottom: 'reef', ground: 'on a lone pile of rock', ice: [20, 30], view: -1.2,
         scene: { rocks: [-14, 37], marks: [['marker', -24, 42]], rise: 0.75, road: false, folk: [0.2, 1.9, 60, 0] } },
-      { id: 'flat', name: 'The big flat', depth: 14, bottom: 'mud', ground: 'on miles of flat mud', ice: [18, 28], view: -2.4,
+      { id: 'flat', name: 'The big flat', depth: 15, bottom: 'mud', ground: 'on miles of flat mud', ice: [17, 27], view: -2.4,
         scene: { rise: 0.55, ridge: 0.8, bare: 0.3, folk: [0.6, 1.6, 0, 1] } }
     ]
   },

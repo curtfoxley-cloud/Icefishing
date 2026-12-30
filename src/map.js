@@ -8,8 +8,9 @@ export const spotOnMap = ([lon, lat]) => [(lon + 97.6) * 68.8 / 599 * 100, (49.7
 // One lake, true to shape and with north up: its landings, its spots and a scale.
 export function chartOf(lake) {
   const c = CHARTS[lake.id], [n, long, mx, my] = c.mile, text = (x, y, s, cls = '', side = 'middle') => `<text class="${cls}" x="${x}" y="${y}" text-anchor="${side}">${s}</text>`;
-  const beside = (x, y, s, side = x > 400 ? 'left' : 'right') => (side === 'up' || side === 'down' ? text(Math.min(Math.max(x, 84), 510), y + (side === 'up' ? -15 : 30), s) : side === 'left' ? text(x - 13, y + 7, s, '', 'end') : text(x + 13, y + 7, s, '', 'start'));
-  return `<svg viewBox="0 0 599 640" role="img" aria-label="Map of ${lake.name}"><rect class="land" width="599" height="640" rx="14"/><path class="ice" d="${c.water}"/>`
+  const high = { up: -15, top: -28, down: 30 };   // a name over or under its spot. Otherwise it goes beside it
+  const beside = (x, y, s, side = x > 400 ? 'left' : 'right') => (side in high ? text(Math.min(Math.max(x, 84), 510), y + high[side], s) : side === 'left' ? text(x - 13, y + 7, s, '', 'end') : text(x + 13, y + 7, s, '', 'start'));
+  return `<svg viewBox="0 0 599 640" role="img" aria-label="Map of ${lake.name}"><rect class="land" width="599" height="640" rx="14"/><path class="ice" d="${c.water}"/>${c.edge ? `<path class="edge" d="M${c.edge[0]} ${c.edge[1]}L${c.edge[2]} ${c.edge[3]}"/>` : ''}`
     + c.words.map(([s, x, y]) => text(x, y, s, 'word')).join('')
     + c.marks.map(([kind, s, x, y, side]) => `<rect class="mark" x="${x - 7}" y="${y - 7}" width="14" height="14"/>${side === 'left' ? text(x - 14, y + 7, s, '', 'end') : side === 'right' ? text(x + 14, y + 7, s, '', 'start') : text(Math.min(Math.max(x, 110), 480), y + (side === 'up' ? -16 : kind === 'town' ? 29 : 48), s)}`).join('')
     + lake.spots.map(s => { const [x, y, side] = c.spots[s.id]; return `<circle class="spot" cx="${x}" cy="${y}" r="8"/>${beside(x, y, `${s.name}, ${s.depth} ft`, side)}`; }).join('')
