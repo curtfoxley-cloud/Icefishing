@@ -1,6 +1,6 @@
 {
   "name": "north-country-icebound",
-  "version": "0.11.28",
+  "version": "0.11.29",
   "private": true,
   "type": "module",
   "scripts": {
@@ -9,7 +9,9 @@
     "fry": "node test/fry.mjs",
     "keep": "node test/keep.mjs",
     "goals": "node test/goals.mjs",
+    "hardness": "node test/hardness.mjs",
     "fights": "node test/oldtimer.mjs",
+    "drag": "node test/drag.mjs",
     "roam": "node test/roam.mjs",
     "baits": "node test/baits.mjs",
     "balance": "node test/balance.mjs",

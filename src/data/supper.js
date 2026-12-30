@@ -15,4 +15,4 @@ export const SUPPER = {
 // free    how many fish you can keep from one spot before it notices. Each one past that tires the
 //         spot by `each`, up to `most`, and every trip gives back `rest`.
 // slow    how much a tired spot slows down, by difficulty
-export const LAKE = { great: 0.05, trophy: 0.12, trip: 0.25, luck: 0.6, free: 5, each: 0.08, most: 0.6, rest: 0.2, slow: { normal: 0.35, old: 0.6 } };
+export const LAKE = { great: 0.05, trophy: 0.12, trip: 0.25, luck: 0.6, free: 5, each: 0.08, most: 0.6, rest: 0.2, slow: { normal: 0.35, old: 0.6, uffda: 0.6 } };

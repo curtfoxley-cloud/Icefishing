@@ -2,7 +2,9 @@
 // bar is at risk, that nothing goes below zero, and that the bank lasts through trips, closed apps and moved journals.
 import assert from 'node:assert/strict';
 import { tidyFry, banked, plates, sellPail, take, cashIn, print, winner, wins, worth, buyTab, openTab, has, buy, tuned, price } from '../src/fry.js';
-import { DESIGNS } from '../src/data/tabs.js';
+import { cheapest, DESIGNS, onRack, sold } from '../src/data/tabs.js';
+import { LAKES } from '../src/data/lakes.js';
+import { monthOf, MONTHS } from '../src/data/months.js';
 import { COLORS, SHOP } from '../src/data/shop.js';
 import { DECOR } from '../src/data/decor.js';
 import { hang } from '../src/fry.js';
@@ -30,6 +32,20 @@ for (const [id, d] of Object.entries(DESIGNS)) {
   d.prizes.forEach((q, i) => assert(Math.abs(seen[i] / N * d.box - q.n) < 5 * Math.sqrt(q.n * d.box / N) + 0.2, `${id} $${q.pay}: ${seen[i]}`));
   assert(d.back < d.price * 0.95 && d.back > d.price * 0.85, `${id} pays back ${d.back}`); assert.equal(d.art.length, d.pics.length); assert(d.art.every(Boolean), id);
   console.log(`${d.name}: $${d.price}, 1 in ${(1 / d.winners).toFixed(1)} wins, top $${d.top}. Pays back $${d.back.toFixed(2)}, ${Math.round(100 * d.back / d.price)}%. Printed $${(sum / N).toFixed(2)}`);
+}
+// The seasonal games: each one only in its own place and dates, never two at a bar, and the four regular ones always
+{
+  const four = ['potluck', 'loon', 'walleye', 'eelpout'], days = Array.from({ length: 365 }, (_, i) => { const t = new Date(2027, 0, 1 + i); return [t.getMonth() + 1, t.getDate()]; }), seen = {};
+  for (const lake in LAKES) for (const when of days) { const r = onRack(lake, when), extra = r.filter(id => DESIGNS[id].season); assert.deepEqual(r.slice(extra.length), four); assert(extra.length < 2); if (extra[0]) ((seen[extra[0]] ??= {})[lake] ??= []).push(when.join('/')); }
+  for (const [id, d] of Object.entries(DESIGNS)) { assert.equal(!!d.season, !four.includes(id)); if (!d.season) continue; const at = seen[id]; assert.deepEqual(Object.keys(at).sort(), [...(d.lakes ?? Object.keys(LAKES))].sort(), id); for (const l in at) assert.deepEqual([at[l][0], at[l].at(-1)], d.season.map(q => q.join('/'))); assert(d.lines.length === 4 && d.talk.length > 3); console.log(`${d.name}: ${sold(d)}`); }
+  const now = (lake, month) => onRack(lake, MONTHS[monthOf({ month })].when)[0]; assert.deepEqual([now('gull', 'dec'), now('gull'), now('superior'), now('red', 'feb'), now('gull', 'feb'), now('vermilion', 'mar')], ['santa', 'potluck', 'mush', 'sven', 'potluck', 'urho'], 'every season has a month to be sold in');
+  // The first four keep the odds they shipped with
+  assert.deepEqual(four.map(id => [DESIGNS[id].price, ...DESIGNS[id].prizes.map(p => p.n)]), [[1, 200, 100, 46, 15, 5], [2, 140, 70, 38, 12, 5], [3, 100, 60, 36, 12, 4], [5, 70, 40, 28, 10, 4]]); assert.equal(cheapest, 1);
+  // Sven and Lena: they win together with a prize, in any order. A losing tab never has them both
+  const d = DESIGNS.sven, S = 5, L = 6; for (let k = 0; k < 5; k++) for (const q of [[S, L, k], [L, k, S], [k, L, S]]) assert.equal(wins(d, q), k); for (const q of [[S, L, S], [S, S, 1], [0, 0, 0], [L, 4, 4]]) assert.equal(wins(d, q), -1);
+  for (let i = 0; i < 20000; i++) for (const r of print('sven', rand).rows) assert(wins(d, r) >= 0 || !(r.includes(S) && r.includes(L)));
+  // A ticket bought in season can still be finished after it
+  const s = fresh(20); take(s, 20); assert(buyTab(s, 'santa', rand)); const b = load(copy(s)); assert.deepEqual(b.fry.ticket, s.fry.ticket); [0, 1, 2].forEach(i => openTab(b, i)); assert.equal(b.fry.ticket, null);
 }
 // The bar: only what is on it can go
 {
