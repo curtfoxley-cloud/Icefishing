@@ -145,6 +145,17 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
     group.add(stone);
   }
 
+  if (look.trees) {             // dead trees that still stand where the water rose: [bearing, distance], or true for all around
+    const limb = (y, a, len, up) => new THREE.CylinderGeometry(0.014, 0.06, len, 5).translate(0, len / 2, 0).rotateZ(-up).rotateY(a).translate(0, y, 0), snag = k => mergeGeometries([new THREE.CylinderGeometry(0.05, 0.17, 1, 7).translate(0, 0.5, 0).scale(1, 6.2, 1), ...Array.from({ length: 9 }, (_, i) => limb(1.5 + i * 0.5, i * 2.4 + k, (2.6 - i * 0.2) * (0.35 + 0.65 * Math.abs(Math.sin(i * 3.1 + k * 2))), 1.15 - i * 0.03))]);
+    const [side, away] = Array.isArray(look.trees) ? look.trees : [null, 40], bark = snowy(new THREE.MeshStandardMaterial({ color: '#8a8278', roughness: 1, flatShading: true }));
+    for (const k of [0, 1]) {
+      const n = 15, m = new THREE.InstancedMesh(snag(k), bark, n); for (let i = 0; i < n; i++) {
+        const b = side === null ? rng.range(0, 6.28) : rad(side), along = side === null ? 0 : rng.range(-1, 1) * away * 1.15, out = away + Math.abs(rng.normal()) * away * 0.35, x = Math.sin(b) * out + Math.cos(b) * along, z = -Math.cos(b) * out + Math.sin(b) * along, s = rng.range(0.55, 1.25), wide = rng.range(0.8, 1.2);
+        M.compose(V(x, snowHeight(x, z) - 0.1, z), Q.setFromEuler(E.set(rng.range(-0.1, 0.1), rng.range(0, 6.28), rng.range(-0.1, 0.1))), V(s * wide, s, s * wide)); m.setMatrixAt(i, M); solid.push({ x, z }); shade.add(x, z, 0, 0.3, 0.3, s * 3); }
+      group.add(m);
+    }
+  }
+
   if (look.stumps) {            // what the dam drowned: gray stubs in the ice, with snow on top
     const n = 46, wood = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.7, 1.15, 1, 7).translate(0, 0.4, 0), atmo(new THREE.MeshStandardMaterial({ color: '#8d867e', roughness: 1, flatShading: true })), n), cap = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 9, 5, 0, 7, 0, 1.5), snowMat, n);
     for (let i = 0; i < n; i++) { const bed = i % 5, a = bed * 1.256 + 0.5 + rng.normal() * 0.13, d = 26 + (bed * 3 % 5) * 6 + rng.normal() * 4, x = Math.sin(a) * d, z = -Math.cos(a) * d, s = rng.range(0.05, 0.13), h = 0.25 + 1.7 * rng.next() ** 1.6, y = snowHeight(x, z); E.set(rng.range(-0.26, 0.26), rng.range(0, 6), rng.range(-0.26, 0.26)); M.compose(V(x, y, z), Q.setFromEuler(E), V(s, h, s)); wood.setMatrixAt(i, M); M.compose(V(0, h * 0.88, 0).applyQuaternion(Q).add(V(x, y, z)), Q, V(s * 0.66, s * 0.4, s * 0.66)); cap.setMatrixAt(i, M); }
