@@ -357,6 +357,12 @@ function makePlace(look, glowTex, snowMat, dark) {
     for (const s of [-1, 1]) { k.add(new THREE.CapsuleGeometry(0.075, 0.34, 2, 7), '#22282f', s * 0.13, 0.4, 0.24, 0, 1.45); k.add(new THREE.CapsuleGeometry(0.065, 0.34, 2, 7), '#22282f', s * 0.14, 0.22, 0.47); k.add(new THREE.CapsuleGeometry(0.06, 0.32, 2, 7), coat, s * 0.2, 0.78, 0.2, 0, 1.0); }
     k.add(box(0.014, 0.014, 0.75), '#c8472b', 0.14, 0.72, 0.68, 0, 0.18); k.add(new THREE.CylinderGeometry(0.24, 0.3, 0.05, 12), '#c4d4e0', 0.14, 0.05, 1.05);
   }
+  // A tip-up over its own hole: a cross of lath, and a flag on a spring that stands up when a pike takes the bait.
+  function tipup(k, x, z, rot, up) {
+    const at = lay(x, z, rot); if (!at) return; [x, z, rot] = at;
+    k.at.makeRotationY(rot).setPosition(x, snowHeight(x, z), z); k.add(new THREE.CylinderGeometry(0.2, 0.26, 0.05, 12), '#c4d4e0', 0, 0.04, 0); for (const r of [0, Math.PI / 2]) k.add(box(0.7, 0.03, 0.05), '#b98f5a', 0, 0.09, 0, r); k.add(box(0.04, 0.5, 0.03), '#b98f5a', 0, 0.32, 0);
+    if (up) { k.add(box(0.015, 0.6, 0.015), '#3a3d41', 0.02, 0.82, 0); k.add(box(0.24, 0.17, 0.012), '#ff6a1c', 0.14, 1.04, 0); } else { k.add(box(0.5, 0.015, 0.015), '#3a3d41', 0.26, 0.5, 0, 0, 0, -0.35); k.add(box(0.2, 0.15, 0.012), '#ff6a1c', 0.44, 0.38, 0); }
+  }
   // A house on skids for rent by the day: white tin, a green roof, and a door at the end.
   function skid(k, x, z, rot, wall, roof, lamp) {
     const at = lay(x, z, rot); if (!at) return; [x, z, rot] = at;
@@ -404,19 +410,23 @@ function makePlace(look, glowTex, snowMat, dark) {
     const k = kit(); house(-14, -24, 0.7, '#3b5368', '#dfe3e6', 1, 'old'); house(23, 18, 2.3, '#2f4d3d', '#d9d2bd', 4, 'old');
     wheelhouse(k, 9, -36, -0.3, '#e8e8e4', '#2d5580', true); wheelhouse(k, -33, -48, 0.8, '#c9ced3', '#24282d', true); wheelhouse(k, 31, -44, 0.5, '#ece7da', '#a3342a', true); truck(k, 5, -41, -0.2, '#2c3e52'); truck(k, 35.5, -39, 0.7, '#7c2620');
     tent(-4.5, -31, 0.3, '#2f5f8f', 2); tent(-23, 9, 1.7, '#c96a1e', 3); flip(26, -17, 1.1, '#b3372a', 5); snowmobile(k, 24.6, -13.4, 2.0, '#3f6b4c'); angler(k, -7.6, -28, 0.8, '#7a2f2b', '#e0a32a'); angler(k, -1.6, -28.6, -0.6, '#2b3f58', '#22272c'); k.build(group, winMat);
-  } else if (look.houses === 'dark') {
-    const k = kit(), C = ['#2f3b35', '#3b3230', '#2c3640', '#3f3c34'];
-    [[-6.4, -14.5, 0.5], [-13, -20, 0.8], [5, -27, -0.4], [-20, -34, 0.3], [2, -43, 0.1], [-9, -52, 0.6], [19, 20, 2.4], [-17, 13, 1.9], [30, -32, 1.1]].forEach(([x, z, a], i) => shed(k, x, z, a, C[i % 4], i < 6));
-    truck(k, -9.5, -26, 0.9, '#8b9299'); truck(k, 16, -21, -0.32, '#c98a1e'); const at = lay(16, -21, -0.32); if (at) { k.at.makeRotationY(at[2]).setPosition(at[0], snowHeight(at[0], at[1]) - 0.1, at[1]); k.add(box(2.5, 0.75, 0.12), '#d9b23a', 0, 0.5, 3.15, 0, -0.18); } k.build(group, winMat);
-  } else if (look.houses === 'hauled') {
-    const k = kit(); hauled(k, -10, -19, 0.6, '#a08d66', '#56684a'); hauled(k, 26, 20, 2.3, '#5f6e55', '#a08d66'); angler(k, 13, -33, -0.6, '#7a2f2b', '#e0a32a'); angler(k, -30, 8, 1.4, '#2b3f58', '#c8472b'); k.build(group, winMat);
+  } else if (look.houses === 'reservoir') {     // Fish Lake: permanent houses, more portables, and plenty of people with neither. One dark house for spearing
+    const k = kit(); house(-7.5, -15.5, 0.5, '#7c2f28', '#e6dfd0', 1); house(-20, -34, 0.3, '#3b5368', '#dfe3e6', 2, 'old'); house(19, 20, 2.4, '#5e6b4a', '#d9d2bd', 3);
+    flip(5, -27, -0.4, '#b3372a', 4); tent(-13.5, -21.5, 0.8, '#2f5f8f', 5); flip(2, -43, 0.1, '#2c4a68', 6); tent(-17, 13, 1.9, '#c96a1e', 7); wheelhouse(k, 30, -33, 1.1, '#e8e8e4', '#2d5580', true); shed(k, -27, -47, 0.6, '#3b3230');
+    [[-1.5, -21, 0.5, '#4c5a3c', '#e0a32a'], [0.4, -21.8, -0.6, '#7a2f2b', '#22272c'], [9.5, -34, 0.9, '#2b3f58', '#c8472b'], [-9, -47, -0.3, '#a88436', '#22272c'], [24, 9, 1.8, '#3d6b78', '#e6e2d6']].forEach(a => angler(k, ...a)); tipup(k, 3.5, -19.5, 0.4); tipup(k, 12, -31, 1.2, true);
+    truck(k, -11, -27.5, 0.9, '#8b9299'); truck(k, 24, -37, 0.6, '#7c2620'); snowmobile(k, 7.6, -24.6, 0.9, '#2f5f8f'); k.build(group, winMat);
+  } else if (look.houses === 'marsh') {         // Rice Lake: one old shack, a couple of portables, and tip-ups strung along the weeds
+    const k = kit(); flip(-11, -19, 0.7, '#5a6b3a', 1); house(27, 24, 2.2, '#b98f5a', '#d2ab74', 2, 'ply', 0.85); tent(16, -38, 0.2, '#b3372a', 3);
+    angler(k, -4, -28, 0.4, '#7a2f2b', '#e0a32a'); angler(k, -26, -9, 1.2, '#2b3f58', '#c8472b'); [[-1, -31, 0.3], [2.5, -34.5, 0.6, true], [6, -38, 0.2], [-24, -16, 1.4], [-22.5, -21, 1.1]].forEach(a => tipup(k, ...a)); snowmobile(k, -14.4, -16.6, 0.4, '#3f6b4c'); k.build(group, winMat);
+  } else if (look.houses === 'quiet') {         // Pike Lake: small portables, well apart
+    const k = kit(); hauled(k, -10, -19, 0.6, '#a08d66', '#56684a'); flip(26, 20, 2.3, '#2c4a68', 2); tent(-24, -41, 0.5, '#b3372a', 3); angler(k, 13, -33, -0.6, '#7a2f2b', '#e0a32a'); angler(k, -30, 8, 1.4, '#2b3f58', '#c8472b'); tipup(k, 16.5, -36, 0.5); k.build(group, winMat);
   } else if (look.houses === 'city') {          // Mille Lacs: skid houses, sleepers and trucks close by, and a town behind them
     const k = kit(); skid(k, -9.5, -17, 0.55, '#eceae2', '#2f5a41', true); skid(k, -19, -24, 0.8, '#eceae2', '#2f5a41', true); skid(k, 28, -40, 0.3, '#eceae2', '#2f5a41', true); skid(k, 24, 19, 2.3, '#eceae2', '#2f5a41', true);
     wheelhouse(k, 7, -34, -0.4, '#d9dce0', '#2d5580', true); wheelhouse(k, -13, -39, 0.5, '#4d555e', '#c9ced3', true); wheelhouse(k, -30, -40, 1.1, '#ece7da', '#a3342a', true); wheelhouse(k, 36, -28, 1.2, '#e8e8e4', '#d08a26', true); wheelhouse(k, -22, 15, 1.8, '#c9ced3', '#24282d', true);
     truck(k, -4.6, -22, 0.7, '#2c3e52'); truck(k, 3, -39.5, -0.3, '#7c2620'); truck(k, -24.5, -31, 1.0, '#d9dce0'); truck(k, 29, 25, 2.2, '#33373b'); angler(k, -14.5, -14, 0.9, '#c8562a', '#22272c'); angler(k, 2.5, -27, -0.4, '#2b3f58', '#e0a32a'); k.build(group, winMat);
   } else if (look.houses === 'lone') {          // Big Winnie: one more rental, a long way from yours
     const k = kit(); skid(k, -17, -30, 0.7, '#cfd6c4', '#6b4a34', true); truck(k, -12.5, -33, 0.4, '#8b9299'); k.build(group, winMat);
-  } else if (look.houses === 'tents') { flip(-8, -15, 0.5, '#b3372a', 1); tent(-7, -33, 0.2, '#2f5f8f', 2); flip(-21, -31, 1.1, '#2c4a68', 3); flip(17, 15, 2.2, '#b3372a', 4); }
+  } else if (look.houses === 'tents') { flip(-8, -15, 0.5, '#b3372a', 1); tent(-7, -33, 0.2, '#2f5f8f', 2); flip(-21, -31, 1.1, '#2c4a68', 3); flip(17, 15, 2.2, '#b3372a', 4); const k = kit(); angler(k, -3.6, -23, 0.5, '#4c5a3c', '#c8472b'); k.build(group, winMat); }
   else if (look.houses !== 'none') (look.houses === 'town' ? TOWN : look.houses === 'few' ? [[-13, -21, 0.7, '#b98f5a', '#d2ab74'], [27, 24, 2.2, '#8f7a55', '#4d6b52']] : VILLAGE).forEach((h, i) => house(...h, i + 1, { town: 'fine', few: 'ply' }[look.houses], { town: 1.12, few: 0.85 }[look.houses]));
 
   if (look.city) city(look.city);

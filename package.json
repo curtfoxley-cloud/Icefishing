@@ -17,6 +17,7 @@
     "baits": "node test/baits.mjs",
     "balance": "node test/balance.mjs",
     "limits": "node test/limits.mjs",
+    "lakes": "node test/lakes.mjs",
     "rates": "node test/rates.mjs",
     "weather": "node test/weather.mjs",
     "log": "node test/log.mjs",
