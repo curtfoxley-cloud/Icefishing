@@ -12,6 +12,10 @@ export const sky = {
   uNoise: { value: noise }, uClouds: { value: clouds }, uShade: { value: 1 }, uWaves: { value: 1 }
 };
 
+// The one wind. Falling snow, snow running over the ice, clouds and their shadows, and chimney smoke
+// all go this way: across the view to the right, and a little away from you.
+export const WIND = { x: 0.97, z: -0.243 }, WIND_GLSL = `const vec2 WIND=vec2(${WIND.x},${WIND.z});`;
+
 export const SKY_GLSL = /* glsl */`
 uniform vec3 uZenith,uMid,uHorizon,uGlow,uSun,uCloudColor;
 uniform float uGlowPower,uDisc,uHalo,uCloud,uStars,uAurora,uFog,uMist,uTime,uRoll;
@@ -75,6 +79,7 @@ export function makeSky() {
     vertexShader: 'varying vec3 vD;void main(){vD=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
     fragmentShader: /* glsl */`
 varying vec3 vD;
+${WIND_GLSL}
 ${SKY_GLSL}
 float h2(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n2(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);
@@ -94,7 +99,7 @@ void main(){
   vec3 col=skyBase(normalize(vec3(d.x,max(y,.0),d.z)));
   float s=dot(d,uSun);
   if(uCloud>.06&&y>.012){
-    vec3 cl=texture2D(uClouds,(d.xz/(y+.13)*vec2(.7,1.25)+uRoll)*.085).rgb;
+    vec3 cl=texture2D(uClouds,(d.xz/(y+.13)*vec2(.7,1.25)-uRoll*1.3*WIND)*.085).rgb;
     float n=cl.r, lo=mix(.53,.36,uCloud), c=smoothstep(lo,lo+.2,n)*smoothstep(.0,.16,y); vec2 slope=cl.gb-.502;
     float lit=clamp(.5-dot(slope,normalize(uSun.xz+1e-4))*2.2,0.,1.), thick=smoothstep(lo+.06,lo+.34,n);
     vec3 cc=mix(uCloudColor,uGlow,.55*pow(max(s,0.),4.)*uGlowPower);
