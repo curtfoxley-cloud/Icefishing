@@ -27,12 +27,13 @@ import { decide, fedBonus, freeFish, headHome, isTired, keepFish, setOut, supper
 import { SUPPER } from './data/supper.js';
 import { GOALS } from './data/goals.js';
 import { AUGERS, GEAR } from './data/event.js';
-import { h } from './event/screens.js';
+import { btn, h } from './event/screens.js';
 import { cashIn, sellPail, tuned } from './fry.js';
 import { DOES } from './data/shop.js';
 import { Town } from './town.js';
 import { Rulebook } from './rulebook.js';
 import { Logbook } from './logbook.js';
+import { GearPage } from './gear.js';
 import { CARRY, mend, sold as toFry } from './log.js';
 import { LURES, LURE_IDS, rig } from './data/lures.js';
 import { count, nab, sizeOf, steal, strikes, thiefAt } from './thief.js';
@@ -151,7 +152,7 @@ class Game {
   get rods() {
     if (this.mode === 'flag') return [{ id: 'flag', name: 'Tip-ups', list: FLAG, on: this.store.under, say: 'One bait for all four tip-ups' }];
     const L = LURES[this.store.lure], ok = l => l.filter(i => this.allowed(i)), one = !!this.perch || this.show && !this.show.two;
-    return [{ id: 'jig', name: 'Your jig', list: ok(L.takes), none: L.own ? null : 'No bait', on: this.jigBait, say: L.name }, ...(one ? [] : [{ id: 'two', name: 'Second rod', list: ok(TWO), none: 'Put it away', on: this.store.bait === 'off' ? null : this.store.bait, say: 'It hangs a foot off the bottom while you jig' }])];
+    return [{ id: 'jig', name: 'Your jig', list: ok(L.takes), none: L.own ? null : 'No bait', on: this.jigBait, say: L.small ? `${L.name}. Too small for a hot dog` : L.name }, ...(one ? [] : [{ id: 'two', name: 'Second rod', list: ok(TWO), none: 'Put it away', on: this.store.bait === 'off' ? null : this.store.bait, say: 'It hangs a foot off the bottom while you jig' }])];
   }
   openBait(rod) { const R = this.rods; this.rod = R.some(r => r.id === (rod ?? this.rod)) ? rod ?? this.rod : R[0].id; this.drawBait(); if (this.sheet !== 'bait') this.open('bait', $('b-bait')); }
   drawBait() { this.ui.baits(this.rods, this.rod, id => { this.rod = id; this.drawBait(); $('k-rod').querySelector('[aria-pressed=true]').focus(); }, id => this.pickBait(id)); }
@@ -172,7 +173,7 @@ class Game {
   eventAt(id) { return id === 'gull' ? ['Extravaganza', 'The big contest on Gull Lake'] : id === 'winnie' && perchReady() ? ['Perch Power Hour', 'Late March on Winnie'] : null; }
   setSpot(id) { this.spot = this.lake.spots.find(s => s.id === id); this.store.spots[this.lake.id] = id; save(this.store); this.world.setSpot(this.spot); this.setAir(this.air); this.ui.soon = Object.keys(this.spot.fish); this.ui.paintNext(); this.audio.loons = !!this.spot.loons; this.drawSpots(); }
   drawSpots() { if (this.show || this.perch) return; this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.felt, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.felt, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
-  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'gear') this.drawGear(); if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {
     const t = $('y-code'); t.value = pack(this.store); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { /* leave it selected */ } }
     $('y-say').textContent = ok ? 'Copied. Paste it into the other copy of the game' : 'Hold your finger on the code, then choose Copy';
@@ -420,15 +421,15 @@ class Game {
     if (won.length) { const now = rank(s.points); R.up ||= now.n > R.after.n; R.after = now; } this.prize = won.filter(g => g.gear).map(g => GEAR[g.gear].name).join(', ');
   }
   // Say what a challenge paid, once the fish is off your hands
-  showPrize() { if (this.prize) this.ui.say('New gear', 4, '', `${this.prize}. Pick it under Challenges in your journal`); this.prize = ''; }
-  // The pages of the journal: the fish, the log of every day, and the challenges with the gear they pay
+  showPrize() { if (this.prize) this.ui.say('New gear', 4, '', `${this.prize}. Pick it under Gear`); this.prize = ''; }
+  // The pages of the journal: the fish, the log of every day, and the challenges
   page(id) {
     this.pageNow = id; document.querySelectorAll('[data-page]').forEach(b => b.setAttribute('aria-pressed', b.dataset.page === id)); $('pages').hidden = id !== 'fish'; $('goals').hidden = id !== 'goals'; $('log').hidden = id !== 'log'; if (id === 'log') this.drawLog(); if (id !== 'goals') return;
-    const s = this.store, E = book(s), rows = Object.entries(GOALS).map(([k, g]) => ({ k, g, ...progress(k, s, this.trip), done: s.goals[k] })).sort((a, b) => !!a.done - !!b.done);
+    const s = this.store, rows = Object.entries(GOALS).map(([k, g]) => ({ k, g, ...progress(k, s, this.trip), done: s.goals[k] })).sort((a, b) => !!a.done - !!b.done);
     const box = $('journal').firstElementChild, top = box.scrollTop;
     $('goals').replaceChildren(h('p', null, `${rows.filter(q => q.done).length} of ${rows.length} done. Do them or don't. The fish won't mind.`),
       h('ul.goals', null, rows.map(({ g, n, of, done }) => h(`li${done ? '.done' : ''}`, null, h('b', null, `${done ? '★' : '☆'} ${g.name}`), h('span', null, g.text), h('small', null, [done ? 'Done' : of > 1 && `${n} of ${of}`, `${g.pts} points`, g.gear && GEAR[g.gear].name].filter(Boolean).join(', ')), !done && of > 1 && h('.meter', null, h('i', { style: `width:${n / of * 100}%` }))))),
-      h('h3', null, 'Your gear'), this.gearList(E, () => this.page('goals'))); box.scrollTop = top;
+      btn('See your gear', () => this.open('gear', this.from))); box.scrollTop = top;
   }
   // A word on the card about what a fish is good for
   advise(f, R, v) { if (v.ok) v.why += R.stars > 3 ? '. A good one to let go' : (SUPPER.eat[f.species] ?? 0) >= 0.8 ? '. Good eating' : ''; return v; }
@@ -440,7 +441,7 @@ class Game {
     this.lure.reset(); this.pull = 0; this.world.rod.end.set(0, -0.05, -1.62); this.dropping = false; this.input.lift = REST; if (this.flags) { this.flags.reset(this.flags.tips[this.active]); this.leaveTip(); } else this.go('ready'); }
 }
 
-Object.assign(Game.prototype, Ride, FlagUp, ShowUp, PerchDay, Town, Rulebook);
+Object.assign(Game.prototype, Ride, FlagUp, ShowUp, PerchDay, Town, Rulebook, GearPage);
 Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(Logbook));
 // Phones get hot when a game draws as fast as the screen allows. This one draws 60
 // frames a second while something needs it, 30 while you wait, and none when paused.

@@ -13,18 +13,18 @@ import { clamp } from '../sim/rng.js';
 // icon    a small side view for the tackle row, drawn in a 40 by 40 box
 export const LURES = {
   spoon: {
-    own: null, takes: ['head', 'waxworm', 'euro', 'cut'],
+    own: null, takes: ['head', 'waxworm', 'euro', 'cut', 'hotdog'],
     name: 'Gold spoon', hint: 'Does a bit of everything', pops: true, pounds: true, call: 1, sink: 1, taste: {},
     icon: '<path d="M20 5c6 6 7 17 0 26c-7-9-6-20 0-26Z" fill="#e8b23c"/><path d="M20 31v3a3 3 0 1 1-4-2" fill="none" stroke="#dfe7ee" stroke-width="1.8"/>'
   },
   rattle: {
-    own: null, takes: ['head', 'euro', 'cut'],
+    own: null, takes: ['head', 'euro', 'cut', 'hotdog'],
     name: 'Rattle spoon', hint: 'Loud. Calls walleye and pike. Spooks panfish', pops: true, pounds: true, call: 1.3, sink: 1.15,
     taste: { roundwhite: 0.1, bullhead: 0.3, bass: 1, goby: 0.4, ruffe: 0.3, chinook: 1.2, browntrout: 0.9, steelhead: 0.8, walleye: 1.35, sauger: 1.1, pike: 1.3, laketrout: 1.2, eelpout: 1.1, perch: 0.7, whitefish: 0.4, crappie: 0.4, bluegill: 0.2, pumpkinseed: 0.2, rockbass: 0.6, smallmouth: 0.8, muskie: 1.3, bowfin: 1, carp: 0.2, tullibee: 0.5, sturgeon: 0.4, drum: 0.7, goldeye: 1.0, quillback: 0.1 },
     icon: '<rect x="15" y="5" width="10" height="25" rx="4" fill="#ff6a2b"/><path d="M15 13h10M15 21h10" stroke="#122233" stroke-width="2.4"/><path d="M20 30v4a3 3 0 1 1-4-2" fill="none" stroke="#dfe7ee" stroke-width="1.8"/><path d="M9 12q-3 6 0 12M31 12q3 6 0 12" fill="none" stroke="#dfe7ee" stroke-width="1.6"/>'
   },
   minnow: {
-    own: 'fathead', takes: ['fathead', 'shiner', 'head', 'leech', 'cut'],
+    own: 'fathead', takes: ['fathead', 'shiner', 'head', 'leech', 'cut', 'hotdog'],
     name: 'Bright jig', hint: 'Real food. Sauger, eelpout and bass', pounds: true, call: 0.8, sink: 0.9,
     taste: { roundwhite: 0.5, bullhead: 0.9, goby: 0.9, ruffe: 0.7, chinook: 0.6, browntrout: 1.2, steelhead: 0.6, sauger: 1.5, eelpout: 1.7, bass: 1.3, walleye: 1.2, whitefish: 1.1, pike: 0.9, coho: 0.6, crappie: 0.9, bluegill: 0.3, pumpkinseed: 0.3, rockbass: 1.2, smallmouth: 1.4, muskie: 0.7, bowfin: 1.5, carp: 0.7, tullibee: 0.9, sturgeon: 1.6, drum: 1.5, goldeye: 0.8, quillback: 0.5 },
     icon: '<circle cx="12" cy="13" r="6" fill="#9be04a"/><path d="M12 19q0 10 9 8" fill="none" stroke="#dfe7ee" stroke-width="1.8"/><path d="M14 22c7-6 14-4 18 0l4-4v9l-4-4c-5 5-12 5-18-1Z" fill="#b9c9d6"/>'

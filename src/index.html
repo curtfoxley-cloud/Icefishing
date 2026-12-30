@@ -20,7 +20,7 @@
     <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
     <div id="cond"><button id="air" aria-label="Change weather"><span data-air></span><b>Change</b></button><button id="hard" aria-label="Change how hard the fish fight"><span>Easygoing</span><b>Change</b></button></div>
     <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
-    <button id="go" class="main">Walk out and fish</button>
+    <div class="row"><button id="go" class="main">Walk out and fish</button><button data-open="gear">Gear</button></div>
     <div class="row"><button data-open="map">Map</button><button id="under" class="brew">Bait</button><button data-open="journal">Journal</button><button id="b-town" aria-label="Bait shop"><span>Shop</span> <b></b></button><button data-open="settings">Settings</button><button data-quit hidden>Quit</button></div>
   </section>
   <button id="b-ev" hidden><b>Extravaganza</b> <span>The big contest on Gull Lake</span></button>
@@ -65,7 +65,7 @@
   <button id="resume" class="main">Back to fishing</button>
   <div class="row evonly"><button data-ev-open="map">Event map</button><button data-ev-open="board">Leaderboard</button><button data-ev-open="rules">Rules</button></div>
   <div class="row"><button data-open="map">Change lake</button><button data-open="move">Change spot</button><button data-rules>Rules</button></div>
-  <div class="row"><button id="leave">Main menu</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div>
+  <div class="row"><button id="leave">Main menu</button><button data-open="gear">Gear</button><button data-open="journal">Journal</button><button data-open="settings">Settings</button></div>
   <div class="seg" role="group" aria-label="Time of day"><button data-time="morning">Morning</button><button data-time="day">Day</button><button data-time="night">Night</button></div>
   <div class="seg brew" role="group" aria-label="Coffee"><button data-coffee="dark">Dark roast</button><button data-coffee="decaf">Decaf</button><button data-coffee="kahlua">Kahlúa</button></div>
   <div class="seg" role="group" aria-label="How hard the fish fight"><button data-hard="normal">Easygoing</button><button data-hard="old">Old Timer</button></div>
@@ -105,6 +105,11 @@
 <div id="journal" class="sheet" data-menu hidden><div>
   <header><h2>Fishing journal</h2><p><b class="got"></b> sizes found</p><div class="rank"><p><b id="j-rank"></b><span id="j-next"></span></p><div class="meter"><i id="j-bar"></i></div></div><button data-close class="main">Done</button><div class="seg" role="group" aria-label="Page"><button data-page="fish" aria-pressed="true">Fish</button><button data-page="log" aria-pressed="false">Log</button><button data-page="goals" aria-pressed="false">Challenges</button></div></header>
   <ul id="pages"></ul><div id="log" hidden></div><div id="goals" hidden></div>
+</div></div>
+
+<div id="gear" class="sheet" data-menu hidden><div>
+  <header><h2>Your gear</h2><button data-close class="main">Done</button><div class="seg" id="g-tabs" role="group" aria-label="What to show"></div></header>
+  <div id="g-list"></div>
 </div></div>
 
 <div id="ev" class="sheet" data-menu hidden><div></div></div>
