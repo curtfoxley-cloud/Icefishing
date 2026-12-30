@@ -14,6 +14,8 @@
 # has no state survey: its spots go by a map app and by Red Lake Nation's own depth map, which stops at the edge of its water.
 # Rice Lake uses the state's newer GPS survey for depth, and the 1955 map for where the dead trees stand. `edge` is a line on the lake: anglers with a state license
 # stay east of it (dnr.state.mn.us/regulations/fishing/redlake.html).
+# `isles` are islands too small for that dataset: [longitude, latitude, metres across]. Rock Island is measured off the
+# state's 1954 sounding map of Gull Lake, B-105, where it is a circle on the north end of Rock Reef.
 import json, math, os, sys
 import shapefile, shapely
 from shapely.geometry import Point, box, shape
@@ -55,7 +57,7 @@ LAKES = {
         marks=[('town', 'Tower', -92.2746, 47.8055, 'down')],
         words=[('Wakemup Bay', -92.600, 47.890), ('Frazer Bay', -92.490, 47.862)],
         spots=dict(pike=(-92.3200, 47.8110, 'left'), narrows=(-92.4710, 47.9112, 'right'), island=(-92.6077, 47.9194, 'up'), big=(-92.3031, 47.8642, 'left'), trench=(-92.2450, 47.8587, 'down'))),
-    'gull': dict(hu='07010106', name='Gull Lake', pad=(-94.425, 46.380, -94.290, 46.517), fine=0.0002, mile=1, at=(30, 600),
+    'gull': dict(hu='07010106', name='Gull Lake', pad=(-94.425, 46.380, -94.290, 46.517), fine=0.0002, mile=1, at=(30, 600), isles=[(-94.3339, 46.47081, 64)],
         marks=[('dam', 'Dam', -94.3540, 46.4120, 'right')],
         words=[('Hole-in-the-Day Bay', -94.318, 46.480), ('Rocky Point', -94.363, 46.4676)],
         spots=dict(wilson=(-94.4005, 46.4082, 'up'), narrows=(-94.34542, 46.51067, 'left'), steamboat=(-94.3564, 46.3912, 'right'), hump=(-94.3339, 46.4718, 'right'), basin=(-94.3480, 46.4549, 'right'))),
@@ -94,6 +96,9 @@ for id, L in LAKES.items():
             if shapely.Polygon(ring).area < L.get('least', 6e-8 * (40 if id == 'superior' else 1)): continue
             pts = [put(*p) for p in ring.coords[:-1]]; pts = [p for n, p in enumerate(pts) if p != pts[n - 1]]
             if len(pts) > 2: d += 'M' + 'L'.join(f'{x} {y}' for x, y in pts) + 'Z'; lines += len(pts)
+    for x, y, wide in L.get('isles', []):          # not quite round, to a tenth of a point
+        X, Y, r = ox + (x - pad[0]) * c * k, oy + (pad[3] - y) * k, wide / 2 / 111320 * k
+        d += 'M' + 'L'.join('%.1f %.1f' % (X + r * (1 + 0.14 * math.sin(3 * n * math.pi / 5)) * math.cos(n * math.pi / 5), Y + r * (1 + 0.14 * math.sin(3 * n * math.pi / 5)) * math.sin(n * math.pi / 5)) for n in range(10)) + 'Z'
     rule = {}
     if 'edge' in L: b = max(shapely.get_parts(water.intersection(shapely.LineString([(L['edge'], pad[1]), (L['edge'], pad[3])]))), key=lambda g: g.bounds[3]).bounds; rule = dict(edge=[*put(b[0], b[3]), *put(b[0], b[1])])
     out[id] = dict(water=d, **rule, mile=[L['mile'], round(k * L['mile'] / 69.05), *L['at']], marks=[[kind, name, *put(x, y), side] for kind, name, x, y, side in L['marks']], words=[[w, *put(x, y)] for w, x, y in L['words']], spots={s: [*put(*p[:2]), *p[2:]] for s, p in L['spots'].items()})
