@@ -10,7 +10,10 @@
 # about 2 feet, below the low water level of 601.1 feet. Gull Narrows is a fishing guide's GPS point. Spots on the
 # other lakes sit where the DNR's lake depth survey (water_lake_bathymetry, digitized from its 1944 to 1994 maps) has
 # their depth, near the place in their name. Lake of the Woods and Upper Red are not in that survey.
-# Lake of the Woods spots sit on printed depths of NOAA chart 14999 (14th edition, 1990). Upper Red's are guesses.
+# Lake of the Woods spots sit on printed depths of NOAA chart 14999 (14th edition, 1990). Upper Red
+# has no state survey: its spots go by a map app and by Red Lake Nation's own depth map, which stops at the edge of its water.
+# Rice Lake uses the state's newer GPS survey, not the 1955 map. `edge` is a line on the lake: anglers with a state license
+# stay east of it (dnr.state.mn.us/regulations/fishing/redlake.html).
 import json, math, os, sys
 import shapefile, shapely
 from shapely.geometry import Point, box, shape
@@ -24,7 +27,7 @@ LAKES = {
         spots=dict(bay=(-92.3222, 46.9311, 'up'), stumps=(-92.2149, 46.9527, 'up'), point=(-92.2671, 46.9450), hump=(-92.2737, 46.9504), river=(-92.2602, 46.9610, 'right'), dam=(-92.2632, 46.9597, 'top'))),
     'rice': dict(hu='04010202', name='Wild Rice Lake Reservoir', pad=(-92.211, 46.8705, -92.157, 46.9155), fine=0.00012, mile=0.5, at=(30, 600),
         marks=[('dam', 'Dam and landing', -92.1630, 46.9096, 'up')], words=[],
-        spots=dict(ricebed=(-92.1935, 46.9048), cabbage=(-92.1690, 46.8950), flat=(-92.1860, 46.9065), stumps=(-92.1896, 46.8866), channel=(-92.1800, 46.8980))),
+        spots=dict(ricebed=(-92.1935, 46.9048), cabbage=(-92.1655, 46.8920, 'left'), flat=(-92.1860, 46.9065), stumps=(-92.1896, 46.8866), channel=(-92.1800, 46.8980))),
     'pike': dict(hu='04010201', name='Pike Lake', pad=(-92.3245, 46.8575, -92.2785, 46.8775), fine=0.00006, mile=0.5, at=(30, 500),
         marks=[('landing', 'Public landing', -92.2826, 46.8654, 'down')], words=[],
         spots=dict(weeds=(-92.2873, 46.8716), point=(-92.2960, 46.8668, 'down'), drop=(-92.2856, 46.8672, 'up'), shelf=(-92.3150, 46.8660, 'down'), basin=(-92.3011, 46.8672, 'up'))),
@@ -44,10 +47,10 @@ LAKES = {
         marks=[('town', 'Walker', -94.5872, 47.1013, 'down'), ('dam', 'Federal Dam', -94.2200, 47.2480, 'up')],
         words=[('Sucker Bay', -94.430, 47.245), ('Bear Island', -94.290, 47.108), ('Ottertail Point', -94.425, 47.200)],
         spots=dict(boy=(-94.2553, 47.1764, 'down'), goose=(-94.4826, 47.1825, 'down'), edge=(-94.3831, 47.1427, 'down'), hump=(-94.5868, 47.1097, 'right'), walker=(-94.5895, 47.1232, 'up'))),
-    'red': dict(hu='09020302', name='Upper Red Lake', also=['Lower Red Lake'], pad=(-95.06, 47.94, -94.38, 48.31), fine=0.0006, mile=5, at=(30, 600),
+    'red': dict(hu='09020302', name='Upper Red Lake', also=['Lower Red Lake'], pad=(-94.91, 47.98, -94.43, 48.28), fine=0.0006, mile=5, at=(30, 600),
         marks=[('town', 'Waskish', -94.5125, 48.1614, 'right')],
-        words=[('Red Lake Nation waters', -94.900, 48.150), ('Lower Red Lake', -94.960, 47.985)],
-        spots=dict(reeds=(-94.5900, 48.1080, 'down'), river=(-94.5300, 48.1760, 'up'), first=(-94.5700, 48.1520, 'left'), rocks=(-94.6850, 48.1880, 'left'), flat=(-94.7000, 48.1250, 'left'))),
+        words=[('Red Lake Nation', -94.810, 48.150), ('Lower Red Lake', -94.835, 48.012)],
+        edge=-94.72, spots=dict(reeds=(-94.5821, 48.1042, 'down'), river=(-94.5358, 48.1663, 'left'), first=(-94.5600, 48.1257, 'up'), rocks=(-94.6850, 48.1880, 'right'), flat=(-94.7000, 48.1250, 'down'))),
     'vermilion': dict(hu='09030002', name='Vermilion Lake', pad=(-92.685, 47.775, -92.155, 47.975), fine=0.0003, least=2e-6, mile=4, at=(30, 600),
         marks=[('town', 'Tower', -92.2746, 47.8055, 'down')],
         words=[('Wakemup Bay', -92.600, 47.890), ('Frazer Bay', -92.490, 47.862)],
@@ -91,13 +94,15 @@ for id, L in LAKES.items():
             if shapely.Polygon(ring).area < L.get('least', 6e-8 * (40 if id == 'superior' else 1)): continue
             pts = [put(*p) for p in ring.coords[:-1]]; pts = [p for n, p in enumerate(pts) if p != pts[n - 1]]
             if len(pts) > 2: d += 'M' + 'L'.join(f'{x} {y}' for x, y in pts) + 'Z'; lines += len(pts)
-    out[id] = dict(water=d, mile=[L['mile'], round(k * L['mile'] / 69.05), *L['at']], marks=[[kind, name, *put(x, y), side] for kind, name, x, y, side in L['marks']], words=[[w, *put(x, y)] for w, x, y in L['words']], spots={s: [*put(*p[:2]), *p[2:]] for s, p in L['spots'].items()})
+    rule = {}
+    if 'edge' in L: b = max(shapely.get_parts(water.intersection(shapely.LineString([(L['edge'], pad[1]), (L['edge'], pad[3])]))), key=lambda g: g.bounds[3]).bounds; rule = dict(edge=[*put(b[0], b[3]), *put(b[0], b[1])])
+    out[id] = dict(water=d, **rule, mile=[L['mile'], round(k * L['mile'] / 69.05), *L['at']], marks=[[kind, name, *put(x, y), side] for kind, name, x, y, side in L['marks']], words=[[w, *put(x, y)] for w, x, y in L['words']], spots={s: [*put(*p[:2]), *p[2:]] for s, p in L['spots'].items()})
     print(id, acres, 'acres', lines, 'points', file=sys.stderr)
 with open(os.path.join(os.path.dirname(__file__), '../src/data/charts.js'), 'w') as f:
     f.write("""// True outlines of the four waters around Duluth, north up, drawn by tools/charts.py from US Geological
 // Survey data. Each is in a 599 by 640 frame, the same as the Minnesota map. Don't edit it by hand.
 // water   the outline. Islands are holes in it        mile    [miles, how long that is, x, y] for the scale bar
 // marks   landings, dams and towns                     words   names of places
-// spots   where each spot is, more or less, and which side its name goes: the shore is real, the spots are the game's
+// spots   where each spot is, and which side its name goes                edge    a line anglers stay east of
 export const CHARTS = {
 """ + ',\n'.join(f"  {k}: {json.dumps(v)}" for k, v in out.items()) + '\n};\n')

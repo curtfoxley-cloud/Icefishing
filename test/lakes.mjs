@@ -10,7 +10,7 @@ import { population } from '../src/data/species.js';
 
 const FACTS = {                                                  // state number, deepest water, kinds that must live there, kinds that must not
   fish: ['69049100', 36, ['walleye', 'perch', 'pike', 'crappie', 'bluegill', 'bass', 'pumpkinseed', 'rockbass'], ['muskie', 'sauger', 'laketrout']],
-  rice: ['69037100', 11, ['walleye', 'perch', 'pike', 'crappie', 'bluegill', 'bass'], ['muskie', 'eelpout', 'sauger', 'laketrout']],
+  rice: ['69037100', 8, ['walleye', 'perch', 'pike', 'crappie', 'bluegill', 'bass'], ['muskie', 'eelpout', 'sauger', 'laketrout']],
   pike: ['69049000', 60, ['walleye', 'perch', 'pike', 'crappie', 'bluegill', 'bass', 'pumpkinseed', 'rockbass'], ['muskie', 'eelpout', 'sauger', 'laketrout']],
   superior: ['16000100', 1333, ['laketrout', 'coho', 'chinook', 'steelhead', 'browntrout'], ['bluegill', 'pumpkinseed', 'bass']]
 };
@@ -25,6 +25,7 @@ for (const [id, l] of Object.entries(LAKES)) {                   // "See the lak
   assert.deepEqual(Object.keys(c.spots).sort(), l.spots.map(s => s.id).sort(), `the ${id} chart shows every spot`);
   for (const [x, y] of Object.values(c.spots)) assert.ok(x > 0 && x < 599 && y > 0 && y < 640);
 }
+for (const s of LAKES.red.spots) assert.ok(CHARTS.red.spots[s.id][0] > CHARTS.red.edge[0], `${s.id} is outside the Red Lake Nation water`);
 assert.equal(spotOf('superior', 'lester').name, 'River mouth', 'old journals keep the name'); assert.equal(spotOf('superior', 'point').name, 'Minnesota Point');
 const spot = (lake, id) => LAKES[lake].spots.find(s => s.id === id);
 assert.ok(spot('pike', 'basin').depth >= 55); assert.ok(LAKES.pike.fish.walleye.rate > LAKES.pike.fish.pike.rate, 'Pike Lake is a walleye lake');
