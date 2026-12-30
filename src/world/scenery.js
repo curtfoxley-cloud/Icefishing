@@ -1,69 +1,15 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { atmo, sky, snowy, SKY_GLSL } from './atmo.js';
+import { WIND, atmo, sky, snowy, SKY_GLSL } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 import { snowHeight } from './ground.js';
-import { SHORES, riceTuft, bank } from './shores.js';
+import { riceTuft } from './shores.js';
+import { buildChart, sights } from './chartshore.js';
 import { MARKS } from './marks.js';
 import { buildDuluth } from './duluth.js';
 import { bulbMat, gabled, hangShore, makeStrings, round, shineStrings } from './festive.js';
 import { bootprints, makeMist, makeShade, makeTrail, rockGeometry, spruceGeometry } from './trace.js';
 
-// A snow-loaded spruce or a ragged white pine, drawn as a flat silhouette with
-// its own light and shadow side.
-function tree(g, rng, x, base, h, shade) {
-  const pine = rng.chance(0.28);
-  const tone = (l, a = 1) => `rgba(${(l * 0.62) | 0},${(l * 0.74) | 0},${(l * 0.72) | 0},${a})`;
-  g.fillStyle = tone(shade * 0.7); g.fillRect(x - h * 0.012, base - h, h * 0.024 + 1, h);
-  const tiers = pine ? 9 : 15;
-  for (let i = 0; i < tiers; i++) {
-    const t = i / (tiers - 1);
-    if (pine && t > 0.78) continue;
-    const y = base - h * (1 - t * 0.93), w = pine ? h * (0.07 + 0.15 * Math.sin(Math.min(1, t * 1.4) * 2.6) + rng.range(-0.03, 0.05)) : h * (0.015 + 0.19 * Math.pow(t, 0.85)) * rng.range(0.82, 1.15);
-    const dh = h * (pine ? 0.05 : 0.085);
-    for (const s of [-1, 1]) {
-      const ww = w * rng.range(0.75, 1.1);
-      g.fillStyle = tone(shade * rng.range(0.75, 1.05));
-      g.beginPath(); g.moveTo(x, y - dh * 0.7); g.quadraticCurveTo(x + s * ww * 0.6, y, x + s * ww, y + dh * 0.75); g.quadraticCurveTo(x + s * ww * 0.5, y + dh * 0.8, x, y + dh); g.fill();
-      if (rng.chance(0.75)) {
-        g.fillStyle = `rgba(226,234,244,${rng.range(0.35, 0.8)})`;
-        g.beginPath(); g.moveTo(x + s * ww * 0.12, y - dh * 0.35); g.quadraticCurveTo(x + s * ww * 0.6, y - dh * 0.02, x + s * ww * 0.97, y + dh * 0.68); g.quadraticCurveTo(x + s * ww * 0.55, y + dh * 0.28, x + s * ww * 0.12, y + dh * 0.05); g.fill();
-      }
-    }
-  }
-}
-// Drawing a tree takes hundreds of strokes, so a forest is stamped from a few of them.
-const stamps = {};
-function stamp(g, rng, x, base, h, shade) {
-  const S = 256, set = (stamps[shade] ??= Array.from({ length: 9 }, (_, i) => { const cv = document.createElement('canvas'); cv.width = S * 0.62; cv.height = S + 6; tree(cv.getContext('2d'), makeRng(shade * 31 + i), S * 0.31, S + 2, S - 2, shade); return cv; }));
-  const k = h / S, w = S * 0.62 * k * rng.range(0.88, 1.12), t = set[rng.int(0, 8)], flip = rng.chance(0.5) ? -1 : 1; g.save(); g.translate(x, base - h); g.scale(flip, 1); g.drawImage(t, -w / 2, 0, w, h * (S + 6) / S); g.restore();
-}
-function forest(w, h, seed, { profile, density, size, rock = 0 }) {
-  const cv = document.createElement('canvas'); cv.width = w; cv.height = h;
-  const g = cv.getContext('2d'), rng = makeRng(seed);
-  for (let layer = 0; layer < 3; layer++) {
-    const n = w * density * (0.6 + layer * 0.3);
-    const xs = Array.from({ length: n }, () => rng.next() * w).sort(() => rng.next() - 0.5);
-    for (const x of xs) {
-      const p = profile(x / w); if (p <= 0.04) continue;
-      const th = h * size * p * rng.range(0.5, 1) * (1 - layer * 0.13);
-      stamp(g, rng, x, h - h * 0.03 - p * h * rock * (1 - layer * 0.4), th, 95 - layer * 26);
-    }
-  }
-  if (rock) {            // granite and snow at the waterline
-    g.beginPath(); g.moveTo(0, h);
-    for (let x = 0; x <= w; x += 6) g.lineTo(x, h - Math.max(0, profile(x / w)) * h * rock * (rock > 0.18 ? 0.92 + 0.14 * Math.sin(x * 0.019 + seed) + 0.05 * Math.sin(x * 0.11) + 0.03 * Math.sin(x * 0.31) : 1 + 0.25 * Math.sin(x * 0.07) + 0.15 * Math.sin(x * 0.19)) - 2);
-    g.lineTo(w, h); const q = g.createLinearGradient(0, h * (1 - rock * 1.3), 0, h);
-    (rock > 0.18 ? ['#a5a4aa', '#8b878d', '#76727a'] : ['#e6edf6', '#c9d4e2', '#e2e9f2']).forEach((c, i) => q.addColorStop([0, 0.45, 1][i], c)); g.fillStyle = q; g.fill();
-    g.globalCompositeOperation = 'source-atop';
-    for (let i = 0; i < w / 14; i++) { const x = rng.next() * w, p = profile(x / w); if (p < 0.2) continue; g.fillStyle = `rgba(74,72,80,${rng.range(0.4, 0.85)})`; const y = h - p * h * rock * rng.range(0.15, 0.8); g.beginPath(); g.moveTo(x, y); g.lineTo(x + rng.range(8, 26), y - rng.range(2, 8)); g.lineTo(x + rng.range(18, 44), y + rng.range(0, 6)); g.lineTo(x + 6, y + rng.range(4, 12)); g.fill(); }
-    if (rock > 0.18) for (let i = 0; i < w / 5; i++) {        // bare granite: snow only on the ledges
-      const x = rng.next() * w, p = profile(x / w); if (p < 0.12) continue; const y = h - p * h * rock * rng.range(0.05, 1.05), k = rng.range(12, 46); g.fillStyle = 'rgba(238,243,250,.92)'; g.beginPath(); g.moveTo(x - k * 0.5, y + 2); g.quadraticCurveTo(x, y - rng.range(4, 9), x + k * 0.5, y + 2); g.lineTo(x, y + 4); g.fill();
-    }
-    g.globalCompositeOperation = 'source-over';
-  }
-  return cv;
-}
 
 const uTree = { value: new THREE.Color('#fff') };
 function backdropMat(map, repeat = 1, thick = 1) {      // thick: how much of the haze reaches it
@@ -73,7 +19,7 @@ function backdropMat(map, repeat = 1, thick = 1) {      // thick: how much of th
     vertexShader: 'varying vec2 vUv;varying vec3 vWp;uniform float uRep;void main(){vUv=vec2(uv.x*uRep,uv.y);vec4 w=modelMatrix*vec4(position,1.);vWp=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}',
     fragmentShader: `varying vec2 vUv;varying vec3 vWp;uniform sampler2D uMap;uniform vec3 uTree;uniform float uThick,uVeil;\n${SKY_GLSL}
       void main(){vec4 t=texture2D(uMap,vUv);if(t.a<.02)discard;
-      vec3 c=t.rgb*uTree;gl_FragColor=vec4(mix(c,haze(c,vWp),mix(uThick,1.,uVeil)),t.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`
+      vec3 c=t.rgb*uTree*(1.+.55*smoothstep(.3,.75,min(t.r,min(t.g,t.b))));gl_FragColor=vec4(mix(c,haze(c,vWp),mix(uThick,1.,uVeil)),t.a);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`
   });
 }
 
@@ -150,12 +96,9 @@ const overlay = (group, lit) => (geo, cv, from) => { const m = new THREE.Mesh(ge
 // The painted shore all the way round a lake. It is made once for each lake, and every
 // spot stands in its own place inside it.
 function makeShore(look, glowTex) {
-  const group = new THREE.Group(), rng = makeRng(31), lit = [], beacons = [], lights = overlay(group, lit), strings = makeStrings(12), shore = SHORES[look.shore];
+  const group = new THREE.Group(), rng = makeRng(31), lit = [], beacons = [], lights = overlay(group, lit), strings = makeStrings(12), close = makeStrings(25), M = new THREE.Matrix4(); let rim = () => Infinity;
   let steam = null, sea = null;
-  if (shore?.paint) {
-    const [cv, lc] = shore.paint(shore.px, shore), geo = new THREE.CylinderGeometry(shore.r, shore.r, shore.tall, 96, 1, true), far = new THREE.Mesh(geo, backdropMat(tex(cv), 1, shore.haze));
-    far.position.y = shore.y; far.renderOrder = -9; group.add(far); if (lc) { lights(geo, lc, far); hangShore(strings, lc, far); }
-  } else if (look.shore === 'duluth') superior(); else pines();
+  if (look.shore === 'duluth') superior(); else rim = buildChart(look, { group, tex, backdropMat, lights, wires: (lc, at, by) => { for (const w of lc.wires ?? []) { const q = w.map(at); (by ? close : strings).hang(M, [q], Math.max(0.5, q[0][3] * 0.0075)); } } });
   function superior() {
     const addGlow = (to, x, y, z, size, color) => { const m = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, color, blending: THREE.AdditiveBlending, transparent: true, depthWrite: false, opacity: 0 })); m.position.set(x, y, z); m.scale.setScalar(size); m.renderOrder = -7.95; beacons.push(m); to.add(m); return m; };
     const canal = buildDuluth(look.spot, { group, tex, backdropMat, lights, atmo, addGlow, wires: (lc, m) => hangShore(strings, lc, m) }); if (canal) fold(canal); if (!look.sea) return;
@@ -167,19 +110,10 @@ function makeShore(look, glowTex) {
     const sm = document.createElement('canvas'); sm.width = 1024; sm.height = 64; const q = sm.getContext('2d'); for (let i = 0; i < 260; i++) { const x = rng.range(20, 1004), h = rng.range(14, 58), w = rng.range(5, 18), k = q.createLinearGradient(0, 64, 0, 64 - h); k.addColorStop(0, 'rgba(255,255,255,.3)'); k.addColorStop(1, 'rgba(255,255,255,0)'); q.fillStyle = k; q.beginPath(); q.ellipse(x, 64, w, h, rng.range(-0.2, 0.2), 0, 7); q.fill(); }
     steam = new THREE.Mesh(new THREE.CylinderGeometry(near + 210, near + 210, 13, 64, 1, true, Math.PI - wide * 1.05, wide * 2.1), new THREE.MeshBasicMaterial({ map: tex(sm), transparent: true, depthWrite: false, side: THREE.DoubleSide, opacity: 0.8 })); steam.material.map.wrapS = THREE.RepeatWrapping; steam.material.map.repeat.x = 3; steam.position.y = 6.2; { const k = steam.geometry.attributes; for (let i = 0; i < k.position.count; i++) { const u = k.uv.getX(i); if (k.position.getY(i) > 0) k.position.setY(i, -6.5 + 13 * Math.min(1, u * 6, (1 - u) * 6)); } }     /* it thins out at both ends */ steam.renderOrder = -7; group.add(steam); sea.rotation.y = steam.rotation.y = -THREE.MathUtils.degToRad(mid);
   }
-  // Far shore on a big northern lake: a thin dark line all the way round, broken where the water opens up.
-  function pines() {
-  const far = new THREE.Mesh(new THREE.CylinderGeometry(900, 900, 30, 96, 1, true),
-    backdropMat(tex(forest(2048, 96, 3, { density: 0.5, size: 0.8, profile: u => 0.5 + 0.28 * Math.sin(u * 12.6) + 0.2 * Math.sin(u * 31.4 + 2) })), 3));
-  far.position.y = 14.2; far.renderOrder = -9; group.add(far);
-  }
-  const festive = strings.build(0.3, { order: -8.99 }); group.add(festive);
+  const festive = [strings.build(0.3, { order: -8.99 }), close.build(0.4, { order: -7.99 })]; group.add(...festive);
   return {
-    group, festive,
-    // Stand somewhere else on the lake. `off` is [bearing, share of the way to that shore], and
-    // `rise` makes the land higher or lower, so it looks nearer or farther off.
-    stand(view, off, rise) { group.rotation.y = view; group.scale.y = rise; for (const m of lit) m.userData.away = rise < 1; const d = off[1] * (shore?.r ?? 900), a = THREE.MathUtils.degToRad(off[0]); group.position.set(-Math.sin(a) * d, 0, Math.cos(a) * d);
-      for (const o of [sea, steam]) if (o) { const p = group.position.clone().applyAxisAngle(new THREE.Vector3(0, 1, 0), -view); o.position.x = -p.x; o.position.z = -p.z; } },          // the edge of the ice keeps its distance from you,
+    group, festive, rim, spot: look.spot, lake: look.lake,          // `rim` is how near the shore is on a true bearing
+    turn(view) { group.rotation.y = view; },
     apply(T) {
       light(lit, T); for (const m of beacons) { m.material.opacity = m.userData.night ? T.lantern * (0.3 + 0.6 * T.veil) : (T.lantern ? 0.9 : T.windows > 0.3 ? 0.4 : 0) * (1 - T.veil * 0.75); m.visible = m.material.opacity > 0; }
       if (sea) sea.material.color.set(T.mid).multiplyScalar(T.lantern ? 0.35 : 0.42).lerp(new THREE.Color('#0b2c40'), 0.55); if (steam) steam.material.color.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.05 : 0.6);
@@ -187,37 +121,40 @@ function makeShore(look, glowTex) {
     update(t) { if (steam) steam.material.map.offset.x = t * 0.004; }
   };
 }
-const light = (lit, T) => { for (const m of lit) { m.material.opacity = (T.lantern ? 1 : T.windows > 0.3 && !m.userData.night ? 0.35 : 0) * (1 - T.veil * 0.9); m.visible = m.material.opacity > 0 && !(m.userData.night && m.userData.away); } };          // no glow on the ice from far down the shore
+const light = (lit, T) => { for (const m of lit) { m.material.opacity = (T.lantern ? 1 : T.windows > 0.3 && !m.userData.night ? 0.35 : 0) * (1 - T.veil * 0.9); m.visible = m.material.opacity > 0 ; } };
 
 // What stands around one spot: islands, near shores, landmarks, neighbors, and what sticks
 // out of the ice. `look` is the lake's own look with the spot's `scene` laid over it. Bearings
 // are in degrees from straight ahead, to the right.
-function makePlace(look, glowTex, snowMat, dark) {
-  const group = new THREE.Group(), rng = makeRng(31), glows = [], smokes = [], lit = [], cloths = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z), lights = overlay(group, lit), rad = THREE.MathUtils.degToRad, haze = SHORES[look.shore]?.haze ?? 1, solid = [], shade = makeShade(), trim = kit(), strings = makeStrings(24 + (look.folk ?? []).reduce((a, v, i) => a + Math.round(Math.abs(v) * 10) * (i + 1), 0)), banks = makeStrings(25), blocksLit = makeStrings(26);
+function makePlace(look, glowTex, snowMat, dark, rim, view) {
+  const group = new THREE.Group(), rng = makeRng(31), glows = [], smokes = [], lit = [], cloths = [], M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), V = (x, y, z) => new THREE.Vector3(x, y, z), lights = overlay(group, lit), rad = THREE.MathUtils.degToRad, solid = [], shade = makeShade(), trim = kit(), strings = makeStrings(24 + (look.folk ?? []).reduce((a, v, i) => a + Math.round(Math.abs(v) * 10) * (i + 1), 0)), blocksLit = makeStrings(26);
   if (look.rice || look.reeds) {
-    const t = tex(riceTuft()), geo = mergeGeometries([0, 1.05, 2.1].map(a => { const q = new THREE.PlaneGeometry(1.05, 1.3).translate(0, 0.62, 0).rotateY(a), k = q.attributes.normal; for (let i = 0; i < k.count; i++) k.setXYZ(i, 0, 1, 0); return q; })), n = look.reeds ? 170 : 300, m = new THREE.InstancedMesh(geo, atmo(new THREE.MeshLambertMaterial({ map: t, color: '#ffe6c0', alphaToCoverage: true, side: THREE.DoubleSide, forceSinglePass: true }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('void main() {', 'uniform vec3 uTree;\nvoid main() {').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*uTree*.5;\n#include <opaque_fragment>'); sh.uniforms.uTree = uTree; }), n);
+    const t = tex(riceTuft()), geo = mergeGeometries([0, 1.05, 2.1].map(a => { const q = new THREE.PlaneGeometry(1.05, 1.3).translate(0, 0.62, 0).rotateY(a), k = q.attributes.normal; for (let i = 0; i < k.count; i++) k.setXYZ(i, 0, 1, 0); return q; })), far = look.reeds && [look.reeds].flat()[1] > 45, n = far ? 420 : look.reeds ? 170 : 300, m = new THREE.InstancedMesh(geo, atmo(new THREE.MeshLambertMaterial({ map: t, color: '#ffe6c0', alphaToCoverage: true, side: THREE.DoubleSide, forceSinglePass: true }), sh => { sh.fragmentShader = sh.fragmentShader.replace('#include <normal_fragment_begin>', 'vec3 normal=normalize(vNormal);vec3 nonPerturbedNormal=normal;').replace('void main() {', 'uniform vec3 uTree;\nvoid main() {').replace('#include <opaque_fragment>', 'outgoingLight+=diffuseColor.rgb*uTree*.5;\n#include <opaque_fragment>'); sh.uniforms.uTree = uTree; }), n);
     const [side, away] = [look.reeds].flat().length > 1 ? look.reeds : [-90, 34], [near, lane] = [look.rice].flat().length > 1 ? look.rice : [7.5, 0];
     for (let i = 0; i < n; i++) {
       const bed = i % 6, a = bed * 1.05 + 0.42 + rng.normal() * 0.2, d = near + (bed * 7 % 11) * 1.4 + Math.abs(rng.normal()) * 15, q = i / n * 2 - 1, along = q * 62 + rng.normal() * 1.6, out = away - 13 * Math.sin(q * 5) + rng.normal() * 1.1, b = rad(side);
       let x = look.reeds ? Math.sin(b) * out + Math.cos(b) * along : Math.sin(a) * d, z = look.reeds ? -Math.cos(b) * out + Math.sin(b) * along : -Math.cos(a) * d; if (lane) x += Math.sign(x || 1) * lane; if (Math.hypot(x, z) < 6.5) { x *= 2.2; z *= 2.2; }
-      const s = rng.range(0.6, 1.15); M.compose(V(x, snowHeight(x, z) - 0.05, z), Q.setFromEuler(E.set(0, rng.range(0, 6), 0)), V(s, s * rng.range(0.7, 1.1), s)); m.setMatrixAt(i, M); }
+      const s = rng.range(0.6, 1.15) * (far ? 1.7 : 1);          // cattails along a shore stand taller than a man
+      M.compose(V(x, snowHeight(x, z) - 0.05, z), Q.setFromEuler(E.set(0, rng.range(0, 6), 0)), V(s, s * rng.range(0.7, 1.1), s)); m.setMatrixAt(i, M); }
     m.frustumCulled = false; group.add(m);
   }
 
-  // A painted island or shore. One that is wide for its distance bends around you.
-  function stage([cv, lc], az, dist, width, height, sink = 0.35) {
-    const a = rad(az), arc = width > dist * 0.9, w = width / dist, geo = arc ? new THREE.CylinderGeometry(dist, dist, height, Math.ceil(w * 14), 1, true, Math.PI - a - w / 2, w) : new THREE.PlaneGeometry(width, height), m = new THREE.Mesh(geo, backdropMat(tex(cv), 1, haze));
-    if (arc) m.position.y = height / 2 - sink; else { m.position.set(Math.sin(a) * dist, height / 2 - sink, -Math.cos(a) * dist); m.rotation.y = -a; }
-    m.renderOrder = -8 + (900 - dist) / 1000; group.add(m); if (lc) { lights(geo, lc, m); hangShore(banks, lc, m); }
-  }
-  const isl = (az, dist, width, height, seed, size, rock = 0.14) => stage([forest(Math.min(2048, width * 9 | 0), 320, seed, { density: 0.12, size, rock, profile: u => Math.pow(Math.sin(Math.PI * u), 0.55) * (0.72 + 0.2 * Math.sin(u * 9 + seed) + 0.12 * Math.sin(u * 23 + seed)) })], az, dist, width, height);
-  for (const i of look.islands ?? []) isl(...i);
-  for (const [az, dist, width, height, seed, more] of look.banks ?? []) stage(bank(look.shore, width, height, seed, more), az, dist, width, height);
   if (look.rocks) {             // granite that breaks the ice, each with its own cap of snow
     const n = 64, stone = new THREE.InstancedMesh(rockGeometry(), snowy(new THREE.MeshStandardMaterial({ color: '#77727a', roughness: 0.95, flatShading: true })), n);
     const lone = Array.isArray(look.rocks);        // one pile, at [bearing, distance]
     for (let i = 0; i < n; i++) { const pile = i % 8, a = lone ? rad(look.rocks[0]) + rng.normal() * 3.6 / look.rocks[1] : pile * 0.785 + 0.33 + rng.normal() * 0.09, d = lone ? look.rocks[1] + rng.normal() * 2.4 : 38 + (pile * 5 % 8) * 4 + rng.normal() * 2.4, x = Math.sin(a) * d, z = -Math.cos(a) * d, s = rng.range(0.35, lone ? 1.9 : 1.5), y = snowHeight(x, z); if (s > 0.8) solid.push({ x, z }); M.compose(V(x, y + s * 0.12, z), Q.setFromEuler(E.set(rng.range(-0.3, 0.3), rng.range(0, 6), rng.range(-0.3, 0.3))), V(s * (lone ? 1.05 : 1.3), s * (lone ? 1.15 : 0.75), s)); stone.setMatrixAt(i, M); if (s > 0.6 && i % 3 === 0) shade.add(x, z, 0, s * 1.5, s * 1.4, s * 0.8); }
     group.add(stone);
+  }
+
+  if (look.trees) {             // dead trees that still stand where the water rose: [bearing, distance], or true for all around
+    const limb = (y, a, len, up) => new THREE.CylinderGeometry(0.014, 0.06, len, 5).translate(0, len / 2, 0).rotateZ(-up).rotateY(a).translate(0, y, 0), snag = k => mergeGeometries([new THREE.CylinderGeometry(0.05, 0.17, 1, 7).translate(0, 0.5, 0).scale(1, 6.2, 1), ...Array.from({ length: 9 }, (_, i) => limb(1.5 + i * 0.5, i * 2.4 + k, (2.6 - i * 0.2) * (0.35 + 0.65 * Math.abs(Math.sin(i * 3.1 + k * 2))), 1.15 - i * 0.03))]);
+    const [side, away] = Array.isArray(look.trees) ? look.trees : [null, 40], bark = snowy(new THREE.MeshStandardMaterial({ color: '#8a8278', roughness: 1, flatShading: true }));
+    for (const k of [0, 1]) {
+      const n = 15, m = new THREE.InstancedMesh(snag(k), bark, n); for (let i = 0; i < n; i++) {
+        const b = side === null ? rng.range(0, 6.28) : rad(side), along = side === null ? 0 : rng.range(-1, 1) * away * 1.15, out = away + Math.abs(rng.normal()) * away * 0.35, x = Math.sin(b) * out + Math.cos(b) * along, z = -Math.cos(b) * out + Math.sin(b) * along, s = rng.range(0.55, 1.25), wide = rng.range(0.8, 1.2);
+        M.compose(V(x, snowHeight(x, z) - 0.1, z), Q.setFromEuler(E.set(rng.range(-0.1, 0.1), rng.range(0, 6.28), rng.range(-0.1, 0.1))), V(s * wide, s, s * wide)); m.setMatrixAt(i, M); solid.push({ x, z }); shade.add(x, z, 0, 0.3, 0.3, s * 3); }
+      group.add(m);
+    }
   }
 
   if (look.stumps) {            // what the dam drowned: gray stubs in the ice, with snow on top
@@ -245,7 +182,8 @@ function makePlace(look, glowTex, snowMat, dark) {
   const lay = (x, z, rot, keep) => {
     const h = Math.sin(x * 12.9898 + z * 78.233) * 43758.5453; if (!first && !keep && h - Math.floor(h) > share) return null; if (!keep) first = false;
     if (mirror) { x = -x; rot = -rot; } x *= spread; z *= spread; if (wild && look.road && !keep && Math.abs(x - roadX(z)) < 4.6) x += 9 * (x > roadX(z) ? 1 : -1);
-    return [x * fc - z * fs, x * fs + z * fc, rot - rad(moved)];
+    const X = x * fc - z * fs, Z = x * fs + z * fc; if (!keep && Math.hypot(X, Z) > rim(Math.atan2(X, -Z) + view) - 9) return null;          // nobody fishes in the woods
+    return [X, Z, rot - rad(moved)];
   };
 
   // Warm light spilling out on the snow after dark.
@@ -453,14 +391,16 @@ function makePlace(look, glowTex, snowMat, dark) {
   lane.add(spruce); group.add(lane); lane.updateMatrixWorld();
   trees = Array.from({ length: 14 }, (_, i) => { const p = V(roadX(6 - i * 9) - 3.2, 0, 6 - i * 9).applyMatrix4(lane.matrixWorld); return { x: p.x, z: p.z }; });
   }
-  if (look.marks) { const k = kit(); for (const [name, az, dist, ry = 0] of look.marks) { const a = rad(az); k.at.makeRotationY(-a + rad(ry)).setPosition(Math.sin(a) * dist, 0, -Math.cos(a) * dist); MARKS[name](k, box, rng); } k.build(group, winMat); }
+  // Landmarks: those on the chart, where they really are, and those that stand on the ice close by.
+  const marks = [...(look.marks ?? []).map(([name, az, dist]) => [name, rad(az), dist, 1]), ...(look.shore === 'duluth' ? [] : sights(look.lake, look.spot, look.sights, rim).map(([name, a, ...o]) => [name, a - view, ...o]))];
+  if (marks.length) { const k = kit(); for (const [name, a, dist, s] of marks) { k.at.makeRotationY(-a).setPosition(Math.sin(a) * dist, 0, -Math.cos(a) * dist).scale(V(s, s, s)); MARKS[name](k, box, rng); } k.build(group, winMat); }
   for (const t of trees) shade.add(t.x, t.z, 0, 0.7, 0.7, 0.1, 1.8);
   for (const p of people) shade.add(p.x, p.z, 0, 0.45, 0.55, 1.2);
   trees.push(...people, ...solid);
   const homes = group.children.filter(o => o.userData.house), door = homes[0] ?? new THREE.Object3D(), houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6);
   trim.build(group, winMat); const trail = makeTrail([...homes.map(h => ({ x: h.position.x, z: h.position.z, r: 4.4 })), ...trees.map(t => ({ x: t.x, z: t.z, r: 1.7 }))], look.reeds || look.rice || look.houses === 'none'); if (trail) group.add(trail); group.add(shade.build());
   houseLamp.position.set(door.position.x * 0.71, 1.5, door.position.z * 0.83); group.add(houseLamp);
-  const smokeCol = new THREE.Color(), festive = [strings.build(0.33, { first: 0.7 }), banks.build(0.5, { order: -7 }), blocksLit.build(0.12)]; group.add(...festive);
+  let lean = 0.8; const smokeCol = new THREE.Color(), festive = [strings.build(0.33, { first: 0.7 }), blocksLit.build(0.12)]; group.add(...festive);
   return {
     group, festive, homes, trees, houseLamp,
     apply(T) {
@@ -468,11 +408,11 @@ function makePlace(look, glowTex, snowMat, dark) {
       winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#3d5266').multiplyScalar(T.windows > 1 ? 1.25 : 1);
       for (const { pool, halo } of glows) { pool.material.opacity = T.lantern * 0.32; halo.material.opacity = T.lantern * 0.34; pool.visible = halo.visible = !!T.lantern; }
       houseLamp.intensity = T.lantern * 9; for (const c of cloths) c.emissiveIntensity = T.lantern * 0.55;
-      smokeCol.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.02 : 0.35).multiplyScalar(T.lantern ? 1.3 : 0.95);
+      lean = 0.5 + 0.6 * T.blow; smokeCol.set(T.horizon).lerp(new THREE.Color('#fff'), T.lantern ? 0.02 : 0.35).multiplyScalar(T.lantern ? 1.3 : 0.95);
     },
     update(t) {
       for (const p of smokes) {
-        const k = (p.k + t * 0.055) % 1; p.s.position.set(p.o.x + k * k * 4.4 + Math.sin(t * 0.5 + k * 6) * 0.2 * k, p.o.y + k * 3.4 * (1 - 0.35 * k), p.o.z - k * 1.1);
+        const k = (p.k + t * 0.055) % 1; p.s.position.set(p.o.x + k * k * 5.6 * lean * WIND.x + Math.sin(t * 0.5 + k * 6) * 0.2 * k, p.o.y + k * 3.4 * (1 - 0.35 * k), p.o.z + k * k * 5.6 * lean * WIND.z);
         p.s.scale.setScalar((0.28 + k * 2.3) * p.sc); p.s.material.opacity = 0.34 * (1 - k) * Math.min(1, k * 9); p.s.material.color.copy(smokeCol);
       }
     }
@@ -519,13 +459,12 @@ export function makeScenery() {
   return {
     group: root, near, tracks: tr, lamp,
     get far() { return far; }, get homes() { return P?.homes ?? []; }, get trees() { return P?.trees ?? []; }, get houseLamp() { return P?.houseLamp; },
-    // Take down one lake and paint the next. Nothing stands on it until stand() is called.
-    setLake(look) { for (const o of [L, P]) if (o) { far.remove(o.group); o.group.traverse(drop); } P = L = null; if (look.shore !== 'duluth') far.add((L = makeShore(look, glowTex)).group); },
-    // Go and stand at a spot. The painted shore stays, and everything on the ice is built again.
-    // Superior is too big for one picture, so it is painted again for each spot.
+    // Take down one lake. Nothing stands on it until stand() is called.
+    setLake() { for (const o of [L, P]) if (o) { far.remove(o.group); o.group.traverse(drop); } P = L = null; },
+    // Go and stand at a spot. The shore is painted as it looks from there, and everything on the ice is built again.
     stand(look, view = 0) {
-      if (look.shore === 'duluth' && L?.spot !== look.spot) { if (L) { far.remove(L.group); L.group.traverse(drop); } L = makeShore(look, glowTex); L.spot = look.spot; far.add(L.group); }
-      L.stand(view, look.off ?? [0, 0], look.rise ?? 1); if (P) { far.remove(P.group); P.group.traverse(drop); } P = makePlace(look, glowTex, snowMat, dark); far.add(P.group); hangUp();
+      if (!L || L.spot !== look.spot) { if (L) { far.remove(L.group); L.group.traverse(drop); } L = makeShore(look, glowTex); far.add(L.group); }
+      L.turn(view); if (P) { far.remove(P.group); P.group.traverse(drop); } P = makePlace(look, glowTex, snowMat, dark, L.rim, view); far.add(P.group); hangUp();
     },
     // Christmas lights go on or off. They are already hung, so nothing is built again.
     festive(on) { merry = on; hangUp(); },

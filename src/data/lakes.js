@@ -11,17 +11,14 @@
 // open    how hard the wind blows here: 1 is usual, less is sheltered. A spot can have its own
 // air     how common each kind of weather is, against the usual
 // look    what the world builds around you. See world/scenery.js
-//         `sun` puts the sun at a true bearing, in degrees, where the shore gives it away:
-//         at Duluth it comes up over the lake, behind you when you face the hill
+//         `shore` is the kind of land, from world/chartshore.js. Its shape comes from the lake's chart
+//         `sights` are landmarks that the chart does not mark, as [name, x, y] on it
 //         `reeds` is a line of dead reeds on a weed edge; `rocks` breaks granite through the ice
 //         `stumps` stands drowned timber in it
-//         `islands` are [bearing, distance, width, height, seed, tree size, rock]
 // scene   on a spot, what changes from the lake's look when you stand there. All bearings are in
 //         degrees to the right of straight ahead:
-//         `off` is [bearing, share of the way to that shore]; `rise` lifts or lowers the far land;
-//         `banks` are near shores in the lake's own woods, [bearing, distance, width, height, seed,
-//         { homes, rise, tall, clay }]; `marks` are landmarks from world/marks.js, [name, bearing,
-//         distance, turn]; `folk` is [share of the neighbors who came, how far they spread, bearing
+//         `marks` are things that stand on the ice, [name, bearing, distance]; `folk` is
+//         [share of the neighbors who came, how far they spread, bearing
 //         they moved to, mirrored]; `reeds` is [bearing, distance]; `rice` is [nearest, half-width of
 //         the open lane]; `rocks` is one pile at [bearing, distance]; `roadAt` turns the ice road;
 //         `city` is blocks of far-off fish houses, [bearing, distance, houses]
@@ -32,8 +29,12 @@
 // hear    what carries over the ice, by how often. 1 is usual and 0 is never: `waves` on open water, a `ship` in
 //         the harbor, `augers` far off, dry `reeds`, and the `sled` and `ice` that every lake has. A spot can have its own
 // grow    how thick the ice is in the other months, against January, where we know. Else season.js says
-// spots   shallowest to deepest. `ice` is the range of thickness in inches; every new
-//         hole draws its own. `view` turns the horizon, in radians. `loons` marks the
+// spots   shallowest to deepest. A name has to be real: a place the US Board on Geographic Names or a chart puts there,
+//         or a plain word for a feature that a survey shows. With neither, the name is the depth, as '11 feet', and
+//         `litter: 'plain'` keeps the bottom bare. `ground` and `scene` claim only what a source shows. Where the
+//         bottom is not known, `bottom` still steers the fish. The ids never change, because old journals use them.
+//         `ice` is the range of thickness in inches; every new
+//         hole draws its own. `view` is the way you face, a true bearing in radians. `loons` marks the
 //         quiet spots, on lakes with few people, where a loon may call. `inside` is the harbor side of the Duluth canal,
 //         and `sun` there replaces the lake's
 // Lakes in the hills above Duluth, by tools/ice.py: 30 winters of airport weather and the usual freeze dates
@@ -52,16 +53,16 @@ export const LAKES = {
     house: { style: 'rental', is: 'a resort rental with the holes drilled', rental: true },
     look: { shore: 'pines', ridge: 1, road: true, houses: 'village', bare: 0 },
     spots: [
-      { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over standing weeds', ice: [24, 34], view: 2.5,
-        scene: { islands: [], banks: [[-28, 92, 150, 22, 21, { homes: 2 }], [70, 120, 130, 21, 22]], reeds: [48, 26], road: false, ridge: 0, folk: [0.35, 1.2, 150, 0] } },
-      { id: 'break', name: 'Sand break', depth: 16, bottom: 'sand', ground: 'on a sand break', ice: [20, 30], view: 1.1,
-        scene: { islands: [[-52, 330, 150, 27, 11, 0.86], [98, 380, 160, 28, 15, 0.85]], banks: [[24, 165, 170, 23, 23, { homes: 7, rise: 0.16 }]], marks: [['landing', 6, 118]], ridge: 0, folk: [1, 1, 0, 0] } },
-      { id: 'reef', name: 'Rock reef', depth: 21, bottom: 'reef', ground: 'beside a rock reef', ice: [17, 25], view: 0,
-        scene: { islands: [[-34, 112, 74, 24, 31, 0.84, 0.26], [18, 175, 96, 25, 32, 0.84, 0.22], [80, 140, 80, 23, 33, 0.84, 0.24]], rocks: [12, 38], marks: [['marker', -7, 46]], ridge: 0, folk: [0.5, 1.15, 0, 1] } },
-      { id: 'mud', name: 'Mud flat', depth: 29, bottom: 'mud', ground: 'over soft mud', ice: [13, 21], view: -1.0,
-        scene: { islands: [[-27, 330, 150, 27, 11, 0.86], [46, 270, 190, 30, 13, 0.86]], ridge: 1, folk: [0.65, 1.5, -20, 0] } },
-      { id: 'deep', name: 'Deep hole', depth: 36, bottom: 'mud', ground: 'in the deepest hole around', ice: [9, 16], view: -2.35,
-        scene: { islands: [[7, 620, 120, 24, 12, 0.8]], rise: 0.6, road: false, ridge: 1.5, bare: 0.4, folk: [0.1, 3.2, 40, 0] } }
+      { id: 'weeds', litter: 'plain', name: 'Muskeg Bay', depth: 9, bottom: 'weeds', ground: 'in Muskeg Bay, off Warroad', ice: [24, 34], view: 4.01,
+        scene: { road: false, ridge: 0, folk: [0.35, 1.2, 150, 0] } },
+      { id: 'break', name: 'Rocky Point', depth: 16, bottom: 'sand', ground: 'over sand off Rocky Point', ice: [20, 30], view: 1.31,
+        scene: { ridge: 0, folk: [1, 1, 0, 0] } },
+      { id: 'reef', name: 'Garden Island', depth: 21, bottom: 'reef', ground: 'on the rocky bar south of Garden Island', ice: [17, 25], view: 0.26,
+        scene: { ridge: 0, folk: [0.5, 1.15, 0, 1] } },
+      { id: 'mud', name: 'Pine Island', depth: 29, bottom: 'mud', ground: 'over mud north of Pine Island', ice: [13, 21], view: 2.27,
+        scene: { ridge: 1, folk: [0.65, 1.5, -20, 0] } },
+      { id: 'deep', litter: 'plain', name: 'Long Point', depth: 36, bottom: 'mud', ground: 'on the deep flat off Long Point', ice: [9, 16], view: 4.45,
+        scene: { road: false, ridge: 1.5, bare: 0.4, folk: [0.1, 3.2, 40, 0] } }
     ]
   },
   superior: {
@@ -76,28 +77,27 @@ export const LAKES = {
     },
     house: { style: 'flipover', is: 'a flip-over on a sled' }, hear: { waves: 1, ship: 1, ice: 0.6, sled: 0 },
     look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: 122, day: 192 } },
-    // Here `view` and `sun` are true bearings, with 0 for north. The shore, the bridge and the Point are painted
-    // from where each spot is on the chart, in world/duluth.js. `sea` is the open water: [bearing, half its width, how near].
+    // This lake has its own painter, in world/duluth.js. `sea` is the open water: [bearing, half its width, how near].
     spots: [
       // Inside the canal. Park Point is to the right, the bridge ahead, and the town and its hill to the left.
-      { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.31, inside: true, hear: { ship: 1.6, sled: 0 }, open: 0.8 },
-      { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 4.12,
+      { id: 'harbor', litter: 'plain', water: { color: '#7c7048', see: 7 }, name: 'Duluth Harbor', depth: 21, bottom: 'mud', ground: 'inside the Duluth harbor', ice: [13, 21], view: -0.31, inside: true, hear: { ship: 1.6, sled: 0 }, open: 0.8 },
+      { id: 'canal', litter: 'plain', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'on the lake side of the ship canal', ice: [9, 14], view: 4.12,
         scene: { sea: [95, 48, 60], ridge: 1, folk: [1, 1, 0, 0] } },
       // Off the long sand spit, on the lake side. The Lift Bridge stands at its north end, to the right, seen from the side.
       { id: 'point', name: 'Minnesota Point', depth: 44, bottom: 'sand', ground: 'over sand off Minnesota Point', ice: [8, 13], view: 5.20,
         scene: { sea: [70, 60, 90], ridge: 0, folk: [0.5, 1.4, 42, 0] } },
-      { id: 'clay', name: 'Clay slope', depth: 66, bottom: 'mud', ground: 'on a long clay slope', ice: [7, 12], view: 4.57,
+      { id: 'clay', litter: 'plain', name: 'Superior Entry', depth: 66, bottom: 'mud', ground: 'on a long slope off the Superior Entry', ice: [7, 12], view: 4.57,
         scene: { sea: [55, 60, 100], ridge: 0, folk: [0.5, 1.5, -70, 1] } },
-      { id: 'ledge', name: 'The ledge', depth: 88, bottom: 'reef', ground: 'where the ledge falls away', ice: [6, 10], view: 4.57,
+      { id: 'ledge', litter: 'plain', name: 'The drop-off', depth: 88, bottom: 'reef', ground: 'where the bottom falls away off the North Shore', ice: [6, 10], view: 4.57,
         scene: { sea: [125, 65, 80], ridge: 1.3, folk: [0.4, 1.8, 90, 0] } },
-      { id: 'open', name: 'Big water', depth: 115, bottom: 'mud', ground: 'out by the open water', ice: [5, 9], view: 0.38,
+      { id: 'open', litter: 'plain', name: 'Open lake', depth: 115, bottom: 'mud', ground: 'nine miles out from the canal', ice: [5, 9], view: 0.38,
         scene: { sea: [62, 78, 110], ridge: 2.2, folk: [0.1, 3, 40, 0] } }
     ]
   },
   rice: {
     water: { color: '#80713f', see: 7 },
     name: 'Rice Lake', open: 0.75, at: [-92.17, 47.01], label: 'left', dow: '69037100', grow: DULUTH_ICE,
-    about: 'Wild Rice Lake Reservoir, north of Duluth. Weeds, stumps, and no deep water at all.',
+    about: 'Wild Rice Lake Reservoir, north of Duluth. Weeds, dead trees, and no deep water at all.',
     note: ['Walleye here follow the statewide rule, not Fish Lake’s 13 to 17 inch rule.', 'This lake has a real notice about PFOS, a chemical, in its fish. If you fish it for real, check Minnesota’s current advice on eating them.'],
     // Sizes and numbers follow the 2019 and 2024 state surveys. Walleye here hatch in the lake, and there are many.
     fish: {
@@ -109,18 +109,18 @@ export const LAKES = {
       bass: { water: [4, 12], rate: 0.4, size: { max: 19 } }, pumpkinseed: { rate: 0.6 }, rockbass: { rate: 0.6 }
     },
     house: { style: 'plywood', is: 'a homemade plywood shack' }, hear: { reeds: 1, sled: 0.4 },
-    look: { shore: 'bog', ridge: 0, road: false, houses: 'marsh', bare: 0, rice: true },
+    look: { shore: 'bog', ridge: 0, road: false, houses: 'marsh', bare: 0 },
     spots: [
-      { id: 'ricebed', name: 'Rice bed', depth: 4, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [15, 21], view: 0.2,
-        scene: { rice: [5.5, 0], banks: [[-24, 100, 130, 15, 51]], folk: [0.1, 3.4, 60, 0] } },
-      { id: 'cabbage', name: 'Weed line', depth: 5, bottom: 'weeds', ground: 'along the last green weeds', ice: [15, 21], view: 1.4,
-        scene: { rice: false, reeds: [-58, 24], off: [30, 0.45], folk: [1, 1, 80, 0] } },
-      { id: 'flat', name: 'Sand flat', depth: 6, bottom: 'sand', ground: 'on a wide sand flat', ice: [15, 21], view: 2.7,
-        scene: { rice: false, off: [180, 0.2], rise: 0.75, marks: [['landing', 32, 150]], folk: [1, 1, 0, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 6, bottom: 'reef', ground: 'over old drowned stumps', ice: [15, 21], view: -2.2,
-        scene: { rice: false, stumps: true, banks: [[38, 96, 120, 16, 52]], marks: [['nest', -26, 84]], folk: [0.1, 2.4, -150, 0] } },
-      { id: 'channel', name: 'Old channel', depth: 7, bottom: 'mud', ground: 'in the old river channel', ice: [14, 20], view: -1.0,
-        scene: { rice: [8, 7], banks: [[-66, 88, 110, 15, 53], [66, 92, 110, 15, 54]], folk: [0.1, 2.6, 24, 0] } }
+      { id: 'ricebed', name: 'West weeds', depth: 4, bottom: 'weeds', ground: 'over weeds, near the wild rice and cattails on shore', ice: [15, 21], view: 0.35,
+        scene: { reeds: [11, 60], folk: [0.1, 3.4, 60, 0] } },
+      { id: 'stumps', litter: 'trees', name: 'Dead trees', depth: 4, bottom: 'reef', ground: 'among the dead trees at the south end', ice: [15, 21], view: 4.19,
+        scene: { trees: [0, 34], folk: [0.1, 2.4, -150, 0] } },
+      { id: 'cabbage', name: 'East weeds', depth: 5, bottom: 'weeds', ground: 'over weeds by the east shore', ice: [15, 21], view: 1.05,
+        scene: { folk: [1, 1, 80, 0] } },
+      { id: 'flat', name: 'North weeds', depth: 6, bottom: 'weeds', ground: 'over weeds at the north end', ice: [15, 21], view: 5.06,
+        scene: { folk: [1, 1, 0, 0] } },
+      { id: 'channel', name: 'Deepest water', depth: 7, bottom: 'weeds', ground: 'over weeds in the deepest part of the lake', ice: [14, 20], view: 0.52,
+        scene: { folk: [0.1, 2.6, 24, 0] } }
     ]
   },
   minnetonka: {
@@ -138,18 +138,18 @@ export const LAKES = {
       pumpkinseed: { water: [3, 15], rate: 0.25 }, rockbass: { water: [6, 30], rate: 0.18 }, smallmouth: { size: { max: 18 } }, muskie: { size: { max: 50 } }, bowfin: {}, carp: {}, bullhead: {}
     },
     house: { style: 'lodge', is: 'nicer than most apartments' },
-    look: { shore: 'homes', ridge: 0, road: true, houses: 'town', bare: 0 },
+    look: { shore: 'homes', ridge: 0, road: true, houses: 'town', bare: 0, sights: [['bridge', 541, 238], ['marina', 366, 409], ['steamer', 373.8, 409.4], ['tower', 386, 428], ['depot', 514, 188]] },
     spots: [
-      { id: 'grays', name: 'Grays Bay', depth: 8, bottom: 'weeds', ground: 'over green weeds in Grays Bay', ice: [15, 22], view: 0,
-        scene: { off: [0, 0.3], marks: [['bridge', 4, 104]], banks: [[-62, 100, 104, 23, 61, { homes: 4 }], [68, 104, 104, 23, 62, { homes: 4 }]], road: false, folk: [0.45, 1, 0, 0] } },
-      { id: 'excelsior', name: 'Excelsior Bay', depth: 14, bottom: 'weeds', ground: 'on the weed edge in Excelsior Bay', ice: [14, 21], view: 1.3,
-        scene: { off: [20, 0.35], marks: [['marina', 24, 112], ['steamer', -20, 96, 14], ['tower', -4, 236]], road: false, folk: [0.6, 1, -60, 1] } },
-      { id: 'albans', name: 'St. Albans', depth: 21, bottom: 'sand', ground: 'on a sand break in St. Albans Bay', ice: [13, 20], view: 2.5,
-        scene: { banks: [[-48, 92, 120, 25, 63, { homes: 4, rise: 0.22 }], [52, 96, 120, 25, 64, { homes: 4, rise: 0.22 }]], road: false, folk: [0.3, 1.1, 0, 0] } },
-      { id: 'wayzata', name: 'Wayzata Bay', depth: 29, bottom: 'reef', ground: 'off a rock point in Wayzata Bay', ice: [12, 18], view: -2.2,
-        scene: { off: [0, 0.36], marks: [['depot', 6, 122], ['tower', -38, 262]], rocks: [-46, 36], folk: [0.5, 1.2, 60, 0] } },
-      { id: 'crystal', name: 'Crystal Bay', depth: 38, bottom: 'mud', ground: 'over the basin in Crystal Bay', ice: [10, 16], view: -1.0,
-        scene: { rise: 0.72, folk: [1, 1, 0, 0] } }
+      { id: 'grays', name: 'Grays Bay', depth: 8, bottom: 'weeds', ground: 'over green weeds in Grays Bay', ice: [15, 22], view: 4.57,
+        scene: { road: false, folk: [0.45, 1, 0, 0] } },
+      { id: 'excelsior', litter: 'plain', name: 'Excelsior Bay', depth: 14, bottom: 'weeds', ground: 'in Excelsior Bay', ice: [14, 21], view: 3.58,
+        scene: { road: false, folk: [0.6, 1, -60, 1] } },
+      { id: 'albans', litter: 'plain', name: 'St. Albans Bay', depth: 21, bottom: 'sand', ground: 'in St. Albans Bay', ice: [13, 20], view: 2.62,
+        scene: { road: false, folk: [0.3, 1.1, 0, 0] } },
+      { id: 'wayzata', litter: 'plain', name: 'Wayzata Bay', depth: 29, bottom: 'reef', ground: 'in Wayzata Bay', ice: [12, 18], view: 0.35,
+        scene: { folk: [0.5, 1.2, 60, 0] } },
+      { id: 'crystal', litter: 'plain', name: 'Crystal Bay', depth: 38, bottom: 'mud', ground: 'in Crystal Bay', ice: [10, 16], view: 4.36,
+        scene: { folk: [1, 1, 0, 0] } }
     ]
   },
   leech: {
@@ -162,18 +162,18 @@ export const LAKES = {
       eelpout: { rate: 0.7, water: [22, 130] }, whitefish: { water: [30, 130], rate: 0.4 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { rate: 0.25 }, bowfin: { rate: 0.4 }, bullhead: {}
     },
     house: { style: 'family', is: 'Grandpa\'s, from 1961' },
-    look: { shore: 'points', ridge: 0.8, road: true, houses: 'some', bare: 0.35, reeds: true, islands: [[-70, 190, 80, 24, 21, 0.86, 0.06], [62, 210, 70, 23, 22, 0.86, 0.06]] },
+    look: { shore: 'points', ridge: 0.8, road: true, houses: 'some', bare: 0.35, sights: [['marina', 126, 449]] },
     spots: [
-      { id: 'boy', name: 'Boy Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in sheltered Boy Bay', ice: [22, 30], view: 2.8, loons: true, open: 0.55,
-        scene: { reeds: [38, 26], islands: [], off: [-30, 0.3], banks: [[-24, 94, 150, 24, 71, { homes: 2 }]], ridge: 0, road: false, folk: [0.4, 1.1, 90, 0] } },
-      { id: 'goose', name: 'Goose Island', depth: 15, bottom: 'reef', ground: 'on a rock point by Goose Island', ice: [18, 26], view: 0.95, loons: true, open: 0.8,
-        scene: { reeds: false, islands: [], banks: [[-14, 88, 110, 26, 72, { rise: 0.18 }]], rocks: [18, 34], marks: [['nest', 30, 90], ['marker', 44, 60]], ridge: 0, folk: [0.35, 1.3, 120, 1] } },
-      { id: 'edge', name: 'Sand edge', depth: 21, bottom: 'sand', ground: 'where sand meets rock on the main lake', ice: [16, 24], view: -0.9,
-        scene: { reeds: false, islands: [[-70, 240, 80, 24, 21, 0.86, 0.06]], rise: 0.55, ridge: 1.1, bare: 0.5, folk: [0.5, 1.5, 0, 0] } },
-      { id: 'hump', name: 'Walker hump', depth: 27, bottom: 'reef', ground: 'on top of a hump in Walker Bay', ice: [14, 22], view: -2.0,
-        scene: { reeds: false, islands: [], off: [10, 0.25], marks: [['tower', 16, 246], ['marina', -34, 150]], ridge: 0, folk: [0.8, 1, 60, 0] } },
-      { id: 'walker', name: 'Walker Bay', depth: 48, bottom: 'mud', ground: 'over deep mud in Walker Bay', ice: [12, 19], view: 1.55,
-        scene: { reeds: false, islands: [], off: [-10, 0.3], rise: 1.15, ridge: 0.8, folk: [1, 1, 0, 0] } }
+      { id: 'boy', name: 'Boy Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in sheltered Boy Bay', ice: [22, 30], view: 2.79, loons: true, open: 0.55,
+        scene: { ridge: 0, road: false, folk: [0.4, 1.1, 90, 0] } },
+      { id: 'goose', name: 'Goose Island', depth: 15, bottom: 'sand', ground: 'over sand, east of Goose Island', ice: [18, 26], view: 4.80, loons: true, open: 0.8,
+        scene: { ridge: 0, folk: [0.35, 1.3, 120, 1] } },
+      { id: 'edge', litter: 'gravel', name: 'Gravel patch', depth: 21, bottom: 'sand', ground: 'on a strip of gravel in the sand of the main lake', ice: [16, 24], view: 2.88,
+        scene: { ridge: 1.1, bare: 0.5, folk: [0.5, 1.5, 0, 0] } },
+      { id: 'hump', litter: 'plain', name: 'The hump', depth: 27, bottom: 'reef', ground: 'on top of a hump in Walker Bay', ice: [14, 22], view: 3.40,
+        scene: { ridge: 0, folk: [0.8, 1, 60, 0] } },
+      { id: 'walker', litter: 'plain', name: 'Walker Bay', depth: 48, bottom: 'mud', ground: 'over deep water in Walker Bay', ice: [12, 19], view: 3.49,
+        scene: { ridge: 0.8, folk: [1, 1, 0, 0] } }
     ]
   },
   red: {
@@ -192,16 +192,16 @@ export const LAKES = {
     house: { style: 'wheelhouse', is: 'a wheelhouse with bunks' },
     look: { shore: 'flats', ridge: 0, road: true, houses: 'wheels', bare: 0.15 },
     spots: [
-      { id: 'reeds', name: 'Old reeds', depth: 5, bottom: 'weeds', ground: 'beside a dead reed bed', ice: [26, 34], view: 2.4,
-        scene: { reeds: [16, 22], road: false, folk: [0.3, 1.2, 120, 0] } },
-      { id: 'river', name: 'River mouth', depth: 7, bottom: 'sand', ground: 'on sand off the river mouth', ice: [22, 30], view: 1.2,
-        scene: { banks: [[-42, 105, 130, 14, 81, { tall: 0.75 }], [40, 120, 130, 14, 82, { tall: 0.75, homes: 1 }]], stumps: false, folk: [0.4, 1.2, 0, 1] } },
-      { id: 'first', name: 'First break', depth: 9, bottom: 'sand', ground: 'on the first drop from shore', ice: [22, 32], view: 0.1,
-        scene: { banks: [[0, 190, 260, 13, 83, { homes: 5 }]], marks: [['landing', -12, 128]], folk: [1, 1, 0, 0] } },
-      { id: 'rocks', name: 'Rock pile', depth: 11, bottom: 'reef', ground: 'on a lone pile of rock', ice: [20, 30], view: -1.2,
-        scene: { rocks: [-14, 37], marks: [['marker', -24, 42]], rise: 0.75, road: false, folk: [0.2, 1.9, 60, 0] } },
-      { id: 'flat', name: 'The big flat', depth: 15, bottom: 'mud', ground: 'on miles of flat mud', ice: [17, 27], view: -2.4,
-        scene: { rise: 0.55, ridge: 0.8, bare: 0.3, folk: [0.6, 1.6, 0, 1] } }
+      { id: 'reeds', litter: 'plain', name: 'Shotley Brook', depth: 5, bottom: 'weeds', ground: 'off the mouth of Shotley Brook', ice: [26, 34], view: 2.44,
+        scene: { road: false, folk: [0.3, 1.2, 120, 0] } },
+      { id: 'river', litter: 'plain', name: 'Tamarac River', depth: 7, bottom: 'sand', ground: 'off the mouth of the Tamarac River', ice: [22, 30], view: 1.40,
+        scene: { folk: [0.4, 1.2, 0, 1] } },
+      { id: 'first', litter: 'plain', name: 'Domaas Creek', depth: 9, bottom: 'sand', ground: 'off the mouth of Domaas Creek', ice: [22, 32], view: 1.48,
+        scene: { folk: [1, 1, 0, 0] } },
+      { id: 'rocks', litter: 'plain', name: '11 feet', depth: 11, bottom: 'reef', ground: 'where the map has no name', ice: [20, 30], view: 0.26,
+        scene: { road: false, folk: [0.2, 1.9, 60, 0] } },
+      { id: 'flat', litter: 'plain', name: 'The big flat', depth: 15, bottom: 'mud', ground: 'on miles of flat bottom', ice: [17, 27], view: 1.92,
+        scene: { ridge: 0.8, bare: 0.3, folk: [0.6, 1.6, 0, 1] } }
     ]
   },
   vermilion: {
@@ -216,18 +216,18 @@ export const LAKES = {
       bass: { rate: 0.2 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { water: [3, 11], rate: 0.25 }
     },
     house: { style: 'cabin', is: 'a little log cabin' },
-    look: { shore: 'shield', ridge: 0, road: false, houses: 'cabins', bare: 0.2, rocks: true, islands: [[-24, 95, 62, 25, 31, 0.8, 0.24], [21, 150, 84, 32, 32, 0.8, 0.22], [64, 105, 74, 27, 33, 0.8, 0.26], [-82, 130, 96, 31, 34, 0.8, 0.22], [118, 100, 66, 26, 35, 0.8, 0.25], [171, 125, 90, 31, 36, 0.8, 0.22], [-135, 92, 58, 24, 37, 0.8, 0.26]] },
+    look: { shore: 'shield', ridge: 0, road: false, houses: 'cabins', bare: 0.2 },
     spots: [
-      { id: 'pike', name: 'Pike Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in shallow Pike Bay', ice: [20, 28], view: 0.1, loons: true,
-        scene: { rocks: false, reeds: [-40, 24], islands: [[62, 190, 84, 26, 33, 0.8, 0.2]], banks: [[-8, 125, 190, 23, 91, { tall: 0.85 }]], folk: [0.6, 1.1, 80, 0] } },
-      { id: 'narrows', name: 'The narrows', depth: 15, bottom: 'sand', ground: 'on sand in a narrows between islands', ice: [12, 20], view: 1.5, loons: true,
-        scene: { islands: [[-48, 86, 96, 36, 31, 0.76, 0.32], [50, 88, 92, 34, 32, 0.76, 0.34], [4, 230, 70, 24, 33, 0.8, 0.24], [180, 110, 90, 30, 34, 0.8, 0.24]], rocks: [30, 40], folk: [0.3, 1.1, 0, 0] } },
-      { id: 'island', name: 'Island reef', depth: 24, bottom: 'reef', ground: 'on a granite reef off an island', ice: [16, 24], view: -0.75, loons: true,
-        scene: { islands: [[-16, 90, 84, 34, 35, 0.72, 0.36], [66, 210, 90, 28, 36, 0.8, 0.22], [-110, 160, 90, 30, 37, 0.8, 0.24]], rocks: [12, 32], marks: [['marker', 22, 44], ['nest', 42, 100]], folk: [0.35, 1.3, 70, 1] } },
-      { id: 'big', name: 'Big Bay', depth: 33, bottom: 'mud', ground: 'where rock turns to mud in Big Bay', ice: [14, 22], view: 2.65, loons: true,
-        scene: { rocks: false, rise: 0.62, islands: [[-52, 260, 80, 24, 38, 0.8, 0.22], [28, 280, 100, 26, 39, 0.8, 0.22]], bare: 0.35, folk: [1, 1, 0, 0] } },
-      { id: 'trench', name: 'The trench', depth: 47, bottom: 'mud', ground: 'in a deep cut between islands', ice: [12, 20], view: -2.1, loons: true,
-        scene: { islands: [[-36, 96, 110, 46, 40, 0.5, 0.56], [44, 104, 104, 42, 41, 0.52, 0.54], [130, 110, 90, 30, 42, 0.8, 0.26]], rocks: false, folk: [0.2, 1.4, 5, 0] } }
+      { id: 'pike', litter: 'plain', name: 'Pike Bay', depth: 8, bottom: 'weeds', ground: 'in shallow Pike Bay', ice: [20, 28], view: 0.17, loons: true,
+        scene: { folk: [0.6, 1.1, 80, 0] } },
+      { id: 'narrows', litter: 'plain', name: 'Oak Narrows', depth: 15, bottom: 'sand', ground: 'in Oak Narrows, between the islands', ice: [12, 20], view: 0.96, loons: true,
+        scene: { folk: [0.3, 1.1, 0, 0] } },
+      { id: 'island', name: 'Center Island', depth: 24, bottom: 'reef', ground: 'on a reef off Center Island', ice: [16, 24], view: 5.67, loons: true,
+        scene: { folk: [0.35, 1.3, 70, 1] } },
+      { id: 'big', litter: 'plain', name: 'Big Bay', depth: 33, bottom: 'mud', ground: 'in Big Bay', ice: [14, 22], view: 1.13, loons: true,
+        scene: { bare: 0.35, folk: [1, 1, 0, 0] } },
+      { id: 'trench', litter: 'plain', name: 'The trench', depth: 47, bottom: 'mud', ground: 'in a deep cut between Ely Island and J B Island', ice: [12, 20], view: 3.75, loons: true,
+        scene: { folk: [0.2, 1.4, 5, 0] } }
     ]
   },
   gull: {
@@ -241,18 +241,18 @@ export const LAKES = {
       rockbass: { water: [6, 26], rate: 0.35 }, pumpkinseed: { water: [3, 11], rate: 0.25 }, bullhead: {}
     },
     house: { style: 'hub', is: 'a pop-up hub tent' },
-    look: { shore: 'resorts', ridge: 0, road: true, houses: 'crowd', bare: 0 },
+    look: { shore: 'resorts', ridge: 0, road: true, houses: 'crowd', bare: 0, sights: [['bridge', 331, 50], ['marina', 312, 576]] },
     spots: [
-      { id: 'wilson', name: 'Wilson Bay', depth: 8, bottom: 'weeds', ground: 'over weed beds in Wilson Bay', ice: [16, 24], view: 1.3,
-        scene: { reeds: [44, 24], off: [-20, 0.3], banks: [[-20, 96, 150, 29, 101, { homes: 3 }]], road: false, folk: [0.35, 1.1, 0, 0] } },
-      { id: 'narrows', name: 'Gull Narrows', depth: 14, bottom: 'sand', ground: 'on sand near the Gull Narrows', ice: [10, 17], view: -0.9,
-        scene: { marks: [['bridge', -4, 108]], banks: [[-66, 94, 104, 28, 102, { homes: 2 }], [60, 98, 104, 28, 103, { homes: 2 }]], road: false, folk: [0.4, 1, 0, 1] } },
-      { id: 'steamboat', name: 'Steamboat Bay', depth: 21, bottom: 'reef', ground: 'off a rocky point in Steamboat Bay', ice: [14, 21], view: 0.1,
-        scene: { off: [24, 0.35], marks: [['marina', 26, 116]], banks: [[-40, 92, 96, 30, 104, { rise: 0.22 }]], rocks: [-22, 40], folk: [0.7, 1, 0, 0] } },
-      { id: 'hump', name: 'The hump', depth: 30, bottom: 'reef', ground: 'on a hump in the main lake', ice: [12, 19], view: 2.5,
-        scene: { rise: 0.7, folk: [0.55, 1.5, 60, 0] } },
-      { id: 'basin', name: 'The basin', depth: 38, bottom: 'mud', ground: 'over the main basin', ice: [11, 17], view: -2.2,
-        scene: { rise: 0.85, off: [180, 0.15], folk: [1, 1, 0, 1] } }
+      { id: 'wilson', name: 'Wilson Bay', depth: 8, bottom: 'weeds', ground: 'over weeds in Wilson Bay', ice: [16, 24], view: 4.97,
+        scene: { road: false, folk: [0.35, 1.1, 0, 0] } },
+      { id: 'narrows', litter: 'plain', name: 'Gull Narrows', depth: 14, bottom: 'sand', ground: 'near the Gull Narrows', ice: [10, 17], view: 3.58,
+        scene: { road: false, folk: [0.4, 1, 0, 1] } },
+      { id: 'steamboat', litter: 'plain', name: 'Steamboat Bay', depth: 21, bottom: 'reef', ground: 'in Steamboat Bay', ice: [14, 21], view: 1.75,
+        scene: { folk: [0.7, 1, 0, 0] } },
+      { id: 'hump', name: 'Rock Reef', depth: 30, bottom: 'reef', ground: 'on the edge of the rock reef around Rock Island', ice: [12, 19], view: 4.10,
+        scene: { folk: [0.55, 1.5, 60, 0] } },
+      { id: 'basin', litter: 'plain', name: 'Sandy Point', depth: 38, bottom: 'mud', ground: 'off Sandy Point, where the bottom drops', ice: [11, 17], view: 5.65,
+        scene: { folk: [1, 1, 0, 1] } }
     ]
   },
   fish: {
@@ -269,20 +269,20 @@ export const LAKES = {
       pumpkinseed: { water: [3, 12], rate: 0.6 }, rockbass: { water: [5, 22], rate: 0.3 }
     },
     house: { style: 'darkhouse', is: 'a dark house, rented from the resort', rental: true }, hear: { augers: 1, sled: 1.6 },
-    look: { shore: 'flooded', ridge: 0, road: true, houses: 'reservoir', bare: 0, stumps: true, islands: [[-58, 170, 60, 17, 24, 0.84, 0.03], [74, 210, 90, 18, 25, 0.84, 0.03]] },
+    look: { shore: 'flooded', ridge: 0, road: true, houses: 'reservoir', bare: 0 },
     spots: [
-      { id: 'bay', name: 'Back bay', depth: 5, bottom: 'weeds', ground: 'over weeds in a quiet back bay', ice: [14, 20], view: 2.6, open: 0.6,
-        scene: { stumps: false, reeds: [30, 22], islands: [], off: [-20, 0.35], banks: [[-26, 90, 130, 20, 111], [74, 104, 110, 19, 112]], road: false, folk: [0.3, 1.2, 120, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump flat', depth: 9, bottom: 'reef', ground: 'over stumps from before the dam', ice: [14, 20], view: 1.3,
-        scene: { islands: [[-58, 170, 60, 17, 24, 0.84, 0.03]], marks: [['nest', 24, 82]], road: false, folk: [0.3, 1.4, -70, 0] } },
-      { id: 'point', name: 'Island point', depth: 14, bottom: 'sand', ground: 'off the point of an island', ice: [13, 19], view: 0,
-        scene: { stumps: false, islands: [], banks: [[-22, 90, 96, 21, 113, { rise: 0.16 }]], folk: [1, 1, 0, 0] } },
-      { id: 'hump', name: 'Rock hump', depth: 20, bottom: 'reef', ground: 'on top of a rock hump', ice: [13, 18], view: -1.2,
-        scene: { stumps: false, rocks: [-14, 34], marks: [['marker', -24, 42]], rise: 0.8, folk: [0.35, 1.4, 0, 1] } },
-      { id: 'river', name: 'Old river', depth: 27, bottom: 'mud', ground: 'in the old river bed', ice: [11, 16], view: -2.3,
-        scene: { islands: [], banks: [[-58, 92, 110, 20, 114], [58, 92, 110, 20, 115]], folk: [0.3, 1.3, 10, 0], road: false } },
-      { id: 'dam', name: 'Dam hole', depth: 35, bottom: 'mud', ground: 'in the deep hole above the dam', ice: [9, 15], view: 0.7,
-        scene: { stumps: false, islands: [], off: [0, 0.3], marks: [['dam', 0, 108]], banks: [[-62, 112, 92, 20, 116], [64, 112, 92, 20, 117]], road: false, folk: [1, 1, 60, 0] } }
+      { id: 'stumps', litter: 'wood', name: 'Stumps', depth: 5, bottom: 'reef', ground: 'among old stumps in East Bay', ice: [14, 20], view: 0.55,
+        scene: { stumps: true, road: false, folk: [0.3, 1.4, -70, 0] } },
+      { id: 'bay', name: 'Weeds', depth: 5, bottom: 'weeds', ground: 'by the weeds in a quiet back bay', ice: [14, 20], view: 5.59, open: 0.6,
+        scene: { reeds: [3, 60], road: false, folk: [0.3, 1.2, 120, 0] } },
+      { id: 'point', litter: 'plain', name: 'The islands', depth: 14, bottom: 'sand', ground: 'among the islands in the main lake', ice: [13, 19], view: 0.96,
+        scene: { folk: [1, 1, 0, 0] } },
+      { id: 'hump', litter: 'plain', name: '20 feet', depth: 20, bottom: 'reef', ground: 'where the map has no name', ice: [13, 18], view: 4.97,
+        scene: { folk: [0.35, 1.4, 0, 1] } },
+      { id: 'river', litter: 'plain', name: 'The trench', depth: 27, bottom: 'mud', ground: 'in the deep trench along the north shore', ice: [11, 16], view: 6.02,
+        scene: { folk: [0.3, 1.3, 10, 0], road: false } },
+      { id: 'dam', litter: 'plain', name: 'Deepest hole', depth: 35, bottom: 'mud', ground: 'in the deepest hole in the lake', ice: [9, 15], view: 4.80,
+        scene: { road: false, folk: [1, 1, 60, 0] } }
     ]
   },
   pike: {
@@ -300,16 +300,16 @@ export const LAKES = {
     house: { style: 'homemade', is: 'a homemade portable you dragged out' }, hear: { augers: 0.35, sled: 0.4 },
     look: { shore: 'ring', ridge: 0, road: false, houses: 'quiet', bare: 0.35 },
     spots: [
-      { id: 'weeds', name: 'Weed bay', depth: 9, bottom: 'weeds', ground: 'over the last green weeds', ice: [13, 19], view: 2.4,
-        scene: { reeds: [-34, 23], off: [24, 0.35], folk: [1, 1, 60, 0] } },
-      { id: 'point', name: 'Weed point', depth: 17, bottom: 'reef', ground: 'on a point past the weed edge', ice: [13, 18], view: 1.2,
-        scene: { banks: [[-22, 88, 92, 24, 121, { rise: 0.2, homes: 1 }]], rocks: [8, 42], folk: [1, 1, 80, 1] } },
-      { id: 'drop', name: 'The drop', depth: 26, bottom: 'sand', ground: 'where the lake starts to fall away', ice: [12, 17], view: 0,
-        scene: { marks: [['landing', 18, 118]], folk: [1, 1, 0, 0] } },
-      { id: 'shelf', name: 'Mud shelf', depth: 38, bottom: 'mud', ground: 'on a mud shelf halfway down', ice: [12, 17], view: -1.2,
-        scene: { off: [0, 0.4], rise: 1.1, bare: 0.5, folk: [0.6, 1.2, 0, 1] } },
-      { id: 'basin', name: 'Deep basin', depth: 60, bottom: 'mud', ground: 'over the deepest part of the lake', ice: [10, 15], view: -2.4,
-        scene: { rise: 0.72, bare: 0.6, ridge: 0.6, folk: [0.3, 2, 30, 0] } }
+      { id: 'weeds', litter: 'plain', name: 'North bay', depth: 9, bottom: 'weeds', ground: 'in the bay at the northeast end', ice: [13, 19], view: 5.67,
+        scene: { folk: [1, 1, 60, 0] } },
+      { id: 'point', litter: 'plain', name: 'Ne-i-ash-i Point', depth: 17, bottom: 'reef', ground: 'off the end of Ne-i-ash-i Point', ice: [13, 18], view: 1.92,
+        scene: { folk: [1, 1, 80, 1] } },
+      { id: 'drop', litter: 'plain', name: 'East basin', depth: 26, bottom: 'sand', ground: 'where the east basin starts to drop', ice: [12, 17], view: 2.01,
+        scene: { folk: [1, 1, 0, 0] } },
+      { id: 'shelf', litter: 'plain', name: 'West end', depth: 38, bottom: 'mud', ground: 'toward the west end of the deep basin', ice: [12, 17], view: 0.35,
+        scene: { bare: 0.5, folk: [0.6, 1.2, 0, 1] } },
+      { id: 'basin', litter: 'plain', name: 'Deepest hole', depth: 60, bottom: 'mud', ground: 'over the deepest part of the lake', ice: [10, 15], view: 5.93,
+        scene: { bare: 0.6, ridge: 0.6, folk: [0.3, 2, 30, 0] } }
     ]
   },
   millelacs: {
@@ -323,20 +323,20 @@ export const LAKES = {
       muskie: { rate: 0.5 }, crappie: { water: [6, 16], habitat: { weeds: 1.4 }, rate: 0.12 }, rockbass: { rate: 0.6 }, bluegill: { rate: 0.12 }, bass: { rate: 0.2 }, pumpkinseed: { rate: 0.06 }
     },
     house: { style: 'suite', is: 'a big resort rental with nine holes', rental: true },
-    look: { shore: 'basin', ridge: 0, road: true, houses: 'city', city: [[-20, 46, 180], [80, 60, 100], [180, 55, 100]], bare: 0.08 },
+    look: { shore: 'basin', ridge: 0, road: true, houses: 'city', city: [[-20, 46, 180], [80, 60, 100], [180, 55, 100]], bare: 0.08, sights: [['bigfish', 31.9, 199.6]] },
     spots: [
-      { id: 'wahkon', name: 'Wahkon Bay', depth: 10, bottom: 'weeds', ground: 'on the edge of the weeds', ice: [18, 28], view: 2.6, open: 0.9,
-        scene: { reeds: [58, 30], banks: [[-34, 120, 190, 21, 131, { homes: 5 }], [66, 170, 190, 20, 132, { homes: 3 }]], city: [[20, 62, 90], [150, 70, 80]], road: false, folk: [0.5, 1.2, 40, 1] } },
-      { id: 'garrison', name: 'Garrison rocks', depth: 15, bottom: 'reef', ground: 'on a rock reef off Garrison', ice: [16, 26], view: 1.6,
-        scene: { rocks: [24, 40], banks: [[-12, 96, 190, 20, 133, { homes: 4 }]], marks: [['bigfish', -7, 66, 10]], city: [[80, 60, 110], [-120, 70, 80]], road: false, folk: [0.4, 1.3, 90, 0] } },
-      { id: 'main', name: 'Main street', depth: 20, bottom: 'sand', ground: 'on sand, right off the main road', ice: [18, 28], view: 0,
+      { id: 'wahkon', name: 'Wahkon Bay', depth: 10, bottom: 'weeds', ground: 'on the edge of the weeds in Wahkon Bay', ice: [18, 28], view: 2.01, open: 0.9,
+        scene: { city: [[20, 62, 90], [150, 70, 80]], road: false, folk: [0.5, 1.2, 40, 1] } },
+      { id: 'garrison', name: 'Pike Point', depth: 15, bottom: 'reef', ground: 'over boulders off Pike Point, south of Garrison', ice: [16, 26], view: 5.32,
+        scene: { city: [[115, 60, 110], [-120, 70, 80]], road: false, folk: [0.4, 1.3, 90, 0] } },
+      { id: 'gravel', name: 'Three Mile Reef', depth: 18, bottom: 'reef', ground: 'on a rock reef out from Hunters Point', ice: [17, 27], view: 1.66,
+        scene: { city: [[-50, 60, 140], [62, 56, 120], [170, 90, 80]], folk: [0.6, 1.2, 0, 1], roadAt: 14 } },
+      { id: 'main', name: 'Wigwam Bay', depth: 20, bottom: 'sand', ground: 'on sand in Wigwam Bay, right off the main road', ice: [18, 28], view: 4.19,
         scene: { city: [[-6, 42, 230], [92, 50, 130], [180, 55, 120]] } },
-      { id: 'gravel', name: 'Gravel bar', depth: 24, bottom: 'reef', ground: 'on a hump of gravel', ice: [16, 26], view: -1.1,
-        scene: { city: [[-50, 60, 140], [62, 56, 120], [170, 90, 80]], marks: [['marker', 12, 58]], folk: [0.6, 1.2, 0, 1], roadAt: 14 } },
-      { id: 'flat', name: 'Mud flat', depth: 28, bottom: 'mud', ground: 'on top of a big mud flat', ice: [15, 25], view: -2.2,
-        scene: { city: [[-30, 84, 170], [100, 110, 90]], rise: 0.8, ridge: 0.8, folk: [0.55, 1.5, 0, 0] } },
-      { id: 'hole', name: 'Off the flat', depth: 38, bottom: 'mud', ground: 'in the deep, where the mud flat drops off', ice: [14, 24], view: 3.0,
-        scene: { city: [[34, 150, 170], [-130, 170, 100]], rise: 0.6, ridge: 1.1, road: false, folk: [0.2, 1.9, 0, 1] } }
+      { id: 'flat', name: 'Mud flat', depth: 28, bottom: 'mud', ground: 'on the edge of a big mud flat', ice: [15, 25], view: 6.02,
+        scene: { city: [[-30, 84, 170], [100, 110, 90]], ridge: 0.8, folk: [0.55, 1.5, 0, 0] } },
+      { id: 'hole', name: 'Off the flats', depth: 38, bottom: 'mud', ground: 'over deep muck, south of the mud flats', ice: [14, 24], view: 1.31,
+        scene: { city: [[34, 150, 170], [-130, 170, 100]], ridge: 1.1, road: false, folk: [0.2, 1.9, 0, 1] } }
     ]
   },
   winnie: {
@@ -352,18 +352,18 @@ export const LAKES = {
     house: { style: 'dayshack', is: 'a plain rented day shack, already warm', rental: true },
     look: { shore: 'forest', ridge: 0, road: true, houses: 'lone', bare: 0.3 },
     spots: [
-      { id: 'mallard', name: 'Mallard Point', depth: 12, bottom: 'weeds', ground: 'on the outside edge of the weeds', ice: [18, 24], view: 2.2, loons: true,
-        scene: { banks: [[-32, 96, 170, 24, 141, { sand: 1, rise: 0.16 }]], reeds: [50, 32], road: false, folk: [1, 1, 60, 0] } },
-      { id: 'ravens', name: 'Ravens Point', depth: 16, bottom: 'sand', ground: 'on sand and gravel', ice: [17, 23], view: 0.9, loons: true,
-        scene: { banks: [[42, 110, 190, 25, 142, { sand: 1, rise: 0.18 }]], marks: [['nest', 16, 104]], folk: [1, 1, 0, 0] } },
-      { id: 'timber', litter: 'wood', name: 'Old timber', depth: 19, bottom: 'mud', ground: 'by timber on the bottom', ice: [16, 22], view: -0.6, loons: true,
-        scene: { banks: [[8, 150, 210, 21, 143, { sand: 1, rise: 0.12 }]], stumps: true, road: false, folk: [1, 1.4, -50, 0] } },
-      { id: 'moses', name: 'Moses Bar', depth: 22, bottom: 'sand', ground: 'on the edge of a long bar', ice: [15, 21], view: -1.7, loons: true,
-        scene: { rise: 0.85, ridge: 0.7, folk: [1, 1.2, 0, 1] } },
-      { id: 'center', name: 'Center Bar', depth: 26, bottom: 'reef', ground: 'on the hard edge of Center Bar', ice: [15, 21], view: -2.6, loons: true,
-        scene: { rise: 0.6, ridge: 1, ridgeAt: 24, bare: 0.45, road: false, folk: [1, 2.2, 150, 0] } },
-      { id: 'hole', name: 'The deep hole', depth: 48, bottom: 'mud', ground: 'in the deepest water you can reach', ice: [14, 20], view: 3.1, loons: true,
-        scene: { off: [20, 0.3], bare: 0.4, road: false, folk: [1, 1.6, 40, 1] } }
+      { id: 'mallard', litter: 'plain', name: 'Third River', depth: 12, bottom: 'weeds', ground: 'beside the bar off the Third River', ice: [18, 24], view: 4.71, loons: true,
+        scene: { road: false, folk: [1, 1, 60, 0] } },
+      { id: 'ravens', litter: 'plain', name: 'Ravens Point', depth: 16, bottom: 'sand', ground: 'off Ravens Point', ice: [17, 23], view: 5.41, loons: true,
+        scene: { folk: [1, 1, 0, 0] } },
+      { id: 'timber', litter: 'plain', name: 'Tamarack Point', depth: 19, bottom: 'mud', ground: 'off Tamarack Point', ice: [16, 22], view: 4.15, loons: true,
+        scene: { road: false, folk: [1, 1.4, -50, 0] } },
+      { id: 'moses', litter: 'plain', name: 'Moses Bar', depth: 22, bottom: 'sand', ground: 'on the south edge of Moses Bar', ice: [15, 21], view: 0.09, loons: true,
+        scene: { ridge: 0.7, folk: [1, 1.2, 0, 1] } },
+      { id: 'center', litter: 'plain', name: 'Middle bar', depth: 26, bottom: 'reef', ground: 'on the edge of the big bar in the middle of the lake', ice: [15, 21], view: 1.57, loons: true,
+        scene: { ridge: 1, ridgeAt: 24, bare: 0.45, road: false, folk: [1, 2.2, 150, 0] } },
+      { id: 'hole', litter: 'plain', name: 'The deep hole', depth: 48, bottom: 'mud', ground: 'by the deepest hole on the state map', ice: [14, 20], view: 3.67, loons: true,
+        scene: { bare: 0.4, road: false, folk: [1, 1.6, 40, 1] } }
     ]
   }
 };

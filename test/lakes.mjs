@@ -40,3 +40,7 @@ for (const l of ['fish', 'rice', 'pike']) for (const [len, ok] of [[29.75, true]
 // Typical ice in inches from tools/ice.py: the least and most a hole should show, by month
 for (const [m, lo, hi] of [['dec', 6, 16], ['jan', 9, 21], ['feb', 12, 29], ['mar', 13, 32]]) for (const id of ['fish', 'rice', 'pike']) for (const s of lakeIn(id, m).spots) assert.ok(s.ice[0] >= lo && s.ice[1] <= hi, `${id} ${s.id} in ${m}: ${s.ice}`);
 console.log('the four Duluth waters match');
+for (const l of Object.values(LAKES)) for (const s of l.spots) {
+  assert.equal(l.spots.filter(o => o.name === s.name).length, 1, `${l.name}: one spot called ${s.name}`);
+  if (/^\d/.test(s.name)) { assert.equal(s.name, `${s.depth} feet`, `${l.name}: a spot with no name goes by its depth`); assert.equal(s.litter, 'plain', `${l.name}, ${s.name}: nothing guessed on the bottom`); }
+}

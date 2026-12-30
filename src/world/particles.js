@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { glowTexture } from './scenery.js';
+import { WIND_GLSL } from './atmo.js';
 
 // Snowfall lives on the GPU: a box of flakes that wraps around the camera.
 export function makeSnowfall(n = 3600) {
@@ -9,8 +10,8 @@ export function makeSnowfall(n = 3600) {
   const u = { uT: { value: 0 }, uCol: { value: new THREE.Color() }, uPx: { value: 1 }, uSize: { value: 1 }, uWind: { value: 0.5 }, uSlip: { value: 0 }, uMin: { value: new THREE.Vector3() }, uMax: { value: new THREE.Vector3(0, -1, 0) } };
   const m = new THREE.Points(g, new THREE.ShaderMaterial({
     uniforms: u, transparent: true, depthWrite: false,
-    vertexShader: `attribute float aS;uniform float uT,uPx,uSize,uWind,uSlip;uniform vec3 uMin,uMax;varying float vA;void main(){
-      vec3 b=vec3(16.,8.,16.);vec3 q=position*b;q.y-=uT*(.55+aS*.5);q.x-=(uT*uWind+uSlip)*(.7+aS*.6);q.x+=sin(uT*.9+aS*40.)*.25;q.z+=cos(uT*.7+aS*60.)*.25;
+    vertexShader: `attribute float aS;uniform float uT,uPx,uSize,uWind,uSlip;uniform vec3 uMin,uMax;varying float vA;${WIND_GLSL}void main(){
+      vec3 b=vec3(16.,8.,16.);vec3 q=position*b;q.y-=uT*(.55+aS*.5);q.xz+=(uT*uWind+uSlip)*(.7+aS*.6)*WIND;q.x+=sin(uT*.9+aS*40.)*.25;q.z+=cos(uT*.7+aS*60.)*.25;
       vec3 c=cameraPosition-b*.5;q=mod(q-c,b)+c;vec4 v=viewMatrix*vec4(q,1.);gl_Position=projectionMatrix*v;
       float d=-v.z;gl_PointSize=max(1.1,uPx*uSize*clamp((13.+aS*13.)/max(d,.3),1.6,20.));vA=smoothstep(.35,1.2,d)*smoothstep(8.5,6.5,d)*step(.03,q.y);if(all(greaterThan(q,uMin))&&all(lessThan(q,uMax)))vA=0.;}`,
     fragmentShader: `varying float vA;uniform vec3 uCol;void main(){float r=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(uCol,vA*smoothstep(1.,.15,r)*.85);if(gl_FragColor.a<.01)discard;\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}`
