@@ -252,7 +252,7 @@ export class World {
     this.brown.burst(at.x, at.y + 0.04, at.z, 130, 0.45, 0.5, 0.0085, 0.04, v);
   }
   // Build what stands around a spot: the lake's own look, with the spot's scene laid over it.
-  standAt(look, view = 0, inside = false) { this.scenery.stand(look, view, inside); this.view = view; this.blocks = null; this.ground.uBare.value = look.bare; if (this.T) { this.scenery.apply(this.T); this.lamps(); } this.dirty = true; }
+  standAt(look, view = 0, inside = false) { this.scenery.stand(look, view, inside); this.view = view; this.blocks = null; this.ground.uBare.value = look.bare; this.ground.uBlack.value = look.black ?? 0; if (this.T) { this.scenery.apply(this.T); this.lamps(); } this.dirty = true; }
   setSpot(spot) {
     if (this.spot !== spot) { this.spot = spot; this.standAt({ ...this.lake.look, ...spot.scene }, spot.view, !!spot.inside); } this.bearings = spot.sun ?? this.lake.look.sun; if (!this.T) return; const real = this.bearings?.[this.time], a = real === undefined ? rad(TIMES[this.time].sun.az) : rad(real) - spot.view;
     if (Math.abs(a - this.sunAt) > 1e-3) { this.setTime(this.time, this.T); this.dirty = true; }

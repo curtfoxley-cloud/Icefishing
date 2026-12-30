@@ -3,6 +3,7 @@ import { SPECIES, weightFor } from './data/species.js';
 import { LAKES } from './data/lakes.js';
 import { stars } from './progress.js';
 import { judge, placeOf, tally } from './data/limits.js';
+import { MONTHS, monthOf } from './data/months.js';
 import { clamp } from './sim/rng.js';
 
 // Keep or release. A pail of good eaters is supper, and supper pays on the next trip.
@@ -25,8 +26,8 @@ export function tidyKeep(s) {
 export const keptToday = s => s.keep.day.kept;
 // Sleep on it. The next morning every daily limit is whole again.
 export function newDay(s) { const D = s.keep.day; D.n++; D.kept = []; return D.n; }
-// What becomes of a fish caught here, given what you kept today
-export const decide = (s, lake, spot, f) => judge(placeOf(lake, spot), f, keptToday(s));
+// What becomes of a fish caught here, given the date and what you kept today
+export const decide = (s, lake, spot, f) => judge(placeOf(lake, spot), f, keptToday(s), MONTHS[monthOf(s)].when);
 // The first fish of a trip opens it. Later calls do nothing.
 export const setOut = (s, lake) => (s.keep.open ??= start(lake));
 // Into the pail and onto the day's record, if the rules let you. Nothing else fills the pail, so nothing

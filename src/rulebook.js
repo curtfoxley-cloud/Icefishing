@@ -4,6 +4,8 @@ import { keptToday, newDay } from './keep.js';
 import { closeDay, lakesOn, pageOf } from './log.js';
 import { save } from './save.js';
 import { btn, h, head, row } from './event/screens.js';
+import { MONTHS, monthOf } from './data/months.js';
+import { OPEN, midline } from './data/season.js';
 
 const $ = id => document.getElementById(id), fish = n => `${n} fish`;
 
@@ -15,10 +17,10 @@ export const Rulebook = {
     const onMap = this.sheet === 'map' && this.pin, id = onMap || this.lake.id; this.drawRules(id); this.open('rules', from); $('rules').querySelector('.main').focus({ preventScroll: true }); this.rulesMap = onMap ? { id, from: this.mapFrom } : null;
   },
   drawRules(id) {
-    const kept = keptToday(this.store), harbor = LAKES[id].spots.some(s => placeOf(id, s.id) === 'harbor'), main = sheet(id, kept), same = r => main.some(m => m.name === r.name && m.lines.join() === r.lines.join());
+    const kept = keptToday(this.store), { when } = MONTHS[monthOf(this.store)], harbor = LAKES[id].spots.some(s => placeOf(id, s.id) === 'harbor'), main = sheet(id, kept, when), same = r => main.some(m => m.name === r.name && m.lines.join() === r.lines.join());
     const table = rows => h('table', null, rows.map(r => h('tr', null, h('th', null, r.name, h('small', null, !r.had ? '' : r.had < r.n ? `${r.had} of ${r.n} kept` : 'Limit reached')), h('td', null, r.lines.join('. ')))));
-    $('rules').firstElementChild.replaceChildren(...[head(`Rules on ${LAKES[id].name}`, 'What you may keep in the game'), h('p', null, kept.length ? `You kept ${fish(kept.length)} today. Statewide limits count all of them, even after you sell or eat them.` : 'Statewide limits count the fish you keep on every lake, even after you sell or eat them.', ' You can always catch and release.'),
-      table(main), ...(harbor ? [h('h3', null, 'In the harbor'), table(sheet('harbor', kept).filter(r => !same(r)))] : []),
+    $('rules').firstElementChild.replaceChildren(...[head(`Rules on ${LAKES[id].name}`, `What you may keep in ${midline(monthOf(this.store))}`), h('p', null, kept.length ? `You kept ${fish(kept.length)} today. Statewide limits count all of them, even after you sell or eat them.` : 'Statewide limits count the fish you keep on every lake, even after you sell or eat them.', ' You can always catch and release.'),
+      table(main), ...(harbor ? [h('h3', null, 'In the harbor'), table(sheet('harbor', kept, when).filter(r => !same(r)))] : []),
       h('p.dim', null, `Limits start over when you sleep. ${this.state === 'menu' ? '' : 'You can do that from the main menu.'}`),
       h('p.dim', null, `Based on Minnesota’s winter rules, checked in ${CHECKED}. This is a game and not the whole law. Before you fish for real, read the DNR’s own rules.`),
       row(...(this.state === 'menu' && kept.length ? [btn('Sleep until morning', () => { this.close(); if (this.sheet) this.close(); this.sleep(); })] : []), btn('Done', () => this.close(), 'main'))].filter(Boolean));
@@ -36,6 +38,16 @@ export const Rulebook = {
     closeDay(this.store); const n = newDay(this.store); this.setTime('morning'); save(this.store); this.drawDay(); this.audio.thump(0.2);
     this.tell(`Good morning. It is day ${n}, and your limits start over.`); $('go').focus();
   },
+  // The month, on the main menu. A new month is a new day, so it asks first if you kept any fish today.
+  drawMonth() { const { label } = MONTHS[monthOf(this.store)]; $('month').firstElementChild.textContent = label; $('month').setAttribute('aria-label', `${label}. Change month`); },
+  nextMonth() {
+    const id = OPEN[(OPEN.indexOf(monthOf(this.store)) + 1) % OPEN.length], n = keptToday(this.store).length; if (!n) return this.turnMonth(id); this.rulesMap = null;
+    $('rules').firstElementChild.replaceChildren(head(`Go to ${midline(id)}?`), h('p', null, `You kept ${fish(n)} today. A new month starts a new day, with whole limits. This day stays in your log.`), row(btn('Stay here', () => this.close()), btn(MONTHS[id].label, () => { this.close(); this.turnMonth(id); }, 'main')));
+    this.open('rules', $('month')); $('rules').querySelector('.main').focus({ preventScroll: true });
+  },
+  turnMonth(id) { const s = this.store; if (keptToday(s).length || pageOf(s.log, { day: s.keep.day.n })) { closeDay(s); newDay(s); } s.month = id; this.showMonth(); this.drawDay(); },
+  // Build the lake again as it is in the month you are in
+  showMonth() { this.drawMonth(); this.setLake(this.lake.id); save(this.store); },
   // A few words over the main menu
   tell(words) { $('news').textContent = words; $('news').hidden = !words; clearTimeout(this.newsT); this.newsT = setTimeout(() => ($('news').hidden = true), 10000); }
 };
