@@ -150,8 +150,10 @@ export class World {
   }
   // An event: put up its site, or take it down and go back to `lake`. The Extravaganza's site is
   // built here. Other events bring their own, and the way they face.
-  openSite(lake, o, site, view = 0) { this.setLake(lake); this.standAt(lake.look, view); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; }
-  closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
+  openSite(lake, o, site, view = 0) { this.setLake(lake); this.standAt(lake.look, view); this.ground.setFlat(true); this.site = site ?? makeSite({ ...o, phone: this.phone }); this.scene.add(this.site.root); this.blocks = null; this.setMonth(this.month); }
+  closeSite() { if (!this.site) return; this.site.dispose(); this.site = null; this.setMonth(this.month); this.base.x = this.base.z = 0; this.ground.setFlat(false); this.sit(false); if (this.tote) this.tote.root.visible = false; }
+  // The time of the season, an id from data/months.js. An event keeps its own date.
+  setMonth(id) { this.month = id; this.scenery.festive(id === 'dec' && !this.site); this.dirty = true; }
   // Work from this hole. It moves to the origin, where the full hole is drawn.
   atHole(h, mine) { this.base.x = h.x; this.base.z = h.z - HOLE_Z; this.site.hideHoles(mine ? [h] : []); this.scenery.near.visible = mine; this.scenery.tracks.visible = false; this.sit(false); }
   // What the angler carries on foot: a pail with a fish in it, and the contest ticket.

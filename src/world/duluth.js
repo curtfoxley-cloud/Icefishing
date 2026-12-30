@@ -125,7 +125,7 @@ export function paintTown() {
 }
 
 // The Aerial Lift Bridge, seen square on from the lake. Units are metres, 12.4 pixels each.
-const SPAN_W = 164, SPAN_H = 80;
+const SPAN_W = 164, SPAN_H = 80, LAMPS = [-46, -33, -21, 5, 20, 34, 47];
 export function paintBridge() {
   const [cv, g] = canvas(2048, 1000), [lc, l] = canvas(1024, 500), P = 2048 / SPAN_W, X = x => 1024 + x * P, Y = y => 990 - y * P; l.scale(0.5, 0.5);
   const half = 58.8, low = 52.4;
@@ -153,11 +153,25 @@ export function paintBridge() {
   g.fillStyle = '#c3c9cc'; g.fillRect(X(-4.6), Y(13.6), 9.2 * P, 4.4 * P); g.fillStyle = '#2f3b47'; g.fillRect(X(-4.3), Y(12.9), 8.6 * P, 1.9 * P); g.fillStyle = '#c3c9cc'; for (let i = 1; i < 6; i++) g.fillRect(X(-4.3 + i * 1.43) - 1, Y(12.9), 2, 1.9 * P); g.fillStyle = '#eef2f5'; g.fillRect(X(-5), Y(14.3), 10 * P, 0.7 * P); g.fillStyle = '#b4bbc0'; g.fillRect(X(-1.5), Y(18), 3 * P, 3.8 * P); g.fillStyle = '#e9edf0'; g.beginPath(); g.moveTo(X(-1.9), Y(18)); g.quadraticCurveTo(X(0), Y(20.6), X(1.9), Y(18)); g.fill();
   // Concrete feet, and the road coming in on both sides
   for (const s of [-1, 1]) { g.fillStyle = '#aab2b8'; g.fillRect(X(s * (half + 8)) - 9.6 * P, Y(3.4), 19.2 * P, 5 * P); g.fillStyle = '#edf2f6'; g.fillRect(X(s * (half + 8)) - 9.6 * P, Y(3.7), 19.2 * P, 0.5 * P); g.fillStyle = '#8f989f'; g.fillRect(s > 0 ? X(half + 17) : 0, Y(5), X(-half - 17), 6 * P); }
-  // After dark the steel is lit from below, and beads of light follow the chords.
-  l.drawImage(cv, 0, 0); l.globalCompositeOperation = 'source-in'; const q = l.createLinearGradient(0, Y(70), 0, Y(0)); q.addColorStop(0, '#5c6680'); q.addColorStop(0.5, '#6d6a66'); q.addColorStop(1, '#7a6a52'); l.fillStyle = q; l.fillRect(0, 0, 2048, 1000); l.globalCompositeOperation = 'lighter';
-  const bulb = (x, y, r, c) => { const k = l.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r * P); k.addColorStop(0, c); k.addColorStop(0.3, c.replace(/[\d.]+\)$/, '.3)')); k.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); l.fillStyle = k; l.fillRect(X(x) - r * P, Y(y) - r * P, 2 * r * P, 2 * r * P); };
-  for (let i = 0; i <= 16; i++) { const t = i / 8 - 1; bulb(t * half, low + 10.4 + 7 * (1 - t * t), 1.5, 'rgba(255,226,178,1)'); if (i % 2) bulb(t * half, 6.4, 2.6, 'rgba(255,210,146,1)'); } for (const s of [-1, 1]) for (let y = 8; y < 58; y += 7) bulb(s * half, y, 1.4, 'rgba(255,226,178,1)'); for (let i = 0; i < 4; i++) bulb(-3 + i * 2, 12, 1.3, 'rgba(255,214,140,1)'); for (const s of [-1, 1]) bulb(s * half, 70, 3, 'rgba(255,58,40,1)');
+  // After dark floodlights turn all of the steel amber. The picture of the steel is dyed, so bars in
+  // front stay brighter than bars behind. The lamps at the feet are strongest, and concrete stays dark.
+  l.drawImage(cv, 0, 0); l.globalCompositeOperation = 'multiply'; const q = l.createLinearGradient(0, Y(72), 0, Y(0)); [[0, '#ee8526'], [0.35, '#f68d2a'], [0.8, '#ff9c34'], [0.94, '#ffa53c'], [0.955, '#4a3216'], [1, '#2a1c0e']].forEach(([a, c]) => q.addColorStop(a, c)); l.fillStyle = q; l.fillRect(0, 0, 2048, 1000);
+  l.globalCompositeOperation = 'destination-in'; l.drawImage(cv, 0, 0); l.globalCompositeOperation = 'lighter';
+  const bulb = (x, y, r, c) => { const k = l.createRadialGradient(X(x), Y(y), 0, X(x), Y(y), r * P); k.addColorStop(0, c); k.addColorStop(0.16, c); k.addColorStop(0.3, c.replace(/[\d.]+\)$/, '.34)')); k.addColorStop(1, c.replace(/[\d.]+\)$/, '0)')); l.fillStyle = k; l.fillRect(X(x) - r * P, Y(y) - r * P, 2 * r * P, 2 * r * P); };
+  for (const s of [-1, 1]) { const k = l.createRadialGradient(X(s * (half + 6)), Y(6), 0, X(s * (half + 6)), Y(6), 17 * P); k.addColorStop(0, 'rgba(255,150,50,.3)'); k.addColorStop(1, 'rgba(255,150,50,0)'); l.fillStyle = k; l.fillRect(X(s * (half + 6)) - 17 * P, Y(23), 34 * P, 34 * P); }          // light in the cold air around the feet
+  for (const x of LAMPS) bulb(x, 9.4, 3.4, 'rgba(255,214,140,1)');                                                                                          // street lamps on the road deck
+  for (let i = 0; i < 4; i++) bulb(-3 + i * 2, 12, 1.2, 'rgba(255,226,170,.8)'); bulb(0, 20.6, 1.6, 'rgba(255,70,44,1)');                                   // the operator is in
+  bulb(-half - 8, 5, 2.6, 'rgba(70,255,150,1)'); bulb(half + 5, 5, 4.4, 'rgba(255,240,206,1)'); bulb(half + 10, 4.4, 5, 'rgba(255,222,160,1)'); for (const s of [-1, 1]) bulb(s * half, 70, 2.4, 'rgba(255,58,40,1)');
   return [cv, lc];
+}
+
+// What the lit bridge lays on the ice: a wide amber glow, with a long streak under each tower and lamp.
+// It runs from the bridge, at the top of the picture, toward the angler.
+function paintIceGlow() {
+  const [cv, g] = canvas(512, 256), rng = makeRng(1930), X = x => 256 + x * 2.6, streak = (x, w, len, c, a) => { g.save(); g.translate(X(x), 0); g.scale(w * 2.6, len * 256); const q = g.createRadialGradient(0, 0, 0, 0, 0, 1); q.addColorStop(0, `rgba(${c},${a})`); q.addColorStop(0.5, `rgba(${c},${a * 0.42})`); q.addColorStop(1, `rgba(${c},0)`); g.fillStyle = q; g.fillRect(-1, 0, 2, 1); g.restore(); };
+  g.globalCompositeOperation = 'lighter'; streak(0, 95, 1, '255,104,16', 0.5); for (const s of [-1, 1]) { streak(s * 64, 24, 1, '255,108,20', 0.8); streak(s * 60, 7, 1, '255,136,40', 0.55); } for (const x of LAMPS) streak(x, 3.4, 0.9, '255,150,56', 0.6); streak(64, 5, 0.9, '255,190,110', 0.5); streak(-67, 3, 0.5, '70,255,150', 0.4);
+  g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 150; i++) { const y = rng.next() ** 0.8 * 256; g.fillStyle = `rgba(0,0,0,${rng.range(0.06, 0.32).toFixed(2)})`; g.fillRect(rng.range(-60, 460), y, rng.range(40, 190), 1 + y * 0.018); }          // drifts and cracks break it up
+  return cv;
 }
 
 // Everything that stands in front of the hill. `o` carries the scene's own helpers.
@@ -165,7 +179,11 @@ export function buildDuluth({ group, tex, backdropMat, lights, atmo, addGlow }) 
   const arc = () => { const geo = new THREE.CylinderGeometry(R, R, TALL, 72, 1, true, Math.PI - TO, TO - FROM), uv = geo.attributes.uv; for (let i = 0; i < uv.count; i++) uv.setX(i, 1 - uv.getX(i)); return geo; };
   { const [cv, lc] = paintTown(), geo = arc(), m = new THREE.Mesh(geo, backdropMat(tex(cv), 1, 0.2)); m.position.y = TALL / 2 - 1.5; m.renderOrder = -8.9; group.add(m); lights(geo, lc, m); }
   const canal = new THREE.Group(); canal.rotation.y = -CANAL; group.add(canal); canal.updateMatrixWorld();
-  { const D = 400, [cv, lc] = paintBridge(), geo = new THREE.PlaneGeometry(SPAN_W, SPAN_H), m = new THREE.Mesh(geo, backdropMat(tex(cv), 1, 0.3)); m.position.set(Math.sin(CANAL) * D, SPAN_H / 2 - 1.2, -Math.cos(CANAL) * D); m.rotation.y = -CANAL; m.renderOrder = -8; group.add(m); lights(geo, lc, m); }
+  { const D = 400, [cv, lc] = paintBridge(), geo = new THREE.PlaneGeometry(SPAN_W, SPAN_H), m = new THREE.Mesh(geo, backdropMat(tex(cv), 1, 0.3)); m.position.set(Math.sin(CANAL) * D, SPAN_H / 2 - 1.2, -Math.cos(CANAL) * D); m.rotation.y = -CANAL; m.renderOrder = -8; group.add(m); lights(geo, lc, m);
+    // A reflection points at whoever sees it, so the glow narrows toward the angler and stops short of the hole.
+    const p = [], uv = [], ix = [], n = 24; for (let i = 0; i <= n; i++) { const t = i / n, d = 1 / ((1 - t) / (D - 3) + t / 11); for (const e of [-1, 1]) { p.push(e * 98 * d / D, 0.5 - 0.28 * t - m.position.y, D - d); uv.push((e + 1) / 2, 1 - t); } if (i < n) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
+    const ice = new THREE.BufferGeometry(); ice.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); ice.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ice.setIndex(ix); lights(ice, paintIceGlow(), { position: m.position, rotation: m.rotation, renderOrder: -7.99 }).userData.night = true;
+    for (const e of [-1, 0, 1]) addGlow(group, Math.sin(CANAL) * (D + 2) + e * 56 * Math.cos(CANAL), e ? 26 : 48, -Math.cos(CANAL) * (D + 2) + e * 56 * Math.sin(CANAL), 190, '#46280c').userData.night = true; }
   // Two concrete piers run out from the bridge toward you, with a light on the end of each.
   const mat = (color, more) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.9, ...more })), wall = mat('#a89f90'), snow = mat('#eef3f8'), white = mat('#f1f0ea'), red = mat('#c0271d'), black = mat('#262b31'), glass = mat('#5b6a70');
   const put = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; canal.add(o); return o; }, box = (w, h, d) => new THREE.BoxGeometry(w, h, d), tube = (a, b, h, n = 18) => new THREE.CylinderGeometry(a, b, h, n);

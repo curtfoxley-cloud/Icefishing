@@ -48,7 +48,7 @@ export const ShowUp = {
     this.drawHud(true);
   },
   crowdShare() { const c = this.store.event?.set.crowd ?? 'auto'; return c === 'small' ? 0.3 : c === 'full' ? 1 : this.world.tired ? 0.25 : this.world.phone ? 0.6 : 1; },
-  hardness() { return this.show?.run && this.set.difficulty !== 'old' ? 'hard' : this.set.difficulty; },
+  hardness() { return this.show?.run && this.set.difficulty === 'normal' ? 'hard' : this.set.difficulty; },
   // Take the site down and put the ordinary lake back.
   endShow() {
     const S = this.show; if (!S) return; this.unweighed(S, 'You left early'); if (S.run && !S.done && S.C.t >= RULES.start) { finish(S.E, { year: S.y.year, run: true, rank: null, of: S.C.board.rows.length, landed: S.landed, weighed: 0 }); S.E.year++; }
