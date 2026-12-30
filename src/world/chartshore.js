@@ -95,6 +95,7 @@ export function paintChart(id, spot, kind) {
   // Buildings, along the shore and in the towns
   const homes = [], add = (e, n, w, h, o = {}) => { const q = at(e, n); if (q.d < 14000 && w * q.p > 0.7) homes.push({ ...q, w, h, home: true, close: q.d < NEAR, ...o }); };
   for (const r of rings) {
+    if (r.length < 12 && Math.hypot(r[0][0] - r[5]?.[0], r[0][1] - r[5]?.[1]) * unit < 150) continue;          // nobody lives on an islet
     let left = land.gap * rng.next();          // outlines run clockwise around water and the other way around islands, so land is always to the left
     for (let i = 0; i < r.length; i++) {
       const [ax, ay] = r[i], [bx, by] = r[(i + 1) % r.length], len = Math.hypot(bx - ax, by - ay) * unit; if (!len) continue; const nx = (by - ay) * unit / len, ny = (bx - ax) * unit / len;
