@@ -58,15 +58,15 @@ LAKES = {
     'gull': dict(hu='07010106', name='Gull Lake', pad=(-94.425, 46.380, -94.290, 46.517), fine=0.0002, mile=1, at=(30, 600),
         marks=[('dam', 'Dam', -94.3540, 46.4120, 'right')],
         words=[('Hole-in-the-Day Bay', -94.318, 46.480), ('Rocky Point', -94.363, 46.4676)],
-        spots=dict(wilson=(-94.4005, 46.4082, 'up'), narrows=(-94.34542, 46.51067, 'left'), steamboat=(-94.3564, 46.3912, 'right'), hump=(-94.3342, 46.4633, 'right'), basin=(-94.3423, 46.4402, 'right'))),
+        spots=dict(wilson=(-94.4005, 46.4082, 'up'), narrows=(-94.34542, 46.51067, 'left'), steamboat=(-94.3564, 46.3912, 'right'), hump=(-94.3339, 46.4718, 'right'), basin=(-94.3480, 46.4549, 'right'))),
     'millelacs': dict(hu='07010207', name='Mille Lacs Lake', pad=(-93.845, 46.095, -93.445, 46.380), fine=0.0004, least=1e-6, mile=4, at=(30, 610),
         marks=[('town', 'Garrison', -93.8269, 46.2944, 'right'), ('town', 'Isle', -93.4708, 46.1380, 'left')],
         words=[('Vineland Bay', -93.715, 46.165), ('Malmo Bay', -93.565, 46.333)],
-        spots=dict(wahkon=(-93.5360, 46.1320, 'left'), garrison=(-93.8139, 46.2797, 'right'), main=(-93.7855, 46.2156, 'right'), gravel=(-93.5765, 46.2198, 'down'), flat=(-93.7465, 46.3009, 'up'), hole=(-93.6835, 46.2380, 'right'))),
+        spots=dict(wahkon=(-93.5360, 46.1320, 'left'), garrison=(-93.8139, 46.2797, 'right'), main=(-93.7855, 46.2156, 'right'), gravel=(-93.5805, 46.2329, 'down'), flat=(-93.7465, 46.3009, 'up'), hole=(-93.6835, 46.2380, 'left'))),
     'winnie': dict(hu='07010101', name='Lake Winnibigoshish', pad=(-94.340, 47.335, -94.035, 47.530), fine=0.0004, mile=2, at=(400, 600),
         marks=[('town', 'Bena', -94.2072, 47.3408, 'left'), ('dam', 'Dam', -94.0500, 47.4300, 'left')],
-        words=[('Tamarack Point', -94.112, 47.437)],
-        spots=dict(mallard=(-94.2500, 47.5030, 'right'), ravens=(-94.2679, 47.4543, 'right'), timber=(-94.0845, 47.4652, 'up'), moses=(-94.1729, 47.4893, 'right'), center=(-94.1895, 47.4048, 'up'), hole=(-94.2487, 47.3817, 'down'))),
+        words=[],
+        spots=dict(mallard=(-94.2500, 47.5030, 'right'), ravens=(-94.2679, 47.4543, 'right'), timber=(-94.0930, 47.4547, 'up'), moses=(-94.2463, 47.3915, 'right'), center=(-94.1895, 47.4048, 'up'), hole=(-94.2487, 47.3817, 'down'))),
 }
 def table(hu, kind):
     r = shapefile.Reader(os.path.join(ROOT, hu, 'Shape', kind)); names = [f[0].lower() for f in r.fields[1:]]
