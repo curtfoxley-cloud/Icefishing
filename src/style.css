@@ -29,7 +29,7 @@ h2{font-size:1.7rem;font-weight:750;line-height:1.1}
 .cut button{position:relative;flex:1;min-width:0;height:100%;padding:0 3px;background:none;border-radius:0;font-size:.95rem;line-height:1.1}
 .cut button:focus-visible{outline-offset:-4px}
 .cut span{position:absolute;top:calc(13% + 6px);left:4px;right:4px;font-weight:600}
-@media (max-width:900px){.cut span{font-size:.84em;left:2px;right:2px}}@media (max-width:700px) and (orientation:landscape){.cut span{font-size:.76em}}
+@media (max-width:900px){.cut span{font-size:.84em;left:2px;right:2px}}@media (max-width:800px) and (orientation:landscape){.cut span{font-size:.76em}}@media (max-width:700px) and (orientation:landscape){.cut span{font-size:.7em}}
 .cut b{position:absolute;left:0;right:0;font-weight:750}
 .cut [aria-pressed=true]{background:linear-gradient(rgba(255,106,43,.0) 8%,rgba(255,106,43,.55) 8%)}
 .cut [aria-pressed=true]::before{content:"";position:absolute;left:50%;top:0;width:12px;height:12%;margin-left:-6px;background:#123a52}
