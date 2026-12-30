@@ -30,9 +30,9 @@ public class HelpActivity extends Activity {
     box.setPadding(pad, pad * 2, pad, pad * 2);
     String log = getIntent().getStringExtra("log");
     int tried = log.split("\n").length;
-    if (tried < MainActivity.WAYS.length + MainActivity.PROBES.length && next(log)) {
+    if (next(log)) {
       say("Icebound", 26);
-      say("The screen stayed blank. Trying another way, " + (tried + 1) + " of " + (MainActivity.WAYS.length + MainActivity.PROBES.length) + ".", 17);
+      say("The screen stayed blank. Trying another way, " + (tried + 1) + " of up to " + (MainActivity.WAYS.length + MainActivity.PROBES.length) + ".", 17);
     } else {
       say("Icebound could not start", 26);
       say("The app tried every way it knows. Please send a picture of this screen.", 17);
@@ -43,7 +43,7 @@ public class HelpActivity extends Activity {
       });
       button("Keep playing anyway", new Runnable() {
         // What is behind this screen is the last test page, so start the game itself.
-        @Override public void run() { again(new Intent().putExtra("way", MainActivity.WAYS[0]).putExtra("anyway", true)); }
+        @Override public void run() { again(new Intent().putExtra("way", MainActivity.WAYS[2]).putExtra("anyway", true)); }
       });
       final String code = MainActivity.readJournal(this);
       if (code != null) button("Copy my journal", new Runnable() {
@@ -60,11 +60,13 @@ public class HelpActivity extends Activity {
     setContentView(all);
   }
 
-  // Start the first way that is not in the log yet.
+  // Start the way after the last one tried. A start after a crash begins partway down the list.
   private boolean next(String log) {
     String done = "\n" + log;
     Intent i = new Intent().putExtra("log", log).putExtra("report", getIntent().getStringExtra("report"));
-    for (String w : MainActivity.WAYS) if (!done.contains("\n" + w + ": ")) return again(i.putExtra("way", w));
+    int from = 0;
+    for (int k = 0; k < MainActivity.WAYS.length; k++) if (done.contains("\n" + MainActivity.WAYS[k] + ": ")) from = k + 1;
+    if (from < MainActivity.WAYS.length) return again(i.putExtra("way", MainActivity.WAYS[from]));
     for (String p : MainActivity.PROBES) if (!done.contains("\n" + p + ": ")) return again(i.putExtra("probe", p));
     return false;
   }
@@ -106,7 +108,7 @@ public class HelpActivity extends Activity {
     if (pid > 0 && pid != Process.myPid()) Process.killProcess(pid);
     new Handler(Looper.getMainLooper()).postDelayed(new Runnable() {
       @Override public void run() {
-        startActivity(with.setClass(HelpActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
+        startActivity(with.putExtra("once", System.currentTimeMillis()).setClass(HelpActivity.this, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK));
       }
     }, 900);
     return true;
