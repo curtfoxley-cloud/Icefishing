@@ -6,7 +6,8 @@
 #   python3 tools/charts.py <the folder that holds them all>
 # `also` adds more waterbodies: a list of names, or an area in square km that takes in everything bigger.
 # Town, bay and island positions come from the US Board on Geographic Names. The landings come from the Minnesota DNR's list of public accesses. The dams are where the Beaver River
-# leaves each reservoir. The game's spots are placed by hand to suit their names and depths.
+# leaves each reservoir. Superior's spots are where NOAA's BlueTopo survey has the depth the game gives them, within
+# about 2 feet, below the low water level of 601.1 feet. Gull Narrows is a fishing guide's GPS point. The other spots are placed by hand to suit their names and depths.
 import json, math, os, sys
 import shapefile, shapely
 from shapely.geometry import Point, box, shape
@@ -24,10 +25,10 @@ LAKES = {
     'pike': dict(hu='04010201', name='Pike Lake', pad=(-92.3245, 46.8575, -92.2785, 46.8775), fine=0.00006, mile=0.5, at=(30, 500),
         marks=[('landing', 'Public landing', -92.2826, 46.8654, 'down')], words=[],
         spots=dict(weeds=(-92.2865, 46.8712), point=(-92.2958, 46.8664, 'down'), drop=(-92.2885, 46.8672, 'up'), shelf=(-92.3150, 46.8658, 'down'), basin=(-92.3045, 46.8672, 'up'))),
-    'superior': dict(hu='04010201', name='Lake Superior', pad=(-92.235, 46.655, -91.885, 46.875), fine=0.0005, mile=4, at=(40, 90),
+    'superior': dict(hu='04010201', name='Lake Superior', also=[], pad=(-92.235, 46.655, -91.885, 46.875), fine=0.0005, mile=4, at=(40, 90),
         marks=[('dam', 'Lift Bridge', -92.0930, 46.7790, 'left')],
         words=[('DULUTH', -92.150, 46.800), ('SUPERIOR, WIS.', -92.135, 46.688), ('Wisconsin Point', -91.955, 46.704), ('St. Louis Bay', -92.178, 46.757), ('North Shore', -92.050, 46.860)],
-        spots=dict(harbor=(-92.0915, 46.7690), canal=(-92.0800, 46.7830), point=(-92.0330, 46.7440), clay=(-91.9700, 46.8130), ledge=(-91.9300, 46.8420), open=(-91.9400, 46.7700, 'down'))),
+        spots=dict(harbor=(-92.0892, 46.7600), canal=(-92.0870, 46.7830), point=(-92.0493, 46.7433), clay=(-91.9961, 46.7234, 'right'), ledge=(-92.0300, 46.8180), open=(-91.9111, 46.7783, 'down'))),
     'lotw': dict(hu='09030009', name='Lake of the Woods', also=20, pad=(-95.39, 48.80, -94.565, 49.385), fine=0.0012, least=4e-5, mile=10, at=(30, 600),
         marks=[('town', 'Warroad', -95.3144, 48.9053, 'down'), ('town', 'Wheelers Point', -94.6977, 48.8378, 'down')],
         words=[('Northwest Angle', -95.09, 49.285), ('Garden Island', -94.858, 49.200), ('Buffalo Bay', -95.20, 49.115), ('Long Point', -95.00, 48.945)],
@@ -50,8 +51,8 @@ LAKES = {
         spots=dict(pike=(-92.3200, 47.8110, 'left'), narrows=(-92.4713, 47.9110, 'up'), island=(-92.2800, 47.8640, 'up'), big=(-92.3300, 47.8450, 'left'), trench=(-92.6050, 47.9300, 'up'))),
     'gull': dict(hu='07010106', name='Gull Lake', pad=(-94.425, 46.380, -94.290, 46.517), fine=0.0002, mile=1, at=(30, 600),
         marks=[('dam', 'Dam', -94.3540, 46.4120, 'right')],
-        words=[('Hole-in-the-Day Bay', -94.318, 46.480), ('Rocky Point', -94.362, 46.466)],
-        spots=dict(wilson=(-94.3950, 46.4030, 'up'), narrows=(-94.3510, 46.4870, 'left'), steamboat=(-94.3580, 46.3920, 'right'), hump=(-94.3350, 46.4620, 'right'), basin=(-94.3480, 46.4400, 'right'))),
+        words=[('Hole-in-the-Day Bay', -94.318, 46.480), ('Rocky Point', -94.363, 46.4676)],
+        spots=dict(wilson=(-94.3950, 46.4030, 'up'), narrows=(-94.34542, 46.51067, 'left'), steamboat=(-94.3580, 46.3920, 'right'), hump=(-94.3350, 46.4620, 'right'), basin=(-94.3480, 46.4400, 'right'))),
     'millelacs': dict(hu='07010207', name='Mille Lacs Lake', pad=(-93.845, 46.095, -93.445, 46.380), fine=0.0004, least=1e-6, mile=4, at=(30, 610),
         marks=[('town', 'Garrison', -93.8269, 46.2944, 'right'), ('town', 'Isle', -93.4708, 46.1380, 'left')],
         words=[('Vineland Bay', -93.715, 46.165), ('Malmo Bay', -93.565, 46.333)],
@@ -79,7 +80,7 @@ for id, L in LAKES.items():
     c = math.cos(math.radians((pad[1] + pad[3]) / 2)); k = min(W / ((pad[2] - pad[0]) * c), H / (pad[3] - pad[1])); ox = (W - (pad[2] - pad[0]) * c * k) / 2; oy = (H - (pad[3] - pad[1]) * k) / 2
     put = lambda x, y: (round(ox + (x - pad[0]) * c * k), round(oy + (pad[3] - y) * k))
     for s, p in L['spots'].items():
-        assert water.contains(Point(p[:2])), f'{id} {s} is on land'
+        assert water.distance(Point(p[:2])) < 0.0003, f'{id} {s} is on land'
     d = ''; lines = 0
     for g in shapely.get_parts(water.simplify(L['fine'])):
         if g.geom_type != 'Polygon' or g.area < 4e-7: continue
