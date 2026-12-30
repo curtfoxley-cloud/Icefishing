@@ -75,21 +75,23 @@ export const LAKES = {
       crappie: { water: [10, 24], habitat: {}, rate: 0.15 }, rockbass: { water: [8, 24], habitat: {}, rate: 0.25 }, ruffe: {}, goby: {}, drum: { water: [8, 25], rate: 0.5 }, chinook: {}, sturgeon: { water: [10, 25], rate: 0.7 }, muskie: { water: [10, 25], habitat: {}, rate: 0.6 }, roundwhite: {}
     },
     house: { style: 'flipover', is: 'a flip-over on a sled' }, hear: { waves: 1, ship: 1, ice: 0.6, sled: 0 },
-    look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: -176, day: -113 } },
+    look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: 122, day: 192 } },
+    // Here `view` and `sun` are true bearings, with 0 for north. The shore, the bridge and the Point are painted
+    // from where each spot is on the chart, in world/duluth.js. `sea` is the open water: [bearing, half its width, how near].
     spots: [
-      // Inside the canal, looking back out at the bridge. Seen from here the town is on the left.
-      { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.62, inside: true, hear: { ship: 1.6, sled: 0 }, open: 0.8, sun: { morning: 53, day: 123 } },
-      { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 0.4,
-        scene: { ridge: 1, folk: [1, 1, 0, 0] } },
-      // Off the long sand spit, on the lake side. The Lift Bridge stands at its north end, to the right.
-      { id: 'point', name: 'Minnesota Point', depth: 44, bottom: 'sand', ground: 'over sand off Minnesota Point', ice: [8, 13], view: -0.32,
-        scene: { banks: [[-22, 150, 230, 19, 41, { sand: 1, rise: 0.16, homes: 5 }]], ridge: 0, off: [215, 0.65], rise: 0.95, folk: [0.5, 1.4, 42, 0] } },
-      { id: 'clay', name: 'Clay slope', depth: 66, bottom: 'mud', ground: 'on a long clay slope', ice: [7, 12], view: -0.1,
-        scene: { banks: [[34, 135, 230, 34, 43, { clay: 1, rise: 0.42, tall: 0.5 }]], ridge: 0, rise: 0.6, folk: [0.5, 1.5, -70, 1] } },
-      { id: 'ledge', name: 'The ledge', depth: 88, bottom: 'reef', ground: 'where the ledge falls away', ice: [6, 10], view: -1.5,
-        scene: { islands: [[-30, 125, 150, 44, 44, 0.42, 0.6]], rocks: [14, 30], ridge: 1.3, rise: 0.6, folk: [0.4, 1.8, 90, 0] } },
-      { id: 'open', name: 'Big water', depth: 115, bottom: 'mud', ground: 'out by the open water', ice: [5, 9], view: 2.75,
-        scene: { ridge: 2.2, rise: 0.38, folk: [0.1, 3, 40, 0] } }
+      // Inside the canal. Park Point is to the right, the bridge ahead, and the town and its hill to the left.
+      { id: 'harbor', water: { color: '#7c7048', see: 7 }, name: 'The harbor', depth: 21, bottom: 'mud', ground: 'over mud in the Duluth harbor', ice: [13, 21], view: -0.31, inside: true, hear: { ship: 1.6, sled: 0 }, open: 0.8 },
+      { id: 'canal', name: 'Ship canal', depth: 30, bottom: 'sand', ground: 'over sand near the ship canal', ice: [9, 14], view: 4.12,
+        scene: { sea: [95, 48, 60], ridge: 1, folk: [1, 1, 0, 0] } },
+      // Off the long sand spit, on the lake side. The Lift Bridge stands at its north end, to the right, seen from the side.
+      { id: 'point', name: 'Minnesota Point', depth: 44, bottom: 'sand', ground: 'over sand off Minnesota Point', ice: [8, 13], view: 5.20,
+        scene: { sea: [70, 60, 90], ridge: 0, folk: [0.5, 1.4, 42, 0] } },
+      { id: 'clay', name: 'Clay slope', depth: 66, bottom: 'mud', ground: 'on a long clay slope', ice: [7, 12], view: 4.57,
+        scene: { sea: [55, 60, 100], ridge: 0, folk: [0.5, 1.5, -70, 1] } },
+      { id: 'ledge', name: 'The ledge', depth: 88, bottom: 'reef', ground: 'where the ledge falls away', ice: [6, 10], view: 4.57,
+        scene: { sea: [125, 65, 80], ridge: 1.3, folk: [0.4, 1.8, 90, 0] } },
+      { id: 'open', name: 'Big water', depth: 115, bottom: 'mud', ground: 'out by the open water', ice: [5, 9], view: 0.38,
+        scene: { sea: [62, 78, 110], ridge: 2.2, folk: [0.1, 3, 40, 0] } }
     ]
   },
   rice: {

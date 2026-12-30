@@ -1,5 +1,4 @@
 import { makeRng } from '../sim/rng.js';
-import { crest } from './duluth.js';
 import { wire } from './festive.js';
 
 // Painted shorelines, one all the way round the lake. Each painter returns the
@@ -28,18 +27,6 @@ function spire(g, rng, x, y, h, l, fat = 0.13) {
   if (h > 16) { g.fillStyle = 'rgba(228,236,246,.5)'; for (let i = 1; i < n; i++) { const t = i / n; g.fillRect(x - h * fat * t * 0.6, y - h * (1 - t) - 1, h * fat * t * 0.7, 1.6); } }
 }
 const wave = (u, ...k) => k.reduce((a, [f, m, p]) => a + m * Math.sin(u * Math.PI * 2 * f + p), 0);
-
-// The plain hills behind Duluth: woods and snow. The town itself is in duluth.js.
-// The hill sinks away on both sides and leaves open lake behind you.
-function duluth(H) {
-  const [cv, g] = canvas(W, H), rng = makeRng(41), hill = u => crest((0.5 - u) * Math.PI * 2) * H / 210 * 0.97;
-  for (let layer = 0; layer < 3; layer++) {
-    const k = [1, 0.7, 0.36][layer], q = g.createLinearGradient(0, H * (1 - 0.42 * k), 0, H); q.addColorStop(0, ['#838f9a', '#74818c', '#6b7984'][layer]); q.addColorStop(1, ['#a3b2be', '#98a8b4', '#b4c2cd'][layer]); g.fillStyle = q;
-    g.beginPath(); g.moveTo(0, H); for (let x = 0; x <= W; x += 4) g.lineTo(x, H - hill(x / W) * k * (1 + (layer ? 0.06 * Math.sin(x * 0.013 + layer * 2) : 0))); g.lineTo(W, H); g.fill();
-    for (let i = 0; i < 8000; i++) { const x = rng.next() * W, h = hill(x / W) * k; if (h < 5) continue; const y = H - h * rng.range(layer ? 0.45 : 0.6, 1) + 3; spire(g, rng, x, y, rng.range(4, 9) * (layer ? 1 : 0.8), 104 - layer * 10, 0.2); }
-  }
-  return [cv, null];
-}
 
 // Black spruce bog: a low, thin, ragged line with bare tamaracks in it.
 function bog(H) {
@@ -266,7 +253,7 @@ export const SHORES = {
   forest: { r: 600, tall: 31, y: 14.8, px: 150, haze: 0.5, paint: forest },
   flooded: { r: 310, tall: 38, y: 18.2, px: 256, haze: 0.42, paint: flooded },
   ring: { r: 215, tall: 46, y: 22.2, px: 330, haze: 0.3, paint: ring },
-  duluth: { r: 900, tall: 210, y: 104, px: 512, haze: 0.42, paint: duluth },
+  duluth: { r: 900, haze: 0.42 },          // painted for each spot, in duluth.js
   bog: { r: 520, tall: 27, y: 12.9, px: 112, haze: 0.5, paint: bog },
   homes: { r: 330, tall: 42, y: 20.2, px: 330, haze: 0.4, paint: homes },
   points: { r: 300, tall: 48, y: 23.2, px: 270, haze: 0.4, paint: points },
