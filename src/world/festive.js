@@ -15,7 +15,8 @@ void main(){
   vec4 wp=modelMatrix*vec4(position,1.), mv=viewMatrix*wp; gl_Position=projectionMatrix*mv;
   float px=uPx/max(-mv.z,.1), least=uTall*.014; vFar=smoothstep(.45,1.,least/(px*.52)); gl_PointSize=clamp(px*.52,least,uTall*.16);
   float slow=aSeed>1.?.62+.38*sin(uTime*1.1+aSeed*40.):1.;                    // some strings swell and fade, slowly
-  vOn=uLit*slow*(1.-hazeAt(wp.xyz).a)*mix(1.,clamp(px*.52/least,.5,1.),vFar); vTint=aTint;
+  vOn=uLit*slow*(1.-hazeAt(wp.xyz).a)*mix(1.,clamp(px*.52/least,.5,1.)*smoothstep(.12,.5,uLit),vFar);          // far strings are lost in daylight
+  vTint=aTint;
 }`,
   fragmentShader: /* glsl */`
 varying vec3 vTint; varying float vOn,vFar; uniform float uDay;
