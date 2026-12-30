@@ -10,6 +10,7 @@
     "keep": "node test/keep.mjs",
     "goals": "node test/goals.mjs",
     "fights": "node test/oldtimer.mjs",
+    "drag": "node test/drag.mjs",
     "roam": "node test/roam.mjs",
     "baits": "node test/baits.mjs",
     "balance": "node test/balance.mjs",

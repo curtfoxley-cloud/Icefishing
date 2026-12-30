@@ -2,7 +2,16 @@ import { clamp } from './rng.js';
 import { gear } from './lure.js';
 
 export const LINE_TEST = 8;           // lb
-export const DRAG = { min: 1, max: 9, step: 0.5, start: 4 };
+export const DRAG = { min: 1, max: 9, step: 0.5, start: 3 };
+// thumb: pounds your thumb adds to the drag. burst: extra pounds in a good fish's run.
+// surge: the share a really big fish adds on top. Both come only while the reel is free. A set drag
+// soaks them up, and a stiff one does not. Cranking against a run is hard enough on the line already.
+// wear: how fast a run against the drag tires a fish. close: feet of line that no longer stretch.
+export const FEEL = { thumb: 2.5, burst: 1.3, surge: 0.5, wear: 0.12, close: 9 };
+const RED = 0.8;                      // the share of the line's strength where it starts to give
+
+// How a drag setting suits a line that can hold `test` pounds right now.
+export const dragFit = (drag, test) => drag > test * RED ? 'over' : drag > test * 0.6 ? 'tight' : drag < test * 0.25 ? 'loose' : 'good';
 
 // Line tension is the whole fight. The fish pulls, the reel and the rod pull
 // back, and the drag gives line when the total goes over its setting.
@@ -19,7 +28,7 @@ export class Fight {
     this.strain = 0; this.worst = 0; this.slackT = 0; this.t = 0;
     this.side = rng.range(0, Math.PI * 2); this.spin = rng.range(-1, 1);
     this.reach = 0;                   // how far off centre the fish is, ft
-    this.slip = 0; this.atHole = false; this.lastLift = 0;
+    this.slip = 0; this.held = DRAG.start; this.thumb = 0; this.took = 0; this.atHole = false; this.lastLift = 0;
     this.result = null; this.events = [];
     // Old Timer. `grit` is how much of a fight this fish has in it: nothing for a panfish,
     // all of it at six pounds. `hold` is how well the hook is set, and `fray` is how far a
@@ -28,12 +37,27 @@ export class Fight {
     this.flesh = LINE_TEST * (0.4 + (1 - 0.4) * clamp(w / 5)) * (0.5 + 0.55 * this.hold);      // what the hook can take before it tears out
     if (this.old) { this.power *= 1.45 - 0.4 * this.grit; this.maxStamina = this.stamina *= 1.1 + 0.15 * this.grit; if (this.hold < 0.45) this.events.push({ type: 'barely' }); }
   }
+  // How much of a run this fish has in it: nothing for a panfish, all of it by three and a half pounds.
+  get heft() { return clamp((this.fish.weight - 1) / 2.5); }
+  // Little line is out, so there is no stretch left to soften a run.
+  get close() { return clamp((FEEL.close - this.line) / (FEEL.close - 2)) * this.heft; }
+  // How the drag suits this fish. A fish that can't pull that hard is safe on any setting.
+  fit(drag) { const f = dragFit(drag, this.test); return f === 'over' && this.power + FEEL.burst * this.heft < this.test * RED ? 'tight' : f; }
+  // The one thing the player most needs to hear about the line.
+  call(reel) {
+    const running = this.state === 'run';
+    if (this.strain > 0.02) return this.locked ? 'locked' : this.thumb ? 'thumbed' : this.held > this.test * RED ? 'over' : 'hot';
+    if (this.tension < 0.35 || this.state === 'charge') return 'slack';
+    if (running && this.fit(this.held - FEEL.thumb * this.thumb) === 'over') return 'stiff';
+    if (this.slip > 0.15) return running ? 'taking' : reel ? 'slipping' : 'good';
+    return 'good';
+  }
   // Pounds the line, or the hook, can take right now.
   get test() { return this.strong * (this.old ? Math.min(LINE_TEST * (1 - this.fray), this.flesh) : LINE_TEST); }
   get tired() { return 1 - this.stamina / this.maxStamina; }
 
-  // might: extra pull from the angler, 0 for none. shaky: how much the hands tremble.
-  update(dt, { reel, lift, drag, might = 0, shaky = 0 }) {
+  // thumb: a thumb pressed on the spool, 0 to 1. might: extra pull from the angler, 0 for none. shaky: how much the hands tremble.
+  update(dt, { reel, lift, drag, thumb = 0, might = 0, shaky = 0 }) {
     if (this.result) return;
     const { rng, fish } = this, f = fish.sp.fight;
     this.t += dt; this.stateT -= dt;
@@ -61,6 +85,7 @@ export class Fight {
     let pull = this.power * vigor * (running ? 1 : f.style === 'anchor' ? 0.62 : 0.34);
     const shake = Math.sin(this.t * f.shakeHz * Math.PI * 2) * (0.6 + 0.4 * Math.sin(this.t * 1.7));
     pull *= 1 + shake * f.shake * (running ? 0.22 : 0.4) * vigor;
+    if (running && !reel) pull = (pull + (FEEL.burst * this.heft + FEEL.surge * this.power * clamp((fish.weight - 4) / 5)) * vigor) * (1 + 0.3 * this.close);
 
     const liftVel = clamp((lift - this.lastLift) / Math.max(dt, 1e-3), -4, 4);
     this.lastLift = lift;
@@ -72,26 +97,28 @@ export class Fight {
     this.tension += (want - this.tension) * Math.min(1, dt * 9);
 
     // Drag slips, or the fish gives ground.
-    this.slip = 0;
+    this.slip = 0; this.thumb = thumb; const held = this.held = drag + FEEL.thumb * thumb;
     // Cranking while a fish runs locks the spool, so the drag cannot help you.
     this.locked = reel > 0 && running;
-    if (this.tension > drag && !this.locked) {
-      this.slip = Math.min(f.runSpeed * 1.25, (this.tension - drag) * 1.5 + (running ? f.runSpeed * 0.45 : 0));
+    if (this.tension > held && !this.locked) {
+      this.slip = Math.min(f.runSpeed * 1.25, (this.tension - held) * 1.5 + (running ? f.runSpeed * 0.45 : 0));
       this.line += this.slip * dt;
-      this.tension = Math.min(this.tension, drag + (this.tension - drag) * 0.55);
+      this.tension = Math.min(this.tension, held + (this.tension - held) * 0.55);
     }
     if (reel && this.slip < 0.5) {
-      const give = clamp(1 - this.tension / (drag * 1.35), 0.12, 1);
+      const give = clamp(1 - this.tension / (held * 1.35), 0.12, 1);
       this.line -= 3.3 * (1 + might) * this.gear * reel * give * (running ? 0.35 : 1) * dt;
     }
     if (liftVel > 0 && !running && this.slip < 0.5) this.lineLift = lift;
     this.line = clamp(this.line, 0.6, this.depth + 70);
 
-    this.stamina = Math.max(0, this.stamina - dt * (1 + might) * (0.22 * this.tension + (running ? 0.5 : 0.08)));
+    // Every foot a fish drags off the spool costs it, and a firmer drag makes each foot cost more.
+    if (running) { if (!this.ran) this.took = 0; this.took += this.slip * dt; } this.ran = running;      // feet taken in this run
+    this.stamina = Math.max(0, this.stamina - dt * (1 + might) * (0.22 * this.tension + (running ? 0.5 + FEEL.wear * this.slip * this.tension : 0.08)));
 
     // Too tight for too long parts the line. A loose line lets the hook fall out.
-    const over = this.tension / this.test, bite = this.old ? 0.75 : 0;
-    this.strain = clamp(this.strain + dt * (this.old && this.t < 1.6 ? 0.35 : 1) * (over > 0.8 ?   /* a moment to find the reel */ Math.min(0.55 + bite, 0.25 + (over - 0.8) * (2.2 + 2 * bite)) : -0.7), 0, 1);
+    const over = this.tension / this.test, bite = this.old || held > this.test * RED && !this.locked ? 0.75 : 0;
+    this.strain = clamp(this.strain + dt * (this.old && this.t < 1.6 ? 0.35 : 1) * (over > RED ?   /* a moment to find the reel */ Math.min(0.55 + bite, 0.25 + (over - RED) * (2.2 + 2 * bite)) : -0.7), 0, 1);
     this.worst = Math.max(this.worst, this.strain);
     if (this.strain >= 1) return this.end(this.old && this.flesh < LINE_TEST * (1 - this.fray) ? 'pulled' : 'broke');
     if (this.old && fish.sp.teeth) {
