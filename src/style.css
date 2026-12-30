@@ -187,3 +187,6 @@ body:not(.ready) #menu{visibility:hidden}
 @media (max-height:480px){#menu .at button{padding-left:7px;padding-right:7px}.mn,#month b{display:none}#month span{text-decoration:underline;text-underline-offset:4px}}
 @media (orientation:portrait){#menu .at{flex-wrap:wrap;gap:0 4px}.at p{flex:1 0 100%}#menu .at #month{padding-left:0}#menu .at button{margin:-4px 0}}
 .months{display:grid;grid-template-columns:1fr 1fr;gap:10px}.months button{display:grid;gap:2px;text-align:left;align-content:start;padding:12px 16px;min-height:64px;line-height:1.25}.months small{font-size:.92rem;font-weight:500;opacity:.85}.sheet .months button[aria-pressed=true]{background:var(--ink);color:#122233}@media (max-width:480px){.months{grid-template-columns:1fr;gap:7px}.months button{min-height:54px;padding:8px 14px}}
+/* The menu scrolls when it is taller than the screen. It takes the touches itself, or a swipe between the buttons goes to the picture behind it. */
+#menu{overflow:hidden auto;touch-action:pan-y;pointer-events:auto;scroll-padding-block:16px;scrollbar-width:none}#menu>*{flex-shrink:0}
+@media (orientation:portrait){#menu .row{flex-wrap:wrap}}
