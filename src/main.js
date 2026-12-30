@@ -420,7 +420,7 @@ class Game {
   }
   // Count this fish toward the challenges, and add any that it finished to the card.
   scoreGoals(f, R) {
-    const s = this.store, rod = this.flags ? 'flag' : this.atTwo ? 'second' : 'jig'; note(s, this.trip, f, { lake: this.lake.id, time: this.time, air: this.airNow, screen: this.flags ? null : this.eyes, rod, bait: this.flags ? s.under : this.atTwo ? s.bait : this.jigBait, clean: this.fight.worst < 0.15, old: !!DIFFICULTY[this.hardness()].old });
+    const s = this.store, rod = this.flags ? 'flag' : this.atTwo ? 'second' : 'jig'; R.streak = note(s, this.trip, f, { lake: this.lake.id, time: this.time, air: this.airNow, screen: this.flags ? null : this.eyes, rod, bait: this.flags ? s.under : this.atTwo ? s.bait : this.jigBait, clean: this.fight.worst < 0.15, old: !!DIFFICULTY[this.hardness()].old, lure: rod === 'jig' ? s.lure : null, spot: this.spot.id, event: !this.free });
     const won = settle(s, this.trip); const pay = won.reduce((a, g) => a + g.pts, 0); R.total += pay; if (won.length > 2) R.rows.push([`${won.length} challenges`, pay]); else for (const g of won) R.rows.push([`Challenge: ${g.name}`, g.pts]);
     $('c-than').hidden = won.length > 0 && innerHeight < 480;
     if (won.length) { const now = rank(s.points); R.up ||= now.n > R.after.n; R.after = now; } this.prize = won.filter(g => g.gear).map(g => GEAR[g.gear].name).join(', ');
@@ -432,8 +432,9 @@ class Game {
     this.pageNow = id; document.querySelectorAll('[data-page]').forEach(b => b.setAttribute('aria-pressed', b.dataset.page === id)); $('pages').hidden = id !== 'fish'; $('goals').hidden = id !== 'goals'; $('log').hidden = id !== 'log'; if (id === 'log') this.drawLog(); if (id !== 'goals') return;
     const s = this.store, E = book(s), rows = Object.entries(GOALS).map(([k, g]) => ({ k, g, ...progress(k, s, this.trip), done: s.goals[k] })).sort((a, b) => !!a.done - !!b.done);
     const box = $('journal').firstElementChild, top = box.scrollTop;
+    const list = l => h('ul.goals', null, l.map(({ g, n, of, done }) => h(`li${done ? '.done' : ''}`, null, h('b', null, `${done ? '★' : '☆'} ${g.name}`), h('span', null, g.text), h('small', null, [done ? 'Done' : of > 1 && `${n} of ${of}`, `${g.pts} points`, g.gear && GEAR[g.gear].name].filter(Boolean).join(', ')), !done && of > 1 && h('.meter', null, h('i', { style: `width:${n / of * 100}%` })))));
     $('goals').replaceChildren(h('p', null, `${rows.filter(q => q.done).length} of ${rows.length} done. Do them or don't. The fish won't mind.`),
-      h('ul.goals', null, rows.map(({ g, n, of, done }) => h(`li${done ? '.done' : ''}`, null, h('b', null, `${done ? '★' : '☆'} ${g.name}`), h('span', null, g.text), h('small', null, [done ? 'Done' : of > 1 && `${n} of ${of}`, `${g.pts} points`, g.gear && GEAR[g.gear].name].filter(Boolean).join(', ')), !done && of > 1 && h('.meter', null, h('i', { style: `width:${n / of * 100}%` }))))),
+      list(rows.filter(q => !q.g.run)), h('h3', null, 'In a row'), h('p', null, 'Another kind of fish from the same lake starts you over. A fish that gets away does not. Your streak waits for you when you leave.'), list(rows.filter(q => q.g.run)),
       h('h3', null, 'Your gear'), this.gearList(E, () => this.page('goals'))); box.scrollTop = top;
   }
   // A word on the card about what a fish is good for
