@@ -1,10 +1,11 @@
-# Draws src/data/charts.js: true outlines of the four waters around Duluth, from the US Geological
+# Draws src/data/charts.js: true outlines of the game's lakes, from the US Geological
 # Survey's National Hydrography Dataset (public domain). Run it only to change a chart.
 #   pip install pyshp shapely
-#   Get NHD_H_04010201 and NHD_H_04010202 (HU8, Shape) from
-#   https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/HU8/Shape/ and unzip each into its own folder
-#   python3 tools/charts.py <folder with 04010201/ and 04010202/>
-# The landings come from the Minnesota DNR's list of public accesses. The dams are where the Beaver River
+#   Get NHD_H_<number>_HU8_Shape.zip for each `hu` below from
+#   https://prd-tnm.s3.amazonaws.com/StagedProducts/Hydrography/NHD/HU8/Shape/ and unzip each into a folder named for its number
+#   python3 tools/charts.py <the folder that holds them all>
+# `also` adds more waterbodies: a list of names, or an area in square km that takes in everything bigger.
+# Town, bay and island positions come from the US Board on Geographic Names. The landings come from the Minnesota DNR's list of public accesses. The dams are where the Beaver River
 # leaves each reservoir. The game's spots are placed by hand to suit their names and depths.
 import json, math, os, sys
 import shapefile, shapely
@@ -27,15 +28,52 @@ LAKES = {
         marks=[('dam', 'Lift Bridge', -92.0930, 46.7790, 'left')],
         words=[('DULUTH', -92.150, 46.800), ('SUPERIOR, WIS.', -92.135, 46.688), ('Wisconsin Point', -91.955, 46.704), ('St. Louis Bay', -92.178, 46.757), ('North Shore', -92.050, 46.860)],
         spots=dict(harbor=(-92.0915, 46.7690), canal=(-92.0800, 46.7830), point=(-92.0330, 46.7440), clay=(-91.9700, 46.8130), ledge=(-91.9300, 46.8420), open=(-91.9400, 46.7700, 'down'))),
+    'lotw': dict(hu='09030009', name='Lake of the Woods', also=20, pad=(-95.39, 48.80, -94.565, 49.385), fine=0.0012, least=4e-5, mile=10, at=(30, 600),
+        marks=[('town', 'Warroad', -95.3144, 48.9053, 'down'), ('town', 'Wheelers Point', -94.6977, 48.8378, 'down')],
+        words=[('Northwest Angle', -95.09, 49.285), ('Garden Island', -94.858, 49.200), ('Buffalo Bay', -95.20, 49.115), ('Long Point', -95.00, 48.945)],
+        spots=dict(weeds=(-95.2300, 48.9450, 'up'),  reef=(-94.8200, 49.1100, 'up'), mud=(-94.8700, 48.9900, 'up'), deep=(-95.0100, 49.0600, 'up'), **{'break': (-94.8050, 48.8850, 'up')})),
+    'minnetonka': dict(hu='07010206', name='Lake Minnetonka', also=['Saint Albans Bay', 'Grays Bay', 'Black Lake', 'Seton Lake', 'Tanager Lake', 'Forest Lake', 'Libbs Lake'], pad=(-93.715, 44.875, -93.475, 44.985), fine=0.00015, mile=2, at=(30, 600),
+        marks=[('town', 'Wayzata', -93.5066, 44.9741, 'up'), ('town', 'Mound', -93.6661, 44.9366, 'up')],
+        words=[('Big Island', -93.566, 44.929), ('Upper Lake', -93.650, 44.894)],
+        spots=dict(grays=(-93.4936, 44.9538, 'down'), excelsior=(-93.5640, 44.9075, 'left'), albans=(-93.5524, 44.9072, 'right'), wayzata=(-93.5120, 44.9630, 'left'), crystal=(-93.6020, 44.9490, 'up'))),
+    'leech': dict(hu='07010102', name='Leech Lake', pad=(-94.685, 47.025, -94.195, 47.325), fine=0.0006, least=3e-6, mile=4, at=(30, 600),
+        marks=[('town', 'Walker', -94.5872, 47.1013, 'down'), ('dam', 'Federal Dam', -94.2200, 47.2480, 'up')],
+        words=[('Sucker Bay', -94.430, 47.245), ('Bear Island', -94.300, 47.115), ('Ottertail Point', -94.425, 47.200)],
+        spots=dict(boy=(-94.2450, 47.1780, 'down'), goose=(-94.4960, 47.1800, 'down'), edge=(-94.3900, 47.1450, 'down'), hump=(-94.5950, 47.1400, 'up'), walker=(-94.5800, 47.1180, 'right'))),
+    'red': dict(hu='09020302', name='Upper Red Lake', also=['Lower Red Lake'], pad=(-95.06, 47.94, -94.38, 48.31), fine=0.0006, mile=5, at=(30, 600),
+        marks=[('town', 'Waskish', -94.5125, 48.1614, 'right')],
+        words=[('Red Lake Nation waters', -94.900, 48.150), ('Lower Red Lake', -94.960, 47.985)],
+        spots=dict(reeds=(-94.5900, 48.1080, 'down'), river=(-94.5300, 48.1760, 'up'), first=(-94.5700, 48.1520, 'left'), rocks=(-94.6850, 48.1880, 'left'), flat=(-94.7000, 48.1250, 'left'))),
+    'vermilion': dict(hu='09030002', name='Vermilion Lake', pad=(-92.685, 47.775, -92.155, 47.975), fine=0.0003, least=2e-6, mile=4, at=(30, 600),
+        marks=[('town', 'Tower', -92.2746, 47.8055, 'down')],
+        words=[('Wakemup Bay', -92.600, 47.890), ('Frazer Bay', -92.490, 47.862)],
+        spots=dict(pike=(-92.3200, 47.8110, 'left'), narrows=(-92.4713, 47.9110, 'up'), island=(-92.2800, 47.8640, 'up'), big=(-92.3300, 47.8450, 'left'), trench=(-92.6050, 47.9300, 'up'))),
+    'gull': dict(hu='07010106', name='Gull Lake', pad=(-94.425, 46.380, -94.290, 46.517), fine=0.0002, mile=1, at=(30, 600),
+        marks=[('dam', 'Dam', -94.3540, 46.4120, 'right')],
+        words=[('Hole-in-the-Day Bay', -94.318, 46.480), ('Rocky Point', -94.362, 46.466)],
+        spots=dict(wilson=(-94.3950, 46.4030, 'up'), narrows=(-94.3510, 46.4870, 'left'), steamboat=(-94.3580, 46.3920, 'right'), hump=(-94.3350, 46.4620, 'right'), basin=(-94.3480, 46.4400, 'right'))),
+    'millelacs': dict(hu='07010207', name='Mille Lacs Lake', pad=(-93.845, 46.095, -93.445, 46.380), fine=0.0004, least=1e-6, mile=4, at=(30, 610),
+        marks=[('town', 'Garrison', -93.8269, 46.2944, 'right'), ('town', 'Isle', -93.4708, 46.1380, 'left')],
+        words=[('Vineland Bay', -93.715, 46.165), ('Malmo Bay', -93.565, 46.333)],
+        spots=dict(wahkon=(-93.5360, 46.1320, 'left'), garrison=(-93.8000, 46.2820, 'right'), main=(-93.7450, 46.2250, 'right'), gravel=(-93.6300, 46.2000, 'right'), flat=(-93.6500, 46.3050, 'up'), hole=(-93.6200, 46.2600, 'right'))),
+    'winnie': dict(hu='07010101', name='Lake Winnibigoshish', pad=(-94.340, 47.335, -94.035, 47.530), fine=0.0004, mile=2, at=(400, 600),
+        marks=[('town', 'Bena', -94.2072, 47.3408, 'left'), ('dam', 'Dam', -94.0500, 47.4300, 'left')],
+        words=[('Tamarack Point', -94.112, 47.437), ('Third River', -94.255, 47.523)],
+        spots=dict(mallard=(-94.2540, 47.5020, 'right'), ravens=(-94.2640, 47.4600, 'right'), timber=(-94.0850, 47.4650, 'up'), moses=(-94.1700, 47.4900, 'right'), center=(-94.2100, 47.4300, 'up'), hole=(-94.2200, 47.4000, 'right'))),
 }
 def table(hu, kind):
     r = shapefile.Reader(os.path.join(ROOT, hu, 'Shape', kind)); names = [f[0].lower() for f in r.fields[1:]]
     return r, [dict(zip(names, rec)) for rec in r.iterRecords()]
 def clean(r, i, pad): return shapely.clip_by_rect(shape(r.shape(i).__geo_interface__), *pad).buffer(0)
+def hits(a, b): return a[0] < b[2] and a[2] > b[0] and a[1] < b[3] and a[3] > b[1]
 out = {}
 for id, L in LAKES.items():
     r, rows = table(L['hu'], 'NHDWaterbody'); pad = L['pad']
     i = max((i for i, d in enumerate(rows) if d['gnis_name'] == L['name']), key=lambda i: rows[i]['areasqkm']); water = clean(r, i, pad); acres = round(rows[i]['areasqkm'] * 247.105)
+    if 'also' in L:   # fill the frame first, so no water is cut off short of its edge
+        mx, my = (pad[0] + pad[2]) / 2, (pad[1] + pad[3]) / 2; c = math.cos(math.radians(my)); tall = max(pad[3] - pad[1], (pad[2] - pad[0]) * c * H / W); wide = tall * W / H / c
+        pad = (mx - wide / 2, my - tall / 2, mx + wide / 2, my + tall / 2); a = L['also']
+        water = shapely.union_all([clean(r, i, pad).buffer(1e-5) for i, d in enumerate(rows) if (d['gnis_name'] in (L['name'], *a) if isinstance(a, list) else d['areasqkm'] > a) and hits(r.shape(i).bbox, pad)])
     if id == 'superior':
         q, more = table(L['hu'], 'NHDArea'); water = shapely.union_all([water] + [clean(q, i, pad) for i, d in enumerate(more) if d['ftype'] == 460 and d['areasqkm'] > 20])   # the estuary
     c = math.cos(math.radians((pad[1] + pad[3]) / 2)); k = min(W / ((pad[2] - pad[0]) * c), H / (pad[3] - pad[1])); ox = (W - (pad[2] - pad[0]) * c * k) / 2; oy = (H - (pad[3] - pad[1]) * k) / 2
@@ -46,7 +84,7 @@ for id, L in LAKES.items():
     for g in shapely.get_parts(water.simplify(L['fine'])):
         if g.geom_type != 'Polygon' or g.area < 4e-7: continue
         for ring in [g.exterior, *g.interiors]:
-            if shapely.Polygon(ring).area < 6e-8 * (40 if id == 'superior' else 1): continue
+            if shapely.Polygon(ring).area < L.get('least', 6e-8 * (40 if id == 'superior' else 1)): continue
             pts = [put(*p) for p in ring.coords[:-1]]; pts = [p for n, p in enumerate(pts) if p != pts[n - 1]]
             if len(pts) > 2: d += 'M' + 'L'.join(f'{x} {y}' for x, y in pts) + 'Z'; lines += len(pts)
     out[id] = dict(water=d, mile=[L['mile'], round(k * L['mile'] / 69.05), *L['at']], marks=[[kind, name, *put(x, y), side] for kind, name, x, y, side in L['marks']], words=[[w, *put(x, y)] for w, x, y in L['words']], spots={s: [*put(*p[:2]), *p[2:]] for s, p in L['spots'].items()})
@@ -55,7 +93,7 @@ with open(os.path.join(os.path.dirname(__file__), '../src/data/charts.js'), 'w')
     f.write("""// True outlines of the four waters around Duluth, north up, drawn by tools/charts.py from US Geological
 // Survey data. Each is in a 599 by 640 frame, the same as the Minnesota map. Don't edit it by hand.
 // water   the outline. Islands are holes in it        mile    [miles, how long that is, x, y] for the scale bar
-// marks   landings and dams                           words   names of places
+// marks   landings, dams and towns                     words   names of places
 // spots   where each spot is, more or less, and which side its name goes: the shore is real, the spots are the game's
 export const CHARTS = {
 """ + ',\n'.join(f"  {k}: {json.dumps(v)}" for k, v in out.items()) + '\n};\n')
