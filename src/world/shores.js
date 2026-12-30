@@ -1,5 +1,6 @@
 import { makeRng } from '../sim/rng.js';
 import { crest } from './duluth.js';
+import { wire } from './festive.js';
 
 // Painted shorelines, one all the way round the lake. Each painter returns the
 // picture and a second one that holds only its lights, for after dark.
@@ -64,7 +65,7 @@ function homes(H) {
   for (let i = 0, x = 20; x < W - 130; i++, x += rng.range(110, 220)) {
     const w = rng.range(56, 100), h = rng.range(24, 36), y = H - rise((x + w / 2) / W) * rng.range(0.5, 0.95), wall = walls[rng.int(0, walls.length - 1)], roof = (a, b, t, k) => { g.fillStyle = '#4c535b'; g.beginPath(); g.moveTo(a - 3, t); g.lineTo(a + b * 0.22, t - k); g.lineTo(a + b * 0.78, t - k); g.lineTo(a + b + 3, t); g.fill(); g.fillStyle = '#f0f4f9'; g.beginPath(); g.moveTo(a, t - 2); g.lineTo(a + b * 0.23, t - k - 1.5); g.lineTo(a + b * 0.77, t - k - 1.5); g.lineTo(a + b, t - 2); g.fill(); };
     const lit = rng.chance(0.75), panes = (a, b, t, n, ph) => { for (let k = 0; k < n; k++) { const px = a + (k + 0.5) * b / n - 2.2; g.fillStyle = '#33414d'; g.fillRect(px, t, 4.6, ph); if (lit && rng.chance(0.7)) { l.fillStyle = `rgba(255,${190 + rng.range(0, 34) | 0},118,1)`; l.fillRect(px, t, 4.6, ph); } } };
-    g.fillStyle = wall; g.fillRect(x, y - h, w, h); roof(x, w, y - h, h * 0.55); panes(x, w, y - h + 3, Math.round(w / 10), 5); panes(x, w, y - 8.5, Math.round(w / 9), 6);
+    g.fillStyle = wall; g.fillRect(x, y - h, w, h); roof(x, w, y - h, h * 0.55); wire(l, [[x - 3, y - h], [x + w + 3, y - h]]); wire(l, [[x - 2, y - h - 1], [x + w * 0.22, y - h * 1.55], [x + w * 0.78, y - h * 1.55], [x + w + 2, y - h - 1]]); panes(x, w, y - h + 3, Math.round(w / 10), 5); panes(x, w, y - 8.5, Math.round(w / 9), 6);
     if (rng.chance(0.6)) { const ww = w * 0.4, hx = rng.chance(0.5) ? x - ww * 0.8 : x + w * 0.9; g.fillStyle = wall; g.fillRect(hx, y - h * 0.62, ww, h * 0.62); roof(hx, ww, y - h * 0.62, h * 0.4); panes(hx, ww, y - 8.5, 2, 5.5); }
     g.fillStyle = '#7a4a3e'; g.fillRect(x + w * 0.66, y - h * 1.72, 4, h * 0.5);
     if (rng.chance(0.55)) { const dx = x + w * rng.range(0.1, 0.8); g.fillStyle = '#7d6a55'; g.fillRect(dx, H - 7, 22, 2); for (const k of [1, 10, 19]) g.fillRect(dx + k, H - 7, 1.6, 6); if (lit) { l.fillStyle = 'rgba(255,222,170,1)'; l.beginPath(); l.arc(dx + 22, H - 10, 1.8, 0, 7); l.fill(); } }      // dock sections pulled up for winter
@@ -140,7 +141,7 @@ function resorts(H, shore) {
   const pane = (x, y, w, h, on) => { g.fillStyle = '#33414d'; g.fillRect(x, y, w, h); if (on) { l.fillStyle = `rgba(255,${186 + rng.range(0, 34) | 0},112,1)`; l.fillRect(x, y, w, h); } };
   const cabin = (x, y, w, h, wall, roof, k) => {
     g.fillStyle = wall; g.fillRect(x, y - h, w, h); g.fillStyle = 'rgba(0,0,0,.16)'; for (let r = 3; r < h; r += 3) g.fillRect(x, y - r, w, 0.9);
-    g.fillStyle = roof; g.beginPath(); g.moveTo(x - 4, y - h + 1); g.lineTo(x + w / 2, y - h - k); g.lineTo(x + w + 4, y - h + 1); g.fill(); g.strokeStyle = '#f2f6fa'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 4, y - h); g.lineTo(x + w / 2, y - h - k - 1); g.lineTo(x + w + 4, y - h); g.stroke();
+    g.fillStyle = roof; g.beginPath(); g.moveTo(x - 4, y - h + 1); g.lineTo(x + w / 2, y - h - k); g.lineTo(x + w + 4, y - h + 1); g.fill(); g.strokeStyle = '#f2f6fa'; g.lineWidth = 3; g.beginPath(); g.moveTo(x - 4, y - h); g.lineTo(x + w / 2, y - h - k - 1); g.lineTo(x + w + 4, y - h); g.stroke(); wire(l, [[x - 4, y - h + 2], [x + w / 2, y - h - k + 2], [x + w + 4, y - h + 2]]);
   };
   for (let x = 30, i = 0; x < W - 260; i++) {
     const y = H - rise(x / W) * 0.62;
@@ -179,7 +180,7 @@ function flooded(H, shore) {
   }
   // The resort
   const lit = (x, y, w, h) => { g.fillStyle = '#33414d'; g.fillRect(x, y, w, h); l.fillStyle = 'rgba(255,204,120,1)'; l.fillRect(x, y, w, h); };
-  const roofed = (x, y, w, h, wall, roof, k) => { g.fillStyle = wall; g.fillRect(x, y - h, w, h); g.fillStyle = roof; g.fillRect(x - 4, y - h - k, w + 8, k); g.fillStyle = '#f1f5fa'; g.fillRect(x - 4, y - h - k - 2, w + 8, k * 0.72); };
+  const roofed = (x, y, w, h, wall, roof, k) => { g.fillStyle = wall; g.fillRect(x, y - h, w, h); g.fillStyle = roof; g.fillRect(x - 4, y - h - k, w + 8, k); g.fillStyle = '#f1f5fa'; g.fillRect(x - 4, y - h - k - 2, w + 8, k * 0.72); wire(l, [[x - 4, y - h + 1], [x + w + 4, y - h + 1]]); };
   const s = 1.75; for (const c of [g, l]) { c.save(); c.translate(W * 0.417, H * (1 - s)); c.scale(s, s); }
   const x0 = 20, y = H * 0.965; roofed(x0, y, 118, 30, '#5d4632', '#3a403f', 13); for (let i = 0; i < 9; i++) lit(x0 + 8 + i * 12, y - 23, 7, 9); g.fillStyle = '#8a3328'; g.fillRect(x0 + 34, y - 58, 50, 13); g.fillStyle = '#f2e6c8'; for (let i = 0; i < 6; i++) g.fillRect(x0 + 39 + i * 7, y - 54, 4, 5);
   for (let i = 0; i < 5; i++) { const x = x0 + 140 + i * 44; roofed(x, y - (i % 2) * 2, 30, 15, ['#70402f', '#4c5d4a', '#6b5238'][i % 3], '#454b50', 8); lit(x + 5, y - 11 - (i % 2) * 2, 7, 6); lit(x + 18, y - 11 - (i % 2) * 2, 7, 6); }
@@ -200,7 +201,7 @@ function ring(H, shore) {
   for (let i = 0, x = 16; x < W - 70; i++, x += rng.range(58, 104)) {
     const u = x / W; if (u > 0.77 && u < 0.81) continue;                  // the public landing
     const w = rng.range(28, 44), h = rng.range(13, 19), y = H - hill(u, 2) * rng.range(0.55, 0.9), k = h * 0.75, on = rng.chance(0.45), wall = walls[rng.int(0, 6)];
-    g.fillStyle = wall; g.fillRect(x, y - h, w, h); g.beginPath(); g.moveTo(x - 3, y - h); g.lineTo(x + w / 2, y - h - k); g.lineTo(x + w + 3, y - h); g.fill(); g.strokeStyle = '#f2f6fa'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(x - 4, y - h); g.lineTo(x + w / 2, y - h - k - 1); g.lineTo(x + w + 4, y - h); g.stroke(); pane(x + 4, y - h + 4, 7, 6, on); pane(x + w - 11, y - h + 4, 7, 6, on);
+    g.fillStyle = wall; g.fillRect(x, y - h, w, h); g.beginPath(); g.moveTo(x - 3, y - h); g.lineTo(x + w / 2, y - h - k); g.lineTo(x + w + 3, y - h); g.fill(); g.strokeStyle = '#f2f6fa'; g.lineWidth = 3.4; g.beginPath(); g.moveTo(x - 4, y - h); g.lineTo(x + w / 2, y - h - k - 1); g.lineTo(x + w + 4, y - h); g.stroke(); wire(l, [[x - 4, y - h + 2], [x + w / 2, y - h - k + 2], [x + w + 4, y - h + 2]]); pane(x + 4, y - h + 4, 7, 6, on); pane(x + w - 11, y - h + 4, 7, 6, on);
     if (rng.chance(0.5)) { const sx = x + w + 8; g.fillStyle = '#8a5a34'; g.fillRect(sx, H - 11, 12, 9); g.fillStyle = '#f0f4f9'; g.fillRect(sx - 1, H - 14, 14, 3.4); if (on) pane(sx + 4, H - 9, 3.5, 3.5, true); }      // a sauna by the water
     if (rng.chance(0.5)) { g.fillStyle = '#8b7760'; for (let q = 0; q < 3; q++) g.fillRect(x - 6 + q, H - 4 - q * 2.6, 19, 1.6); }
   }
@@ -234,6 +235,7 @@ export function bank(kind, w, h, seed, { rise = 0.12, homes = 0, tall = 0.8, thi
     const u = 0.14 + 0.72 * (i + rng.range(0.25, 0.75)) / homes, big = kind === 'homes', cw = px * (big ? rng.range(11, 17) : rng.range(6, 9)), ch = px * (big ? rng.range(5, 7) : rng.range(2.6, 3.4)), x = u * W - cw / 2, y = H - land(u) * 0.55, roof = ch * 0.62;
     g.fillStyle = walls[rng.int(0, walls.length - 1)]; g.fillRect(x, y - ch, cw, ch); g.fillStyle = 'rgba(0,0,0,.14)'; for (let r = 4; r < ch; r += 4) g.fillRect(x, y - r, cw, 1);
     g.fillStyle = '#434a50'; g.beginPath(); g.moveTo(x - px * 0.6, y - ch); g.lineTo(x + cw * 0.2, y - ch - roof); g.lineTo(x + cw * 0.8, y - ch - roof); g.lineTo(x + cw + px * 0.6, y - ch); g.fill(); g.fillStyle = '#eff4f9'; g.beginPath(); g.moveTo(x - px * 0.4, y - ch - 1); g.lineTo(x + cw * 0.21, y - ch - roof - 3); g.lineTo(x + cw * 0.79, y - ch - roof - 3); g.lineTo(x + cw + px * 0.4, y - ch - 1); g.lineTo(x + cw * 0.8, y - ch - roof * 0.3); g.lineTo(x + cw * 0.2, y - ch - roof * 0.3); g.fill();
+    wire(l, [[x - px * 0.6, y - ch], [x + cw + px * 0.6, y - ch]]); wire(l, [[x - px * 0.4, y - ch - 2], [x + cw * 0.2, y - ch - roof], [x + cw * 0.8, y - ch - roof], [x + cw + px * 0.4, y - ch - 2]]);
     const on = rng.chance(0.75), rows = big ? 2 : 1; for (let r = 0; r < rows; r++) for (let k = 0; k < (big ? 5 : 3); k++) { const pw = cw / (big ? 8 : 6), ph = ch / rows * 0.44, a = x + cw * (k + 0.5) / (big ? 5 : 3) - pw / 2, b = y - ch * (r + 0.78) / rows; g.fillStyle = '#e6e2d6'; g.fillRect(a - 1.5, b - 1.5, pw + 3, ph + 3); g.fillStyle = '#33414d'; g.fillRect(a, b, pw, ph); if (on && rng.chance(0.75)) { l.fillStyle = `rgba(255,${190 + rng.range(0, 30) | 0},112,1)`; l.fillRect(a, b, pw, ph); } }
     g.fillStyle = '#6e6a66'; g.fillRect(x + cw * 0.7, y - ch - roof * 1.5, px * 0.6, roof);
   }
@@ -246,7 +248,7 @@ function basin(H, shore) {
   const [cv, g, W] = strip(shore), [lc, l] = strip(shore), rng = makeRng(127), land = u => 0.6 + wave(u, [2, 0.16, 0.5], [5, 0.12, 1.9], [13, 0.06, 0.4]);
   for (let k = 0; k < 2; k++) for (let i = 0; i < W * 0.5; i++) { const x = rng.next() * W, h = H * land(x / W) * [0.95, 0.75][k] * rng.range(0.55, 1.1); rng.chance(0.15) ? spire(g, rng, x, H, h, [112, 92][k], 0.13) : broom(g, rng, x, H, h, [134, 108][k]); }
   g.fillStyle = '#dbe4ee'; g.fillRect(0, H - 3, W, 3);
-  for (let i = 0; i < 90; i++) { const x = (Math.floor(i / 7) / 13 + rng.normal() * 0.012) * W, w = rng.range(7, 15), h = rng.range(5, 8); g.fillStyle = ['#c9c0ac', '#7b3a2c', '#5e4633', '#e4e2da', '#4f6577'][i % 5]; g.fillRect(x, H - 2 - h, w, h); g.fillStyle = '#f0f4f9'; g.fillRect(x - 1, H - 4 - h, w + 2, 2.6); if (i % 4) { l.fillStyle = `rgba(255,${196 + rng.range(0, 40) | 0},132,1)`; l.fillRect(x + 2, H - h, 2.4, 2.6); l.fillRect(x + w - 4, H - h, 2.2, 2.6); } }
+  for (let i = 0; i < 90; i++) { const x = (Math.floor(i / 7) / 13 + rng.normal() * 0.012) * W, w = rng.range(7, 15), h = rng.range(5, 8); g.fillStyle = ['#c9c0ac', '#7b3a2c', '#5e4633', '#e4e2da', '#4f6577'][i % 5]; g.fillRect(x, H - 2 - h, w, h); g.fillStyle = '#f0f4f9'; g.fillRect(x - 1, H - 4 - h, w + 2, 2.6); wire(l, [[x - 1, H - 2 - h], [x + w + 1, H - 2 - h]]); if (i % 4) { l.fillStyle = `rgba(255,${196 + rng.range(0, 40) | 0},132,1)`; l.fillRect(x + 2, H - h, 2.4, 2.6); l.fillRect(x + w - 4, H - h, 2.2, 2.6); } }
   return [cv, lc];
 }
 
