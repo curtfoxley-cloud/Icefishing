@@ -97,7 +97,7 @@ export const ShowUp = {
     const S = this.show, a = this.where(), fire = Math.hypot(a.x, a.z - 3.4) < 3.4, was = S.warm; const chill = S.cool * (S.kit.has('chair') && this.state !== 'stroll' ? 0.75 : 1) * (S.wear.has('hat') ? 0.75 : 1) * (S.kit.has('heater') && this.state !== 'stroll' ? 0.3 : 1);
     S.warm = clamp(S.warm + (fire ? dt / 14 : -dt * chill)); if (was >= 0.45 && S.warm < 0.45) this.ui.say('Your hands are getting stiff', 4, '', 'Eat, drink, or stand by the fire at Center Ice'); if (was >= 0.15 && S.warm < 0.15) this.ui.say('You can’t feel your fingers', 4, 'big', 'Get warm before you hook a big one');
   },
-  chill() { return this.show?.run ? clamp((0.5 - this.show.warm) * 2) : 0; },
+  chill() { return this.surv ? clamp((0.5 - this.surv.warm) * 2) : this.show?.run ? clamp((0.5 - this.show.warm) * 2) : 0; },
   // ---- on foot ----
   standAt(x, z, yaw) { const b = this.world.base, L = this.world; this.run.x = x - b.x; this.run.z = z - b.z; this.run.vx = this.run.vz = 0; this.run.speed = 0; if (yaw != null) { L.look.x = L.aim.x = yaw; L.look.y = L.aim.y = 0; } this.go('stroll'); },
   goal() {
@@ -172,7 +172,7 @@ export const ShowUp = {
     else if (this.t > 0.8) { L.line = L.depth = Math.max(0, L.depth - dt * 12 * L.gear); if (L.depth <= 0) { this.sounded = false; L.reset(); this.go('ready'); } } g.lureDepth = L.depth; this.pills({});
   },
   // Each fish that hits costs a bait on the Run. A broken line costs a lure.
-  spend(what) { const S = this.show; if (!S?.run) return; if (what === 'bait' && --S.bait === 2) this.ui.say('Two baits left', 3); if (what === 'lure' && --S.lures === 0) this.ui.say('That was your last lure', 4, 'big', 'Minnesota Bait & Tackle has more'); },
+  spend(what) { if (this.surv) return this.spendSurv(what); const S = this.show; if (!S?.run) return; if (what === 'bait' && --S.bait === 2) this.ui.say('Two baits left', 3); if (what === 'lure' && --S.lures === 0) this.ui.say('That was your last lure', 4, 'big', 'Minnesota Bait & Tackle has more'); },
   // Names the fish the camera is on. It turns to the second rod when that one has a bite.
   camera() { const { sim, lure } = this.world.peek && this.world.below?.onTwo && this.two ? this.two : this, f = sim?.fish.map(f => ({ f, d: Math.hypot(f.x, f.z, f.depth - lure.depth) })).filter(q => q.d < 5).sort((a, b) => a.d - b.d)[0]; return f ? `Camera: ${lower(f.f.species)}${f.d < 1.4 ? ', nose to it' : ''}` : 'Camera: just water'; },
   // ---- a fish ----

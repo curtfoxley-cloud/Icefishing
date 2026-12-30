@@ -16,11 +16,11 @@ const $ = id => document.getElementById(id), SHOW = 60;          // fish to put 
 
 export const Logbook = {
   // The page you are on: today, or the event you are at
-  get logPage() { const S = this.show, P = this.perch; return S ? { event: S.kind === 'practice' ? 'practice' : 'gull', year: S.y.year } : P ? { event: 'perch', year: P.year } : { day: this.store.keep.day.n, month: monthOf(this.store) }; },
+  get logPage() { const S = this.show, P = this.perch; return S ? { event: S.kind === 'practice' ? 'practice' : 'gull', year: S.y.year } : P ? { event: 'perch', year: P.year } : this.surv ? { event: 'surv', year: this.surv.n } : { day: this.store.keep.day.n, month: monthOf(this.store) }; },
   // Write down the fish on the card. `v` is what the rules said about it.
   logFish(f, v) {
     const S = this.show; if (S) v = S.kind === 'practice' ? { ok: false, why: 'Practice day' } : Rules.counts(f);
-    this.line = write(this.store, this.logPage, f, { lake: this.lake.id, spot: this.spot.id, time: this.time, says: this.perch ? SKIES[this.perch.sky] : reading(this.time, this.airNow, this.warmth), down: Math.round(this.caughtAt), act: v.act, why: v.ok ? '' : v.why });
+    this.line = write(this.store, this.logPage, f, { lake: this.lake.id, spot: this.spot.id, time: this.clockTime, says: this.perch ? SKIES[this.perch.sky] : reading(this.time, this.airNow, this.warmth), down: Math.round(this.caughtAt), act: v.act, why: v.ok ? '' : v.why });
   },
   drawLog() {
     // The button has a row of its own. Left and right on the lake list change the lake, so a controller could not get past it

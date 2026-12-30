@@ -19,7 +19,8 @@ export const Ride = {
     return best;
   },
   mount(x, z, yaw) { const W = this.world; this.sled = { x, z, yaw, speed: 0, steer: 0, lean: 0, y: snowHeight(x, z), tilt: 0 }; W.look.x = W.aim.x = yaw; W.look.y = W.aim.y = 0; W.floor = null; W.saddle(true); W.scenery.near.visible = W.scenery.tracks.visible = false; W.ground.setDrilled(false); W.ground.setSlush(0); this.t = 0; },
-  arrive(id = this.trek?.to ?? this.spot.id) { this.dismount(); if (id !== this.spot.id) this.setSpot(id); this.begin(); },
+  comeIn() { const T = this.trek, v = this.sled.speed; if (this.survEnd) return this.survOver(false, this.survEnd); T.leg = 1; this.setSpot(T.to); const a = this.lane(0, -1); this.mount(Math.sin(a) * T.far, Math.cos(a) * T.far, a); this.sled.speed = v; this.world.ground.setDrilled(false); this.ui.say(this.spot.name, 3, 'big'); },
+  arrive(id = this.trek?.to ?? this.spot.id) { if (this.surv) return this.survArrive(); this.dismount(); if (id !== this.spot.id) this.setSpot(id); this.begin(); },
   dismount() { if (!this.sled) return; const W = this.world, out = !W.shanty.inside; this.sled = this.trek = null; W.saddle(false); W.scenery.near.visible = W.scenery.tracks.visible = out; this.audio.setAuger(0, 0); $('mark').hidden = true; W.faceHole(); },
   on_ride(dt, inp, act, g) {
     const S = this.sled, T = this.trek, W = this.world, A = this.audio, H = this.set.haptics, push = Math.max(inp.act ? 1 : 0, inp.fwd) * clamp(this.t * 2), busy = this.fading > 0;
@@ -31,7 +32,7 @@ export const Ride = {
     A.setAuger(0.16 + 0.2 * push + 0.64 * S.speed / TOP, S.speed / TOP * 0.5); if (S.speed > 3 && Math.random() < dt * 34) { const s = Math.random() < 0.5 ? -1 : 1, c = Math.cos(S.yaw), n = Math.sin(S.yaw); W.bits.burst(S.x + c * s * 0.55 - n * 1.3, S.y + 0.06, S.z - n * s * 0.55 - c * 1.3, 3, 0.6, 0.5 + S.speed * 0.07, 0.013, 0.12, { x: c * s * 1.2 - n * S.speed * 0.75, y: 0, z: -n * s * 1.2 - c * S.speed * 0.75 }); }
     if ((this.hum = (this.hum ?? 0) - dt) <= 0) { this.hum = 0.16; if (S.speed > 2) this.input.buzz(24, 0.05 + S.speed / TOP * 0.12, H); }
     if (this.t > 0.6) this.tip('ride', this.input.device === 'touch' ? 'Hold Ride, and drag to turn' : this.input.device === 'pad' ? 'Left stick up to ride. Right stick turns' : 'Hold W to ride. A and D turn', 5);
-    if (!busy && T.leg === 0 && r > T.far) { T.leg = 1; this.fade(() => { this.setSpot(T.to); const a = this.lane(0, -1), v = S.speed; this.mount(Math.sin(a) * T.far, Math.cos(a) * T.far, a); this.sled.speed = v; W.ground.setDrilled(false); this.ui.say(this.spot.name, 3, 'big'); }); }
+    if (!busy && T.leg === 0 && r > T.far) { T.leg = 1; this.fade(() => { if (this.surv) { this.payRide(0.5); if (this.startCross()) return; } this.comeIn(); }); } else if (T.leg === 'thin') this.tickCross(dt);
     else if (!busy && T.leg === 1 && r < 7) { T.leg = 2; this.fade(() => this.arrive(T.to)); }
     const el = $('mark'); if (T.leg !== 1 || busy || !this.set.assist) el.hidden = true; else { const off = wrap(Math.atan2(S.x, S.z) - W.look.x), half = W.halfWidth(), side = Math.abs(off) > half * 0.9; el.hidden = false; el.style.left = (side ? (off > 0 ? 12 : 88) : clamp(0.5 - 0.5 * Math.tan(clamp(off, -1.4, 1.4)) / Math.tan(half), 0.1, 0.9) * 100) + '%'; this.ui.text('mark', side ? (off > 0 ? '‹ Your spot' : 'Your spot ›') : `Your spot, ${Math.round(r * 3.28)} ft`); }
     Object.assign(g, { player: { x: this.sled.x, z: this.sled.z }, far: true, ride: this.sled, speed: 0 });

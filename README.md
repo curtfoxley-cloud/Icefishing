@@ -81,6 +81,15 @@ A ten minute event in late March, off Ravens Point on Lake Winnibigoshish. Pick 
 
 `src/data/perch.js` holds the numbers, `src/sim/schools.js` moves the schools, `src/event/perch.js` runs the day and `src/world/perchbay.js` draws it. `npm run perch` tests it. It runs on the lake with the id `winnie`, off its `ravens` spot.
 
+## Survival
+
+An optional day trip on Lake of the Woods, from the red button on the menu. You leave Wheelers Point at 8 AM with limited gas, food, bait and lures, and three extra things you pick. Points and fish count only when you get back to the landing. The fishing is the same as everywhere else, and nothing here changes an ordinary day.
+
+- `src/data/survival.js` holds the numbers, the packing list and the goals. Tune it here first.
+- `src/sim/survival.js` holds the rules, with no graphics. A trip is plain data in `store.survival.open`, so it survives a closed app.
+- `src/survive.js` is the part you play, and `src/world/thin.js` lays out the thin ice.
+- `npm run survival` checks the rules and the save, and plays days with six kinds of bots. A careful one gets home, and a careless one does not.
+
 ## Easygoing, Old Timer or Uff Da
 
 Pick one on the main menu or the pause screen. You can switch at any time.
