@@ -430,6 +430,14 @@ function makePlace(look, glowTex, snowMat, dark) {
   } else if (look.houses === 'tents') { flip(-8, -15, 0.5, '#b3372a', 1); tent(-7, -33, 0.2, '#2f5f8f', 2); flip(-21, -31, 1.1, '#2c4a68', 3); flip(17, 15, 2.2, '#b3372a', 4); const k = kit(); angler(k, -3.6, -23, 0.5, '#4c5a3c', '#c8472b'); k.build(group, winMat); }
   else if (look.houses !== 'none') (look.houses === 'town' ? TOWN : look.houses === 'few' ? [[-13, -21, 0.7, '#b98f5a', '#d2ab74'], [27, 24, 2.2, '#8f7a55', '#4d6b52']] : VILLAGE).forEach((h, i) => house(...h, i + 1, { town: 'fine', few: 'ply' }[look.houses], { town: 1.12, few: 0.85 }[look.houses]));
 
+  if (look.packed) {            // February: everyone who has a house or a tent is out. Trucks only where there is a road
+    const k = kit(), C = [['#e8e8e4', '#a3342a'], ['#d9dce0', '#2d5580'], ['#4d555e', '#c9ced3'], ['#ece7da', '#3f6b4c']];
+    [[-34, -20, 0.9], [15, -47, -0.3], [-15, -66, 0.4], [39, -27, 1.2], [-41, -58, 1], [54, -34, 0.6], [-36, 9, 1.7], [33, 6, 2]].forEach(([x, z, a], i) => {
+      const [lx, lz] = lay(x, z, 0, true); if ([...solid, ...people].some(o => Math.hypot(o.x - lx, o.z - lz) < 6) || group.children.some(o => o.userData.house && Math.hypot(o.position.x - lx, o.position.z - lz) < 7)) return;
+      if (look.road && i % 2 === 0) wheelhouse(k, x, z, a, ...C[i / 2], true); else if (i % 3) tent(x, z, a, ['#2f5f8f', '#c96a1e', '#b3372a'][i % 3], i + 3); else flip(x, z, a, '#b3372a', i + 3); if (i % 2) angler(k, x + 3.2, z + 1.4, a - 1, '#2b3f58', '#e0a32a');
+    });
+    k.build(group, winMat);
+  }
   if (look.city) city(look.city);
 
   // Ice road, marked the usual way: old Christmas trees stuck in the snow.

@@ -21,7 +21,7 @@ import { SPECIES } from './species.js';
 // min     shorter fish go back        above   fish this long or shorter go back
 // max     longer fish go back
 // slot    [low, high]: fish between these may stay. Longer ones go back, up to the `over` length
-// till    [month, day] the season ends
+// till    [month, day] the season ends, and `after` is what happens then, if it is not simply closed
 // shut    why none may be kept        act     'turnin' when it may not go back either
 // zone    { name, lakes }: the limit covers fish kept on any of these lakes
 // A lake lists only what differs from the statewide rules.
@@ -33,13 +33,14 @@ import { SPECIES } from './species.js';
 // game the pail is sold before you reach another lake, so nothing from the last lake is with you.
 export const CHECKED = 'December 2026';
 const END = [2, 28];                                             // the inland season
+const FREE = 'Catch and release until the opener';            // Minnesota Rules 6262.0200, for bass
 const SHUT = { of: ['muskie'], as: 'muskie', shut: 'Season closed' };
 const NORTHEAST = { name: 'Northeast pike zone', lakes: ['vermilion', 'rice', 'fish', 'pike'] }, CENTRAL = { name: 'North-central pike zone', lakes: ['leech', 'winnie', 'minnetonka'] };
 const PIKE_NC = { of: ['pike'], as: 'pike', n: 10, back: [22, 26], over: [26, 2], till: END, zone: CENTRAL };
 const STATE = [
   { of: ['walleye', 'sauger'], as: 'walleye and sauger', n: 6, over: [20, 1, 'walleye'], till: END },
   PIKE_NC,                                                       // the zone that most of these lakes are in
-  { of: ['bass'], as: 'largemouth bass', n: 6, till: END }, { of: ['smallmouth'], as: 'smallmouth bass', shut: 'Catch and release in winter' },
+  { of: ['bass'], as: 'largemouth bass', n: 6, till: END, after: FREE }, { of: ['smallmouth'], as: 'smallmouth bass', shut: 'Catch and release in winter' },
   { of: ['crappie'], as: 'crappie', n: 10 }, { of: ['bluegill', 'pumpkinseed'], as: 'sunfish', n: 20 }, { of: ['rockbass'], as: 'rock bass', n: 30 },
   { of: ['perch'], as: 'perch', n: 20 }, { of: ['eelpout'], as: 'eelpout', n: 4 }, { of: ['whitefish', 'roundwhite'], as: 'whitefish', n: 15 }, { of: ['tullibee'], as: 'tullibee', n: 15 }, { of: ['bullhead'], as: 'bullhead', n: 100 },
   SHUT, { of: ['sturgeon'], as: 'sturgeon', shut: 'Catch and release in winter' },
@@ -48,7 +49,7 @@ const STATE = [
 // What you may keep in a day across the whole state, whatever each lake allows. Pike have no statewide
 // size rule, and the bass limit covers both kinds.
 const WHOLE = [...STATE.filter(r => !r.shut && !['pike', 'bass'].includes(r.of[0])), { of: ['pike'], as: 'pike', n: 10 }, { of: ['bass', 'smallmouth'], as: 'bass', n: 6 }];
-const BASS_NE = { of: ['bass', 'smallmouth'], as: 'bass', n: 6, till: END }, PIKE_2 = { of: ['pike'], as: 'pike', n: 2, back: [30, 40], over: [40, 1], till: END }, PIKE_3 = { ...PIKE_2, n: 3 }, PIKE_NE = { ...PIKE_2, zone: NORTHEAST };
+const BASS_NE = { of: ['bass', 'smallmouth'], as: 'bass', n: 6, till: END, after: FREE }, PIKE_2 = { of: ['pike'], as: 'pike', n: 2, back: [30, 40], over: [40, 1], till: END }, PIKE_3 = { ...PIKE_2, n: 3 }, PIKE_NE = { ...PIKE_2, zone: NORTHEAST };
 const CRAPPIE_5 = { of: ['crappie'], as: 'crappie', n: 5 }, SUNFISH_5 = { of: ['bluegill', 'pumpkinseed'], as: 'sunfish', n: 5 };
 // The big lake has its own trout and salmon rules. What it does not list follows the inland rules.
 const SUPERIOR = [
@@ -97,7 +98,7 @@ export function judge(place, fish, kept, when = WINTER) {
   if (!r) return { act: 'keep', ok: true, why: 'No limit on these' };
   if (r.act) return no(r.shut, r.act);
   if (r.shut) return back(r.shut);
-  if (ended(r, when)) return back('Season closed');
+  if (ended(r, when)) return back(r.after ?? 'Season closed');
   if (fish.wild) return back('Wild, not stocked');
   const min = minOf(r, id), group = counted(r, place, kept.filter(f => r.of.includes(f.id))), same = group.filter(f => f.id === id), at = r.zone === NORTHEAST ? ' in this pike zone' : own(r, place) && !r.zone ? ' on this lake' : '';
   if (len < min) return back(`Too short. You can keep them from ${min} inches`);
@@ -123,7 +124,7 @@ export function sheet(place, kept = [], when = WINTER) {
   const rows = new Map(), free = [];
   for (const id of Object.keys(water(place).fish)) { const r = ruleFor(place, id); if (!r) free.push(id); else if (!rows.has(r.of)) rows.set(r.of, r); }
   const out = [...rows.values()].map(r => {
-    const here = r.of.filter(id => water(place).fish[id]), closed = r.shut ?? (ended(r, when) ? 'Season closed' : null), only = id => (here.length > 1 ? `${cap(plural(id))}: ` : ''), big = r.over && (r.over[2] ? only(r.over[2]) : '');
+    const here = r.of.filter(id => water(place).fish[id]), closed = r.shut ?? (ended(r, when) ? r.after ?? 'Season closed' : null), only = id => (here.length > 1 ? `${cap(plural(id))}: ` : ''), big = r.over && (r.over[2] ? only(r.over[2]) : '');
     const name = cap(here.length > 1 || r.as === 'largemouth bass' ? r.as : plural(here[0])); if (closed) return { name, of: here, lines: [closed], n: 0, had: 0 };
     const lines = [`${r.n} a day${r.zone === NORTHEAST ? ', from all the lakes in the northeast pike zone' : ''}${here.length > 1 ? `, counting ${list(here.map(id => (id === 'bass' ? 'largemouth' : plural(id))))} together` : ''}`];
     for (const id of here) { if (r.most?.[id]) lines.push(`No more than ${r.most[id]} ${plural(id)}`); if (typeof r.min === 'object' && r.min[id]) lines.push(`${only(id)}${r.min[id]} inches or longer`); if (SPECIES[id].clipped) lines.push(`${only(id)}only stocked fish, with a clipped fin`); }
@@ -153,7 +154,11 @@ export function standing(kept) {
     ...lakes.map(l => ({ who: LAKES[l].name, rows: count((HERE[l] ?? []).filter(r => !r.zone), l) }))].filter(g => g.rows.length);
 }
 // One line of rules for the lake map: the fish people come for.
-export function headline(lake) {
+export function headline(lake, when = WINTER) {
+  // After February most lakes are closed for walleye, so the line is about what is left
+  if (isShut(lake, 'walleye', when)) {
+    const open = (lake === 'superior' ? ['laketrout', 'coho'] : ['perch', 'crappie', 'bluegill']).filter(id => water(lake).fish[id] && !isShut(lake, id, when)).map(id => ruleFor(lake, id)); return `Walleye are closed. You may keep ${list(open.map(r => `${r.n} ${r.as}`))}.`;
+  }
   const r = ruleFor(lake, lake === 'superior' ? 'laketrout' : 'walleye'), id = r.of[0]; if (lake === 'superior') return 'You may keep 3 lake trout, 5 salmon and 2 walleye.';
   return `You may keep ${r.n} ${r.as}${r.most ? `, but only ${r.most[id]} can be ${plural(id)}` : ''}. ${r.back ? `Walleye from ${r.back[0]} to ${r.back[1]} inches go back. ` : ''}${r.above ? `They must be over ${r.above} inches. ` : ''}${r.slot ? `Keep them from ${r.slot[0]} to ${r.slot[1]} inches. ` : ''}Only ${r.over[1]} can be over ${r.over[0]} inches.`;
 }

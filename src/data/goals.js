@@ -12,6 +12,7 @@ import { WEATHER } from './weather.js';
 import { LAKES } from './lakes.js';
 
 const got = (s, ...ids) => ids.some(id => s.journal[id]?.count), kinds = s => Object.keys(s.journal).filter(id => SPECIES[id]).length;
+const inMonth = (t, month, ...ids) => (t.month === month ? ids.reduce((n, id) => n + (t.kind[id] ?? 0), 0) : 0);
 const trophies = s => Object.values(s.journal).filter(e => e.sizes[4]).length;
 const WORDS = ['no', 'one', 'two', 'three', 'four', 'five', 'six'], SALMON = ['laketrout', 'coho', 'steelhead', 'browntrout', 'chinook'];
 const row = (name, of, fish, lake, pts) => ({ name, text: `Land ${WORDS[of]} ${shortName(fish).toLowerCase()} in a row on ${LAKES[lake].name}`, of, pts, run: { lake, fish }, at: s => (s.tally.runs[lake]?.fish === fish ? s.tally.runs[lake].n : 0) });
@@ -48,6 +49,12 @@ export const GOALS = {
   sky: { name: 'Any kind of sky', text: `Land a fish in all ${WORDS[Object.keys(WEATHER).length]} kinds of weather`, of: Object.keys(WEATHER).length, pts: 150, gear: 'box-storm', at: s => s.tally.airs.length },
   hundred: { name: 'A hundred fish', text: 'Land 100 fish, any kind, any day', of: 100, pts: 200, at: s => s.landed },
   slam: { name: 'Superior slam', text: 'Land a lake trout, a coho, a steelhead, a brown trout and a chinook', of: 5, pts: 300, gear: 'rod-steel', at: s => SALMON.filter(id => got(s, id)).length },
+  // One for each month, and one for the whole winter
+  firstice: { name: 'First ice', text: 'Land three walleye in one trip in late December', of: 3, pts: 100, at: (s, t) => inMonth(t, 'dec', 'walleye') },
+  midwinter: { name: 'Heart of winter', text: 'Land four kinds of fish in one trip in mid January', of: 4, pts: 100, at: (s, t) => (t.month === 'jan' ? Object.keys(t.kind).length : 0) },
+  run: { name: 'The eelpout run', text: 'Land four eelpout in one trip in mid February', of: 4, pts: 125, at: (s, t) => inMonth(t, 'feb', 'eelpout') },
+  lastice: { name: 'Last ice', text: 'Land eight perch, crappie or sunfish in one trip in mid March', of: 8, pts: 125, at: (s, t) => inMonth(t, 'mar', 'perch', 'crappie', 'bluegill', 'pumpkinseed') },
+  winter: { name: 'The whole winter', text: 'Land a fish in all four months', of: 4, pts: 150, at: s => s.tally.months.length },
   // Streaks, one for each lake. Pick a fish that can be most of the catch at one of its spots: npm run goals
   // checks that. `hot` comes last, so that the streak that finishes it counts.
   rowpike: row('True to its name', 2, 'pike', 'pike', 100),

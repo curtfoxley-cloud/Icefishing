@@ -83,4 +83,5 @@ export function nextWeather(rng, lake, time, air, before) {
 }
 // Seconds one kind of weather holds, and how long the next takes to move in.
 export const HOLD = [540, 900], TURN = 150;
-export const reading = (time, air, mild = 0) => `${WEATHER[air].label}, ${String(Math.round(TIMES[time].temp + WEATHER[air].temp + mild)).replace('-', '−')}°F`;
+// The words on the menu and in the log. In March it can be too warm for snow or freezing fog, so those stop short
+export const reading = (time, air, mild = 0) => `${WEATHER[air].label}, ${String(Math.round(Math.min(TIMES[time].temp + WEATHER[air].temp + mild, WEATHER[air].snow > 0.3 ? 34 : air === 'fog' ? 31 : 99))).replace('-', '−')}°F`;
