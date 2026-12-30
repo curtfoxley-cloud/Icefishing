@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 432 432">
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1a33"/><stop offset=".62" stop-color="#2d5f86"/><stop offset="1" stop-color="#f0a56a"/></linearGradient>
+    <linearGradient id="ice" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#eaf3fa"/><stop offset="1" stop-color="#a9cbe0"/></linearGradient>
+  </defs>
+  <g id="back"><path d="M0 0h432v216H0z" fill="url(#sky)"/><path d="M0 216v-14l22-26 18 20 20-34 24 36 18-22 24 32 26-14 30 18h70l22-20 20 12 24-38 22 32 20-20 24 34 20-28 28 32v14z" fill="#0b1f2c"/><path d="M0 214h432v218H0z" fill="url(#ice)"/></g>
+  <g id="front"><ellipse cx="212" cy="300" rx="82" ry="30" fill="#fff"/><ellipse cx="212" cy="298" rx="64" ry="21" fill="#07212f"/><path d="M212 172v124" stroke="#14202c" stroke-width="4"/><path d="M322 300 252 156q-12-24-40-8" fill="none" stroke="#14202c" stroke-width="10" stroke-linecap="round"/><circle cx="212" cy="172" r="25" fill="#ff5a1f"/><path d="M194 165a20 20 0 0 1 14-13" fill="none" stroke="#ffc7a6" stroke-width="6" stroke-linecap="round"/></g>
+</svg>

@@ -1,0 +1,34 @@
+{
+  "name": "north-country-icebound",
+  "version": "0.11.38",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node tools/build.mjs",
+    "flags": "node test/flags.mjs",
+    "fry": "node test/fry.mjs",
+    "gear": "node test/gear.mjs",
+    "keep": "node test/keep.mjs",
+    "goals": "node test/goals.mjs",
+    "hardness": "node test/hardness.mjs",
+    "fights": "node test/oldtimer.mjs",
+    "drag": "node test/drag.mjs",
+    "roam": "node test/roam.mjs",
+    "baits": "node test/baits.mjs",
+    "balance": "node test/balance.mjs",
+    "limits": "node test/limits.mjs",
+    "lakes": "node test/lakes.mjs",
+    "rates": "node test/rates.mjs",
+    "weather": "node test/weather.mjs",
+    "months": "node test/months.mjs",
+    "log": "node test/log.mjs",
+    "thief": "node test/thief.mjs",
+    "event": "node test/event.mjs",
+    "perch": "node test/perch.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/national-park": "^6.0.0",
+    "esbuild": "^0.28.2",
+    "three": "^0.188.0"
+  }
+}
