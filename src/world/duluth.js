@@ -21,7 +21,8 @@ const mix = (a, b, t) => { const p = [1, 3, 5].map(i => parseInt(a.slice(i, i + 
 // The foot of the hill, from the far southwest, past the harbor and the canal, and up the North Shore.
 const HILL = line([[-70, 650], [0, 604], [36, 572], [52, 520], [50, 480], [72, 440], [105, 418], [135, 397], [160, 370], [188, 336], [210, 306], [228, 292], [243, 283], [247, 260], [250, 248], [268, 239], [287, 227], [301, 207], [324, 186], [336, 182], [353, 171], [372, 150], [404, 136], [427, 109], [458, 90], [484, 65], [550, 23], [640, -55], [780, -170]]);
 // The Wisconsin side is low and wooded. East of the point it ends in banks of red clay.
-const WOODS = line([[374, 468], [387, 468], [409, 489], [437, 510], [473, 529], [507, 532], [599, 507], [720, 465], [860, 400]]), BAY = line([[227, 368], [243, 382], [258, 385], [271, 397], [281, 416], [293, 431], [316, 456], [333, 470], [353, 474]]), SOUTH = line([[60, 575], [100, 550], [150, 530], [200, 470], [227, 400], [227, 368]]);
+// These run the other way, since land is always to the left.
+const WOODS = line([[860, 400], [720, 465], [599, 507], [507, 532], [473, 529], [437, 510], [409, 489], [387, 468], [374, 468]]), BAY = line([[353, 474], [333, 470], [316, 456], [293, 431], [281, 416], [271, 397], [258, 385], [243, 382], [227, 368]]), SOUTH = line([[227, 368], [227, 400], [200, 470], [150, 530], [100, 550], [60, 575]]);
 const POINT = line([[250, 298], [257, 312], [271, 335], [290, 366], [309, 394], [332, 425], [356, 454], [368, 463]]), RICE = line([[214, 312], [226, 328], [237, 343], [241, 349]]);
 
 // What the hill is like along its foot: [metres from the canal, height, how far back the top is, how built up it is]
@@ -92,7 +93,7 @@ export function paintShore({ sx, sy, up }) {
   // Low woods, sand and red clay
   const low = (pts, step, deep, o) => { const s = walk(pts, step); for (let i = 1; i < s.length; i++) for (let r = 0; r < deep.length - 1; r++) { const k = (i - 0.5) / s.length, h = r ? o.h : 0, H = o.h + r * (o.climb ?? 0); patch(s[i - 1], s[i], deep[r], deep[r + 1], h, H, r ? o.top : typeof o.face === 'function' ? o.face(k) : o.face, (w, spot) => {
     if (!r && o.bare) return; for (let left = w * (o.thick ?? 0.5) + rng.next(); left > 1; left--) { const [x, y, p, d] = spot(); if (rng.chance(o.homes?.(k) ?? 0)) { house(x, y, p, d, true); left -= 5 * p; } else { tree(x, y + 1, rng.range(...(o.tall ?? [10, 19])) * p, d, rng.chance(o.dark ?? 0.5)); left -= 1.6 * p; } } }); } };
-  low(WOODS, 260, [0, 60, 420, 1100], { h: 9, climb: 3, face: k => (k > 0.24 ? '#a9634a' : '#cbb48c'), top: '#c9d2da', bare: true, dark: 0.6 });
+  low(WOODS, 260, [0, 60, 420, 1100], { h: 9, climb: 3, face: k => (k < 0.76 ? '#a9634a' : '#cbb48c'), top: '#c9d2da', bare: true, dark: 0.6 });
   low(BAY, 200, [0, 40, 400, 1000, 1900], { h: 3, climb: 2, face: '#dbe4ec', top: '#c9d2da', bare: true, thick: 0.3, dark: 0.2, tall: [7, 13], homes: () => 0.4 }); low(SOUTH, 260, [0, 60, 600, 1500], { h: 6, climb: 5, face: '#dbe4ec', top: '#bfc9d2', bare: true, homes: () => 0.12 });
   low(POINT, 90, [0, 60, 150], { h: 4, face: '#cbb890', top: '#dbe4ec', bare: true, thick: 0.62, dark: 0.75, tall: [9, 21], homes: k => (k < 0.62 ? 0.3 : 0.02) }); low(RICE, 90, [0, 60, 300], { h: 3, face: '#cdd7e0', top: '#cdd7e0', bare: true, thick: 0.1, tall: [5, 9] });
 
