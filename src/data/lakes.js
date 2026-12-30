@@ -99,8 +99,8 @@ export const LAKES = {
     note: ['Walleye here follow the statewide rule, not Fish Lake’s 13 to 17 inch rule.', 'This lake has a real notice about PFOS, a chemical, in its fish. If you fish it for real, check Minnesota’s current advice on eating them.'],
     // Sizes and numbers follow the 2019 and 2024 state surveys. Walleye here hatch in the lake, and there are many.
     fish: {
-      walleye: { water: [5, 14], habitat: { mud: 1.4, sand: 1.3, reef: 1.1 }, rate: 1, size: { median: 15.6, spread: 0.22, max: 28 } },
-      crappie: { water: [7, 14], habitat: { reef: 1.7, mud: 1.3 }, rate: 0.7, size: { median: 10.8, max: 15 } },
+      walleye: { water: [3.5, 9], habitat: { mud: 1.4, sand: 1.3, reef: 1.1 }, rate: 1, size: { median: 15.6, spread: 0.22, max: 28 } },
+      crappie: { water: [4.5, 9], habitat: { reef: 1.7, mud: 1.3 }, rate: 0.7, size: { median: 10.8, max: 15 } },
       bluegill: { water: [3, 10], rate: 1.2, size: { median: 7.2, max: 10 } },
       perch: { water: [5, 24], rate: 1.25, size: { median: 8.6, max: 13 } },
       pike: { rate: 1.4, habitat: { weeds: 2, sand: 1.2, reef: 1.2 }, size: { median: 23.5, max: 37 } },
@@ -109,15 +109,15 @@ export const LAKES = {
     house: { style: 'plywood', is: 'a homemade plywood shack' }, hear: { reeds: 1, sled: 0.4 },
     look: { shore: 'bog', ridge: 0, road: false, houses: 'marsh', bare: 0, rice: true },
     spots: [
-      { id: 'ricebed', name: 'Rice bed', depth: 5, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [15, 21], view: 0.2,
+      { id: 'ricebed', name: 'Rice bed', depth: 4, bottom: 'weeds', ground: 'at the edge of the wild rice', ice: [15, 21], view: 0.2,
         scene: { rice: [5.5, 0], banks: [[-24, 100, 130, 15, 51]], folk: [0.1, 3.4, 60, 0] } },
-      { id: 'cabbage', name: 'Weed line', depth: 6, bottom: 'weeds', ground: 'along the last green weeds', ice: [15, 21], view: 1.4,
+      { id: 'cabbage', name: 'Weed line', depth: 5, bottom: 'weeds', ground: 'along the last green weeds', ice: [15, 21], view: 1.4,
         scene: { rice: false, reeds: [-58, 24], off: [30, 0.45], folk: [1, 1, 80, 0] } },
-      { id: 'flat', name: 'Sand flat', depth: 8, bottom: 'sand', ground: 'on a wide sand flat', ice: [14, 20], view: 2.7,
+      { id: 'flat', name: 'Sand flat', depth: 6, bottom: 'sand', ground: 'on a wide sand flat', ice: [15, 21], view: 2.7,
         scene: { rice: false, off: [180, 0.2], rise: 0.75, marks: [['landing', 32, 150]], folk: [1, 1, 0, 0] } },
-      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 9, bottom: 'reef', ground: 'over old drowned stumps', ice: [14, 20], view: -2.2,
+      { id: 'stumps', litter: 'wood', name: 'Stump field', depth: 6, bottom: 'reef', ground: 'over old drowned stumps', ice: [15, 21], view: -2.2,
         scene: { rice: false, stumps: true, banks: [[38, 96, 120, 16, 52]], marks: [['nest', -26, 84]], folk: [0.1, 2.4, -150, 0] } },
-      { id: 'channel', name: 'Old channel', depth: 11, bottom: 'mud', ground: 'in the old river channel', ice: [11, 17], view: -1.0,
+      { id: 'channel', name: 'Old channel', depth: 7, bottom: 'mud', ground: 'in the old river channel', ice: [14, 20], view: -1.0,
         scene: { rice: [8, 7], banks: [[-66, 88, 110, 15, 53], [66, 92, 110, 15, 54]], folk: [0.1, 2.6, 24, 0] } }
     ]
   },
@@ -178,11 +178,12 @@ export const LAKES = {
     water: { color: '#8a6a3c', see: 6 },
     name: 'Upper Red Lake', open: 1.35, air: { windy: 1.8, fog: 0.7 }, at: [-94.75, 48.13], label: 'left',
     about: 'Flat, shallow and huge. A town of fish houses. Walleye all day.',
+    note: ['The west side is Red Lake Nation water. It is closed to other anglers unless the tribal council allows it. The fishing here stays on the east side.'],
     // The big flat holds more walleye and perch than anything else. No lake trout: this water
     // is shallow, and the state places lake trout in deep, cold lakes.
     fish: {
       walleye: { water: [6, 16], habitat: { reef: 1.5, sand: 1.2, mud: 1.1 }, rate: 1.3 }, perch: { water: [4, 15], rate: 1.35 },
-      crappie: { water: [8, 16], habitat: { mud: 1.3 }, rate: 0.28 }, pike: { water: [3, 14], habitat: { weeds: 2.4, sand: 1.2 }, rate: 0.8 },
+      crappie: { water: [8, 17], habitat: { mud: 1.3 }, rate: 0.28 }, pike: { water: [3, 15], habitat: { weeds: 2.4, sand: 1.2 }, rate: 0.8 },
       drum: { size: { max: 17 } }, whitefish: { water: [9, 18], habitat: {}, rate: 0.09 }, goldeye: {}, quillback: {}, sturgeon: {},
       eelpout: { water: [8, 20], rate: 0.12 }, bluegill: { water: [3, 9], rate: 0.08 }, rockbass: { rate: 0.12 }, bass: { water: [3, 10], rate: 0.08 }, muskie: { water: [4, 15], rate: 0.3 }
     },
@@ -197,7 +198,7 @@ export const LAKES = {
         scene: { banks: [[0, 190, 260, 13, 83, { homes: 5 }]], marks: [['landing', -12, 128]], folk: [1, 1, 0, 0] } },
       { id: 'rocks', name: 'Rock pile', depth: 11, bottom: 'reef', ground: 'on a lone pile of rock', ice: [20, 30], view: -1.2,
         scene: { rocks: [-14, 37], marks: [['marker', -24, 42]], rise: 0.75, road: false, folk: [0.2, 1.9, 60, 0] } },
-      { id: 'flat', name: 'The big flat', depth: 14, bottom: 'mud', ground: 'on miles of flat mud', ice: [18, 28], view: -2.4,
+      { id: 'flat', name: 'The big flat', depth: 15, bottom: 'mud', ground: 'on miles of flat mud', ice: [17, 27], view: -2.4,
         scene: { rise: 0.55, ridge: 0.8, bare: 0.3, folk: [0.6, 1.6, 0, 1] } }
     ]
   },
