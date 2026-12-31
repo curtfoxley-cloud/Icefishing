@@ -345,7 +345,7 @@ class Game {
     if (btn.hidden === !!D.striker) btn.hidden = !D.striker;
     g.second = { tug: D.tug, wet: D.rest <= 0 };
     if (!D.striker || !inp.hits.has('two')) return false;
-    this.back = this.state; const f = D.grab(); $('b-two').hidden = true; this.dropping = false; A.setHook(); this.ui.hush(); this.go('swap'); this.fade(() => { this.atTwo = true; this.world.sit(true); this.world.lure.userData.pick('hook', this.store.bait); this.world.faceHole(); this.hooked(f, {}, D.lure.depth); }); return true;
+    this.back = this.state; this.world.jigDown = this.back === 'fish'; const f = D.grab(); $('b-two').hidden = true; this.dropping = false; A.setHook(); this.ui.hush(); this.go('swap'); this.fade(() => { this.atTwo = true; this.world.sit(true); this.world.lure.userData.pick('hook', this.store.bait); this.world.faceHole(); this.hooked(f, {}, D.lure.depth); }); return true;
   }
   on_swap(dt, inp, act, g) { g.rod = !this.atTwo && this.back === 'fish'; g.lureDepth = this.lure.depth; }
   on_ready(dt, inp, act, g) {

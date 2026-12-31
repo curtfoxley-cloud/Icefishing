@@ -3,6 +3,8 @@ import { atmo, sky, WIND_GLSL } from './atmo.js';
 import { makeRng } from '../sim/rng.js';
 
 export const HOLE_R = 0.15, WINDOW_R = 1.02;
+// Where the second hole is, from the hole you sit at.
+export const SECOND = { x: -0.55, z: -2.4 };
 
 let waves = 1;          // 0 where thousands of boots have packed the snow flat
 export function snowHeight(x, z) {
@@ -10,7 +12,9 @@ export function snowHeight(x, z) {
   const k = Math.min(1, Math.max(0, (r - 1.0) / 3));
   const d = Math.sin(x * 0.55 + z * 0.21 + 1.1) * Math.sin(z * 0.38 - x * 0.12) * 0.09
     + Math.sin(x * 1.7 + z * 0.6) * Math.sin(z * 1.25 + 0.6) * 0.03;
-  const lip = 0.05 * Math.exp(-(((r - 1.12) / 0.16) ** 2));
+  // The bank of cleared snow is dug away around the other hole, which is on one side of you or the other.
+  const other = Math.min(Math.hypot(x - SECOND.x, z - SECOND.z), Math.hypot(x + SECOND.x, z + 3.24 + SECOND.z));
+  const lip = 0.05 * Math.exp(-(((r - 1.12) / 0.16) ** 2)) * Math.min(1, Math.max(0, (other - 0.24) / 0.2));
   return (d * waves + 0.05) * k + lip + 0.012;
 }
 
