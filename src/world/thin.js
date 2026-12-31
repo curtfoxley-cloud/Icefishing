@@ -8,11 +8,12 @@ import { makeRng } from '../sim/rng.js';
 // far it can move from one row to the next, in meters.
 const LAY = { rows: [28, 8, -12, -32, -50], gap: 7.5, drift: 8, wide: 58 };
 // No graphics: the patches for one crossing, as { x, z, r }
-export function layIce(rng, far) {
+// `mid` slides the whole field to another place along the ride
+export function layIce(rng, far, mid = 0) {
   const out = []; let lane = rng.range(-5, 5);
   for (const z of LAY.rows) {
     if (Math.abs(z) > far - 4) continue; lane += rng.range(-1, 1) * LAY.drift; lane = Math.max(-20, Math.min(20, lane));
-    for (const s of [-1, 1]) { let x = lane + s * LAY.gap / 2; while (Math.abs(x) < LAY.wide) { const r = rng.range(2.6, 4.8); x += s * r; if (Math.hypot(x, z) < far + 12) out.push({ x, z: z + rng.range(-2.4, 2.4), r, row: z, lane }); x += s * (r - 0.5); } }
+    for (const s of [-1, 1]) { let x = lane + s * LAY.gap / 2; while (Math.abs(x) < LAY.wide) { const r = rng.range(2.6, 4.8); x += s * r; if (Math.hypot(x, z) < far + 12) out.push({ x, z: z + mid + rng.range(-2.4, 2.4), r, row: z + mid, lane }); x += s * (r - 0.5); } }
   }
   return out;
 }

@@ -115,7 +115,7 @@ export function makeGround() {
         }
         #include <opaque_fragment>`);
   });
-  const mesh = new THREE.Mesh(geo, snow); mesh.receiveShadow = true; group.add(mesh);
+  const mesh = new THREE.Mesh(geo, snow); mesh.receiveShadow = true; group.add(mesh); const cover = new THREE.Mesh(new THREE.CircleGeometry(5, 40).rotateX(-Math.PI / 2).translate(0, 0.066, -1.62), snow); cover.visible = false; cover.receiveShadow = true; group.add(cover);
 
   // Clear ice you can see down through.
   const ice = atmo(new THREE.MeshStandardMaterial({ map: paneTexture(), transparent: true, roughness: 0.16, metalness: 0, envMapIntensity: 1 }));
@@ -178,6 +178,8 @@ export function makeGround() {
     // Pack the snow flat, or let it drift again.
     setFlat(on) { if (waves === (on ? 0 : 1)) return; waves = sky.uWaves.value = on ? 0 : 1; const p = geo.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), z = p.getZ(i); p.setY(i, i < A ? 0 : snowHeight(x, z) * (Math.hypot(x, z + 1.62) > 200 ? 0 : 1)); } p.needsUpdate = true; geo.computeVertexNormals(); },
     group, uDrift, uBlown, uSparkle, uAmb, uOff, uBare, uBlack, uWet, setSlush, setFloat,
+    // Snow over the hole, for a ride where the ground goes along with you
+    setOpen(on) { cover.visible = on; pane.visible = deep.visible = skirt.visible = !on; if (on) plug.visible = false; else group.position.set(0, 0, 0); this.setFlat(on); },
     setDrilled(on) { plug.visible = !on; wall.visible = water.visible = on; if (!on) { setSlush(0); setFloat(0); } },
     light(level, tint) { wall.material.uniforms.uLight.value = level; uTint.value.copy(tint); deep.material.color.set('#04141d').multiplyScalar(0.25 + level); skirt.material.color.set('#0a2430').multiplyScalar(0.25 + level); },
     ripple(a) { uRip.value = Math.max(uRip.value, a); },

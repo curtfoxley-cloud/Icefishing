@@ -2,6 +2,7 @@
 // Run: npm run survival [trips for each bot]
 import assert from 'node:assert/strict';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { deep, heading, layWay, left, rode, toward, WAY } from '../src/sim/way.js';
 import { GEAR } from '../src/data/event.js';
 import { GOALS, PACK, SURVIVAL as K, TRIPS, USUAL } from '../src/data/survival.js';
 import { LAKES } from '../src/data/lakes.js';
@@ -35,6 +36,16 @@ const c = newTrip(day, ['lures', 'spud', 'screen']); assert.equal(c.lures, K.kit
 for (const [id, L] of Object.entries(TRIPS)) { assert(LAKES[id] && GEAR[L.gear] && L.goals.every(g => GOALS[g])); for (const s of LAKES[id].spots) assert(milesTo('landing', s.id, id) > 0); }
 { const R = newTrip({ ...plan(2, 9, 'red'), sky: [{ at: 0, air: 'clear', off: 0 }, { at: 10, air: 'windy', off: 0 }, { at: 12, air: 'clear', off: 0 }] }); R.at = 'first'; assert.equal(R.gas, TRIPS.red.gas + TRIPS.red.can);
   assert(!cracked(R, 10.5) && cracked(R, 11) && cracked(R, 13.9) && !cracked(R, 14.1), 'wind cuts the road, and it freezes again'); R.hour = 11; assert(!route(R, 'landing', 'road').ok && route(R, 'landing', 'straight').ok && !stuck(R)); assert(!cracked({ ...R, lake: 'lotw' })); R.hour = 10; const e = pass(R, 1.2); assert(e.includes('crack')); assert(pass(R, 3).includes('healed')); }
+// ---- steering ----
+for (const m of [1.4, 5, 9, 20]) for (const way of ['road', 'straight']) for (let i = 0; i < 30; i++) {
+  const W = layWay(makeRng(i * 31 + m), { way, gas: 10, hours: 0.4 }, m, 2), step = 0.25, turn = 1.8 * step / 15; let x = 0, z = 0, yaw = W.yaw, gas = 0, hours = 0, n = 0;
+  // A steady hand: aim a little way up the road, or at the mark
+  while (left(W, x, z) > WAY.near && n++ < 9000) { const R = W.road, at = R.length ? R.find(q => q[1] < z - 9) ?? R.at(-1) : [0, -W.long], want = Math.atan2(x - at[0], z - at[1]); yaw += Math.max(-turn, Math.min(turn, Math.atan2(Math.sin(want - yaw), Math.cos(want - yaw)))); x -= Math.sin(yaw) * step; z -= Math.cos(yaw) * step; const c = rode(W, step, deep(W, x, z)); gas += c.gas; hours += c.hours + c.over; }
+  assert(n < 9000 && gas === 0 && hours <= 0.4 + 1e-9, `a good line costs nothing extra: ${way} ${m} mi, ${gas}`);
+  // Ride away from it, and you never get there. It costs what it costs
+  const B = layWay(makeRng(i), { way, gas: 10, hours: 0.4 }, m); let g = 0, h = 0; for (let d = 0; d < B.best * 2; d++) { const c = rode(B, 1); g += c.gas; h += c.hours + c.over; } assert(left(B, 0, B.best) > B.long && g > 8.9 && h > 0.7);
+}
+assert.equal(heading(0), 'north'); assert.equal(heading(Math.PI / 2), 'east'); assert.equal(heading(-Math.PI / 2), 'west'); assert(toward({ long: 100 }, -10, 0) > 0, 'the mark is to the right when you are left of the line');
 // ---- the save ----
 const junk = [undefined, 'x', 4, [], { open: 'x' }, { open: { at: 'mud' } }, { open: { ...S, at: 'moon' } }, { open: { ...S, goal: 'toString' } }, { n: -4, home: 9, best: 'x', picks: ['toString', 'gas'] }]; for (const v of junk) { const s = tidySurvival({ survival: v }).survival; assert.equal(s.open, null); assert.deepEqual(s.picks, USUAL); assert(s.n >= 0 && s.home <= s.n && s.best === null); }
 const t = newTrip(day); t.at = 'mud'; t.hour = 11; t.pail.push({ id: 'perch', length: 9, weight: 0.4, spot: 'mud' }); t.points = 120; assert.deepEqual(tidySurvival({ survival: { n: 3, home: 2, goals: 1, best: { points: 400, fish: 4 }, picks: USUAL, open: JSON.parse(JSON.stringify(t)) } }).survival.open, t, 'a trip comes back the way it was');

@@ -127,6 +127,7 @@ export class World {
     const C = g.cine; if (C) { cam.position.set(C.at[0] - this.base.x, C.at[1], C.at[2] - this.base.z); cam.lookAt(C.to[0] - this.base.x, C.to[1], C.to[2] - this.base.z); if (Math.abs(cam.fov - C.fov) > 0.01) { cam.fov = this.fov = C.fov; cam.updateProjectionMatrix(); } this.sun.target.position.set(C.to[0] - this.base.x, 0, C.to[2] - this.base.z); this.sun.position.copy(this.sunDir).add(this.sun.target.position); this.filmed = true; }
     else if (this.filmed && !P) { this.filmed = false; this.sun.target.position.set(0, 0, -2.6); this.sun.position.copy(this.sunDir).add(this.sun.target.position); }
     if (g.ride) { cam.rotation.z += g.ride.lean * 0.45 * sw; this.sled.set(g.ride, t, this.portrait ? 0.85 : 0); }
+    if (this.trail) { this.trail.update(t); if (P) { this.ground.group.position.set(P.x, 0, P.z); this.scenery.far.position.set(P.x, 0, P.z); } }
     this.site?.update(dt, t, cam, this.halfWidth()); this.carry(dt, g);
     this.sky.position.copy(cam.position); cam.updateMatrixWorld();
 
@@ -220,6 +221,8 @@ export class World {
     if (on && !this.sled) { this.sled = new Sled(); this.scene.add(this.sled.group); } if (!this.sled) return; if (on) { this.stand = this.lean = 0; this.pitch = -0.13; }
     this.sled.group.visible = on; this.head.distance = on ? 60 : 26; this.head.intensity = this.T.headlamp * (on ? 60 : 9); this.head.target.position.y = on ? 0.12 : -0.32;
   }
+  // Open lake to ride across, or null to come back to the hole. The snow and the shore go along with you
+  setTrail(trail) { const had = this.trail; had?.dispose(); this.trail = trail; if (trail) this.scene.add(trail.root); if (had || trail) { this.ground.setOpen(!!trail); if (!trail) this.sit(false); } this.dirty = true; }
   // Thin ice to ride around, or null to clear it away
   setThin(ice) { this.thin?.dispose(); this.thin = ice; if (ice) this.scene.add(ice.root); this.dirty = true; }
   // Give every hand in sight an arm that reaches back to the angler's shoulder.
