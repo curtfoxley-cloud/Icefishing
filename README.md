@@ -94,6 +94,16 @@ An optional day trip on Lake of the Woods or Upper Red Lake, from the red button
 - `npm run survival` checks the rules and the save, and plays days with six kinds of bots. A careful one gets home, and a careless one does not.
 - `npm run pole` bends the pole under every pull and checks that it stays above the ice.
 
+## Pike spearing (demo)
+
+A dark house on Mille Lacs, meant as the reward for winning Survival on both lakes. For now it is a page of its own that nothing in the game links to. `npm run spear-demo` writes `dist/spearing-demo.html`.
+
+- `src/data/spear.js` holds the numbers. The size and count limits come from `src/data/limits.js`.
+- `src/sim/spear.js` holds the rules, the decoy and how the fish behave, with no graphics. `npm run spear` plays mornings with careful and careless bots.
+- `src/world/darkhouse.js` draws the hole and the room. `src/spear-demo.js` is the part you play.
+- The spear flies along the line of sight, so it hits what is under the ring if the fish is still there. A deeper fish has longer to leave.
+- A speared fish can't go back. A pike over 30 inches, a walleye or a muskie costs a fine, and three fines end the day.
+
 ## Easygoing, Old Timer or Uff Da
 
 Pick one on the main menu or the pause screen. You can switch at any time.

@@ -1,0 +1,30 @@
+import { ruleFor } from './limits.js';
+
+// Every number for dark house spearing. The rules are in src/sim/spear.js.
+//
+// Mille Lacs, winter 2026-27: 5 pike a day, none over 30 inches, and spearing ends February 28, 2027.
+// The spear follows the same size and count as the hook, so both come from limits.js. Checked December 31, 2026
+// on fishingmillelacs.com/regulations, which quotes the DNR's page and its notice of November 23, 2026.
+// A lighted decoy is legal, but a light to see or draw fish is not, so the house stays dark.
+const pike = ruleFor('millelacs', 'pike');
+export const SPEAR = {
+  max: pike.max, limit: pike.n, strikes: 3,      // the third fine ends the day
+  rest: -0.7,                                    // the tines wait this far under the water
+  fast: 15, slow: 7.5, drag: 1.3,                // feet a second as it leaves the hand, and as it sinks
+  hand: 6.5, quiet: 1.5, stir: 0.95,             // how fast the hand moves, how fast is still quiet, and what noise costs
+  react: [0.6, 0.16],                            // seconds until a calm fish goes, and a jumpy one
+  reach: 0.3                                     // half the width of the head
+};
+export const DAY = { minutes: 6, from: 8, to: 12, season: [2, 28] };
+export const VISIT = {
+  every: [13, 26], idle: 0.22, call: 1.3,
+  who: [['pike', 0.74], ['perch', 0.13], ['walleye', 0.09], ['muskie', 0.04]],
+  size: { pike: { median: 27, spread: 0.2, min: 18, max: 45 }, walleye: { median: 16, spread: 0.2, min: 11, max: 27 }, muskie: { median: 41, spread: 0.12, min: 32, max: 52 } }
+};
+export const PTS = { fish: 40, pound: 20, clean: 25, pass: 25, fine: 100, muskie: 200 };
+// All of them are 10 inches long, so three of them make 30.
+export const DECOYS = {
+  perch: { name: 'Perch', about: 'Pike stay and stare the longest.', call: 1, hold: 1.3, scare: 0, size: 1 },
+  redwhite: { name: 'Red and white', about: 'Brings pike in fastest. Makes shy ones nervous.', call: 1.4, hold: 1, scare: 0.2, size: 1 },
+  sucker: { name: 'Sucker', about: 'Brings fewer pike, but bigger ones.', call: 0.8, hold: 1.05, scare: -0.05, size: 1.13 }
+};
