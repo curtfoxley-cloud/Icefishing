@@ -52,7 +52,7 @@ export const Survive = {
   },
   async startSurv(S, back) {
     const V = this.store.survival; this.close(); $('menu').hidden = true; const f = $('fade'); f.classList.add('on'); this.ui.say(back ? 'Back out on the ice' : 'Loading the sled', 30); this.entering = true; const tick = () => new Promise(r => setTimeout(r, 60)); await new Promise(r => setTimeout(r, 340));
-    if (!back) V.n = S.n; V.open = S; this.home = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; this.surv = S; this.survEnd = null; this.shift = null; if (S.owe && !S.leg) { const e = pass(S, S.owe, true); S.owe = 0; this.survHear(e, true); }
+    if (!back) V.n = S.n; V.open = S; this.cameFrom = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; this.surv = S; this.survEnd = null; this.shift = null; if (S.owe && !S.leg) { const e = pass(S, S.owe, true); S.owe = 0; this.survHear(e, true); }
     document.body.dataset.ev = 'surv'; this.mode = 'jig'; document.body.dataset.mode = 'jig'; this.goInside(false); this.flags = null; this.roam = null; this.count = S.landed; this.pail = S.pail; this.aurora = false; this.lake = lakeIn(S.lake, 'jan'); this.time = timeAt(S.hour); document.body.dataset.time = this.time; this.air = airNow(S);
     this.world.setMonth('jan'); this.world.setLake(this.lake); await tick(); this.world.openYard(false); this.setSpot(S.at); await tick(); this.ui.show('hud', true); this.dressUp(); save(this.store); const leg = S.leg;
     if (leg) this.startOpen(leg, leg.from, leg); else if (S.at === 'landing') this.atLanding(); else this.begin(); await this.world.warm(); this.entering = false; this.ui.hush(); f.classList.remove('on'); this.hudSurv(true); if (this.survEnd) return this.survOver(false, this.survEnd);
@@ -204,7 +204,7 @@ export const Survive = {
   // Off to the menu. The trip waits for you in the save
   endSurv() {
     if (!this.surv) return; const S = this.surv; if (S.owe && !S.leg && this.store.survival.open) { this.survHear(pass(S, S.owe, true), true); S.owe = 0; if (this.survEnd) { this.loseFish(S); this.store.survival.open = null; } } if (this.survEnd && this.store.survival.open) { this.loseFish(S); this.store.survival.open = null; }
-    this.surv = this.survEnd = this.baitSay = null; this.dropIce(); delete document.body.dataset.ev; this.pills({}); this.world.scenery.near.visible = this.world.scenery.tracks.visible = true; const o = this.home; this.pail = []; this.lake = o.lake; this.spot = o.spot; this.shift = null; this.air = o.air; this.world.setMonth(monthOf(this.store)); this.world.setLake(o.lake); this.setMode(o.mode); this.setTime(o.time); this.setSpot(o.spot.id); this.home = null; save(this.store);
+    this.surv = this.survEnd = this.baitSay = null; this.dropIce(); delete document.body.dataset.ev; this.pills({}); this.world.scenery.near.visible = this.world.scenery.tracks.visible = true; const o = this.cameFrom; this.pail = []; this.lake = o.lake; this.spot = o.spot; this.shift = null; this.air = o.air; this.world.setMonth(monthOf(this.store)); this.world.setLake(o.lake); this.setMode(o.mode); this.setTime(o.time); this.setSpot(o.spot.id); this.cameFrom = null; save(this.store);
   }
 };
 const airNow = S => S.sky.findLast(w => w.at <= S.hour).air;

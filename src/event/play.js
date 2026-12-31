@@ -33,7 +33,7 @@ export const ShowUp = {
   async startShow(o) {
     const E = book(this.store), y = this.year ?? edition(E.year, E.salt), H = this.holes ?? new Holes(y), run = o.kind === 'run', busy = o.kind === 'practice' ? 0.12 : 1;
     this.close(); $('menu').hidden = true; const f = $('fade'); f.classList.add('on'); this.ui.say(o.kind === 'practice' ? 'Friday. Driving out to the bay' : 'Taking the shuttle to the bay', 30); this.entering = true; const tick = () => new Promise(r => setTimeout(r, 60)); await new Promise(r => setTimeout(r, 340));
-    this.home = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; const C = this.contest ?? new Contest({ year: y, holes: H, level: E.set.level, run }); await tick();
+    this.cameFrom = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; const C = this.contest ?? new Contest({ year: y, holes: H, level: E.set.level, run }); await tick();
     const time = new Pace(FORMATS[E.set.length].minutes, RULES.line[run ? 'run' : 'casual']), S = this.show = { ...o, E, y, H, C, run, two: o.holes === 2, kit: new Set(o.kit ?? KIT.filter(k => k.on).map(k => k.id)), pail: null, porters: [], clock: time, get rate() { return time.rate(C.t); }, pa: 6, raffle: 0, warm: 1, lures: RUN.lures, bait: RUN.bait, cool: RUN.cool / time.secs('fishing'), money: RUN.money, boost: 0, landed: 0, seen: new Set(), told: new Set(), called: {}, wear: new Set(), inside: o.kind === 'watch' || o.kind === 'practice', hole: o.hole ?? H.free(2)[0], ahead: 0, rng: makeRng() };
     this.year = this.holes = this.contest = null; document.body.dataset.ev = o.kind; document.body.classList.toggle('onehole', !S.two); this.mode = 'jig'; document.body.dataset.mode = 'jig'; this.pickView(); this.goInside(false); this.flags = null; this.cup = null; this.count = 0; this.pailKept = this.pail; this.pail = [];
     this.lake = { ...LAKES.gull, id: 'gull', look: { ...LAKES.gull.look, houses: 'none', road: false } }; this.spot = H.spot(S.hole); this.time = 'day'; document.body.dataset.time = 'day';
@@ -52,8 +52,8 @@ export const ShowUp = {
   // Take the site down and put the ordinary lake back.
   endShow() {
     const S = this.show; if (!S) return; this.unweighed(S, 'You left early'); if (S.run && !S.done && S.C.t >= RULES.start) { finish(S.E, { year: S.y.year, run: true, rank: null, of: S.C.board.rows.length, landed: S.landed, weighed: 0 }); S.E.year++; }
-    this.show = null; this.pickView(); delete document.body.dataset.ev; document.body.classList.remove('onehole'); this.pills({}); $('mark').hidden = $('toss').hidden = true; $('pa').classList.remove('in'); this.world.closeSite(); this.world.scenery.near.visible = true; this.audio.fair?.(false); this.audio.hushVoice(); this.audio.hushFair(false); delete this.audio.clips?.anthem; const h = this.home; this.lake = h.lake; this.spot = h.spot; this.world.setLake(h.lake); this.pail = [];
-    this.setMode(h.mode); this.setTime(h.time); this.setSpot(h.spot.id); this.home = null; save(this.store);
+    this.show = null; this.pickView(); delete document.body.dataset.ev; document.body.classList.remove('onehole'); this.pills({}); $('mark').hidden = $('toss').hidden = true; $('pa').classList.remove('in'); this.world.closeSite(); this.world.scenery.near.visible = true; this.audio.fair?.(false); this.audio.hushVoice(); this.audio.hushFair(false); delete this.audio.clips?.anthem; const h = this.cameFrom; this.lake = h.lake; this.spot = h.spot; this.world.setLake(h.lake); this.pail = [];
+    this.setMode(h.mode); this.setTime(h.time); this.setSpot(h.spot.id); this.cameFrom = null; save(this.store);
   },
   // ---- the clock ----
   tickShow(dt, inp, g) {
