@@ -103,6 +103,9 @@ export class Audio {
   clickReel(g = 0.07) { this.hiss({ f: 3300, q: 5, dur: 0.012, gain: g * 2.4 }); }
   // The drag giving line. A faster fish sings higher, and a thumb on the spool dulls it.
   zing(speed = 3, thumb = 0) { this.hiss({ f: (3900 + Math.min(9, speed) * 190 + Math.random() * 400) * (1 - thumb * 0.4), q: 3 - thumb * 1.6, dur: 0.018 + thumb * 0.014, gain: 0.26 }); }
+  // A thumb coming down on the spool, and the line groaning under it. `k` is how nearly the fish is turned.
+  press() { this.tone({ f: 150, f2: 70, dur: 0.07, gain: 0.3 }); this.hiss({ f: 900, q: 1, dur: 0.05, gain: 0.25 }); }
+  groan(k = 0) { this.tone({ f: 85 + k * 75, f2: 78 + k * 70, dur: 0.09, gain: 0.13 + k * 0.08 }); this.hiss({ f: 700 + k * 500, q: 2, dur: 0.04, gain: 0.12 }); }
   // One click of the drag knob, 0 for loose and 1 for tight.
   detent(k) { this.hiss({ f: 1500 + k * 1500, q: 4, dur: 0.02, gain: 0.3 }); this.tone({ f: 190 + k * 170, f2: 110 + k * 90, dur: 0.035, gain: 0.12 }); }
   // A tap felt through the rod: a dull knock, with no note in it.

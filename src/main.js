@@ -404,9 +404,13 @@ class Game {
     if (brew?.shaky) g.lift = clamp(inp.lift + b * 0.05 * Math.sin(this.t * 31) * (0.6 + 0.4 * Math.sin(this.t * 5)));
     if (act && F.atHole) F.land();
     if (F.slip > 0.15) { this.zip = (this.zip ?? 0) + dt * (9 + F.slip * 5); if (this.zip > 1) { this.zip %= 1; A.zing(F.slip, F.thumb); } this.hum = (this.hum ?? 0) - dt; if (this.hum <= 0) { this.input.buzz(30, clamp(0.2 + F.slip * 0.08 + F.thumb * 0.25), H); this.hum = 0.09; } } else this.spinSound(dt, inp.reel ? 12 : 0, 0.06);
+    // A thumb down in a run: a knock as it lands, then a groan that climbs until the fish turns.
+    if (F.thumb && !this.pressed) { A.press(); this.input.buzz(35, 0.7, H); } this.pressed = F.thumb;
+    if (F.thumb && F.turn > 0 && (this.groanT = (this.groanT ?? 0) - dt) <= 0) { this.groanT = 0.1; A.groan(F.turn); this.input.buzz(45, 0.35 + F.turn * 0.5, H); }
     if (F.strain > 0.1 && Math.random() < dt * 14) { A.creak(F.strain); this.input.buzz(25, 0.8, H); }
     for (const e of F.drain()) {
-      if (e.type === 'run' && F.fish.weight > 1.3 && this.fTips < 3) { this.ui.say(this.fTips === 1 && F.heft > 0.25 && !this.tips.thumb ? (this.tips.thumb = `Hold ${this.thumbKey} to slow the run`) : this.flags ? 'It is running. Let the line slide' : 'It is running. Let the drag give line', 1.8); this.fTips++; }
+      if (e.type === 'run' && F.fish.weight > 1.3 && this.fTips < 3) { this.ui.say(F.heft > 0.1 && (this.tips.turned ?? 0) < 2 ? `It is running. Hold ${this.thumbKey} to turn it` : this.flags ? 'It is running. Let the line slide' : 'It is running. Let the drag give line', 1.8); this.fTips++; }
+      if (e.type === 'turned') { A.thump(0.45); this.input.buzz([90, 40, 90], 1, H); this.tips.turned = (this.tips.turned ?? 0) + 1; this.ui.say(`Turned! ${this.flags ? 'Pull' : 'Reel'}!`, 1.6, 'big'); if (F.line < 9) this.world.ground.ripple(0.8); }
       if (e.type === 'nod') { A.thump(0.3); this.input.buzz([40, 40, 40], 0.8, H); this.nod = 0.45; if ((this.tips.nod ?? 0) < 6) { this.tips.nod = (this.tips.nod ?? 0) + 1; this.ui.say('It is about to run. Let go of the reel', 1.6); } }
       if (e.type === 'again') { this.input.buzz(120, 1, H); this.ui.say('It is going again!', 1.6); }
       if (e.type === 'charge') { this.input.buzz([25, 60, 25], 0.5, H); this.ui.say('It is coming at you. Reel!', 1.9, 'big'); }
