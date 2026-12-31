@@ -4,9 +4,9 @@ import { DIFFICULTY } from '../sim/fishSim.js';
 // sentences, and sometimes a tension bar drawn as { line, drag, hot } in percent of what the line holds.
 // Words in braces, such as {reel}, turn into the player's own buttons from BUTTONS.
 export const BUTTONS = {
-  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', pop: 'Drag up fast on the right side, then back down', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
-  pad: { reel: 'X', out: 'LB', thumb: 'LB', act: 'A', set: 'Press A', rod: 'Use the right stick', pop: 'Push the right stick up fast, then let go', drag: 'LT and RT', two: 'Press Y', view: 'the View button', lure: 'Press LT or RT' },
-  keys: { reel: 'R', out: 'F', thumb: 'F', act: 'Space', set: 'Press Space', rod: 'Drag the mouse, or hold W', pop: 'Press W, then let go', drag: 'Q and E', two: 'Press G', view: 'T', lure: 'Press Q or E' }
+  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', pop: 'Drag up fast on the right side, then back down', pound: 'Drag up on the right side, then down past where you started', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
+  pad: { reel: 'X', out: 'LB', thumb: 'LB', act: 'A', set: 'Press A', rod: 'Use the right stick', pop: 'Push the right stick up fast, then let go', pound: 'Push the right stick up, then all the way down', drag: 'LT and RT', two: 'Press Y', view: 'the View button', lure: 'Press LT or RT' },
+  keys: { reel: 'R', out: 'F', thumb: 'F', act: 'Space', set: 'Press Space', rod: 'Drag the mouse, or hold W', pop: 'Press W, then let go', pound: 'Hold W, then hold S', drag: 'Q and E', two: 'Press G', view: 'T', lure: 'Press Q or E' }
 };
 export const MANUAL = {
   basics: { name: 'Basics', items: [
@@ -31,7 +31,7 @@ export const MANUAL = {
     ['Bait box', 'Some lures take bait. Open the bait box while your line is up. New bait changes what bites.'],
     ['Second rod', 'It fishes by itself in its own hole. When it gets a bite, grab it. {two}.'],
     ['Call a pike', 'Four hard pops can call a pike. Use the gold spoon or the rattle spoon, and let your line down. {pop}. That is one pop. Do four within 10 seconds, and don’t reel. Then go easy and watch. At best it works half the time. If no pike comes, wait two minutes and try again.'],
-    ['Call an eelpout', 'After dark, pounding the bottom with a big lure can call an eelpout.']
+    ['Call an eelpout', 'Pound the bottom after dark. That means you let the lure hit the bottom of the lake, over and over. Use the gold spoon, the rattle spoon or the bright jig. Hold {out} until the lure is down. {pound}. You hear a thump when it hits. Get four hits within 12 seconds. If an eelpout comes to look, keep pounding. At best it works half the time. If none comes, wait two minutes and try again.']
   ] },
   finder: { name: 'Finder', items: [
     ['Flasher', 'The top of the dial is the ice. Follow it clockwise to the bottom, which is brown. The thin white line is your lure. Colored bars are fish. Blue is weak, yellow is stronger, and red is strong.'],
