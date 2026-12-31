@@ -4,6 +4,7 @@ import { cheapest, DESIGNS, onRack, sold, TAKE } from './data/tabs.js';
 import { SIGN } from './data/sign.js';
 import { GEAR } from './data/event.js';
 import { TALK } from './data/bartalk.js';
+import { putOn } from './event/book.js';
 import { spotOf, LAKES } from './data/lakes.js';
 import { banked, buy, buyTab, cashIn, hang, has, openTab, price, take, winner, wins } from './fry.js';
 import { monthOf, MONTHS } from './data/months.js';
@@ -64,7 +65,7 @@ export const Town = {
   },
   town_shop(note) {
     const s = this.store, bank = banked(s), item = (id, name, does, color) => {
-      const got = has(s, id), cost = price(id), short = cost - bank; return h('button', { disabled: got || short > 0, 'data-item': id, on: () => { if (!buy(s, id)) return; save(s); this.audio.thump(0.2); if (color) { s.event.wear[GEAR[id].slot] = id; save(s); this.dressUp(); } this.purse(); this.townOpen('shop', color ? `${name}. You have them on` : SHOP[id].trip ? 'It is in the pail for your next trip' : `${name}. It is on your gear for good`, id); } },
+      const got = has(s, id), cost = price(id), short = cost - bank; return h('button', { disabled: got || short > 0, 'data-item': id, on: () => { if (!buy(s, id)) return; save(s); this.audio.thump(0.2); if (color) { putOn(s.event, id, this.lake.id); save(s); this.dressUp(); } this.purse(); this.townOpen('shop', color ? `${name}. ${GEAR[id].lake && GEAR[id].lake !== this.lake.id ? `It waits for you on ${LAKES[GEAR[id].lake].name}` : GEAR[id].slot === 'mitts' ? 'You have them on' : 'You are using it'}` : SHOP[id].trip ? 'It is in the pail for your next trip' : `${name}. It is on your gear for good`, id); } },
         h('span', null, h('b', null, name), h('small', null, does)), color && h('u', { style: `background:${color}` }), h('i', null, got ? SHOP[id]?.trip ? 'Ready' : 'Yours' : usd(cost)));
     };
     // What hangs in the fish house: buy it once, then put it up or take it down here
@@ -72,6 +73,6 @@ export const Town = {
       const got = has(s, id), up = s.fry.up[d.place] === id, short = d.cost > bank; return h('button', { disabled: !got && short, 'data-item': id, ...(got && { 'aria-pressed': up }), on: () => { const old = DECOR[s.fry.up[d.place]]; let on = true; if (got) on = hang(s, id); else if (!buy(s, id)) return; save(s); this.audio.thump(0.2); this.purse(); this.townOpen('shop', on ? `${d.name}. It is up${old && old !== d ? `, and the ${old.name[0].toLowerCase() + old.name.slice(1)} is put away` : ' in every fish house'}` : `${d.name}. Put away`, id); } },
         h('span', null, h('b', null, d.name), h('small', null, d.does)), h('u', { style: `background:linear-gradient(135deg,${d.show[0]} 50%,${d.show[1]} 50%)` }), h('i', null, got ? up ? 'Up' : 'Put up' : usd(d.cost)));
     };
-    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The nine baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, 'Change it any time under Gear', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
+    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The nine baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, GEAR[id].does ?? 'Change it any time under Gear', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
   }
 };

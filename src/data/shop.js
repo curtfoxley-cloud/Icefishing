@@ -14,4 +14,4 @@ export const SHOP = {
 // How much each one does
 export const DOES = { fresh: { taste: 1.15, call: 1.3 }, leader: 0.35, tip: 1.3, glow: 1.7, line: 1.15, finder: 1.45 };
 // Colors for your gear, from GEAR in event.js
-export const COLORS = { 'mitts-barn': 20, 'pail-butter': 15, 'rod-loon': 30 };
+export const COLORS = { 'mitts-barn': 20, 'pail-butter': 15, 'rod-loon': 30, 'rod-purple': 75 };

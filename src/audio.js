@@ -121,6 +121,8 @@ export class Audio {
   snap() { this.hiss({ f: 5200, q: 1, dur: 0.03, gain: 0.7 }); this.tone({ f: 900, f2: 190, dur: 0.12, gain: 0.25, type: 'triangle' }); }
   flop(g = 0.3) { this.hiss({ f: 700, q: 0.8, dur: 0.05, gain: g }); this.tone({ f: 150, f2: 70, dur: 0.07, gain: g * 0.7 }); }
   landed(trophy) { this.splash(trophy ? 0.9 : 0.5); [0.18, 0.34].forEach(at => this.hiss({ f: 420, f2: 240, q: 0.7, dur: 0.07, gain: trophy ? 0.34 : 0.22, at })); }        // water, then mitts
+  // The purple rod plays one bent note when you land a fish, through a small, warm amp. There is no tune in it.
+  twang() { for (const [f, g] of [[329.6, 0.075], [332, 0.05], [659.2, 0.022]]) { this.tone({ f: f * 0.891, f2: f, dur: 0.16, gain: g, type: 'triangle', at: 0.5 }); this.tone({ f, f2: f * 0.997, dur: 1.5, gain: g, type: 'triangle', at: 0.64, attack: 0.03, wet: 0.5 }); } this.hiss({ f: 2300, q: 1.5, dur: 0.02, gain: 0.08, at: 0.5 }); }
   // The trip lets go, the spring slaps the flag up, and the cloth shakes.
   flag() { this.thump(0.5); for (const at of [0, 0.09]) this.hiss({ f: 1900, f2: 1100, q: 1, dur: 0.04, gain: 0.7, at }); for (let i = 0; i < 6; i++) this.hiss({ f: 620 + i * 40, q: 0.7, dur: 0.05, gain: 0.3 * (1 - i * 0.12), at: 0.2 + i * 0.085, attack: 0.012 }); }
   mug() { this.splash(0.6); [0.55, 0.68].forEach(at => { this.tone({ f: 190, f2: 110, dur: 0.05, gain: 0.16, at }); this.hiss({ f: 1300, q: 0.9, dur: 0.03, gain: 0.2, at }); }); }
