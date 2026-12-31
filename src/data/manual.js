@@ -12,7 +12,7 @@ export const MANUAL = {
   basics: { name: 'Basics', items: [
     ['Get a line down', 'Hold {act} to drill. Skim the slush, then drop your jig. It stops on the bottom. Reel up a foot or two, because most fish swim just above it.'],
     ['Jig, then wait', '{rod} to lift the jig, and let it fall. Do that a few times. Then hold still. Most fish hit on the pause.'],
-    ['Set the hook', 'A nibble is a light tap. Hold still for it. A strike is a hard pull. {set}. Too soon or too late, and you miss.'],
+    ['Set the hook', 'A nibble is a light tap. Hold still for it. A strike is a hard pull. {set}. Too soon or too late, and you miss. The game calls out your first few bites. After that it calls out about one in three. For the rest, watch the rod tip bend, listen for the thump, and feel for the buzz.'],
     ['Bring it up', 'Hold {reel} to reel. Stop when the fish runs. At the hole, use {act} to land it. A big fish that is still fresh will bolt, so tire it first.']
   ] },
   drag: { name: 'Drag', items: [
