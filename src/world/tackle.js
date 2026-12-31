@@ -37,6 +37,9 @@ const skins = { mitts: [mittMaterials()[0]], rod: [] };
 export function dress(slot, color) { for (const m of skins[slot] ?? []) m.color.set(color); }
 const skin = (slot, m) => { skins[slot].push(m); if (skins[slot][0]) m.color.copy(skins[slot][0].color); return m; };
 
+// The bent pole keeps this far off the ice, in meters. The last SOFT of the way down it eases off.
+const CLEAR = 0.2, SOFT = 0.06, BLANK = 18, WIRE = 8, RIM = 0.012;
+
 export class Rod {
   constructor(holeZ) {
     this.group = new THREE.Group(); this.holeZ = holeZ;
@@ -60,7 +63,7 @@ export class Rod {
     const crank = new THREE.Mesh(new THREE.BoxGeometry(0.004, 0.012, 0.062), al); crank.position.set(-0.02, 0, 0.012); reel.add(crank); const knob = new THREE.Mesh(new THREE.SphereGeometry(0.0095, 12, 10), blk); knob.position.set(-0.03, 0, 0.038); reel.add(knob);
     const foot = new THREE.Mesh(new THREE.BoxGeometry(0.008, 0.042, 0.02), blk); foot.position.set(0, -0.027, -0.012); h.add(foot);
     this.mitt = makeHand(1, 0.0145, 'rod'); lay(this.mitt, V(0, 0, 0.115), V(0, 0, -1), V(-1, -0.35, 0), 0.0145); h.add(this.mitt);
-    this.pts = Array.from({ length: 19 }, () => V()); this.wp = Array.from({ length: 9 }, () => V()); this.lp = Array.from({ length: 13 }, () => V());
+    this.pts = Array.from({ length: 19 }, () => V()); this.wp = Array.from({ length: 9 }, () => V()); this.lp = Array.from({ length: 13 }, () => V()); this.out = new Float32Array(BLANK + WIRE + 1); this.high = new Float32Array(BLANK + WIRE + 1); this.rim = V();
     this.rodParts = [...this.group.children]; this.hands = [makeHand(1, 0.005), makeHand(-1, 0.005)]; for (const m of this.hands) { m.visible = false; this.group.add(m); } this.byHand = false; this.haul = 0;
     this.tip = V(); this.dir = V(); this.end = V(0, -0.05, holeZ); this.crank = 0;
   }
@@ -72,6 +75,27 @@ export class Rod {
     const dir = this.tmp ??= V(); dir.subVectors(this.end, this.tip).normalize();
     this.hands.forEach((m, i) => { const u = (((this.haul / 6.283 + i * 0.5) % 1) + 1) % 1, s = u < 0.62 ? 1 - u / 0.62 : (u - 0.62) / 0.38, off = u < 0.62 ? 0 : Math.sin((u - 0.62) / 0.38 * Math.PI) * 0.06; const sd = i ? -1 : 1, at = this.at ??= V(); at.copy(this.tip).addScaledVector(dir, 0.02 + s * 0.27); at.x += sd * off; lay(m, at, this.up ??= V(0, 1, 0.25), (this.palm ??= V()).set(-sd, -0.1, 0.45), 0.005); });
   }
+  // Bend the pole for a butt angle of `up`, in the upright plane through the hole. Fills `out` and
+  // `high`, the reach and height of each point past the grip, and returns the lowest height.
+  curve(up) {
+    const seg = this.len / BLANK, droop = clamp(0.18 + this.spring * 1.05, -0.35, 1.5), R = this.out, H = this.high;
+    let a = Math.PI / 2 + up, low = 9;                               // a: the angle from straight down
+    R[0] = -0.05 * Math.sin(a); H[0] = this.base.y + 0.05 * Math.cos(a);
+    for (let i = 1; i <= BLANK + WIRE; i++) {
+      const s = i / BLANK, j = i - BLANK, step = j > 0 ? 0.016 : seg;
+      // The blank bends toward the hole, mostly near the tip. The spring bobber is a wire off the tip that droops with any weight at all.
+      a -= j > 0 ? Math.min(droop * j / 36, Math.max(-1, a - 0.03)) : Math.min(this.bend * 1.75 * Math.pow(s, 1.7) * 0.145 + 0.0022 * s * s, Math.max(0, a - 0.06));
+      R[i] = R[i - 1] + Math.sin(a) * step; H[i] = H[i - 1] - Math.cos(a) * step; low = Math.min(low, H[i]);
+    }
+    return low;
+  }
+  // A big fish can bend the pole down past the ice. The hands come up just enough to stop that.
+  brace(up) {
+    const x = (this.curve(up) - CLEAR) / SOFT; if (x > 5) return up;
+    const want = CLEAR + SOFT * Math.log1p(Math.exp(x)); let lo = up, hi = up + 1.4;
+    for (let i = 0; i < 12; i++) { const mid = (lo + hi) / 2; if (this.curve(mid) < want) lo = mid; else hi = mid; }
+    this.curve(hi); return hi;
+  }
   // load: pounds on the line. wiggle: signed push on the spring bobber.
   update(dt, { lift, load, spring, slack, reel }) {
     const st = Math.min(dt, 0.033);
@@ -81,26 +105,16 @@ export class Rod {
     this.bendV += ((wantB - this.bend) * 260 - this.bendV * 17) * st; this.bend += this.bendV * st;
     for (let i = 0; i < 2; i++) { this.springV += ((push - this.spring) * 620 - this.springV * 12.5) * st / 2; this.spring += this.springV * st / 2; }
     this.spring = clamp(this.spring, -0.35, 1.6);
-    const up = -0.13 + this.lift * 0.66;
     const aim = V(0 - this.base.x, 0, this.holeZ + 0.05 - this.base.z).normalize();
+    this.base.y = 0.62 + this.lift * 0.05; const up = this.brace(-0.13 + this.lift * 0.66);
     this.dir.set(aim.x * Math.cos(up), Math.sin(up), aim.z * Math.cos(up)).normalize();
-    this.base.y = 0.62 + this.lift * 0.05;
     const q = new THREE.Quaternion().setFromUnitVectors(V(0, 0, -1), this.dir);
     this.handle.position.copy(this.base).addScaledVector(this.dir, -0.12); this.handle.quaternion.copy(q);
     this.spun += ((reel || 0) - this.spun) * Math.min(1, dt * 9); this.crank += this.spun * dt; this.reel.rotation.x = this.crank;
-    // The blank bends toward the hole, mostly near the tip.
-    const seg = this.len / 18; let ang = 0; const d = this.dir.clone(), down = V(0, -1, 0), axis = V().crossVectors(this.dir, down).normalize();
-    this.pts[0].copy(this.base).addScaledVector(this.dir, -0.05);
-    for (let i = 1; i <= 18; i++) {
-      const s = i / 18; ang = this.bend * 1.75 * Math.pow(s, 1.7) * 0.145 + 0.0022 * s * s;
-      const rem = Math.acos(clamp(d.dot(down), -1, 1)); d.applyAxisAngle(axis, Math.min(ang, Math.max(0, rem - 0.06)));
-      this.pts[i].copy(this.pts[i - 1]).addScaledVector(d, seg);
-    }
+    const put = (p, i) => p.set(this.base.x + aim.x * this.out[i], this.high[i], this.base.z + aim.z * this.out[i]);
+    this.pts.forEach(put); this.wp.forEach((p, i) => put(p, BLANK + i));
     this.blank.set(this.pts, t => 0.0062 - 0.0048 * t);
     this.guides.forEach((g, i) => { const k = 4 + Math.round(i * 3.4); g.position.copy(this.pts[Math.min(18, k)]); g.position.y -= 0.009 - i * 0.0013; g.quaternion.copy(q); });
-    // Spring bobber: a wire off the tip that droops with any weight at all.
-    const w = d.clone(), droop = clamp(0.18 + this.spring * 1.05, -0.35, 1.5); this.wp[0].copy(this.pts[18]);
-    for (let i = 1; i <= 8; i++) { const rem = Math.acos(clamp(w.dot(down), -1, 1)); w.applyAxisAngle(axis, Math.min(droop * i / 36, Math.max(-1, rem - 0.03))); this.wp[i].copy(this.wp[i - 1]).addScaledVector(w, 0.016); }
     this.wire.set(this.wp, 0.0013);
     if (this.byHand) this.hand(dt, { lift, load }); else this.tip.copy(this.wp[8]); this.bead.position.copy(this.tip);
     this.sag += (clamp(slack, 0, 1.2) * 0.05 - this.sag) * Math.min(1, dt * 6);
@@ -118,7 +132,14 @@ export class Rod {
       this.wet.set(this.qp, 0.0011);
     } else this.end.copy(to);
     this.wet.mesh.visible = wet;
-    for (let i = 0; i <= 12; i++) { const t = i / 12; this.lp[i].lerpVectors(this.tip, this.end, t); this.lp[i].x += Math.sin(t * Math.PI) * this.sag; }
+    // A tip that is not over the hole would drag the line through the ice, so it bends at the top lip too.
+    const rim = this.rim.copy(this.end); let last = 12;
+    if (wet && this.tip.y > RIM) {
+      rim.lerpVectors(this.tip, this.end, (this.tip.y - RIM) / (this.tip.y - this.end.y)); const dx = rim.x, dz = rim.z - this.holeZ, d = Math.hypot(dx, dz), lim = holeR - 0.006;
+      if (d > lim) { rim.x = dx / d * lim; rim.z = this.holeZ + dz / d * lim; last = 11; } else rim.copy(this.end);
+    }
+    this.lp[12].copy(this.end);
+    for (let i = 0; i <= last; i++) { const t = i / last; this.lp[i].lerpVectors(this.tip, rim, t); this.lp[i].x += Math.sin(t * Math.PI) * this.sag; }
     this.line.set(this.lp, 0.00115);
   }
 }
