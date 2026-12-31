@@ -4,6 +4,7 @@ export const PHRASES = [
   { id: 'oh-no', text: 'Oh no!' },
   { id: 'ope', text: 'Ope! There he goes' },
   { id: 'cripes', text: 'Oh, for cripes’ sake' },
+  { id: 'ah-cripes', text: 'Ah, cripes' },
   { id: 'cryin', text: 'Oh, fer cryin’ out loud' },
   { id: 'petes', text: 'Oh, fer Pete’s sake' },
   { id: 'jeez', text: 'Aw, jeez' },
@@ -17,5 +18,6 @@ export const PHRASES = [
   { id: 'buckets', text: 'Holy buckets!', big: true },
   { id: 'uffda-big', text: 'Uff da! That was a dandy', big: true },
   { id: 'betcha', text: 'You betcha that was a big one', big: true },
+  { id: 'cripes-big', text: 'Ah, cripes! Not that one', big: true },
   { id: 'gosh', text: 'Oh my gosh, did ya see that?', big: true }
 ];

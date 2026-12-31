@@ -4,9 +4,9 @@ import { DIFFICULTY } from '../sim/fishSim.js';
 // sentences, and sometimes a tension bar drawn as { line, drag, hot } in percent of what the line holds.
 // Words in braces, such as {reel}, turn into the player's own buttons from BUTTONS.
 export const BUTTONS = {
-  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
-  pad: { reel: 'X', out: 'LB', thumb: 'LB', act: 'A', set: 'Press A', rod: 'Use the right stick', drag: 'LT and RT', two: 'Press Y', view: 'the View button', lure: 'Press LT or RT' },
-  keys: { reel: 'R', out: 'F', thumb: 'F', act: 'Space', set: 'Press Space', rod: 'Drag the mouse, or hold W', drag: 'Q and E', two: 'Press G', view: 'T', lure: 'Press Q or E' }
+  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', pop: 'Drag up fast on the right side, then back down', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
+  pad: { reel: 'X', out: 'LB', thumb: 'LB', act: 'A', set: 'Press A', rod: 'Use the right stick', pop: 'Push the right stick up fast, then let go', drag: 'LT and RT', two: 'Press Y', view: 'the View button', lure: 'Press LT or RT' },
+  keys: { reel: 'R', out: 'F', thumb: 'F', act: 'Space', set: 'Press Space', rod: 'Drag the mouse, or hold W', pop: 'Press W, then let go', drag: 'Q and E', two: 'Press G', view: 'T', lure: 'Press Q or E' }
 };
 export const MANUAL = {
   basics: { name: 'Basics', items: [
@@ -30,7 +30,8 @@ export const MANUAL = {
     ['Change your lure', 'Reel all the way up. {lure}. Each fish has its favorite. Tiny jigs are for perch and panfish. Rattles and swimming minnows call bigger fish.'],
     ['Bait box', 'Some lures take bait. Open the bait box while your line is up. New bait changes what bites.'],
     ['Second rod', 'It fishes by itself in its own hole. When it gets a bite, grab it. {two}.'],
-    ['Make some noise', 'Four hard pops of a spoon can call a pike. After dark, pounding the bottom with a big lure can call an eelpout.']
+    ['Call a pike', 'Four hard pops can call a pike. Use the gold spoon or the rattle spoon, and let your line down. {pop}. That is one pop. Do four within 10 seconds, and don’t reel. Then go easy and watch. At best it works half the time. If no pike comes, wait two minutes and try again.'],
+    ['Call an eelpout', 'After dark, pounding the bottom with a big lure can call an eelpout.']
   ] },
   finder: { name: 'Finder', items: [
     ['Flasher', 'The top of the dial is the ice. Follow it clockwise to the bottom, which is brown. The thin white line is your lure. Colored bars are fish. Blue is weak, yellow is stronger, and red is strong.'],
