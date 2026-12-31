@@ -3,25 +3,35 @@
 //
 // Hours are on a 24 hour clock. Gas is counted in miles, because that is what the player needs to know.
 export const SURVIVAL = {
-  lake: 'lotw', when: [1, 15],
+  when: [1, 15],
   start: 8, dark: 17, late: 18.5,                                // you leave, the light is gone, they come looking
   pace: 36,                                                      // how many times faster than life the clock runs on the ice. The day is 15 real minutes
   bites: 1.5,                                                    // how much sooner fish come by than on an ordinary day, because the day is short
   mph: 25, road: 1.35,                                           // riding, and how much longer the staked road is than the straight way
   hole: 2, heat: 5,                                              // miles of gas for a hole with the gas auger, and for an hour of the heater
-  kit: { gas: 44, food: 1, bait: 7, lures: 3 },                  // what everybody starts with
+  kit: { food: 1, bait: 7, lures: 3 },                  // what everybody starts with, and the lake's own gas
   picks: 3,                                                      // how many extra things fit on the sled
   cold: { base: 0.05, degree: 0.003, wind: 0.055, ride: 1.4, night: 1.35, screen: 0.4, heater: 0.36, meal: 0.35 },     // warmth lost in an hour, and what gives it back
   plunge: { warm: 0.45, gas: 6, bait: 0.5 },                     // what breaking through costs. `bait` is the share you lose
   drag: { clear: 1, overcast: 1, snow: 1.1, heavy: 1.35, windy: 1.15, fog: 1.1 },     // how much slower and thirstier the ride gets
   pay: { fish: 2, goal: 30, bonus: 0.5 }                         // dollars for a fish you bring home and for the goal, and the goal's share of extra points
 };
-// Where the trip starts and ends: on the ice off Wheelers Point, by the mouth of the Rainy River. `place` is on the lake's chart
-export const LANDING = { id: 'landing', name: 'Wheelers Point', place: [488, 576], depth: 8, bottom: 'sand', fish: {}, ice: [26, 34], view: 0.1, scene: { road: true, ridge: 0, folk: [1, 0.9, 0, 0] } };
+// The lakes you can take a trip on. `landing` is where a trip starts and ends, and its `place` is on the lake's
+// chart. `gas` is what you start with, and `can` is what a gas can adds. `gear` is what your first win there gets you.
+// `crack` is for a lake where wind breaks the ice: hours of wind until a crack cuts the staked road, and
+// hours after the wind drops until the road is open again.
+const landing = o => ({ id: 'landing', bottom: 'sand', fish: {}, ...o });
+export const TRIPS = {
+  lotw: { gas: 44, can: 20, from: 'Wheelers Point', gear: 'mitts-beaver', goals: ['eyes', 'kinds', 'long', 'mess', 'places'], say: 'Long rides. Gas is what you run out of.',
+    landing: landing({ name: 'Wheelers Point', place: [488, 576], depth: 8, ice: [26, 34], view: 0.1, scene: { road: true, ridge: 0, folk: [1, 0.9, 0, 0] } }) },
+  red: { gas: 28, can: 12, from: 'Waskish', gear: 'pail-wind', goals: ['limit', 'perch', 'pile', 'three'], crack: { after: 0.9, heal: 2 }, say: 'Short rides and big wind. When it blows, the ice cracks and the staked road closes.',
+    landing: landing({ name: 'Waskish', place: [486, 262], depth: 4, ice: [24, 32], view: -1.5, scene: { road: true, ridge: 0, folk: [1, 0.9, 0, 0] } }) }
+};
+export const tripOn = lake => TRIPS[lake] ?? TRIPS.lotw;
 
 // What you can pack. `add` goes on top of the kit, and `has` is a thing you either have or don't
 export const PACK = {
-  gas: { name: 'Gas can', does: '20 more miles', add: { gas: 20 } },
+  gas: { name: 'Gas can', does: 'More miles', can: true },
   food: { name: 'Thermos and hotdish', does: 'Two more hot meals', add: { food: 2 } },
   heater: { name: 'Heater', does: 'Keeps you warm while you fish. It burns gas', has: true },
   bait: { name: 'Bait bucket', does: '7 more baits', add: { bait: 7 } },
@@ -31,12 +41,19 @@ export const PACK = {
 };
 export const USUAL = ['gas', 'food', 'heater'];                  // packed until you change it
 
-// One of these is the job for the day. `n` reads the pail and says how far along it is
+// One of these is the goal for the day. Finish it and get home, and you win. `word` is what the corner of the screen counts. `n` reads the pail and says how far along it is,
+// and `so` can say it in a better way
 const count = (...ids) => p => p.filter(f => ids.includes(f.id)).length;
+const spots = p => new Set(p.map(f => f.spot)).size;
 export const GOALS = {
-  eyes: { text: 'Bring home 5 walleye or sauger', of: 5, n: count('walleye', 'sauger') },
-  kinds: { text: 'Bring home 4 kinds of fish', of: 4, n: p => new Set(p.map(f => f.id)).size },
-  long: { text: 'Bring home a fish of 18 inches or more', of: 1, n: p => p.filter(f => f.length >= 18).length },
-  mess: { text: 'Bring home 8 fish', of: 8, n: p => p.length },
-  places: { text: 'Bring home fish from 2 spots', of: 2, n: p => new Set(p.map(f => f.spot)).size }
+  eyes: { text: 'Bring home 5 walleye or sauger', of: 5, word: 'walleye or sauger', n: count('walleye', 'sauger') },
+  kinds: { text: 'Bring home 4 kinds of fish', of: 4, word: 'kinds of fish', n: p => new Set(p.map(f => f.id)).size },
+  long: { text: 'Bring home a fish of 18 inches or more', of: 1, word: 'fish over 18 inches', n: p => p.filter(f => f.length >= 18).length,
+    so: p => { const best = Math.max(0, ...p.map(f => f.length)); return { share: best / 18, now: best ? `Longest ${Math.floor(best * 4) / 4} of 18 in` : 'One fish, 18 in or more' }; } },
+  mess: { text: 'Bring home 8 fish', of: 8, word: 'fish', n: p => p.length },
+  places: { text: 'Bring home fish from 2 spots', of: 2, word: 'spots', n: spots },
+  limit: { text: 'Bring home 4 walleye', of: 4, word: 'walleye', n: count('walleye') },
+  perch: { text: 'Bring home 5 perch', of: 5, word: 'perch', n: count('perch') },
+  pile: { text: 'Bring home 10 fish', of: 10, word: 'fish', n: p => p.length },
+  three: { text: 'Bring home fish from 3 spots', of: 3, word: 'spots', n: spots }
 };
