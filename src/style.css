@@ -210,4 +210,6 @@ body:not(.ready) #menu{visibility:hidden}
 [data-ev=surv][data-state=ride] #say{top:calc(max(14px,env(safe-area-inset-top)) + 66px)}[data-ev=surv][data-state=ride] #say.big{font-size:1.4rem}
 @media (orientation:landscape) and (max-width:1000px){#compass{width:min(44vw,calc(100vw - 2*var(--pad) - 500px))}}@media (orientation:portrait){#compass{left:var(--pad);transform:none;width:calc(100vw - 2*var(--pad) - 92px)}}
 /* Upright, the words in a fight sit on top of the tension bar and grow up, away from it */
-@media (orientation:portrait){[data-state=fight]:not([data-ev=surv]) #say{top:auto;bottom:calc(69vh + 8px);width:max-content;max-width:86vw}}
+@media (orientation:portrait){[data-state=fight]:not([data-ev=surv]):not(.lens) #say{top:auto;bottom:calc(69vh + 8px);width:max-content;max-width:86vw}
+/* With the camera on there is no room above the bar, so they go below it */
+.lens[data-state=fight]:not([data-ev=surv]) #say{top:calc(31vh + 48px);width:max-content;max-width:86vw}}
