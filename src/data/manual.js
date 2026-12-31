@@ -21,9 +21,10 @@ export const MANUAL = {
     ['Too loose', 'The fish takes a lot of line and hardly tires. When the bar says the drag is slipping, tighten it.', { line: 15, drag: 15 }],
     ['Too tight', 'A big fish runs, the drag can’t slip, and the line breaks. Loosen it.', { line: 88, drag: 93, hot: true }],
     ['Let it run', 'Stop reeling when a fish runs. Reeling locks the spool, and then the drag can’t help you. A run is good for you. Every foot of line it pulls against the drag tires it.'],
-    ['Thumb the spool', 'Hold {thumb} in a fight to press your thumb on the spool. It adds 2½ pounds of drag while you hold it. The run gets shorter and the fish tires faster. Let go before the pull reaches the red.'],
+    ['Thumb the spool', 'When a fish runs, the button lights up. Stop reeling and hold {thumb}. The pull goes up and the ring fills. When the ring is full, the fish turns and comes your way. Reel fast, because for two seconds it comes in much quicker. If the pull reaches the red, let up, then press again. The ring drains slowly.'],
+    ['When not to thumb', 'Your thumb holds the spool, so let up before you reel. A lower drag leaves more room for your thumb. At 3 pounds you can lean on most fish. At 6 pounds a big one can break you off.'],
     ['Near the hole', 'A long line stretches and softens a run. A short line doesn’t. A good fish pulls harder in the last 9 feet, so loosen the drag a little as it comes up.'],
-    ['One good fight', 'Start near 3 pounds. Let it run. Tighten as it tires. Loosen a click or two near the hole. Perch and other small fish can’t pull that hard, so just reel them in.']
+    ['One good fight', 'Start near 3 pounds. When it runs, let go of the reel and thumb the spool. When it turns, reel hard. Tighten the drag as it tires. Loosen a click or two near the hole. Perch and other small fish can’t pull that hard, so just reel them in.']
   ] },
   lures: { name: 'Lures', items: [
     ['Change your lure', 'Reel all the way up. {lure}. Each fish has its favorite. Tiny jigs are for perch and panfish. Rattles and swimming minnows call bigger fish.'],

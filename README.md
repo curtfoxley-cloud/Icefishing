@@ -90,6 +90,7 @@ An optional day trip on Lake of the Woods or Upper Red Lake, from the red button
 - `src/survive.js` is the part you play, and `src/world/thin.js` lays out the thin ice.
 - `src/sim/way.js` lays out a ride and works out what a bad line costs. `src/world/way.js` draws the staked road and the flag you ride to. The snow moves along with the sled, so the ride has no edge.
 - `npm run survival` checks the rules and the save, and plays days with six kinds of bots. A careful one gets home, and a careless one does not.
+- `npm run pole` bends the pole under every pull and checks that it stays above the ice.
 
 ## Easygoing, Old Timer or Uff Da
 
@@ -106,7 +107,8 @@ The drag is how many pounds a fish must pull before the reel gives line. It star
 - A fish over about 1 lb runs harder than it swims, so a set drag slips and a stiff one does not. Panfish are easy on any setting.
 - Reeling during a run locks the spool, and then the drag can't help.
 - Every foot a fish pulls against the drag tires it.
-- **Thumb** (Let out, during a fight) adds 2.5 lb while you hold it.
+- **Thumb** (Let out, during a fight) turns a run. The pull goes up and the drag holds 2.5 lb more. After about a second, longer for a big fresh fish, the fish turns: the run ends, the fish loses 9% of its strength, and for 2.2 seconds it reels in 1.7 times as fast. Letting up early keeps most of the progress. A thumb also holds the spool, so reeling with it on is slow. Fish of 1 lb or less don't need it.
+- A run lasts up to 1.8 times as long when the reel lets it go. Cranking against it does not lengthen it.
 - Under 9 feet of line, a run pulls up to 30% harder, because a short line does not stretch.
 
 The numbers are `DRAG` and `FEEL` in `src/sim/fight.js`. `Fight.call` picks the words under the tension bar, and `Fight.fit` picks the word in the drag box. `npm run drag` checks that a loose drag never tires a big fish, a tight one breaks off, a good one lands it, and small fish stay easy. In Flag up the same rules are called Grip and Squeeze.

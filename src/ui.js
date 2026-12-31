@@ -17,6 +17,8 @@ const NAMES = { touch: { act: 'Tap', reel: 'Reel', rod: 'Drag up and down on the
 // What the line is doing, and what to do about it. Fight.call picks one.
 const CALLS = {
   good: { z: 'good', say: 'Good' }, slack: { z: 'slack', say: 'Slack. Reel', hand: 'Slack. Pull' }, taking: { z: 'slip' },
+  turning: { z: 'turn', say: 'Turning it. Hold on' }, turned: { z: 'turn', say: 'Turned! Reel', hand: 'Turned! Pull' },
+  rubbing: { z: 'good', say: 'Thumb is on. Let up to reel', hand: 'Stop squeezing to pull' },
   stiff: { z: 'good', say: 'Drag too tight. Loosen it', hand: 'Grip too tight. Loosen it' },
   slipping: { z: 'slip', say: 'Drag slipping. Tighten it', hand: 'Line slipping. Grip it' }, locked: { z: 'hot', say: 'Spool locked. Stop reeling', hand: 'Too tight. Stop pulling' },
   thumbed: { z: 'hot', say: 'Too tight. Lift your thumb', hand: 'Too tight. Stop squeezing' }, over: { z: 'hot', say: 'Too tight. Loosen the drag', hand: 'Too tight. Loosen your grip' }, hot: { z: 'hot', say: 'Too tight. Ease off' }
@@ -77,8 +79,10 @@ export class UI {
   tension(dt, F, drag, reel, hand) {
     const pc = v => Math.min(100, v / F.test * 100), put = (e, k, v) => { if (e.dataset[k] !== v) e.dataset[k] = v; }, box = $('tens'); $('tfill').style.width = pc(F.tension) + '%'; $('tdrag').style.left = `min(${pc(F.held)}%, 100% - 9px)`;
     // Bad news shows at once. Anything else stays long enough to read.
-    const c = F.call(reel), z = CALLS[c].z; this.callT = (this.callT ?? 0) - dt; if (c !== this.call && (z === 'hot' || this.callT <= 0)) { this.call = c; this.callT = 0.45; }
+    const c = F.call(reel), z = CALLS[c].z; this.callT = (this.callT ?? 0) - dt; if (c !== this.call && (z === 'hot' || z === 'turn' || this.callT <= 0)) { this.call = c; this.callT = 0.45; }
     const now = CALLS[this.call]; put(box, 'z', now.z); this.text('tword', this.call === 'taking' ? `Taking line, ${Math.max(1, Math.round(F.took))} ft` : hand && now.hand || now.say);
+    // The thumb button asks for you when a run starts, and its ring fills as the fish gives in.
+    const b = $('b-out'), run = F.state === 'run' && F.heft > 0 && !F.diving && !F.result; put(b, 'run', run ? F.thumb ? 'on' : 'ask' : F.open ? 'won' : ''); const k = F.open ? 1 : Math.round(F.turn * 50) / 50; if (this.ring !== k) { this.ring = k; $('turn').style.setProperty('--k', k); }
     const fit = F.fit(drag); put($('dragbox'), 'fit', fit); this.text('dragw', FITS[fit]); this.text('dragv', `${drag} lb`);
   }
   catch(f, R) {

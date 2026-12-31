@@ -86,7 +86,8 @@ const FLOORS = { weeds: '#7c7350', sand: '#b09a70', reef: '#8d846c', rock: '#8d8
 const BEDS = { sand: [0.34, 0.06, 0.05], gravel: [0, 0.34, 0.08], mud: [0, 0.05, 0.1], plain: [0, 0.1, 0.08] };          // see uBed in the shader
 const TIME = { morning: 0.72, day: 1, night: 0.05 };
 
-const TWO = V(SECOND.x * 3.28, 0, (SECOND.z + 1.62) * 3.28), ZERO = V();      // the second hole, from the first
+const TWO = V(SECOND.x * 3.28, 0, (SECOND.z + 1.62) * 3.28), ZERO = V(), LID = 0.17;      // the second hole, from the first, and how high the holes are
+const UP = V(0, 1, 0), KNOT = 0.15;      // the knot is this far above the middle of a lure
 const keen = (list, ...states) => list.some(f => states.includes(f.state));
 
 export class Below {
@@ -97,7 +98,7 @@ export class Below {
     this.floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), mat('#888', { FLOOR: 1 }, { uBed: { value: V(0, 0.07, 0.14) } })); s.add(this.floor);
     this.stuff = new THREE.Mesh(new THREE.BufferGeometry(), mat('#fff', { TINTED: 1, WEED: 1 })); s.add(this.stuff);
     // The ice overhead, and the bright hole in it.
-    this.lid = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(Math.PI / 2), mat('#a9c3cc')); this.hole = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(Math.PI / 2), mat('#fff')); s.add(this.lid, this.hole);
+    this.lid = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(Math.PI / 2), mat('#a9c3cc')); this.hole = new THREE.Mesh(new THREE.CircleGeometry(0.42, 24).rotateX(Math.PI / 2), mat('#fff')); this.hole2 = this.hole.clone(); this.hole2.position.set(TWO.x, 0, TWO.z); s.add(this.lid, this.hole, this.hole2);
     const rig = () => { const L = makeLure(), line = new THREE.Mesh(new THREE.BoxGeometry(0.011, 1, 0.011).translate(0, 0.5, 0), mat('#c9d4d6')); L.scale.setScalar(6); L.traverse(o => { if (o.isMesh) o.material = mat('#' + o.material.color.getHexString()); }); s.add(L, line); return [L, line]; };
     [this.lure, this.line] = rig(); [this.lure2, this.line2] = rig(); this.watch = 0; this.onTwo = false; this.aim = V();
     const n = 90, p = new Float32Array(n * 3).map(() => Math.random()); const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
@@ -125,15 +126,21 @@ export class Below {
     this.clock += dt; water.uT.value = this.clock; const F = o.fight, D = F ? null : o.two, d = F ? Math.min(F.line, this.bottom) : o.lure;
     if (D && !D.robbed) this.deep2 = D.lure; this.watch = D && (D.robbed || keen(D.fish, 'strike') || (keen(D.fish, 'inspect') && !keen(o.fish, 'inspect', 'strike'))) ? 2 : this.watch - dt; const two = this.onTwo = !!D && this.watch > 0 && !keen(o.fish, 'strike'), see = two ? this.deep2 : d, k = 1 - Math.exp(-dt * (2.2 + Math.abs(see - this.at) * 2)); this.at += (see - this.at) * k; const aim = this.aim.lerp(two ? TWO : ZERO, 1 - Math.exp(-dt * 6));
     const back = F ? 2.9 + Math.min(4, F.fish.length / 12) * 0.75 : 2.5; this.off = lerp(this.off ?? 2.5, back, 1 - Math.exp(-dt * 2)); const eye = this.cam.position, y = Math.max(-this.bottom + 0.75, -this.at + 0.3); const pan = this.pan = lerp(this.pan ?? 0, F ? this.swimmers.get(F.fish.id)?.mesh.position.x ?? 0 : 0, 1 - Math.exp(-dt * 3)); eye.set(aim.x + pan + Math.sin(this.clock * 0.23) * 0.16, y + Math.sin(this.clock * 0.31) * 0.05, aim.z + this.off); this.cam.lookAt(aim.x + pan, -this.at + 0.05, aim.z); this.back.position.copy(eye); this.specks.material.uniforms.uEye.value.copy(eye);
-    this.lid.visible = this.hole.visible = this.at < 16; this.lid.position.y = 0.2; this.hole.position.y = 0.17;
+    this.lid.visible = this.hole.visible = this.at < 16; this.lid.position.y = 0.2; this.hole.position.y = this.hole2.position.y = LID; this.hole2.visible = this.lid.visible && !!o.drilled;
     const want = new Set(); let mouth = null;
     if (F) { want.add(F.fish.id); mouth = this.swim(dt, F.fish, o, F); } else mouth = this.school(dt, o.fish, o, ZERO, want);
     // Fish by the second rod that only pass by are left out until the camera is over there: the water hides them anyway.
     const jaw = D && this.school(dt, two ? D.fish : D.fish.filter(f => f.state !== 'roam'), { ...D, paint: o.paint }, TWO, want); this.lure2.visible = this.line2.visible = !!D && D.lure > 0.3;
-    if (this.lure2.visible) { const L = this.lure2; L.userData.pick('hook', D.bait); L.position.set(TWO.x, -D.lure - Math.min(0.25, Math.abs(D.tug) * 0.1), TWO.z); L.rotation.set(0, Math.sin(this.clock * 0.6) * 0.8, 0); if (jaw) L.position.copy(jaw); this.line2.position.copy(L.position); this.line2.position.y += 0.05; this.line2.scale.set(0.8, Math.max(0.1, 0.3 - this.line2.position.y), 0.8); }
+    if (this.lure2.visible) { const L = this.lure2; L.userData.pick('hook', D.bait); L.position.set(TWO.x, -D.lure - Math.min(0.25, Math.abs(D.tug) * 0.1), TWO.z); L.rotation.set(0, Math.sin(this.clock * 0.6) * 0.8, 0); if (jaw) L.position.copy(jaw); this.string(this.line2, L, TWO, 0.05); }
     for (const [id, s] of this.swimmers) if (!want.has(id)) { this.drop(s); this.swimmers.delete(id); }
-    const L = this.lure, tug = Math.min(0.25, Math.abs(o.tug ?? 0) * 0.1); L.userData.pick(o.kind, o.bait); L.position.set(0, -d - tug, 0); this.line.scale.x = this.line.scale.z = 0.8; if (mouth) { L.position.copy(mouth); L.position.y += this.shank(o.kind, o.bait); } L.rotation.set(Math.sin(this.clock * 2.1) * 0.12, Math.sin(this.clock * 0.7) * 0.7 + clamp((d - (this.was ?? d)) / Math.max(dt, 1e-3) * 0.1, -0.5, 0.5), 0); this.was = d;
-    this.line.position.copy(L.position); this.line.position.y += 0.15; this.line.scale.y = Math.max(0.1, 0.3 - this.line.position.y);
+    const L = this.lure, tug = Math.min(0.25, Math.abs(o.tug ?? 0) * 0.1); L.userData.pick(o.kind, o.bait); L.position.set(0, -d - tug, 0); if (mouth) { L.position.copy(mouth); L.position.y += this.shank(o.kind, o.bait); } L.rotation.set(Math.sin(this.clock * 2.1) * 0.12, Math.sin(this.clock * 0.7) * 0.7 + clamp((d - (this.was ?? d)) / Math.max(dt, 1e-3) * 0.1, -0.5, 0.5), 0); this.was = d;
+    this.string(this.line, L, ZERO, KNOT);
+  }
+  // Run a line from the knot on a lure to the middle of its hole. A fish pulls the lure off to one side,
+  // so a line drawn straight up would go through the ice beside the hole.
+  string(line, L, hole, knot) {
+    const a = line.position.set(0, knot, 0).applyQuaternion(L.quaternion).add(L.position), to = (this.pull ??= V()).set(hole.x, Math.max(LID, a.y + 0.05), hole.z).sub(a), n = to.length();
+    line.scale.set(0.8, n, 0.8); line.quaternion.setFromUnitVectors(UP, to.divideScalar(n));
   }
   // Every fish near one hole. Returns the mouth of the one that has the bait. A fish whose picture is not
   // painted yet waits for it while it is far off, and is painted on the spot once it is at the bait.
@@ -154,8 +161,8 @@ export class Below {
   swim(dt, f, o, F, at = ZERO, key = f.id) {
     let s = this.swimmers.get(key); const L = f.length / 12; if (!s) { s = this.take(f.species); this.swimmers.set(key, s); s.seen = false; s.side = Math.sign(f.x ?? 1) || 1; }
     const to = this.to ??= V(), M = s.mesh; let turn, pitch = 0, beat = 5, bend = 0.09, quick = 5;
-    if (F) {
-      const run = F.state === 'run'; s.side = Math.sign(Math.cos(F.side)) || 1; const x = s.side * (0.2 + clamp(F.reach) * 1.6); to.set(x * 0.7, -Math.min(F.line, this.bottom - 0.2), -0.3); turn = run ? (s.side > 0 ? 0 : Math.PI) : (s.side > 0 ? Math.PI - 0.5 : 0.5); pitch = run ? -0.35 : 0.55; beat = run ? 17 : 9; bend = run ? 0.2 : 0.15; quick = 4;
+    if (F) {      // a beaten fish at the top hangs with its mouth under the hole, ready to land
+      const run = F.state === 'run'; s.side = Math.sign(Math.cos(F.side)) || 1; const x = s.side * (0.2 + clamp(F.reach) * 1.6); to.set(F.atHole && !run ? s.side * 0.43 * L : x * 0.7, -Math.min(F.line, this.bottom - 0.2), -0.3); turn = run ? (s.side > 0 ? 0 : Math.PI) : (s.side > 0 ? Math.PI - 0.5 : 0.5); pitch = run ? -0.35 : 0.55; beat = run ? 17 : 9; bend = run ? 0.2 : 0.15; quick = 4;
     } else if (f.state === 'roam' || f.state === 'leave') {
       const z = -Math.sqrt(f.z * f.z + 0.6) + 0.2, sz = -f.z / Math.sqrt(f.z * f.z + 0.6); to.set(f.x, -f.depth, z); turn = Math.atan2(-Math.sin(f.dir) * sz, Math.cos(f.dir)); beat = 4 + f.speed * 2; if (Math.abs(f.x) > 1) s.side = Math.sign(f.x);
     } else {
