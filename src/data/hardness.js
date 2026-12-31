@@ -8,3 +8,7 @@ export const HARDNESS = {
 };
 export const QUIET = 150;      // seconds without a touch before a quiet line, and between them
 export const nextHardness = id => { const k = Object.keys(HARDNESS); return k[(k.indexOf(id) + 1) % k.length]; };
+// The words "Fish on!" and the flashing button do not come with every bite. The rod, the thump and the buzz always do.
+// The first bites are always called, until you have landed TELL.first fish. After that, TELL.odds of them are.
+export const TELL = { first: 3, odds: 0.33 };
+export const toldBite = (landed, rand) => landed < TELL.first || rand() < TELL.odds;

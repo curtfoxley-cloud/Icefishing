@@ -6,7 +6,7 @@ import { PHRASES } from './data/phrases.js';
 import { WEATHER, WEATHER_IDS, conditions, between, feel, rollWeather, nextWeather, reading, AURORA, HOLD, MILD, TURN } from './data/weather.js';
 import { makeRng, clamp } from './sim/rng.js';
 import { FishSim, SOLO, DIFFICULTY } from './sim/fishSim.js';
-import { HARDNESS, QUIET, nextHardness } from './data/hardness.js';
+import { HARDNESS, QUIET, nextHardness, toldBite } from './data/hardness.js';
 import { Lure } from './sim/lure.js';
 import { Fight, DRAG } from './sim/fight.js';
 import { PerchDay } from './event/perch.js';
@@ -368,10 +368,10 @@ class Game {
       if (e.type === 'strike' && this.free && LURES[this.store.lure].small && (e.fish.thief || strikes(this.store, this.store.lure, e.fish.species, sim.odds.pike ?? 0, () => this.rng.next()))) return this.robbed(e.fish);
       if (S.assist && this.eyes !== 'off' && !sim.striker && e.fish.weight > 2.5) { const say = { called: 'Something heard that', look: e.fish.species === 'eelpout' ? 'A mark on the bottom. Keep pounding' : 'Something big came to look. Go easy', turned: 'It turned away. Jig again' }[e.type], k = `see-${e.type}`; if (say && (this.tips[k] ?? 0) < 3) { this.tips[k] = (this.tips[k] ?? 0) + 1; this.ui.say(say, 2.6); } }
       if (e.type === 'nibble') { this.nib = 1.3; A.tick(0.1); this.input.buzz(18, 0.25, S.haptics); if (S.assist && !(this.tips.nib > 5)) { this.tips.nib = (this.tips.nib ?? 0) + 1; this.ui.say('Nibble. Hold still', 1.6); } }
-      if (e.type === 'strike') { this.nib = 2.5; A.thump(0.32); this.input.buzz([70, 30, 70], 0.9, S.haptics); if (S.assist) this.ui.say(this.input.device === 'touch' ? 'Fish on! Swipe up' : `Fish on! ${this.input.device === 'pad' ? 'A' : 'Space'} to set the hook`, 2.4, 'big'); }
+      if (e.type === 'strike') { this.nib = 2.5; A.thump(0.32); this.input.buzz([70, 30, 70], 0.9, S.haptics); e.fish.told = S.assist && toldBite(this.store.landed, () => this.rng.next()); if (!e.fish.told) this.ui.hush(); else this.ui.say(this.input.device === 'touch' ? 'Fish on! Swipe up' : `Fish on! ${this.input.device === 'pad' ? 'A' : 'Space'} to set the hook`, 2.4, 'big'); }
       if (e.type === 'dropped') { this.gotAway('It let go. Keep jigging', e.fish.weight); this.spend('bait'); }
     }
-    this.nib = Math.max(0, (this.nib ?? 0) - dt); $('b-act').classList.toggle('hot', !!sim.striker && S.assist); g.focus = clamp(this.nib);
+    this.nib = Math.max(0, (this.nib ?? 0) - dt); $('b-act').classList.toggle('hot', !!sim.striker?.told); g.focus = clamp(this.nib);
     const swipe = sim.striker && sim.striker.strikeT > 0.12 && inp.liftVel > 3.2;
     let kick = 0; if (act || swipe) { kick = 1; A.setHook(); this.jerk = 0.28; }
     this.jerk = Math.max(0, (this.jerk ?? 0) - dt);
