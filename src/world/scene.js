@@ -163,7 +163,7 @@ export class World {
   carry(dt, g) {
     if (!g.tote && !this.tote?.root.visible) return; const T = this.tote ??= makeTote(this.cam); T.root.visible = !!g.tote; if (g.tote) T.update(dt, this.clock, g.tote, this.portrait, g.motion ? clamp((g.speed ?? 0) / 5) : 0, (g.stride ?? 0) * Math.PI);
   }
-  dress(gear) { for (const [slot, color] of Object.entries(gear)) { dress(slot, color); this.scenery.near.userData[slot]?.color.set(color); if (slot === 'pail') this.pailColor = color; } this.tote?.paint(this.pailColor); }
+  dress(gear, trim) { this.rod.trim(trim); for (const [slot, color] of Object.entries(gear)) { dress(slot, color); this.scenery.near.userData[slot]?.color.set(color); if (slot === 'pail') this.pailColor = color; } this.tote?.paint(this.pailColor); }
   faceHole() { this.look.x = this.look.y = this.aim.x = this.aim.y = 0; }
   // Radians per pixel. At speed 1 the scene moves a little faster than the finger.
   lookScale(speed) { const v = this.cam.fov * Math.PI / 180, h = 2 * Math.atan(Math.tan(v / 2) * this.cam.aspect); return { x: h / innerWidth * 1.25 * speed, y: v / innerHeight * 1.25 * speed }; }

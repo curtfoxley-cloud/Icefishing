@@ -15,7 +15,13 @@ export function borrow(E) { payBack(E); E.lent = Math.max(0, ENTRY.pocket - E.ca
 export function payBack(E) { if (E.lent) E.cash = Math.max(0, E.cash - E.lent); E.lent = 0; }
 export const owns = (E, id) => !!GEAR[id]?.free || !!E.gear[id];
 export function give(E, id) { if (owns(E, id)) return false; E.gear[id] = true; return true; }
-export const worn = (E, slot) => GEAR[E?.wear?.[slot]]?.slot === slot && owns(E, E.wear[slot]) ? E.wear[slot] : `${slot}-plain`;
+// What you have in hand on this lake. Something made for one lake stays home on the others, and `wear.away`
+// says what goes with you in its place.
+export function worn(E, slot, lake) { const ok = id => GEAR[id]?.slot === slot && owns(E, id) && (!GEAR[id].lake || GEAR[id].lake === lake), W = E?.wear ?? {}; return [W[slot], W.away].find(ok) ?? `${slot}-plain`; }
+export function putOn(E, id, lake) {
+  const { slot, lake: only } = GEAR[id], W = E.wear, was = W[slot]; if (was === id) return;
+  if (only) { if (was && !GEAR[was]?.lake) W.away = was; W[slot] = id; } else if (GEAR[was]?.lake && GEAR[was].lake !== lake) W.away = id; else W[slot] = id;
+}
 
 // Write one finished event in the book. Returns what was new.
 export function finish(E, { year, run, rank, of, best, bestAt, prize, landed, weighed, personal }) {

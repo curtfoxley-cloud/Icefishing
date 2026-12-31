@@ -27,7 +27,7 @@ const TALK = {
 
 export const ShowUp = {
   ...Screens,
-  dressUp() { const E = this.store.event; this.world.dress(Object.fromEntries(Object.keys(SLOTS).map(s => [s, GEAR[worn(E, s)].color]))); },
+  dressUp() { const E = this.store.event, on = s => GEAR[worn(E, s, this.lake.id)]; this.world.dress(Object.fromEntries(Object.keys(SLOTS).map(s => [s, on(s).color])), on('rod').trim); },
   // ---- arriving and leaving ----
   // o: { kind: 'contest' | 'run' | 'watch' | 'practice', hole, holes, kit }
   async startShow(o) {

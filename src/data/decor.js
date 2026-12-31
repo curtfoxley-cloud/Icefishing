@@ -5,6 +5,8 @@
 //         ceiling. window: on the front window. shelf: where you see it while you fish
 // prize   not for sale. You earn it, and it has no cost
 // show    colors for its swatch in the shop
+// Four of them go together: purple, velvet and a guitar, for the Minneapolis sound. The style only, with no
+// real name, sign, song or guitar.
 export const DECOR = {
   loon: { place: 'shelf', name: 'Carved wooden loon', cost: 40, does: 'Basswood, by hand. It sits where you can see it', show: ['#15191c', '#f3efe4'] },
   'flag-purple': { place: 'flag', name: 'Purple and gold pennant', cost: 20, does: 'For football fans. It says "Next year!"', show: ['#4f2683', '#ffc62f'] },
@@ -20,5 +22,9 @@ export const DECOR = {
   'lights-purple': { place: 'lights', name: 'Purple and gold lights', cost: 25, does: 'A string around the ceiling', show: ['#8a4be0', '#ffc62f'] },
   'lights-green': { place: 'lights', name: 'Green and red lights', cost: 25, does: 'For hockey, or for Christmas. Leave them up', show: ['#2fbf6a', '#ff4438'] },
   'lights-cabin': { place: 'lights', name: 'Cabin lights', cost: 25, does: 'Every color, like the ones on the deck', show: ['#ff9a3c', '#58b9e6'] },
+  guitar: { place: 'wall', name: 'Purple guitar', cost: 90, does: 'Gold strings and a lot of curves. From a pawn shop in Minneapolis', show: ['#6a1fc0', '#f2c14e'] },
+  'lights-ice': { place: 'lights', name: 'Purple icicle lights', cost: 40, does: 'They drip light. Nobody has to chip these off', show: ['#8f3dff', '#f0dcff'] },
+  velvet: { place: 'window', name: 'Purple velvet curtains', cost: 55, does: 'Gold fringe. Too fancy for a fish house, so hang them', show: ['#5a1a9a', '#e0ae3c'] },
+  boots: { place: 'shelf', name: 'High-heeled ice boots', cost: 60, does: 'Purple suede with ice cleats. You do not have the hips for them', show: ['#7a2fd0', '#f2ead8'] },
   curtains: { place: 'window', name: 'Buffalo plaid curtains', cost: 30, does: 'Red and black, for the front window', show: ['#b3261e', '#16181b'] }
 };
