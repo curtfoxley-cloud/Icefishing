@@ -21,7 +21,7 @@ import { FlagUp } from './flagup.js';
 import { Ride } from './ride.js';
 import { placeOf, Survive } from './survive.js';
 import { SURVIVAL, TRIPS } from './data/survival.js';
-import { goalOf } from './sim/survival.js';
+import { biteOf, goalOf, holdOf } from './sim/survival.js';
 import { boot } from './boot.js';
 import { ShowUp } from './event/play.js';
 import { book, owns, payBack, worn } from './event/book.js';
@@ -96,7 +96,7 @@ class Game {
   get views() { return ['flasher', 'camera'].filter(v => !this.show || this.show.kit.has(v)).concat('off'); }
   flashing() { return this.eyes === 'flasher'; }
   pickView(id = this.set.view) {
-    const V = this.views; this.eyes = V.includes(id) ? id : V[0]; const next = V[(V.indexOf(this.eyes) + 1) % V.length], C = document.body.classList; C.toggle('flash', this.eyes === 'flasher'); C.toggle('lens', this.eyes === 'camera');
+    const V = this.views, was = this.eyes; this.eyes = V.includes(id) ? id : V[0]; const next = V[(V.indexOf(this.eyes) + 1) % V.length], C = document.body.classList; C.toggle('flash', this.eyes === 'flasher'); C.toggle('lens', this.eyes === 'camera'); if (this.eyes !== was) this.ui.wipe();
     $('b-view').firstElementChild.textContent = { flasher: 'Flasher', camera: 'Camera', off: 'Turn off' }[next]; if (this.eyes === 'camera') this.world.lower(boot.quiet);
   }
   nextView() { const V = this.views; this.set.view = V[(V.indexOf(this.eyes) + 1) % V.length]; $('s-r').value = this.set.view; this.pickView(); save(this.store); this.audio.tick(0.08); }
@@ -281,8 +281,10 @@ class Game {
     if (this.state === 'fight') this.turnDrag(dt, inp);
     this.pips(); if (this.flags) { this.mark(dt); g.flags = this.flags.tips; g.hand = ['fight', 'land'].includes(this.state); g.player ??= this.run; if (['fight', 'land', 'catch'].includes(this.state)) this.flagEvents(dt, false); }
     W.update(dt, g);
+    // Change the view first, so the new one is drawn in this same frame
+    if (h.has('view') || h.has('skip') && !this.show && !this.perch && ['ready', 'fish', 'fight'].includes(this.state)) this.nextView();
     if (['ready', 'fish', 'fight', 'land', 'sound'].includes(this.state)) { this.ui.text('ft', this.fight ? `${Math.max(0, this.fight.line).toFixed(0)}` : this.lure.depth.toFixed(this.lure.depth < 9.95 ? 1 : 0)); const at = this.fight ? { depth: Math.min(this.fight.line, this.spot.depth), bottom: this.spot.depth } : this.lure; if (this.flashing()) this.ui.flasher(dt, at, this.fight ? [] : this.echoes()); else if (this.eyes === 'off') this.ui.depth(dt, at); }
-    if (h.has('view') || h.has('skip') && !this.show && !this.perch && ['ready', 'fish', 'fight'].includes(this.state)) this.nextView(); this.lookBelow(dt);
+    this.lookBelow(dt);
   }
 
   // One press is one click. Hold it, and the clicks run after a moment.
@@ -314,7 +316,7 @@ class Game {
     const A = this.audio, G = this.world.ground, start = this.t > 0.8, K = AUGERS[this.auger]; document.body.classList.toggle('boring', this.cut > 0.1 || !!this.broke); if (inp.hits.has('two') && this.cut <= 0.1 && !this.broke) this.swapAuger();
     if (!this.broke) {
       this.rpm += ((inp.act && start ? 1 : 0) - this.rpm) * Math.min(1, dt * (inp.act ? 3.4 : 5)); const bite = this.rpm > 0.3 ? this.rpm * (K.sound === 'hand' ? 0.75 + 0.45 * Math.sin(this.t * 6.2) : 0.8 + 0.2 * Math.sin(this.t * 7)) : 0;
-      const inch = this.cut | 0; this.cut += bite * dt * K.pace; A.setAuger(this.rpm, bite * (this.cut > 0.4 ? 1 : 0)); G.setSlush(Math.min(1, this.cut / 20));
+      const inch = this.cut | 0; this.cut += bite * dt * K.pace * (this.surv ? biteOf(this.surv) : 1); A.setAuger(this.rpm, bite * (this.cut > 0.4 ? 1 : 0)); G.setSlush(Math.min(1, this.cut / 20));
       if (bite > 0.2) { if (Math.random() < dt * 60) this.world.bits.burst(0, 0.03, -1.62, 3, 0.5, 0.9, 0.012, 0.14); this.buzzT = (this.buzzT ?? 0) - dt; if (this.buzzT <= 0) { this.input.buzz(40, 0.25, this.set.haptics); this.buzzT = 0.12; } if ((this.cut | 0) !== inch || this.ui.sayT > 9) this.ui.say((this.cut | 0) === 1 ? '1 inch' : `${this.cut | 0} inches`, 3); }
       if (this.cut >= this.iceIn) { this.broke = 0.0001; G.setDrilled(true); G.setFloat(1); G.setSlush(clamp(this.iceIn / 24, 0.4, 1)); G.ripple(1); A.breakthrough(); if (this.surv) this.drilled(); this.world.shake = 1; this.world.bits.burst(0, 0.02, -1.62, 90, 0.75, 2.1, 0.02, 0.13); this.input.buzz([90, 40, 60], 1, this.set.haptics); this.ui.say(this.iceIn < 13 ? `Through. Only ${this.iceIn} inches` : this.iceIn > 28 ? `Through at last. ${this.iceIn} inches` : `Through. ${this.iceIn} inches of ice`, 2.8); }
       g.auger = this.cut * 0.0235;
@@ -395,7 +397,7 @@ class Game {
   spinSound(dt, rate, vol) { if (!rate) return; this.click += dt * rate; if (this.click > 1) { this.click %= 1; this.audio.clickReel(vol); } }
 
   hooked(fish, g, depth = this.lure.depth) {
-    if (this.show || this.surv) { this.pills({}); this.spend('bait'); } this.fight = new Fight({ fish, depth, rng: this.rng, difficulty: DIFFICULTY[this.hardness()], strong: this.bought('line') ? DOES.line : 1, teeth: this.bought('leader') ? DOES.leader : 1 }); this.barely = 0; this.caughtAt = depth; this.world.setFish(fish.species, fish.length); this.jerk = 0; $('b-act').classList.remove('hot');
+    if (this.show || this.surv) { this.pills({}); this.spend('bait'); } this.fight = new Fight({ fish, depth, rng: this.rng, difficulty: DIFFICULTY[this.hardness()], strong: (this.bought('line') ? DOES.line : 1) * (this.surv ? holdOf(this.surv) : 1), teeth: this.bought('leader') ? DOES.leader : 1 }); this.barely = 0; this.caughtAt = depth; this.world.setFish(fish.species, fish.length); this.jerk = 0; $('b-act').classList.remove('hot');
     this.go('fight'); this.ui.show('tens', true); this.input.buzz(120, 1, this.set.haptics); this.fTips = 0; g.rod = true; g.lift = 1; g.load = 2; g.fishOn = true; g.spring = { still: 1, tug: 0 };
     this.ui.say(fish.weight > 5 ? 'That is a good one' : 'Hooked', 1.6, fish.weight > 5 ? 'big' : '');
   }
@@ -430,6 +432,7 @@ class Game {
     const run = F.state === 'run', sg = Math.sign(F.spin) || 1; g.fishPose = { mode: F.line < 9 ? 'under' : 'deep', down: Math.max(0, F.line - 1.2), reach: F.atHole ? 0.03 : clamp(0.04 + F.reach * 0.17, 0.04, 0.7), swing: sg * (F.atHole ? 0.25 : run ? 1.15 : 0.4), tilt: F.atHole ? 0.85 : 0.2, beat: run ? 15 : 7, bend: run ? 0.16 : 0.1 };
     if (F.line < 3 && run && Math.random() < dt * 5) { this.world.ground.ripple(0.6); }
     this.ui.tension(dt, F, this.drag, inp.reel, !!this.flags);
+    if (F.result && this.surv) this.wearLine(F);
     if (F.result === 'landed') { this.ui.show('tens', false); A.splash(1); if (this.world.rod.fretted && !this.flags) A.twang(); this.world.ground.ripple(1); this.world.bits.burst(0, 0.02, -1.62, 60, 0.6, 1.9, 0.014, 0.12); this.input.buzz([60, 40, 60], 0.8, H); this.ui.hush(); this.go('land'); }
     else if (F.result) { this.ui.show('tens', false); A.snap(); this.barely = 0; const cut = F.result === 'broke' || F.result === 'bitten', more = cut && F.fish.thief && this.free ? steal(this.store, this.lake.id, this.spot.id, this.atTwo || this.flags ? 'hook' : this.store.lure, () => this.rng.next()) : 0; if (more) save(this.store); if (cut) this.spend('lure'); this.input.buzz(60, 0.5, H); this.reset(); this.gotAway(more ? `The jig thief has ${count(more, 'hook')} now` : { broke: 'The line parted. You tied on a new one', bitten: 'Bit clean through the line. You tied on a new one', pulled: 'The hook tore out. Ease off when it runs' }[F.result] ?? 'It threw the hook. Keep the line tight', F.fish.weight); }
   }
