@@ -1,5 +1,6 @@
 import { AUGERS, GEAR } from './data/event.js';
 import { judge } from './data/limits.js';
+import { SPECIES } from './data/species.js';
 import { WEATHER } from './data/weather.js';
 import { BAITS } from './data/bait.js';
 import { PACK, SURVIVAL as K, TRIPS, tripOn } from './data/survival.js';
@@ -11,7 +12,7 @@ import { btn, h, head, row } from './event/screens.js';
 import { pageOf } from './log.js';
 import { rank } from './progress.js';
 import { clamp, makeRng } from './sim/rng.js';
-import { bearing, chillAt, cracked, clock, eat, goalOf, helps, midway, milesTo, newTrip, pass, placeOf, plan, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, timeAt } from './sim/survival.js';
+import { bearing, change, chillAt, cracked, clock, drink, eat, fry, goalOf, hot, panFish, sipping, helps, midway, milesTo, newTrip, pass, placeOf, plan, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, timeAt } from './sim/survival.js';
 import { deep, heading, layWay, left, rode, toward, WAY } from './sim/way.js';
 import { save } from './save.js';
 import { layIce, onThin, ThinIce } from './world/thin.js';
@@ -25,7 +26,8 @@ const hands = w => (w > 0.6 ? 'Warm' : w > 0.4 ? 'Cool' : w > 0.2 ? 'Cold, stiff
 const record = V => `You won ${V.goals} of ${plural(V.n, 'day')}, and got home from ${V.home}.`;
 const WORDS = {
   crack: ['The ice cracked open', 'The staked road is cut. The only way is straight across, until it freezes'], healed: ['The crack froze over', 'The staked road is open again'],
-  cool: ['You are getting cold', 'Eat, or turn on the heater, in Camp'], stiff: ['Your hands are getting stiff', 'It is harder to fight a fish. Warm up in Camp'], numb: ['You are freezing', 'Get warm now, or head home'],
+  dried: ['Your clothes are dry', 'You hold your heat again'],
+  cool: ['You are getting cold', 'Have a coffee, or open Camp to warm up'], stiff: ['Your hands are getting stiff', 'It is harder to fight a fish. Warm up in Camp'], numb: ['You are freezing', 'Get warm now, or head home'],
   saver: ['You shut the heater off', 'You need the rest of the gas to get home'], dusk: ['The sun is getting low', `It is dark at ${clock(K.dark)}`], dark: ['It is dark', `A search party goes out at ${clock(K.late)}`]
 };
 const ENDS = { cold: ['You got too cold', 'Another angler found you and drove you in. You are fine.'], late: ['They came looking for you', 'You were out too long after dark. A search party drove you in.'], called: ['You called for help', 'Somebody from the resort drove out and got you.'] };
@@ -46,15 +48,15 @@ export const Survive = {
   },
   survSaved(S) {
     const st = stake(S), sure = btn('Start a new trip', () => { if (!sure.asked) { sure.asked = true; sure.textContent = 'Give up this trip?'; return; } this.store.survival.open = null; this.loseFish(S); save(this.store); this.tossing = true; this.evOpen('surv'); });
-    return [head('Survival', `You have a trip under way on ${lakeIn(S.lake, 'jan').name}`), h('p', null, h('b', null, `${clock(S.hour)}, ${S.at === 'landing' ? 'at the landing' : `out at ${placeOf(S.at, S.lake).name}`}. `), `${plural(S.pail.length, 'fish').replace('fishs', 'fish')} in the pail and ${st.points} points to bring home.`), row(btn('Pick it up', () => this.startSurv(S, true), 'main'), sure), btn('Close', () => this.close())];
+    return [head('Survival', `You have a trip under way on ${lakeIn(S.lake, 'jan').name}`), h('p', null, h('b', null, `${clock(S.hour)}, ${S.leg ? `riding to ${placeOf(S.at, S.lake).name}` : S.at === 'landing' ? 'at the landing' : `out at ${placeOf(S.at, S.lake).name}`}. `), `${plural(S.pail.length, 'fish').replace('fishs', 'fish')} in the pail and ${st.points} points to bring home.`), row(btn('Pick it up', () => this.startSurv(S, true), 'main'), sure), btn('Close', () => this.close())];
   },
   async startSurv(S, back) {
     const V = this.store.survival; this.close(); $('menu').hidden = true; const f = $('fade'); f.classList.add('on'); this.ui.say(back ? 'Back out on the ice' : 'Loading the sled', 30); this.entering = true; const tick = () => new Promise(r => setTimeout(r, 60)); await new Promise(r => setTimeout(r, 340));
-    if (!back) V.n = S.n; V.open = S; this.home = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; this.surv = S; this.survEnd = null; this.shift = null; if (S.owe) { const e = pass(S, S.owe, true); S.owe = 0; this.survHear(e, true); }
+    if (!back) V.n = S.n; V.open = S; this.home = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; this.surv = S; this.survEnd = null; this.shift = null; if (S.owe && !S.leg) { const e = pass(S, S.owe, true); S.owe = 0; this.survHear(e, true); }
     document.body.dataset.ev = 'surv'; this.mode = 'jig'; document.body.dataset.mode = 'jig'; this.goInside(false); this.flags = null; this.roam = null; this.count = S.landed; this.pail = S.pail; this.aurora = false; this.lake = lakeIn(S.lake, 'jan'); this.time = timeAt(S.hour); document.body.dataset.time = this.time; this.air = airNow(S);
-    this.world.setMonth('jan'); this.world.setLake(this.lake); await tick(); this.world.openYard(false); this.setSpot(S.at); await tick(); this.ui.show('hud', true); this.dressUp(); save(this.store);
-    if (S.at === 'landing') this.atLanding(); else this.begin(); await this.world.warm(); this.entering = false; this.ui.hush(); f.classList.remove('on'); this.hudSurv(true); if (this.survEnd) return this.survOver(false, this.survEnd);
-    if (S.at === 'landing') this.evOpen('survride'); else { const g = goalOf(S); this.ui.say(placeOf(S.at, S.lake).name, 5, 'big', g.done ? 'Goal done. Get home to win' : `Goal: ${g.text}. ${g.n} of ${g.of}`); }
+    this.world.setMonth('jan'); this.world.setLake(this.lake); await tick(); this.world.openYard(false); this.setSpot(S.at); await tick(); this.ui.show('hud', true); this.dressUp(); save(this.store); const leg = S.leg;
+    if (leg) this.startOpen(leg, leg.from, leg); else if (S.at === 'landing') this.atLanding(); else this.begin(); await this.world.warm(); this.entering = false; this.ui.hush(); f.classList.remove('on'); this.hudSurv(true); if (this.survEnd) return this.survOver(false, this.survEnd);
+    if (leg) return; if (S.at === 'landing') this.evOpen('survride'); else { const g = goalOf(S); this.ui.say(placeOf(S.at, S.lake).name, 5, 'big', g.done ? 'Goal done. Get home to win' : `Goal: ${g.text}. ${g.n} of ${g.of}`); }
   },
   atLanding() { this.clearTwo(); this.world.ground.setDrilled(false); this.world.ground.setSlush(0); this.world.scenery.near.visible = this.world.scenery.tracks.visible = false; this.world.faceHole(); this.ui.text('count', `${this.count} landed`); this.go('launch'); },
   on_launch(dt, inp, act, g) { g.standing = true; g.far = true; if (this.fading > 0) return; this.pills({ 1: ['Pick a spot', () => this.evOpen('survride')] }); if (act && this.input.device !== 'touch') this.evOpen('survride'); },
@@ -64,10 +66,11 @@ export const Survive = {
     const S = this.surv; if (this.entering || this.state === 'results') return;
     if (TICK.includes(this.state) && !this.survEnd) { this.survHear(pass(S, dt * K.pace / 3600)); this.savedAt = (this.savedAt ?? 0) + dt; if (this.savedAt > 20) { this.savedAt = 0; save(this.store); } }
     if (Math.abs(S.hour - (this.skyAt ?? 0)) > 0.08) this.moveSky(); if (this.survEnd && !BUSY.includes(this.state) && !(this.fading > 0)) { const why = this.survEnd; this.fade(() => this.survOver(false, why)); return; }
-    if (['ready', 'fish', 'skim'].includes(this.state) && !this.dropping || this.state === 'drill' && this.cut < 0.1 && !this.broke) { if (!(this.fading > 0)) this.pills({ 2: ['Camp', () => this.evOpen('survcamp')] }); } else if (this.state !== 'launch') this.pills({});
-    if (['ready', 'fish'].includes(this.state)) this.tip('camp', `Go to Camp to eat, warm up or ride`, 5);
+    if (['ready', 'fish', 'skim'].includes(this.state) && !this.dropping || this.state === 'drill' && this.cut < 0.1 && !this.broke) { if (!(this.fading > 0)) this.pills({ 2: ['Camp', () => this.evOpen('survcamp')], ...(S.cups && !sipping(S) && S.warm < 0.97 && { 3: [`Coffee (${S.cups})`, () => this.haveCup()] }) }); } else if (this.state !== 'launch') this.pills({});
+    if (['ready', 'fish'].includes(this.state)) this.tip('camp', 'Go to Camp to eat, warm up or ride', 5);
     this.hudSurv();
   },
+  haveCup() { const S = this.surv; if (this.fading > 0 || !drink(S)) return false; this.audio.sip(); this.ui.say(hot(S) > 0.8 ? 'Hot coffee' : hot(S) > 0.62 ? 'Warm coffee' : 'Lukewarm coffee', 3, '', S.cups ? 'It will hold off the cold for a while' : 'That was the last cup'); this.hudSurv(true); save(this.store); return true; },
   // What the rules said just happened
   survHear(list, quiet) {
     for (const e of list) {
@@ -91,7 +94,7 @@ export const Survive = {
   hudSurv(now) {
     if (!now && this.world.clock < (this.hudAt ?? 0)) return; this.hudAt = this.world.clock + 0.25; const S = this.surv, T = this.ui, left = K.dark - S.hour, g = goalOf(S), bar = (id, k, cls) => { const e = $(id); e.firstElementChild.style.width = `${clamp(k) * 100}%`; e.className = `meter ${cls}`; };
     T.text('sv-t', clock(S.hour)); T.text('sv-l', left > 0 ? `dark in ${span(Math.ceil(left * 12) / 12)}` : `search at ${clock(K.late)}`); $('svh').classList.toggle('late', left < 1);
-    T.text('sv-g', g.done ? 'Done. Go home' : g.now); bar('sv-gm', g.done ? 1 : g.share, g.done ? 'done' : ''); T.text('sv-w', `${hands(S.warm)}${S.heat ? ', heater on' : ''}`); bar('sv-wm', S.warm, S.warm < 0.2 ? 'ice' : S.warm < 0.4 ? 'cold' : '');
+    T.text('sv-g', g.done ? 'Done. Go home' : g.now); bar('sv-gm', g.done ? 1 : g.share, g.done ? 'done' : ''); T.text('sv-w', `${hands(S.warm)}${S.soak > 0.05 ? ', wet' : S.heat ? ', heater on' : sipping(S) ? ', coffee' : ''}`); bar('sv-wm', S.warm, S.warm < 0.2 ? 'ice' : S.warm < 0.4 ? 'cold' : '');
     const need = S.at === 'landing' ? 0 : route(S, 'landing', cracked(S) ? 'straight' : 'road').gas; const Y = this.way, gas = S.gas + (Y ? Y.gas * (1 - Y.paid) : 0); T.text('sv-f', Y?.foot ? 'Empty. On foot' : `${Math.floor(gas)} mi${need && !Y ? `, home takes ${need}` : ''}`);
   },
   // Make the goal jump when a fish counts
@@ -100,8 +103,10 @@ export const Survive = {
   // ---- camp ----
   ev_survcamp() {
     const S = this.surv, g = goalOf(S), st = stake(S), r = radio(S), again = () => { save(this.store); this.hudSurv(true); this.evOpen('survcamp'); }, line = (a, b) => h('tr', null, h('th', null, a), h('td', null, b)), chill = chillAt(S), left = K.dark - S.hour;
-    const food = h('button', { disabled: S.food < 1 || S.warm > 0.95, on: () => { if (eat(S)) { this.audio.thump(0.2); again(); } } }, S.food ? `Eat something hot (${S.food} left)` : 'No food left'), poor = S.gas <= reserve(S) + 1, heat = S.has.heater && h('button', { disabled: !S.heat && poor, 'aria-pressed': S.heat, on: () => { S.heat = !S.heat; this.audio.tick(0.12); again(); } }, S.heat ? 'Turn off the heater' : poor ? 'No gas to spare for heat' : 'Turn on the heater');
-    return [head('Camp', `${clock(S.hour)}, ${placeOf(S.at, S.lake).name}`), row(food, heat), h('p.goalline', null, h('b', null, g.done ? 'Goal done. ' : `Goal: ${g.n} of ${g.of}. `), g.done ? 'Get home, and you win the day.' : `${g.text}, and you win the day.`), h('table', null, line('Daylight', left > 0 ? `${span(left)} left` : `Gone. They come looking at ${clock(K.late)}`), line('You', `${hands(S.warm)}. ${S.heat && K.cold.heater > chill ? 'The heater is warming you' : S.warm <= 0 ? '' : `You can stay out about ${span(S.warm / Math.max(0.01, chill - (S.heat ? K.cold.heater : 0)))}`}`), line('Gas', `${Math.floor(S.gas)} miles. Home is ${route(S, 'landing', 'road').gas} by the road, ${route(S, 'landing', 'straight').gas} straight`), line('Tackle', `${plural(S.bait, 'bait')}, ${plural(S.lures, 'lure')}`), line('Radio', r ? `${WEATHER[r.air].label} around ${clock(Math.round(r.at * 2) / 2)}` : 'No change before dark'), line('If you get home', `${st.points} points, ${S.pail.length} fish and $${st.cash}`)),
+    const food = h('button', { disabled: S.food < 1 || S.warm > 0.95, on: () => { if (eat(S)) { this.audio.thump(0.2); again(); } } }, S.food ? `Eat something hot (${S.food} left)` : 'No food left'), poor = S.gas <= reserve(S) + 1, pan = panFish(S), name = pan && `${SPECIES[pan.fish.id].name.toLowerCase()}, ${Math.round(pan.fish.length)} in`,
+      cup = h('button', { disabled: !S.cups || sipping(S), on: () => { if (this.haveCup()) again(); } }, !S.cups ? 'No coffee left' : sipping(S) ? `Coffee is working (${S.cups} left)` : `Drink coffee (${S.cups} left)`), dry = S.soak > 0 && S.has.dry && h('button', { on: () => { if (change(S)) { this.audio.thump(0.2); again(); } } }, 'Put on dry clothes'),
+      cook = S.heat && pan && h('button', { on: () => { if (pan.hurts && !cook.asked) { cook.asked = true; cook.textContent = 'The goal needs that fish. Cook it?'; return; } this.cookFish(); if (!this.survEnd) again(); } }, `Cook a fish (${name})`), heat = S.has.heater && h('button', { disabled: !S.heat && poor, 'aria-pressed': S.heat, on: () => { S.heat = !S.heat; this.audio.tick(0.12); again(); } }, S.heat ? 'Turn off the heater' : poor ? 'No gas to spare for heat' : 'Turn on the heater');
+    return [head('Camp', `${clock(S.hour)}, ${placeOf(S.at, S.lake).name}`), h('.camp', null, cup, food, heat, dry, cook), h('p.goalline', null, h('b', null, g.done ? 'Goal done. ' : `Goal: ${g.n} of ${g.of}. `), g.done ? 'Get home, and you win the day.' : `${g.text}, and you win the day.`), h('table', null, line('Daylight', left > 0 ? `${span(left)} left` : `Gone. They come looking at ${clock(K.late)}`), line('You', `${hands(S.warm)}. ${S.soak > 0.05 ? `Your clothes are wet, and you lose heat fast. ${S.heat ? 'The heater is drying them' : 'A heater or dry clothes would help'}. ` : ''}${S.heat && K.cold.heater > chill ? 'The heater is warming you' : S.warm <= 0 ? '' : `You can stay out about ${span(S.warm / Math.max(0.01, chill - (S.heat ? K.cold.heater : 0)))}`}`), line('Gas', `${Math.floor(S.gas)} miles. Home is ${route(S, 'landing', 'road').gas} by the road, ${route(S, 'landing', 'straight').gas} straight`), line('Tackle', `${plural(S.bait, 'bait')}, ${plural(S.lures, 'lure')}`), line('Radio', r ? `${WEATHER[r.air].label} around ${clock(Math.round(r.at * 2) / 2)}` : 'No change before dark'), line('If you get home', `${st.points} points, ${S.pail.length} fish and $${st.cash}`)),
       row(btn('Ride', () => this.evOpen('survride')), btn('Back to fishing', () => this.close(), 'main'))];
   },
   // Where to next. Home comes first once you are out
@@ -111,23 +116,26 @@ export const Survive = {
     const sos = out && btn(stuck(S) ? 'Radio for help' : 'Radio for help and lose the fish', () => { if (!sos.asked && !stuck(S)) { sos.asked = true; sos.textContent = 'You lose the fish and the points. Call?'; return; } this.close(); this.fade(() => this.survOver(false, 'called')); });
     return [head('Where to?', `${clock(S.hour)}. You have ${Math.floor(S.gas)} miles of gas`), stuck(S) ? h('p.warn', null, 'You do not have the gas to get home. Call for a ride.') : null, stuck(S) && sos, cracked(S) ? h('p.warn', null, 'The wind cracked the ice. The staked road is closed until it freezes over.') : null, h('.ways', null, list), !stuck(S) && sos, btn(out ? 'Stay here' : 'Look around first', () => this.close())];
   },
-  rideSurv(r) { const S = this.surv; if (this.fading > 0) return; this.from = null; this.close(); this.dropping = false; const from = S.at; setOff(S, r); S.owe = r.hours; save(this.store); this.fade(() => this.startOpen(r, from)); },
+  rideSurv(r) { const S = this.surv; if (this.fading > 0) return; this.from = null; this.close(); this.dropping = false; const from = S.at; setOff(S, r); S.owe = r.hours; save(this.store); S.leg = null; this.fade(() => this.startOpen(r, from)); },
   // Whatever is left of the ride goes by behind the fade
   payRide() { const S = this.surv, d = S.owe ?? 0; if (!d) return; S.owe = 0; this.survHear(pass(S, d, true), true); this.air = airNow(S); this.shift = null; this.moveSky(); this.hudSurv(true); save(this.store); },
   // ---- the ride ----
   // Open lake between two places. Where you point the sled is where you go, and extra miles cost gas, time and warmth
-  startOpen(r, from) {
-    const S = this.surv, W = this.world, P = placeOf(r.to, S.lake), miles = milesTo(from, r.to, S.lake), rng = makeRng((S.seed ^ Math.imul(Math.round(S.hour * 50) + 1, 40503)) >>> 0); this.packUp(); this.dropIce(); const Y = this.way = layWay(rng, r, miles, r.way === 'road' ? 0 : r.miles > 8 || cracked(S) ? 2 : 1);
+  // `back` is a ride you quit, as saved in the trip. The same key lays out the same ride again
+  startOpen(r, from, back) {
+    const S = this.surv, W = this.world, P = placeOf(r.to, S.lake), miles = milesTo(from, r.to, S.lake), key = back ? back.key : (S.seed ^ Math.imul(Math.round(S.hour * 50) + 1, 40503)) >>> 0, rng = makeRng(key), n = back ? back.ice : r.way === 'road' ? 0 : r.miles > 8 || cracked(S) ? 2 : 1; this.packUp(); this.dropIce(); const Y = this.way = layWay(rng, r, miles, n);
+    if (back) { Object.assign(Y, { gone: back.gone, paid: back.paid, foot: back.foot, close: left(Y, back.x, back.z) }); } else S.leg = { from, to: r.to, way: r.way, key, miles: r.miles, gas: r.gas, hours: r.hours, ice: n, x: 0, z: 0, yaw: Y.yaw, gone: 0, paid: 0, foot: false };
     Y.miles = miles; Y.name = P.name; Y.view = bearing(from, r.to, S.lake); Y.owe = 0; this.setSpot({ id: 'open', name: 'Open ice', place: midway(from, r.to, S.lake), depth: 30, bottom: 'mud', ice: [4, 8], fish: {}, view: Y.view, scene: { road: false, ridge: 0, houses: 'none', bare: 0.35, folk: [0, 1, 0, 0] } });
     this.trek = { to: r.to, leg: 'open', far: 60 }; W.setTrail(new Trail(Y, this.time === 'night')); const ice = Y.ice.flatMap(z => layIce(rng, 62, z + 11)); if (ice.length) W.setThin(this.thin = new ThinIce(ice, { flags: S.has.spud, seed: S.seed })); this.groan = 0;
-    this.mount(0, 0, Y.yaw); W.ground.setOpen(true); this.audio.kind = 'sled'; this.audio.crunch(0, 0.3); $('compass').hidden = false; this.go('ride');
-    const way = heading(Y.view); this.ui.say(Y.road.length ? 'Follow the staked road' : `Ride ${way}`, 6, 'big', Y.road.length ? `Stay between the stakes to ${P.name}` : this.set.assist ? 'Turn until the orange mark is in the middle' : `${P.name} is ${way} of here`);
+    this.mount(S.leg.x, S.leg.z, S.leg.yaw); W.ground.setOpen(true); this.audio.kind = 'sled'; this.audio.crunch(0, 0.3); $('compass').hidden = false; this.go('ride');
+    const way = heading(Y.view); save(this.store); this.ui.say(Y.road.length ? 'Follow the staked road' : `Ride ${way}`, 6, 'big', Y.road.length ? `Stay between the stakes to ${P.name}` : this.set.assist ? 'Turn until the orange mark is in the middle' : `${P.name} is ${way} of here`);
   },
   openPace() { const Y = this.way; return Y.foot ? 0.3 : Y.off ? 0.6 : 1; },
   // Pay for the ground you cover, as you cover it
   payWay(L, dt) {
     const S = this.surv, Y = this.way, c = rode(Y, L.speed * dt, Y.off); Y.owe += c.hours + c.over; S.owe = Math.max(0, S.owe - c.hours); S.gas = Math.max(0, S.gas - c.gas);
     if (!S.gas && c.gas && !Y.foot) { Y.foot = true; this.ui.say('You are out of gas', 6, 'big', 'You are on foot now, and it is slow and cold'); this.audio.crunch(0, 0.4); }
+    Object.assign(S.leg, { x: L.x, z: L.z, yaw: L.yaw, gone: Y.gone, paid: Y.paid, foot: Y.foot }); if ((this.savedAt = (this.savedAt ?? 0) + dt) > 3) { this.savedAt = 0; save(this.store); }
     if (Y.owe > 0.02) { const air = this.air, e = pass(S, Y.owe, true); Y.owe = 0; this.survHear(e, true); if (airNow(S) !== air) this.setAir(airNow(S), true); }
   },
   tickOpen(dt) {
@@ -150,13 +158,13 @@ export const Survive = {
   // Through the ice. You always get out. It costs you warmth, gas and bait
   breakIn(p) {
     const S = this.surv, dead = plunge(S), L = this.sled; this.thin.open(p); L.speed = 0; this.audio.breakthrough(); this.audio.splash(1); this.world.shake = 2; this.input.buzz([120, 40, 160], 1, this.set.haptics); this.world.bits.burst(L.x, L.y + 0.1, L.z, 90, 0.9, 2.6, 0.02, 0.4); save(this.store); if (dead) this.survEnd = 'cold';
-    this.fade(() => { if (dead) return this.survOver(false, 'cold'); this.mount(p.x, p.z - p.r - 1.6, 0); this.world.ground.setOpen(true); this.hudSurv(true); this.ui.say('You broke through', 5, 'big', 'You pulled the sled out. You are soaked, and you lost gas and bait'); });
+    this.fade(() => { if (dead) return this.survOver(false, 'cold'); this.mount(p.x, p.z - p.r - 1.6, 0); this.world.ground.setOpen(true); this.hudSurv(true); this.ui.say('You broke through', 5, 'big', S.has.dry ? 'You are soaked. Dry clothes are in Camp' : 'You are soaked, and you lost gas and bait'); });
   },
   // The ride is over. At the landing, so is the trip
-  survArrive() { this.payRide(); this.dropIce(); this.dismount(); if (this.spot.id !== this.surv.at) this.setSpot(this.surv.at); if (this.survEnd) return this.survOver(false, this.survEnd); if (this.surv.at === 'landing') return this.survOver(true); this.begin(); this.ui.say(this.spot.name, 4, 'big', clock(this.surv.hour)); },
+  survArrive() { this.surv.leg = null; this.payRide(); this.dropIce(); this.dismount(); if (this.spot.id !== this.surv.at) this.setSpot(this.surv.at); if (this.survEnd) return this.survOver(false, this.survEnd); if (this.surv.at === 'landing') return this.survOver(true); this.begin(); this.ui.say(this.spot.name, 4, 'big', clock(this.surv.hour)); },
 
   // ---- fishing ----
-  drilled() { const S = this.surv; if (AUGERS[this.auger].sound === 'gas') S.gas -= clamp(S.gas - reserve(S), 0, K.hole); save(this.store); },
+  drilled() { const S = this.surv; const by = AUGERS[this.auger].sound; if (by === 'gas') S.gas -= clamp(S.gas - reserve(S), 0, K.hole); if (by === 'hand' && S.warm < 0.99) { S.warm = clamp(S.warm + K.work); this.baitSay = ['That warmed you up', 'Drilling by hand is work']; } save(this.store); },
   spendSurv(what) {
     const S = this.surv; if (what === 'bait' && (this.atTwo || this.jigBait) && S.bait > 0) { const n = spend(S, 'bait'); if (n === 2) this.baitSay = ['Two baits left']; if (!n) this.baitSay = ['That was your last bait', 'Bare spoons still catch fish']; }
     if (what === 'lure' && !this.atTwo) { const n = spend(S, 'lures'); if (n < 2) this.baitSay = n ? ['One lure left'] : ['That was your last lure', S.bait ? 'You still have your second rod' : 'Time to head home']; } save(this.store);
@@ -164,7 +172,7 @@ export const Survive = {
   // Said once your hands are free
   tellBait() { if (!this.baitSay || this.ui.sayT > 0.4) return; const [a, b] = this.baitSay; this.baitSay = null; this.ui.say(a, 4, '', b ?? ''); if (!this.surv.bait) { if (this.two && !this.two.striker) this.clearTwo(); this.tieOn(); } },
   noLure() { if (this.surv.lures > 0) return false; this.ui.say('You are out of lures', 4, '', this.surv.bait ? 'Watch your second rod, or head home' : 'Open Camp and head home'); return true; },
-  lawSurv(f) { return judge(this.surv.lake, f, this.surv.pail, K.when); },
+  lawSurv(f) { return judge(this.surv.lake, f, [...this.surv.pail, ...this.surv.ate], K.when); },
   // Points from a catch wait until you are home
   holdPoints(R) { const s = this.store, S = this.surv; s.points -= R.total; S.points += R.total; S.landed++; R.after = rank(s.points); R.up = false; },
 
@@ -172,6 +180,11 @@ export const Survive = {
   wantFish(f) { $('c-law').textContent += '. The points count when you get home'; if (!this.verdict.ok || !helps(this.surv, { id: f.species, length: f.length, spot: this.surv.at })) return; $('c-keep').textContent = 'Keep it for the goal'; $('c-keep').className = 'main'; $('c-go').className = ''; },
   tellGoal(was) {
     const g = goalOf(this.surv); if (g.share !== was.share) this.popGoal(); if (g.n === was.n) return false; if (g.done) { this.audio.landed(true); this.ui.say('Goal done', 6, 'big', 'Now get home, and you win the day'); } else this.ui.say(`${g.n} of ${g.of} ${g.word}`, 4, '', `${g.of - g.n} more for the goal`); return true;
+  },
+
+  // On the heater, out of the pail. It takes a while
+  cookFish() {
+    const S = this.surv, f = fry(S); if (!f) return; const l = pageOf(this.store.log, { event: 'surv', year: S.n })?.fish.find(q => q.fate === 'kept' && q.id === f.id && Math.abs(q.length - f.length) < 0.01); if (l) l.fate = 'ate'; this.pail = S.pail; this.audio.hiss?.({ f: 2400, f2: 1800, q: 0.8, dur: 1.4, gain: 0.07, attack: 0.1 }); this.survHear(pass(S, K.fry.hours)); this.popGoal(); save(this.store); if (this.survEnd) this.close();
   },
 
   // ---- the end ----
@@ -190,7 +203,7 @@ export const Survive = {
   },
   // Off to the menu. The trip waits for you in the save
   endSurv() {
-    if (!this.surv) return; const S = this.surv; if (S.owe && this.store.survival.open) { this.survHear(pass(S, S.owe, true), true); S.owe = 0; if (this.survEnd) { this.loseFish(S); this.store.survival.open = null; } } if (this.survEnd && this.store.survival.open) { this.loseFish(S); this.store.survival.open = null; }
+    if (!this.surv) return; const S = this.surv; if (S.owe && !S.leg && this.store.survival.open) { this.survHear(pass(S, S.owe, true), true); S.owe = 0; if (this.survEnd) { this.loseFish(S); this.store.survival.open = null; } } if (this.survEnd && this.store.survival.open) { this.loseFish(S); this.store.survival.open = null; }
     this.surv = this.survEnd = this.baitSay = null; this.dropIce(); delete document.body.dataset.ev; this.pills({}); this.world.scenery.near.visible = this.world.scenery.tracks.visible = true; const o = this.home; this.pail = []; this.lake = o.lake; this.spot = o.spot; this.shift = null; this.air = o.air; this.world.setMonth(monthOf(this.store)); this.world.setLake(o.lake); this.setMode(o.mode); this.setTime(o.time); this.setSpot(o.spot.id); this.home = null; save(this.store);
   }
 };

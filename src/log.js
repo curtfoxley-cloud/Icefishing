@@ -23,9 +23,10 @@ import { clamp } from './sim/rng.js';
 //
 // fate    back: it swam off        kept: in the pail         fry: sold at the fish fry
 //         turnin: to the DNR       scale: on its way to the weigh-in, then weighed or died
+//         ate: cooked on the ice, on a Survival trip
 //         lost: kept on a Survival trip that did not make it home
-export const FATES = ['back', 'kept', 'fry', 'turnin', 'scale', 'weighed', 'died', 'lost'];
-const KEPT = ['kept', 'fry'], EVENTS = ['gull', 'practice', 'perch', 'surv'];
+export const FATES = ['back', 'kept', 'fry', 'turnin', 'scale', 'weighed', 'died', 'lost', 'ate'];
+const KEPT = ['kept', 'fry', 'ate'], EVENTS = ['gull', 'practice', 'perch', 'surv'];
 // How much to hold, in the save and in the code that moves a journal
 export const HOLD = { fish: 2000, pages: 1000 }, CARRY = { fish: 60, pages: 40 };
 
@@ -97,7 +98,7 @@ export const logged = log => log.pages.reduce((a, p) => a + p.fish.length + Obje
 export const lakesIn = log => Object.keys(LAKES).filter(id => log.pages.some(p => p.more?.[id] || p.fish.some(f => f.lake === id)));
 
 // What to read on a page
-export const FATE = { back: 'Went back', kept: 'Kept', fry: 'Kept. Went to the fish fry', turnin: 'Turned in to the DNR', scale: 'Off to the scale', weighed: 'Weighed in, then let go', died: 'Died before the weigh-in', lost: 'Lost. You did not get back to the landing with it' };
+export const FATE = { back: 'Went back', kept: 'Kept', fry: 'Kept. Went to the fish fry', turnin: 'Turned in to the DNR', scale: 'Off to the scale', weighed: 'Weighed in, then let go', died: 'Died before the weigh-in', lost: 'Lost. You did not get back to the landing with it', ate: 'Kept. You cooked it on the ice' };
 export const fateOf = f => (f.fate === 'weighed' && f.why ? `Weighed in at ${f.why}, then let go` : f.why ? `${FATE[f.fate]}. ${f.why}` : f.fate === 'back' ? 'You let it go' : FATE[f.fate]);
 export const titleOf = p => ({ gull: `Extravaganza, ${p.year}`, practice: `Extravaganza practice, ${p.year}`, perch: `Perch Power Hour, ${p.year}`, surv: `Survival trip ${p.year}` })[p.event] ?? `Day ${p.day}${p.month ? `, ${midline(p.month)}` : ''}`;
 // "Morning: overcast, 8°F, then light snow, 6°F. Night: clear, −20°F."

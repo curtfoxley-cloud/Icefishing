@@ -127,7 +127,7 @@ export const ShowUp = {
     const key = [1, 2, 3].map(i => P[i]?.[0] ?? '').join('|'); this.pillFn = P; if (key === this.pillKey) return; this.pillKey = key;
     for (const i of [1, 2, 3]) { const b = $(`b-d${i}`), t = P[i]?.[0]; b.hidden = !t; if (t) b.firstElementChild.textContent = t; } $('dos').hidden = key === '||';
   },
-  tapPill(h) { for (const [i, k] of [[1, 'two'], [2, 'back'], [3, 'skip']]) if ((h.has(`do${i}`) || h.has(k)) && this.pillFn?.[i]?.[0]) { h.delete(`do${i}`); h.delete(k); const fn = this.pillFn[i][1]; fn(); return true; } return false; },
+  tapPill(h) { for (const [i, k] of [[1, 'two'], [2, 'back'], [3, 'skip']]) if ((h.has(`do${i}`) || h.has(k) && !(i === 3 && this.surv)) && this.pillFn?.[i]?.[0]) { h.delete(`do${i}`); h.delete(k); const fn = this.pillFn[i][1]; fn(); return true; } return false; },
   skipOn() {
     const S = this.show, C = S.C; if (this.fading || (C.t >= RULES.ceremony && !S.opened)) return; this.fade(() => { if (C.t < RULES.ceremony) C.to(RULES.ceremony); else if (C.t < RULES.end) C.to(Math.min(RULES.end, C.t + 15)); else C.to(C.line); C.drain(); this.world.site.arrive(C.t); this.paintBoard(); });
   },

@@ -9,10 +9,16 @@ export const SURVIVAL = {
   bites: 1.5,                                                    // how much sooner fish come by than on an ordinary day, because the day is short
   mph: 25, road: 1.35,                                           // riding, and how much longer the staked road is than the straight way
   hole: 2, heat: 5,                                              // miles of gas for a hole with the gas auger, and for an hour of the heater
-  kit: { food: 1, bait: 7, lures: 3 },                  // what everybody starts with, and the lake's own gas
+  kit: { food: 1, cups: 3, bait: 7, lures: 3 },                  // what everybody starts with, and the lake's own gas
   picks: 3,                                                      // how many extra things fit on the sled
-  cold: { base: 0.05, degree: 0.003, wind: 0.055, ride: 1.4, night: 1.35, screen: 0.4, heater: 0.36, meal: 0.35 },     // warmth lost in an hour, and what gives it back
-  plunge: { warm: 0.45, gas: 6, bait: 0.5 },                     // what breaking through costs. `bait` is the share you lose
+  cold: { base: 0.08, degree: 0.003, wind: 0.055, ride: 1.4, night: 1.35, screen: 0.4, heater: 0.36, meal: 0.35 },     // warmth lost in an hour, and what gives it back
+  // A cup of coffee: the warmth it gives at once, how long it keeps working in hours, and how much of the cold still
+  // gets through while it does. The thermos cools all day, and by dark a cup does `last` of what it did at the start
+  coffee: { lift: 0.1, hours: 0.75, slow: 0.5, last: 0.5 },
+  wet: { chill: 0.9, dry: 4, heater: 0.8, change: 0.1 },         // soaked to the skin: how much faster you lose heat, hours to dry out on your own and by the heater, and what dry clothes give back
+  fry: { warm: 0.4, hours: 0.3 },                                // cooking a fish on the heater
+  work: 0.06,                                                    // the warmth in drilling a hole by hand
+  plunge: { warm: 0.35, gas: 6, bait: 0.5 },                     // what breaking through costs at once. `bait` is the share you lose. Then you are wet
   drag: { clear: 1, overcast: 1, snow: 1.1, heavy: 1.35, windy: 1.15, fog: 1.1 },     // how much slower and thirstier the ride gets
   pay: { fish: 2, goal: 30, bonus: 0.5 }                         // dollars for a fish you bring home and for the goal, and the goal's share of extra points
 };
@@ -32,12 +38,13 @@ export const tripOn = lake => TRIPS[lake] ?? TRIPS.lotw;
 // What you can pack. `add` goes on top of the kit, and `has` is a thing you either have or don't
 export const PACK = {
   gas: { name: 'Gas can', does: 'More miles', can: true },
-  food: { name: 'Thermos and hotdish', does: 'Two more hot meals', add: { food: 2 } },
-  heater: { name: 'Heater', does: 'Keeps you warm while you fish. It burns gas', has: true },
+  food: { name: 'Hotdish and coffee', does: 'Two more hot meals and three more cups', add: { food: 2, cups: 3 } },
+  heater: { name: 'Heater', does: 'Warms you, dries you and cooks a fish. It burns gas', has: true },
   bait: { name: 'Bait bucket', does: '7 more baits', add: { bait: 7 } },
   lures: { name: 'Lure box', does: '3 more lures', add: { lures: 3 } },
   spud: { name: 'Ice chisel', does: 'Puts flags by the thin ice when you ride straight across', has: true },
-  screen: { name: 'Windbreak', does: 'You lose heat much slower at the hole', has: true }
+  screen: { name: 'Windbreak', does: 'You lose heat much slower at the hole', has: true },
+  dry: { name: 'Dry clothes', does: 'Change once if you break through the ice', has: true }
 };
 export const USUAL = ['gas', 'food', 'heater'];                  // packed until you change it
 
