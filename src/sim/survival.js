@@ -15,6 +15,7 @@ import { clamp, makeRng } from './rng.js';
 //   has            things you packed           heat     the heater is on
 //   sky            [{ at, air }]: the day's weather, first to last. `off` is how wrong the radio is about it
 //   goal, pail     the job, and the fish you kept        points    what the catches paid, still at risk
+//   edge, line, burn    how good the blades, the line and the heater still are, 1 to 0
 //   ate            fish you cooked. They still count against the limit
 //   owe            hours of a ride that have not gone by yet
 //   leg            the ride you are on, so you can quit and come back to it. See startOpen in survive.js
@@ -39,7 +40,7 @@ export function plan(n, seed, id = 'lotw') {
   const ids = tripOn(id).goals; return { lake: id, n, seed, sky, goal: ids[rng.int(0, ids.length - 1)] };
 }
 export function newTrip(day, picks = USUAL) {
-  const S = { ...day, at: 'landing', hour: K.start, warm: 1, gas: tripOn(day.lake).gas, ...K.kit, has: {}, heat: false, brew: 0, soak: 0, pail: [], ate: [], leg: null, points: 0, owe: 0, landed: 0, wet: 0 };
+  const S = { ...day, at: 'landing', hour: K.start, warm: 1, gas: tripOn(day.lake).gas, ...K.kit, has: {}, heat: false, edge: 1, line: 1, burn: 1, brew: 0, soak: 0, pail: [], ate: [], leg: null, points: 0, owe: 0, landed: 0, wet: 0 };
   for (const id of picks.slice(0, K.picks)) { const p = PACK[id]; if (p.has) S.has[id] = true; if (p.can) S.gas += tripOn(S.lake).can; for (const k in p.add) S[k] += p.add[k]; } return S;
 }
 export const airAt = (S, hour = S.hour) => S.sky.findLast(w => w.at <= hour).air;
@@ -51,12 +52,12 @@ export function chillAt(S, ride) {
   const c = K.cold, W = WEATHER[airAt(S)], time = timeAt(S.hour), t = TIMES[time].temp + W.temp, screen = S.has.screen && !ride ? c.screen : 1, open = placeOf(S.at, S.lake).open ?? LAKES[S.lake].open;
   return (c.base + c.degree * Math.max(0, 32 - t) + c.wind * W.blow * open * (ride ? 1 : screen)) * (ride ? c.ride : screen < 1 ? 0.85 : 1) * (S.hour >= K.dark ? c.night : 1) * (S.hour < S.brew ? K.coffee.slow : 1) * (1 + K.wet.chill * S.soak);
 }
-// Let time go by. Returns what happened, in order: air, crack, healed, dried, cool, stiff, numb, saver, dusk, dark, then cold or late, which end the trip
+// Let time go by. Returns what happened, in order: air, crack, healed, dried, clog, cool, stiff, numb, saver, dusk, dark, then cold or late, which end the trip
 export function pass(S, hours, ride = false) {
   const out = []; let left = hours;
   while (left > 1e-9) {
     const d = Math.min(left, 0.05), was = { hour: S.hour, warm: S.warm, air: airAt(S), cut: cracked(S) }; left -= d;
-    if (S.heat && !ride) { S.gas -= K.heat * d; if (S.gas <= reserve(S)) { S.gas = Math.max(0, S.gas); S.heat = false; out.push('saver'); } }
+    if (S.heat && !ride) { S.gas -= K.heat * d; if (S.gas <= reserve(S)) { S.gas = Math.max(0, S.gas); S.heat = false; out.push('saver'); } S.burn = Math.max(0, S.burn - K.wear.burn * d * (WEATHER[airAt(S)].blow > 1 ? K.wear.gust : 1)); if (!S.burn && S.heat) { S.heat = false; out.push('clog'); } }
     S.warm = clamp(S.warm + ((S.heat && !ride ? K.cold.heater : 0) - chillAt(S, ride)) * d); S.hour += d; if (S.soak) { S.soak = Math.max(0, S.soak - d / (S.heat && !ride ? K.wet.heater : K.wet.dry)); if (S.soak < 1e-6) { S.soak = 0; out.push('dried'); } }
     if (airAt(S) !== was.air) out.push('air'); if (cracked(S) !== was.cut) out.push(was.cut ? 'healed' : 'crack'); for (const [k, v] of [['cool', 0.6], ['stiff', 0.4], ['numb', 0.2]]) if (was.warm >= v && S.warm < v) out.push(k);
     for (const [k, h] of [['dusk', K.dark - 1.5], ['dark', K.dark]]) if (was.hour < h && S.hour >= h) out.push(k);
@@ -90,6 +91,17 @@ export function change(S) { if (!S.has.dry || !S.soak) return false; delete S.ha
 export function panFish(S) { const n = goalOf(S).n, l = [...S.pail].sort((a, b) => a.weight - b.weight || a.length - b.length), spare = l.find(f => goalOf({ ...S, pail: S.pail.filter(q => q !== f) }).n === n); return l.length ? { fish: spare ?? l[0], hurts: !spare } : null; }
 // Cook it on the heater. Returns the fish. Let K.fry.hours go by yourself
 export function fry(S) { const p = S.heat && panFish(S); if (!p) return null; S.pail.splice(S.pail.indexOf(p.fish), 1); S.ate.push(p.fish); S.warm = clamp(S.warm + K.fry.warm); return p.fish; }
+// Wear on your gear, and putting it right. How fast the auger cuts, how strong the line is, and the gas a hole takes
+export const biteOf = S => K.wear.dull + (1 - K.wear.dull) * S.edge;
+export const holdOf = S => K.wear.weak + (1 - K.wear.weak) * S.line;
+export const holeGas = S => K.hole + K.wear.thirst * (1 - S.edge);
+export function bored(S, inches) { S.edge = Math.max(0, S.edge - K.wear.inch * inches); }
+// A fish was on. If the line parted, you cut it back to good line when you tied on again
+export function fought(S, { weight, worst = 0, pike = false, cut = false }) { const w = K.wear; S.line = cut ? 1 : Math.max(0, S.line - w.fish - w.heavy * clamp(weight / 6) - w.strain * clamp(worst) - (pike ? w.teeth : 0)); }
+export const worn = (S, k) => S[k] < K.wear.mend && (k !== 'burn' || !!S.has.heater);
+export const fixTime = (S, k) => K.fix[k] * (S.has.tools ? K.fix.tools : 1);
+// Good as new. Let fixTime go by yourself. You can't clean a heater that is lit
+export function fix(S, k) { if (!worn(S, k)) return false; if (k === 'burn') S.heat = false; S[k] = 1; return true; }
 export function spend(S, what) { if (S[what] > 0) S[what]--; return S[what]; }
 export const goalOf = S => { const g = GOALS[S.goal], n = Math.min(g.of, g.n(S.pail)); return { text: g.text, word: g.word, n, of: g.of, done: n >= g.of, share: n / g.of, now: `${n} of ${g.of} ${g.word}`, ...g.so?.(S.pail) }; };
 // Would keeping this fish, { id, length, spot }, bring the goal closer?
@@ -108,7 +120,7 @@ function tidyTrip(S) {
   const lake = S?.lake ?? 'lotw'; if (!S || typeof S !== 'object' || typeof lake !== 'string' || !Object.hasOwn(TRIPS, lake) || !placeOf(S.at, lake) || typeof S.goal !== 'string' || !Object.hasOwn(GOALS, S.goal) || !Array.isArray(S.sky)) return null;
   const sky = S.sky.filter(w => w && typeof w.air === 'string' && Object.hasOwn(WEATHER, w.air) && Number.isFinite(w.at)).slice(0, 12).map(w => ({ at: w.at, air: w.air, off: Number.isFinite(w.off) ? w.off : 0 })); if (!sky.length || sky[0].at > K.start) return null;
   const hour = num(S.hour, 24, 24), warm = num(S.warm, 1); if (hour < K.start || hour >= K.late || !warm) return null;
-  return { lake, n: whole(S.n, 1e6), seed: whole(S.seed, 2 ** 32), sky, goal: S.goal, at: S.at, hour, warm, gas: num(S.gas, 200), food: whole(S.food, 20), cups: whole(S.cups, 20), bait: whole(S.bait, 99), lures: whole(S.lures, 20), has: Object.fromEntries(Object.keys(PACK).filter(k => PACK[k].has && S.has?.[k]).map(k => [k, true])), heat: false, brew: num(S.brew, 24), soak: num(S.soak, 1),
+  return { lake, n: whole(S.n, 1e6), seed: whole(S.seed, 2 ** 32), sky, goal: S.goal, at: S.at, hour, warm, gas: num(S.gas, 200), food: whole(S.food, 20), cups: whole(S.cups, 20), bait: whole(S.bait, 99), lures: whole(S.lures, 20), has: Object.fromEntries(Object.keys(PACK).filter(k => PACK[k].has && S.has?.[k]).map(k => [k, true])), heat: false, edge: num(S.edge, 1, 1), line: num(S.line, 1, 1), burn: num(S.burn, 1, 1), brew: num(S.brew, 24), soak: num(S.soak, 1),
     pail: tidyPail(S.pail), ate: tidyPail(S.ate), leg: tidyLeg(S.leg, S.at, lake), points: whole(S.points, 1e6), owe: num(S.owe, 6), landed: whole(S.landed, 999), wet: whole(S.wet, 99) };
 }
 const tidyPail = l => (Array.isArray(l) ? l : []).filter(f => f && typeof f.id === 'string' && Object.hasOwn(SPECIES, f.id) && num(f.length, 99)).slice(0, 200).map(f => ({ id: f.id, length: num(f.length, 99), weight: num(f.weight, 199), spot: typeof f.spot === 'string' ? f.spot.slice(0, 20) : '' }));

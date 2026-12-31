@@ -18,6 +18,13 @@ export const SURVIVAL = {
   wet: { chill: 0.9, dry: 4, heater: 0.8, change: 0.1 },         // soaked to the skin: how much faster you lose heat, hours to dry out on your own and by the heater, and what dry clothes give back
   fry: { warm: 0.4, hours: 0.3 },                                // cooking a fish on the heater
   work: 0.06,                                                    // the warmth in drilling a hole by hand
+  // Wear. Your blades, line and heater go from 1, like new, to 0. `inch` is the edge a blade loses in an inch of ice.
+  // `fish` is what any fish takes off the line, `heavy` is what a big one adds, `strain` is for running in the red, and
+  // `teeth` is for a pike. `burn` is what an hour of heat puts in the burner, and wind makes it `gust` times as much.
+  // `dull` and `weak` are what is left of the auger's speed and the line's strength at 0. `thirst` is the extra gas for a hole
+  // with a dull gas auger. `note` is where you hear about it, and `mend` is where Camp lets you fix it
+  wear: { inch: 0.011, fish: 0.025, heavy: 0.06, strain: 0.2, teeth: 0.12, burn: 0.3, gust: 1.5, dull: 0.4, weak: 0.5, thirst: 1.5, note: 0.45, mend: 0.8 },
+  fix: { edge: 0.25, line: 0.1, burn: 0.25, tools: 0.35 },       // hours to put each one right, and the share of that with a tool roll
   plunge: { warm: 0.35, gas: 6, bait: 0.5 },                     // what breaking through costs at once. `bait` is the share you lose. Then you are wet
   drag: { clear: 1, overcast: 1, snow: 1.1, heavy: 1.35, windy: 1.15, fog: 1.1 },     // how much slower and thirstier the ride gets
   pay: { fish: 2, goal: 30, bonus: 0.5 }                         // dollars for a fish you bring home and for the goal, and the goal's share of extra points
@@ -44,7 +51,8 @@ export const PACK = {
   lures: { name: 'Lure box', does: '3 more lures', add: { lures: 3 } },
   spud: { name: 'Ice chisel', does: 'Puts flags by the thin ice when you ride straight across', has: true },
   screen: { name: 'Windbreak', does: 'You lose heat much slower at the hole', has: true },
-  dry: { name: 'Dry clothes', does: 'Change once if you break through the ice', has: true }
+  dry: { name: 'Dry clothes', does: 'Change once if you break through the ice', has: true },
+  tools: { name: 'Tool roll', does: 'Fix your auger, line and heater in a third of the time', has: true }
 };
 export const USUAL = ['gas', 'food', 'heater'];                  // packed until you change it
 
