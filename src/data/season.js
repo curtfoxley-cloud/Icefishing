@@ -12,7 +12,7 @@ import { isShut, placeOf } from './limits.js';
 // bare    how much bare ice shows, at least. `deep` is the share that new snow leaves
 // black   how far that ice goes from blue to clear and black, and how wide it is. 0 to 1
 // wet     how gray the ice is and how much water stands on it, 0 to 1
-// packed  extra neighbors on every lake
+// packed  how many houses and tents stand at a spot, against its `homes` in January. The extra ones fill the gaps
 // warm    degrees F against January. It is for the thermometer. The fish do not feel it, because
 //         weather.js measures cold against what is usual
 // sun     degrees added to the height of the midday sun
@@ -44,7 +44,7 @@ export const SEASON = {
   // The eelpout gather on shallow rock and sand to spawn, and everyone with a house is out
   feb: {
     says: 'Deep snow, thick ice and the eelpout run',
-    ice: 1.15, deep: 0.5, warm: 5, sun: 8, crowd: 1.25, packed: true,
+    ice: 1.15, deep: 0.5, warm: 5, sun: 8, crowd: 1.25, packed: 1.5,
     air: { windy: 1.4, clear: 1.25 },
     fish: { eelpout: [0.6, 1.9], perch: [0.95, 1.1] },
     about: { leech: 'Bays, points and humps. The eelpout come up to spawn this month, and they bite all night.' }
@@ -86,7 +86,7 @@ function build(id, month) {
   const look = { ...L.look, month, houses: S.houses?.[L.look.houses] ?? L.look.houses, road: L.look.road && road, bare: bare(L.look.bare), black: S.black ?? 0, wet: S.wet ?? 0, packed: !!S.packed }; if (!road) delete look.city;
   const spots = L.spots.filter(s => !S.shut?.includes(id) || s.inside).map(s => {
     const o = { ...s, fish: all[placeOf(id, s.id)] ??= fishOf(placeOf(id, s.id)), ice: [inches(S, s.ice[0], L.grow?.[month]), inches(S, s.ice[1], L.grow?.[month]) + 1] }; if (S.ground?.[s.id]) o.ground = S.ground[s.id]; if (!s.scene) return o;
-    const c = o.scene = { ...s.scene }; if (!road) { delete c.city; if (c.road) c.road = false; } if (c.bare !== undefined) c.bare = bare(c.bare); if (c.folk) c.folk = [c.folk[0] * S.crowd, ...c.folk.slice(1)]; return o;
+    const c = o.scene = { ...s.scene }; if (!road) { delete c.city; if (c.road) c.road = false; } if (c.bare !== undefined) c.bare = bare(c.bare); if (c.homes) c.homes = Math.max(1, Math.round(c.homes * (S.packed ?? S.crowd))); if (c.folk) c.folk = [c.folk[0] * S.crowd, ...c.folk.slice(1)]; return o;
   });
   return { ...L, fish: all[id], air, look, spots, about: S.about?.[id] ?? L.about, house: S.hub?.includes(id) ? { style: 'hub', is: `a pop-up hub tent, ${S.why}` } : L.house };
 }
