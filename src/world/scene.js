@@ -292,5 +292,6 @@ export class World {
     const was = [], T = this.tote ??= makeTote(this.cam); for (const r of [this.site.root, T.root]) r.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     this.render(); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
   }
-  render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); if (this.peek && this.below) this.below.render(this.r, this.peek); }
+  // `room` is the dark house, which takes the whole screen while you spear
+  render() { if (this.room) return this.room.render(); this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); if (this.peek && this.below) this.below.render(this.r, this.peek); }
 }

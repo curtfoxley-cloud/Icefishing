@@ -217,3 +217,19 @@ body:not(.ready) #menu{visibility:hidden}
 /* The clock and the daylight left stay on one line, so the box stays clear of the tension bar */
 #svh #sv-l{white-space:nowrap}
 @media (orientation:portrait){#svh p:first-child{gap:6px}#svh #sv-t{font-size:1.1rem}#svh #sv-l{font-size:.82rem}}
+
+/* Pike spearing */
+#spear{display:none}[data-ev=spear] #hud>:not(#say,#b-pause,#spear){display:none!important}[data-ev=spear] #spear{display:block}[data-ev=spear][data-state=results] #hud{display:none}
+#sp-info{position:absolute;left:var(--pad);top:max(14px,env(safe-area-inset-top));text-shadow:0 1px 6px #000;font-weight:550;font-variant-numeric:tabular-nums}#sp-info b{font-size:1.5rem;font-weight:750}
+#hud #sp-left{position:absolute;left:var(--pad);bottom:max(18px,env(safe-area-inset-bottom));display:grid;gap:10px;justify-items:center}#sp-left>div{display:flex;gap:8px}#sp-left>div button{min-width:58px;padding:0 8px;line-height:1.1}
+#hud #sp-pad{position:relative;width:124px;height:124px;padding:0;border-radius:50%;background:radial-gradient(closest-side,rgba(12,24,38,.78) calc(100% - 9px),transparent calc(100% - 8px)),conic-gradient(#8fd0f0 calc(var(--k,0)*360deg),rgba(12,24,38,.7) 0)}#hud #sp-pad.hard{background:radial-gradient(closest-side,rgba(12,24,38,.78) calc(100% - 9px),transparent calc(100% - 8px)),conic-gradient(#ff8a55 calc(var(--k,0)*360deg),rgba(12,24,38,.7) 0)}#hud #sp-pad.on{transform:none;color:var(--ink)}
+#sp-knob{position:absolute;left:50%;top:50%;width:62px;height:62px;margin:-31px;border-radius:50%;background:rgba(242,247,251,.2);box-shadow:inset 0 0 0 2px rgba(242,247,251,.5)}#sp-pad.on #sp-knob{background:rgba(242,247,251,.55)}#sp-pad span{position:relative;pointer-events:none}
+#hud #sp-act{position:absolute;right:var(--pad);bottom:max(18px,env(safe-area-inset-bottom));width:116px;height:116px;border-radius:50%;padding:0;font-size:1.25rem;font-weight:750;background:var(--orange);color:#1b0a02}#hud #sp-act.off{opacity:.45}
+#sp-ring{position:absolute;left:0;top:0;width:46px;height:46px;margin:-23px 0 0 -23px;border-radius:50%;border:2px solid rgba(255,255,255,.75);box-shadow:0 0 0 1px rgba(0,20,18,.5),inset 0 0 0 1px rgba(0,20,18,.5)}#sp-ring.loud{border-color:#ff8a55;border-width:4px}
+[data-ev=spear] #say{background:rgba(5,10,14,.78);border-radius:12px;padding:7px 16px;width:max-content;font-size:1.15rem}[data-ev=spear] #say small{font-size:1rem}[data-ev=spear] #pause .seg:has([data-hard]){display:flex}[data-ev=spear] .evonly{display:none}
+#ev .wins{list-style:none;padding:0;display:grid;gap:8px}#ev .wins li{display:flex;justify-content:space-between;align-items:center;min-height:48px}#ev canvas.fish{width:100%;height:auto;max-height:26vh;object-fit:contain}#ev .v-spearcatch,#ev .v-speardone{width:min(520px,100%)}
+@media (orientation:portrait){[data-ev=spear] #say{top:calc(max(14px,env(safe-area-inset-top)) + 108px)}}
+@media (max-height:480px){#hud #sp-pad{width:112px;height:112px}#hud #sp-act{width:104px;height:104px}[data-ev=spear] #say{font-size:1.02rem;max-width:min(50vw,460px)}[data-ev=spear] #say small{font-size:.92rem}}
+#ev .picks{display:grid;gap:4px 18px}#ev .picks h3{margin:4px 0}#ev .picks p{margin:4px 0}@media (min-width:640px){#ev .picks{grid-template-columns:1fr 1fr}}
+@media (max-height:480px){#ev .v-spearcatch canvas.fish{max-height:15vh}#ev .v-spearcatch{gap:4px}}
+[data-ev=spear] #say span,[data-ev=spear] #say small{max-width:none}

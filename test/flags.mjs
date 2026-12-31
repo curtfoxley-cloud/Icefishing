@@ -17,6 +17,6 @@ console.log(`flags in the last 20 minutes of 40, with nobody resetting them: ${(
 // method. The Extravaganza once kept where you came from in `home`, and Flag up broke until you restarted the game.
 {
   const { readFileSync } = await import('node:fs'), read = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
-  const files = ['main.js', 'ride.js', 'flagup.js', 'survive.js', 'town.js', 'event/play.js', 'event/perch.js'], src = files.map(read), methods = new Set(src.flatMap(s => [...s.matchAll(/^  (?:async )?([a-zA-Z_]\w*)\([^)]*\) \{/gm)].map(m => m[1])));
+  const files = ['main.js', 'ride.js', 'flagup.js', 'survive.js', 'spearing.js', 'town.js', 'event/play.js', 'event/perch.js'], src = files.map(read), methods = new Set(src.flatMap(s => [...s.matchAll(/^  (?:async )?([a-zA-Z_]\w*)\([^)]*\) \{/gm)].map(m => m[1])));
   assert(methods.has('home') && methods.has('startFlags')); src.forEach((s, i) => { for (const m of s.matchAll(/\bthis\.(\w+) = /g)) assert(!methods.has(m[1]) , `${files[i]} saves over the method ${m[1]}()`); });
 }

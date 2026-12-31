@@ -15,13 +15,26 @@ export const SPEAR = {
   react: [0.6, 0.16],                            // seconds until a calm fish goes, and a jumpy one
   reach: 0.3                                     // half the width of the head
 };
+// The game's three settings, for the spear. call: how often something comes by. shy: how fast it takes fright.
+// react: how long you have after the throw. hold: how long it stays to look. tear: how fast a speared pike rips
+// loose when you pull while it thrashes. In Easygoing it never does.
+export const TEMPER = {
+  normal: { call: 1, shy: 0.9, react: 1.05, hold: 1, tear: 0 }, old: { call: 1, shy: 1.3, react: 0.82, hold: 0.8, tear: 1 }, uffda: { call: 0.33, shy: 1.45, react: 0.76, hold: 0.7, tear: 1.25 }
+};
+// The decoy. A tap is a tug: it hops and darts the way its nose points. A push swims it that way, and how far you
+// push is how hard it works. It never circles by itself. `reach` is how far the line lets it go. Work past `hard`
+// calls pike from the farthest, but wears on one that is close.
+export const TUG = { dart: 2.7, hop: 0.24, stop: 2.1, swim: 2.6, quick: 9, spin: 8, reach: 1.25, stir: 0.3, push: 0.56, rest: 0.45, hard: 0.72 };
+export const SPOT = 'wahkon', HOUSE = 'millelacs';
 export const DAY = { minutes: 6, from: 8, to: 12, season: [2, 28] };
 export const VISIT = {
   every: [13, 26], idle: 0.22, call: 1.3,
   who: [['pike', 0.74], ['perch', 0.13], ['walleye', 0.09], ['muskie', 0.04]],
   size: { pike: { median: 27, spread: 0.2, min: 18, max: 45 }, walleye: { median: 16, spread: 0.2, min: 11, max: 27 }, muskie: { median: 41, spread: 0.12, min: 32, max: 52 } }
 };
-export const PTS = { fish: 40, pound: 20, clean: 25, pass: 25, fine: 100, muskie: 200 };
+export const PTS = { clean: 15, pass: 5 }, FINE = { steps: [50, 100, 150], muskie: 2 };
+// PTS is in points. A fine is in dollars and comes out of the bank. Each one in a morning costs more than the
+// last, and a muskie costs double. What the bank can't cover you owe, and the warden holds your spear until it is paid.
 // All of them are 10 inches long, so three of them make 30.
 export const DECOYS = {
   perch: { name: 'Perch', about: 'Pike stay and stare the longest.', call: 1, hold: 1.3, scare: 0, size: 1 },

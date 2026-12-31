@@ -113,11 +113,12 @@ const post = (r, mat) => { const g = new THREE.CylinderGeometry(r, r, 1, 8).tran
 const span = (m, a, b) => { const d = b.clone().sub(a), n = d.length(); m.position.copy(a); m.scale.set(1, Math.max(0.01, n), 1); m.quaternion.setFromUnitVectors(UP, d.divideScalar(n || 1)); };
 
 export class DarkHouse {
-  constructor(canvas, depth) {
-    const r = this.r = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' }); r.outputColorSpace = THREE.LinearSRGBColorSpace; r.autoClear = true; this.depth = depth; this.scale = Math.min(devicePixelRatio || 1, 2); this.clock = 0; this.slow = 0;
+  // It draws with the game's own renderer, because a phone may not give the game a second one.
+  constructor(r, depth, plain) {
+    this.r = r; this.depth = depth; this.clock = 0; this.size = new THREE.Vector2();
     this.cam = new THREE.PerspectiveCamera(50, 1, 0.1, 80); this.wetS = new THREE.Scene(); this.dryS = new THREE.Scene(); this.wetS.background = null;
     const floor = new THREE.Mesh(new THREE.PlaneGeometry(70, 70).rotateX(-Math.PI / 2), wet('#f0dca8', { FLOOR: 1 })); floor.position.y = -depth; this.wetS.add(floor, bottom(depth));
-    this.rt = new THREE.WebGLRenderTarget(4, 4, { samples: 4, type: THREE.UnsignedByteType }); this.rings = Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 99, 0)); this.ring = 0;
+    this.rt = new THREE.WebGLRenderTarget(4, 4, { samples: plain ? 0 : 4, type: THREE.UnsignedByteType }); this.rings = Array.from({ length: 5 }, () => new THREE.Vector4(0, 0, 99, 0)); this.ring = 0;
     this.water = new THREE.Mesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.ShaderMaterial({ uniforms: { ...sea, uPic: { value: this.rt.texture }, uSize: { value: new THREE.Vector2() }, uRing: { value: this.rings } }, vertexShader: 'varying vec3 vW;void main(){vec4 w=modelMatrix*vec4(position,1.);vW=w.xyz;gl_Position=projectionMatrix*viewMatrix*w;}', fragmentShader: `varying vec3 vW;uniform sampler2D uPic;uniform vec2 uSize,uHalf;uniform float uT,uGlow;uniform vec4 uRing[5];
 void main(){vec2 p=vW.xz,s=.05*vec2(cos(p.x*4.1+p.y*2.+uT*.9)+.6*cos(p.x*9.-uT*1.3+p.y*3.),cos(p.y*4.7-p.x*1.6+uT*.8)+.6*cos(p.y*8.+uT*1.5));
 for(int i=0;i<5;i++){vec4 q=uRing[i];vec2 d=p-q.xy;float r=length(d)+.001,w=q.z*3.2,a=q.w*exp(-q.z*1.5)*exp(-pow((r-w)*1.6,2.));a+=q.w*.55*exp(-q.z*1.1)*exp(-r*.5);s+=d/r*a*sin((r-w)*13.);}
@@ -125,7 +126,7 @@ vec2 uv=gl_FragCoord.xy/uSize+s*.021;vec3 c=texture2D(uPic,uv).rgb;float sheen=p
 c=c*mix(.55,1.,smoothstep(0.,.5,edge))*uGlow+vec3(.75,.95,.9)*sheen*uGlow;c=mix(c*.35,c,smoothstep(0.,.03,edge));gl_FragColor=vec4(c,1.);}` })); this.dryS.add(this.water);
     this.steel = forge(wet('#fff', { TINTED: 1 })); this.steelUp = forge(dry('#fff', { TINTED: 1 })); this.wetS.add(this.steel); this.dryS.add(this.steelUp); this.rope = post(0.022, wet('#e8dcc0')); this.ropeUp = post(0.022, dry('#e8dcc0', { TINTED: 1 })); this.wetS.add(this.rope); this.dryS.add(this.ropeUp);
     this.line = post(0.009, wet('#eef2ea')); this.lineUp = post(0.009, dry('#eef2ea', { TINTED: 1 })); this.wetS.add(this.line); this.dryS.add(this.lineUp); this.stick = post(0.045, dry('#d79a58', { TINTED: 1 })); this.dryS.add(this.stick);
-    this.pool = {}; this.shapes = new Map(); this.dirt = this.puffs(); this.wetS.add(this.dirt); this.tip = V(0, SPEAR.rest, 0); this.lean = UP.clone(); this.eye = { x: 0, y: SEAT, z: 0.9 }; this.resize();
+    this.pool = {}; this.shapes = new Map(); this.dirt = this.puffs(); this.wetS.add(this.dirt); this.tip = V(0, SPEAR.rest, 0); this.lean = UP.clone(); this.eye = { x: 0, y: SEAT, z: 0.9 }; this.fit();
   }
   puffs() {
     const n = 160, g = new THREE.BufferGeometry(); this.bits = Array.from({ length: n }, () => ({ p: V(0, -50, 0), v: V(), t: 9, life: 1, k: 0 })); this.bit = 0; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); g.setAttribute('look', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
@@ -135,10 +136,11 @@ c=c*mix(.55,1.,smoothstep(0.,.5,edge))*uGlow+vec3(.75,.95,.9)*sheen*uGlow;c=mix(
   puff(p, n, kind, spread = 1) { for (let i = 0; i < n; i++) { const b = this.bits[this.bit++ % this.bits.length], a = Math.random() * 6.28, s = Math.random() * spread; b.p.set(p.x + Math.cos(a) * s * 0.3, p.y + Math.random() * 0.2, p.z + Math.sin(a) * s * 0.3); b.v.set(Math.cos(a) * s * 0.7, kind === 1 ? 1.6 + Math.random() : kind ? -0.15 : 0.35 * Math.random(), Math.sin(a) * s * 0.7); b.t = 0; b.life = kind === 1 ? 2.4 : 2.6 + Math.random() * 2; b.k = kind; b.s = kind === 1 ? 0.05 + Math.random() * 0.08 : kind ? 0.05 : 0.5 + Math.random() * 0.7; } }
   splash(x, z, k) { this.rings[this.ring++ % 5].set(x, z, 0, k); }
   // The hole turns with the phone: long way across when it lies down, long way up when it stands.
-  resize() {
-    const w = innerWidth, h = innerHeight, tall = h > w; this.r.setPixelRatio(this.scale); this.r.setSize(w, h, false); const b = this.r.getDrawingBufferSize(new THREE.Vector2()); this.rt.setSize(b.x, b.y); this.water.material.uniforms.uSize.value.copy(b); this.cam.aspect = w / h;
+  // Returns true when the screen changed.
+  fit() {
+    const w = innerWidth, h = innerHeight, tall = h > w, b = this.r.getDrawingBufferSize(this.now ??= new THREE.Vector2()); if (b.equals(this.size) && this.wide === w / h) return false; this.size.copy(b); this.wide = w / h; this.rt.setSize(b.x, b.y); this.water.material.uniforms.uSize.value.copy(b); this.cam.aspect = w / h;
     const H = this.hole = tall ? { w: 3, d: 4.7 } : { w: 5, d: 3 }; this.tall = tall; sea.uHalf.value.set(H.w / 2, H.d / 2); this.water.scale.set(H.w, 1, H.d); this.eye.z = tall ? 0.55 : 0.75; this.eye.y = SEAT;
-    const need = Math.max(2 * Math.atan((H.d / 2 + (tall ? 0.7 : 0.42)) / SEAT), 2 * Math.atan((H.w / 2 + 0.2) / SEAT / this.cam.aspect)); this.cam.fov = Math.min(110, need * 180 / Math.PI); this.cam.updateProjectionMatrix(); this.px.value = b.y / 2 / Math.tan(this.cam.fov * Math.PI / 360); this.room(H, tall);
+    const need = Math.max(2 * Math.atan((H.d / 2 + (tall ? 0.7 : 0.42)) / SEAT), 2 * Math.atan((H.w / 2 + 0.2) / SEAT / this.cam.aspect)); this.cam.fov = Math.min(110, need * 180 / Math.PI); this.cam.updateProjectionMatrix(); this.px.value = b.y / 2 / Math.tan(this.cam.fov * Math.PI / 360); if (this.shell && this.shape === tall) return true; this.shape = tall; this.room(H, tall); return true;
   }
   room(H, tall) {
     if (this.shell) { this.dryS.remove(this.shell); this.shell.traverse(o => o.geometry?.dispose()); this.wetS.remove(this.under); this.under.geometry.dispose(); }
@@ -169,7 +171,7 @@ c=c*mix(.55,1.,smoothstep(0.,.5,edge))*uGlow+vec3(.75,.95,.9)*sheen*uGlow;c=mix(
     for (const f of S.fish) { seen.add(f.id); const s = this.body(f), u = s.uni; s.g.position.set(f.x, f.y, f.z); s.g.scale.setScalar(f.L); s.g.rotation.set(0, -f.dir, 0); u.uPhase.value = f.phase * 1.6; u.uBend.value = 0.09 + Math.min(0.2, f.v * 0.018); u.uCurl.value = f.curl; s.F.rotation.x = 0.06 * Math.sin(T * 3 + f.id); const up = clamp(1 + f.y / this.depth, 0, 1); s.shade.position.set(f.x, 0.03 - this.depth, f.z); s.shade.rotation.y = -f.dir; s.shade.scale.setScalar(f.L * (1 + up * 0.5)); s.shade.material.uniforms.uA.value = 0.62 - up * 0.42; }
     for (const [id, s] of this.shapes) if (!seen.has(id)) { this.wetS.remove(s.g, s.shade); this.shapes.delete(id); (this.pool[s.kind] ??= []).push(s); }
     // Decoy, its line and the stick
-    const D = S.decoy, top = V(0, 0, 0), F = this.fake; F.position.set(D.x + D.knock * 0.3 * Math.sin(T * 30), D.y, D.z); F.rotation.set(0, -D.turn, 0.1 * Math.sin(T * 2) + D.v * 0.03, 'YXZ'); F.rotateX(-0.16 * Math.min(2, D.v)); const eye = V(0.05, 0.12, 0).applyMatrix4((F.updateMatrix(), F.matrix)), hang = V(this.tall ? 0 : -0.05, 1.35 + 0.12 * Math.min(1, D.v), this.tall ? -0.2 : -0.25); span(this.line, eye, hang); span(this.lineUp, top.set(lerp(eye.x, hang.x, -eye.y / (hang.y - eye.y)), 0, lerp(eye.z, hang.z, -eye.y / (hang.y - eye.y))), hang); span(this.stick, hang, V(-this.hole.w / 2 - 2.6, 1.7, this.tall ? -this.hole.d / 2 + 0.6 : -1));
+    const D = S.decoy, top = V(0, 0, 0), F = this.fake; F.position.set(D.x + D.knock * 0.3 * Math.sin(T * 30), D.y, D.z); F.rotation.set(0, -D.turn, 0.05 * Math.sin(T * 2) + D.pop * 0.45, 'YXZ'); F.rotateX(0.3 * D.pop * Math.sin(T * 26) + 0.06 * Math.sin(T * 9) * Math.min(1, D.v)); const eye = V(0.05, 0.12, 0).applyMatrix4((F.updateMatrix(), F.matrix)), hang = V(this.tall ? 0 : -0.05, 1.35 + 0.5 * D.pop, this.tall ? -0.2 : -0.25); hang.x += D.x * 0.35; hang.z += D.z * 0.3; span(this.line, eye, hang); span(this.lineUp, top.set(lerp(eye.x, hang.x, -eye.y / (hang.y - eye.y)), 0, lerp(eye.z, hang.z, -eye.y / (hang.y - eye.y))), hang); span(this.stick, hang, V(-this.hole.w / 2 - 2.6, 1.7, this.tall ? -this.hole.d / 2 + 0.6 : -1));
     // The spear. It rests on a slant toward your right hand, and straightens along your eye as it flies.
     const P = S.spear, p = P ? S.sight(P.y, P.aim) : S.sight(SPEAR.rest + 0.03 * Math.sin(T * 1.3)), hand = V(this.tall ? 1.7 : 2.7, 3.6, this.tall ? 2.6 : 2), tip = V(p.x, p.y, p.z), lean = (P && !P.from ? V(this.eye.x + 0.7, this.eye.y, this.eye.z + 0.5) : hand).clone().sub(tip).normalize(); this.lean.lerp(lean, 1 - Math.exp(-dt * (P ? 12 : 7))).normalize(); this.tip.copy(tip);
     for (const m of [this.steel, this.steelUp]) { m.position.copy(tip); m.quaternion.setFromUnitVectors(UP, this.lean); m.rotateY(0.5); } const end = tip.clone().addScaledVector(this.lean, 5.65); for (const m of [this.rope, this.ropeUp]) span(m, end, V(hand.x + 0.4, 4, hand.z)); if (P && P.y < -1 && !P.from && Math.random() < dt * 60) this.puff(tip, 1, 1, 0.3);
@@ -177,8 +179,10 @@ c=c*mix(.55,1.,smoothstep(0.,.5,edge))*uGlow+vec3(.75,.95,.9)*sheen*uGlow;c=mix(
     this.steady(); const c = this.cam; c.position.x += Math.sin(T * 0.7) * 0.012; c.position.y += Math.sin(T * 1.1) * 0.014; c.updateMatrixWorld();
   }
   render() {
-    const r = this.r; r.setRenderTarget(this.rt); r.setClearColor(sea.uDeep.value, 1); r.clear(); r.render(this.wetS, this.cam); r.setRenderTarget(null); r.setClearColor(0x050607, 1); r.render(this.dryS, this.cam);
+    const r = this.r, was = r.getClearColor(this.wasC ??= new THREE.Color()).clone(), alpha = r.getClearAlpha(), space = r.outputColorSpace, sh = r.shadowMap.needsUpdate; r.outputColorSpace = THREE.LinearSRGBColorSpace; r.shadowMap.needsUpdate = false;
+    r.setRenderTarget(this.rt); r.setClearColor(sea.uDeep.value, 1); r.clear(); r.render(this.wetS, this.cam); r.setRenderTarget(null); r.setClearColor(0x050607, 1); r.clear(); r.render(this.dryS, this.cam);
+    r.outputColorSpace = space; r.shadowMap.needsUpdate = sh; r.setClearColor(was, alpha);
   }
-  // A phone that can't keep up gets a softer picture
-  pace(ms) { this.slow = lerp(this.slow, ms, 0.04); if (this.slow > 24 && this.scale > 1) { this.scale = Math.max(1, this.scale - 0.25); this.slow = 12; this.resize(); } }
+  // Build every fish and shader while the screen is dark, so the first pike does not make the game stumble
+  async prime(kinds) { const made = kinds.map((kind, i) => this.body({ id: `p${i}`, kind })), r = this.r, space = r.outputColorSpace; r.outputColorSpace = THREE.LinearSRGBColorSpace; const built = Promise.all([[this.wetS, this.cam], [this.dryS, this.cam]].map(([s, c]) => r.compileAsync(s, c).catch(() => {}))); r.outputColorSpace = space; await Promise.race([built, new Promise(done => setTimeout(done, 3000))]); this.steady(); this.render(); return made.length; }
 }

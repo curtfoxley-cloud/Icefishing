@@ -28,8 +28,7 @@
     "survival": "node test/survival.mjs",
     "pole": "node test/pole.mjs",
     "tipup": "node test/tipup.mjs",
-    "spear": "node test/spear.mjs",
-    "spear-demo": "node tools/build-spear.mjs"
+    "spear": "node test/spear.mjs"
   },
   "dependencies": {
     "@fontsource-variable/national-park": "^6.0.0",

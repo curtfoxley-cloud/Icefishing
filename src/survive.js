@@ -14,6 +14,7 @@ import { rank } from './progress.js';
 import { clamp, makeRng } from './sim/rng.js';
 import { bearing, bored, change, chillAt, cracked, clock, drink, eat, fix, fixTime, fought, fry, goalOf, holeGas, hot, panFish, sipping, helps, midway, milesTo, newTrip, pass, placeOf, plan, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, timeAt, worn } from './sim/survival.js';
 import { deep, heading, layWay, left, rode, toward, WAY } from './sim/way.js';
+import { isOpen } from './sim/spear.js';
 import { save } from './save.js';
 import { layIce, onThin, ThinIce } from './world/thin.js';
 import { Trail } from './world/way.js';
@@ -198,12 +199,12 @@ export const Survive = {
   survOver(home, why) {
     const S = this.surv, V = this.store.survival, E = book(this.store), st = stake(S), was = rank(this.store.points); this.dropIce(); this.dismount(); this.clearTwo(); this.fight = null; this.world.setFish(null); this.dropping = false; this.pills({}); $('mark').hidden = $('card').hidden = true; this.ui.show('tens', false); this.audio.setAuger(0, 0); this.ui.hush(); if (this.sheet) this.close();
     const D = this.survDone = { home, why, st, goal: goalOf(S), hour: S.hour, wet: S.wet, gear: false, best: false, up: null }; V.open = null;
-    if (home) { V.home++; if (st.done) { V.goals++; D.gear = give(E, tripOn(S.lake).gear) && GEAR[tripOn(S.lake).gear]; } this.store.points += st.points; E.cash += st.cash; const now = rank(this.store.points); if (now.n > was.n) D.up = now.name; D.best = st.points > (V.best?.points ?? 0); if (D.best) V.best = { points: st.points, fish: st.fish }; this.audio.landed(st.done || D.best); } else this.loseFish(S);
+    if (home) { V.home++; if (st.done) { V.goals++; const had = isOpen(this.store); D.gear = give(E, tripOn(S.lake).gear) && GEAR[tripOn(S.lake).gear]; D.spear = !had && isOpen(this.store); } this.store.points += st.points; E.cash += st.cash; const now = rank(this.store.points); if (now.n > was.n) D.up = now.name; D.best = st.points > (V.best?.points ?? 0); if (D.best) V.best = { points: st.points, fish: st.fish }; this.audio.landed(st.done || D.best); } else this.loseFish(S);
     save(this.store); if (this.spot.id !== 'landing') this.setSpot('landing'); this.world.scenery.near.visible = this.world.scenery.tracks.visible = false; this.world.ground.setDrilled(false); this.go('results'); this.evOpen('survdone');
   },
   ev_survdone() {
     const D = this.survDone, V = this.store.survival, fish = `${D.st.fish} fish`, again = btn('Another day', () => { this.toMenu(); this.evOpen('surv'); });
-    const top = D.home ? [head(D.st.done ? 'You won the day' : 'Home safe, but no win', D.st.done ? `Goal done, and home at ${clock(D.hour)}` : `Home at ${clock(D.hour)}, without the goal`), h('p.rank1', null, h('b', null, String(D.st.points)), ' points'), h('p', null, `You brought in ${fish} and earned $${D.st.cash}.`), h('ul.news', null, h('li', null, `${D.goal.text}. ${D.st.done ? 'Done. That paid half again the points' : `You had ${D.goal.n} of ${D.goal.of}. You keep the points and the fish anyway`}`), D.best && h('li', null, h('b', null, 'Your best trip yet')), D.up && h('li', null, h('b', null, `You made ${D.up}`)), D.gear && h('li', null, h('b', null, `New gear: ${D.gear.name}. `), 'Pick it under Gear'))]
+    const top = D.home ? [head(D.st.done ? 'You won the day' : 'Home safe, but no win', D.st.done ? `Goal done, and home at ${clock(D.hour)}` : `Home at ${clock(D.hour)}, without the goal`), h('p.rank1', null, h('b', null, String(D.st.points)), ' points'), h('p', null, `You brought in ${fish} and earned $${D.st.cash}.`), h('ul.news', null, h('li', null, `${D.goal.text}. ${D.st.done ? 'Done. That paid half again the points' : `You had ${D.goal.n} of ${D.goal.of}. You keep the points and the fish anyway`}`), D.best && h('li', null, h('b', null, 'Your best trip yet')), D.up && h('li', null, h('b', null, `You made ${D.up}`)), D.gear && h('li', null, h('b', null, `New gear: ${D.gear.name}. `), 'Pick it under Gear'), D.spear && h('li', null, h('b', null, 'You won a dark house and a spear. '), 'Pike spearing is open on Mille Lacs'))]
       : [head('You lost the day', ENDS[D.why].join('. ')), h('p', null, `You lost ${fish} and ${D.st.points} points. You keep your gear, your journal and every fish you got to know.`)];
     return [...top, h('p.dim', null, record(V)), row(again, btn('Main menu', () => this.close(), 'main'))];
   },
