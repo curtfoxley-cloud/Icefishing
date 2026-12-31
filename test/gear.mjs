@@ -4,9 +4,10 @@ import assert from 'node:assert/strict';
 import { GEAR, SLOTS } from '../src/data/event.js';
 import { COLORS, SHOP } from '../src/data/shop.js';
 import { GOALS } from '../src/data/goals.js';
+import { LAKES } from '../src/data/lakes.js';
 import { LONG } from '../src/data/bait.js';
 import { LURES, rig, rigName } from '../src/data/lures.js';
-import { book, give } from '../src/event/book.js';
+import { book, give, putOn, tidy, worn } from '../src/event/book.js';
 import { newTrip, tidyGoals } from '../src/goals.js';
 import { buy, tidyFry } from '../src/fry.js';
 
@@ -26,6 +27,16 @@ for (const id in COLORS) assert.match(wayTo(id, s, t).where, /^Bait shop, \$/); 
 give(book(s), 'rod-gold'); s.event.wear.rod = 'rod-gold'; s.event.cash = 1000; assert(buy(s, 'leader')); const b = sortGear(s);
 assert(b.own.find(g => g.id === 'rod-gold').on && !b.own.find(g => g.id === 'rod-plain').on); assert(ids(b.own).includes('leader')); assert.equal(b.need.length, a.need.length - 2);
 for (const id of Object.keys(GEAR)) give(book(s), id); for (const id of kit) buy(s, id); assert.equal(sortGear(s).need.length, 0);
+
+// The purple rod only comes out on Lake Minnetonka. The rod you used before goes everywhere else.
+{
+  const s = fresh(), E = book(s), rod = lake => worn(E, 'rod', lake); E.cash = 1000; give(E, 'rod-gold'); putOn(E, 'rod-gold', 'gull'); assert(buy(s, 'rod-purple')); putOn(E, 'rod-purple', 'gull');
+  for (const lake of [...Object.keys(LAKES), undefined]) assert.equal(rod(lake), lake === 'minnetonka' ? 'rod-purple' : 'rod-gold', lake);
+  const at = lake => sortGear(s, lake).own.filter(g => g.slot === 'rod' && (g.on || g.waits)).map(g => [g.id, g.on]); assert.deepEqual(at('gull'), [['rod-gold', true], ['rod-purple', false]].sort((a, b) => sortGear(s).own.findIndex(g => g.id === a[0]) - sortGear(s).own.findIndex(g => g.id === b[0]))); assert.deepEqual(at('minnetonka'), [['rod-purple', true]]);
+  putOn(E, 'rod-plain', 'gull'); assert.equal(rod('gull'), 'rod-plain'); assert.equal(rod('minnetonka'), 'rod-purple', 'a pick on another lake leaves it waiting'); assert.deepEqual(tidy(E).wear, E.wear, 'and it moves with the journal');
+  putOn(E, 'rod-gold', 'minnetonka'); assert.equal(rod('minnetonka'), 'rod-gold', 'put away for good'); assert.equal(rod('gull'), 'rod-gold'); for (const slot in SLOTS) if (slot !== 'rod') assert.equal(worn(E, slot, 'gull'), `${slot}-plain`);
+  const cheat = book({ event: { wear: { rod: 'rod-purple' } } }); assert.equal(worn(cheat, 'rod', 'minnetonka'), 'rod-plain', 'not until you buy it');
+}
 
 for (const l of ['spoon', 'rattle', 'minnow']) { assert(LURES[l].takes.includes('hotdog')); assert.match(rigName(l, 'hotdog'), /hot dog/); const was = rig(l, LURES[l].own), now = rig(l, 'hotdog'); assert((now.taste.pike ?? 1) > (was.taste.pike ?? 1) && now.taste.perch < (was.taste.perch ?? 1), l); }
 assert(!LURES.waxie.takes.includes('hotdog') && LONG.includes('hotdog'));

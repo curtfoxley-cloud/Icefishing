@@ -26,7 +26,7 @@ export class Lure {
     this.still = 0;         // seconds since it last moved
     this.slack = 0;
     this.onBottom = false;
-    this.low = this.high = 0; this.raised = true; this.clock = 0; this.pops = [];
+    this.low = this.high = 0; this.raised = false; this.clock = 0; this.pops = [];
     this.pop = false;       // true on the step of a hard pop, or of a smack on the bottom after one
     this.top = 0; this.hits = [];       // the highest it has been since it last hit bottom
     this.pounded = false;   // true on the step when the last few hits on the bottom made enough noise
@@ -59,7 +59,7 @@ export class Lure {
       if (this.bottom - this.top > POUND.fall) { this.hits = this.hits.filter(t => this.clock - t < POUND.secs); this.hits.push(this.clock); if (this.hits.length >= POUND.count) { this.pounded = true; this.hits = []; } }
       this.top = this.bottom;
     }
-    if (busy || this.line < 2) { this.low = lift; this.raised = true; return; }
+    if (busy || this.line < 2) { this.low = lift; this.raised = false; return; }
     this.low = Math.min(lift, this.low + POP.creep * dt);
     if (this.raised) { this.high = Math.max(this.high, lift); if (lift < this.high - 0.3) { this.raised = false; this.low = lift; } }
     else if (lift - this.low > POP.lift) { this.pop = this.raised = true; this.high = lift; }

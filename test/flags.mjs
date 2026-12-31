@@ -12,3 +12,11 @@ for (const lake of Object.values(LAKES)) for (const time of ['morning', 'day', '
   const late = pops.filter(t => t >= 1200).length; low = Math.min(low, late); sum += late; n++;
 }
 console.log(`flags in the last 20 minutes of 40, with nobody resetting them: ${(sum / n).toFixed(1)} on average, ${low} at worst`); assert(low >= 8, 'flags dry up');
+
+// Every mode adds its methods to the one Game object. A mode must not save a value under a name that is another mode's
+// method. The Extravaganza once kept where you came from in `home`, and Flag up broke until you restarted the game.
+{
+  const { readFileSync } = await import('node:fs'), read = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
+  const files = ['main.js', 'ride.js', 'flagup.js', 'survive.js', 'town.js', 'event/play.js', 'event/perch.js'], src = files.map(read), methods = new Set(src.flatMap(s => [...s.matchAll(/^  (?:async )?([a-zA-Z_]\w*)\([^)]*\) \{/gm)].map(m => m[1])));
+  assert(methods.has('home') && methods.has('startFlags')); src.forEach((s, i) => { for (const m of s.matchAll(/\bthis\.(\w+) = /g)) assert(!methods.has(m[1]) , `${files[i]} saves over the method ${m[1]}()`); });
+}

@@ -121,6 +121,12 @@ export class Audio {
   snap() { this.hiss({ f: 5200, q: 1, dur: 0.03, gain: 0.7 }); this.tone({ f: 900, f2: 190, dur: 0.12, gain: 0.25, type: 'triangle' }); }
   flop(g = 0.3) { this.hiss({ f: 700, q: 0.8, dur: 0.05, gain: g }); this.tone({ f: 150, f2: 70, dur: 0.07, gain: g * 0.7 }); }
   landed(trophy) { this.splash(trophy ? 0.9 : 0.5); [0.18, 0.34].forEach(at => this.hiss({ f: 420, f2: 240, q: 0.7, dur: 0.07, gain: trophy ? 0.34 : 0.22, at })); }        // water, then mitts
+  // The purple rod weeps when you land a fish: four slow notes and a dive, through a small, warm amp. The lick was written for this game.
+  twang() {
+    const lick = [[440, 415.3, 0.5, 0.42], [523.3, 523.3, 0.88, 0.3], [493.9, 440, 1.16, 0.4], [329.6, 293.7, 1.6, 1.3]];     // the note, where its bend starts, when, how long
+    for (const [f, from, at, dur] of lick) for (const [k, g] of [[1, 0.075], [1.007, 0.045], [2, 0.02]]) { this.tone({ f: from * k, f2: f * k, dur: 0.12, gain: g, type: 'triangle', at }); this.tone({ f: f * k, f2: f * k * 0.997, dur, gain: g, type: 'triangle', at: at + 0.09, attack: 0.025, wet: 0.5 }); }
+    this.tone({ f: 329.6, f2: 82.4, dur: 0.7, gain: 0.05, type: 'triangle', at: 2.75, attack: 0.05, wet: 0.5 }); for (const [, , at] of lick) this.hiss({ f: 2300, q: 1.5, dur: 0.02, gain: 0.07, at });
+  }
   // The trip lets go, the spring slaps the flag up, and the cloth shakes.
   flag() { this.thump(0.5); for (const at of [0, 0.09]) this.hiss({ f: 1900, f2: 1100, q: 1, dur: 0.04, gain: 0.7, at }); for (let i = 0; i < 6; i++) this.hiss({ f: 620 + i * 40, q: 0.7, dur: 0.05, gain: 0.3 * (1 - i * 0.12), at: 0.2 + i * 0.085, attack: 0.012 }); }
   mug() { this.splash(0.6); [0.55, 0.68].forEach(at => { this.tone({ f: 190, f2: 110, dur: 0.05, gain: 0.16, at }); this.hiss({ f: 1300, q: 0.9, dur: 0.03, gain: 0.2, at }); }); }

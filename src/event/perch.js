@@ -27,7 +27,7 @@ export const PerchDay = {
   },
   async startPerch() {
     const E = book(this.store), year = nextYear(E), rng = makeRng((Math.imul(year, 2654435761) ^ E.salt) >>> 0); this.close(); $('menu').hidden = true; const f = $('fade'); f.classList.add('on'); this.ui.say('Driving up to Winnie', 30); this.entering = true; const tick = () => new Promise(r => setTimeout(r, 60)); await new Promise(r => setTimeout(r, 340));
-    this.home = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; const L = lake(), base = L.spots.find(s => s.id === 'ravens') ?? L.spots[1], holes = HOLES.map(h => ({ ...h })), P = this.perch = { E, year, rng, holes, left: PERCH.minutes * 60, hole: holes[0], landed: 0, base, ice: rng.int(20, 27), sky: rng.chance(0.65) ? 'clear' : 'overcast', calls: [], said: 0 };
+    this.cameFrom = { lake: this.lake, spot: this.spot, time: this.time, air: this.air, mode: this.mode }; const L = lake(), base = L.spots.find(s => s.id === 'ravens') ?? L.spots[1], holes = HOLES.map(h => ({ ...h })), P = this.perch = { E, year, rng, holes, left: PERCH.minutes * 60, hole: holes[0], landed: 0, base, ice: rng.int(20, 27), sky: rng.chance(0.65) ? 'clear' : 'overcast', calls: [], said: 0 };
     P.schools = new Schools({ holes, rng, count: PERCH.schools, stay: PERCH.stay, swim: PERCH.swim }); P.schools.list[0].at = holes[0]; if (P.schools.list[1].at === holes[0]) P.schools.list[1].at = holes[3];
     document.body.dataset.ev = 'perch'; document.body.classList.add('onehole'); this.mode = 'jig'; document.body.dataset.mode = 'jig'; this.goInside(false); this.flags = null; this.cup = null; this.count = 0; this.pail = []; this.time = 'day'; document.body.dataset.time = 'day';
     this.lake = { ...L, look: { ...L.look, ...base.scene, spot: base.id, houses: 'none', road: false, bare: 0.75, sun: base.sun ?? L.look.sun } }; this.spot = this.perchSpot(P.hole); await tick();
@@ -46,7 +46,7 @@ export const PerchDay = {
     if (here) s.spawnAt = Math.min(s.spawnAt, 1.5); else { s.spawnAt = Math.max(s.spawnAt, 6); for (const f of s.fish) if (f.state === 'roam') s.leave(f, 30); }
   },
   endPerch() {
-    if (!this.perch) return; this.perch = null; delete document.body.dataset.ev; document.body.classList.remove('onehole'); this.pills({}); $('mark').hidden = true; this.world.closeSite(); this.world.scenery.near.visible = true; const o = this.home; this.lake = o.lake; this.spot = o.spot; this.world.setLake(o.lake); this.world.setSpot(o.spot); this.pail = []; this.setMode(o.mode); this.setTime(o.time); this.setSpot(o.spot.id); this.home = null; save(this.store);
+    if (!this.perch) return; this.perch = null; delete document.body.dataset.ev; document.body.classList.remove('onehole'); this.pills({}); $('mark').hidden = true; this.world.closeSite(); this.world.scenery.near.visible = true; const o = this.cameFrom; this.lake = o.lake; this.spot = o.spot; this.world.setLake(o.lake); this.world.setSpot(o.spot); this.pail = []; this.setMode(o.mode); this.setTime(o.time); this.setSpot(o.spot.id); this.cameFrom = null; save(this.store);
   },
   tickPerch(dt) {
     const P = this.perch; if (!P || this.entering || this.state === 'results') return; const busy = ['fight', 'land', 'catch'].includes(this.state), W = this.world.site;

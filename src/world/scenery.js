@@ -42,13 +42,17 @@ export function glowTexture() {
   g.fillStyle = q; g.fillRect(0, 0, 128, 128); return new THREE.CanvasTexture(cv);
 }
 
+const EYE = 1.1;
 // Many small painted parts, folded into one mesh. Good for a crowd seen from a distance.
 export function kit() {
-  const parts = [], glass = [], m = new THREE.Matrix4(), c = new THREE.Color();
+  const parts = [], glass = [], m = new THREE.Matrix4(), c = new THREE.Color(), size = new THREE.Vector3();
   return {
-    at: new THREE.Matrix4(),
+    // `far` is for buildings a long way off. The screen's depth is too coarse there to tell a window from its wall, so
+    // the two trade places as you move. Windows and thin trim slide toward your eye, which moves nothing in the picture.
+    at: new THREE.Matrix4(), far: false,
     add(geo, color, x, y, z, ry = 0, rx = 0, rz = 0) {
       const g = geo.index ? geo.toNonIndexed() : geo.clone(); g.deleteAttribute('uv'); g.clearGroups(); g.applyMatrix4(m.makeRotationFromEuler(new THREE.Euler(rx, ry, rz)).setPosition(x, y, z).premultiply(this.at));
+      if (this.far) { geo.computeBoundingBox(); if (!color || geo.boundingBox.getSize(size).z < 0.32) g.translate(0, -EYE, 0).scale(0.997, 0.997, 0.997).translate(0, EYE, 0); }
       if (!color) { glass.push(g); return; } c.set(color); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) a.set([c.r, c.g, c.b], i * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); parts.push(g);
     },
     build(group, winMat) { if (!parts.length) return; group.add(new THREE.Mesh(mergeGeometries(parts), atmo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.75 })))); if (glass.length) group.add(new THREE.Mesh(mergeGeometries(glass), winMat)); }
@@ -65,7 +69,8 @@ function blocks() {
         const u = ny ? [1, 0, 0] : [nz, 0, -nx], v = ny ? [0, 0, -1] : [0, 1, 0];
         for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) {
           const px = (nx + u[0] * a + v[0] * b) * w / 2, py = (ny + u[1] * a + v[1] * b) * h / 2, pz = (nz + u[2] * a + v[2] * b) * d / 2;
-          to.p.push(x + px * C + pz * S, y + py, z - px * S + pz * C); to.n.push(nx * C + nz * S, ny, nz * C - nx * S); if (color) to.c.push(c.r, c.g, c.b);
+          const q = color ? 1 : 0.999;          // windows a hair nearer your eye, as in kit()
+          to.p.push((x + px * C + pz * S) * q, EYE + (y + py - EYE) * q, (z - px * S + pz * C) * q); to.n.push(nx * C + nz * S, ny, nz * C - nx * S); if (color) to.c.push(c.r, c.g, c.b);
         }
       }
     },
@@ -203,7 +208,7 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
     const gable = new THREE.Shape([new THREE.Vector2(-W / 2, 0), new THREE.Vector2(W / 2, 0), new THREE.Vector2(0, 0.62)]);
     const gm = new THREE.Mesh(new THREE.ExtrudeGeometry(gable, { depth: D, bevelEnabled: false }), atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.8 }))); gm.position.set(0, H + 0.16, -D / 2); h.add(gm);
     for (const s of [-1, 1]) {
-      const r = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.06, D + 0.4), dark); r.position.set(s * 0.66, H + 0.47, 0); r.rotation.z = -s * 0.46; h.add(r);
+      const r = new THREE.Mesh(new THREE.BoxGeometry(1.52, 0.11, D + 0.4), dark); r.position.set(s * 0.66, H + 0.45, 0); r.rotation.z = -s * 0.46; h.add(r);
       const sn = new THREE.Mesh(new THREE.BoxGeometry(1.44, 0.15, D + 0.3), snowMat); sn.position.set(s * 0.67, H + 0.56, 0); sn.rotation.z = -s * 0.46; h.add(sn);
       const sk = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.18, D + 0.8), dark); sk.position.set(s * 0.95, 0.08, 0); h.add(sk);
     }
@@ -222,9 +227,9 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
     glow(h, 13, 6.5, 1.5); set(h, x, z, rot, scale);
     fold(h); shade.add(x, z, rot, W * scale, (D + 0.4) * scale, H * scale, (H + 0.7) * scale);
     // What makes a box look lived in: a door you could open, ice on the eaves, snow on the sills
-    h.updateMatrix(); trim.at.copy(h.matrix); strings.hang(h.matrix, gabled(1.38, H + 0.1, H + 0.76, -D / 2 - 0.2, D / 2 + 0.24)); const d = D / 2, deep = `#${new THREE.Color(trimC).multiplyScalar(0.62).getHexString()}`, r = makeRng(seed + 90);
+    h.updateMatrix(); trim.at.copy(h.matrix); strings.hang(h.matrix, gabled(1.38, H + 0.1, H + 0.76, -D / 2 - 0.2, D / 2 + 0.24)); const d = D / 2, deep = `#${new THREE.Color(trimC).multiplyScalar(0.62).getHexString()}`, r = makeRng(seed + 90), ice = Math.hypot(x, z) > 22 ? 6 : 15;          // far icicles are few and fat. Thinner than a pixel, they blink
     for (const y of [0.66, 1.42]) trim.add(box(0.52, y > 1 ? 0.62 : 0.5, 0.02), deep, -0.5, y, d + 0.075); trim.add(new THREE.SphereGeometry(0.035, 7, 5), '#d0a550', -0.2, 1.02, d + 0.09); trim.add(box(1, 0.1, 0.42), '#7a6248', -0.5, 0.17, d + 0.28); trim.add(box(0.96, 0.05, 0.3), '#e9eff6', -0.5, 0.235, d + 0.33);
-    for (const s of [-1, 1]) { for (let i = 0; i < 15; i++) { const l = 0.05 + 0.26 * r.next() ** 2; trim.add(new THREE.ConeGeometry(0.011 + l * 0.05, l, 5), '#c4deed', s * 1.35, H + 0.12 - l / 2, -D / 2 + (i + 0.3 + 0.5 * r.next()) * D / 15, 0, Math.PI); } for (const q of [-0.7, 0.8]) trim.add(box(0.1, 0.05, 0.82), '#e9eff6', s * (W / 2 + 0.04), 1.07, q); }
+    for (const s of [-1, 1]) { for (let i = 0; i < ice; i++) { const l = 0.05 + 0.26 * r.next() ** 2; trim.add(new THREE.ConeGeometry((0.011 + l * 0.05) * 15 / ice, l, 5), '#c4deed', s * 1.35, H + 0.12 - l / 2, -D / 2 + (i + 0.3 + 0.5 * r.next()) * D / ice, 0, Math.PI); } for (const q of [-0.7, 0.8]) trim.add(box(0.1, 0.05, 0.82), '#e9eff6', s * (W / 2 + 0.04), 1.07, q); }
     trim.add(box(0.68, 0.05, 0.1), '#e9eff6', 0.62, 1.12, d + 0.05); if (seed % 2) { trim.add(new THREE.CapsuleGeometry(0.15, 0.24, 3, 10), '#e6e8e6', 1.0, 0.44, d + 0.3); trim.add(new THREE.CylinderGeometry(0.06, 0.06, 0.12, 8), '#8d949b', 1.0, 0.74, d + 0.3); } else trim.add(new THREE.CylinderGeometry(0.17, 0.14, 0.36, 12), '#d9a03a', 0.95, 0.36, d + 0.35);
     for (let i = 0; i < 7; i++) {
       const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowTex, transparent: true, depthWrite: false, opacity: 0 }));
@@ -393,7 +398,7 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
   }
   // Landmarks: those on the chart, where they really are, and those that stand on the ice close by.
   const marks = [...(look.marks ?? []).map(([name, az, dist]) => [name, rad(az), dist, 1]), ...(look.shore === 'duluth' ? [] : sights(look.lake, look.spot, look.sights, rim).map(([name, a, ...o]) => [name, a - view, ...o]))];
-  if (marks.length) { const k = kit(); for (const [name, a, dist, s] of marks) { k.at.makeRotationY(-a).setPosition(Math.sin(a) * dist, 0, -Math.cos(a) * dist).scale(V(s, s, s)); MARKS[name](k, box, rng); } k.build(group, winMat); }
+  if (marks.length) { const k = kit(); for (const [name, a, dist, s] of marks) { k.far = dist > 100; k.at.makeRotationY(-a).setPosition(Math.sin(a) * dist, 0, -Math.cos(a) * dist).scale(V(s, s, s)); MARKS[name](k, box, rng); } k.build(group, winMat); }
   for (const t of trees) shade.add(t.x, t.z, 0, 0.7, 0.7, 0.1, 1.8);
   for (const p of people) shade.add(p.x, p.z, 0, 0.45, 0.55, 1.2);
   trees.push(...people, ...solid);

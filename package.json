@@ -1,6 +1,6 @@
 {
   "name": "north-country-icebound",
-  "version": "0.11.43",
+  "version": "0.11.46",
   "private": true,
   "type": "module",
   "scripts": {
@@ -26,7 +26,8 @@
     "event": "node test/event.mjs",
     "perch": "node test/perch.mjs",
     "survival": "node test/survival.mjs",
-    "pole": "node test/pole.mjs"
+    "pole": "node test/pole.mjs",
+    "tipup": "node test/tipup.mjs"
   },
   "dependencies": {
     "@fontsource-variable/national-park": "^6.0.0",

@@ -15,7 +15,7 @@ import { FishSim } from '../src/sim/fishSim.js';
 import { Deadstick } from '../src/sim/deadstick.js';
 import { Lure } from '../src/sim/lure.js';
 import { makeRng } from '../src/sim/rng.js';
-import { airAt, bearing, chillAt, cracked, clock, eat, goalOf, helps, midway, milesTo, newTrip, pass, plan, placeOf, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, tidySurvival, timeAt } from '../src/sim/survival.js';
+import { airAt, bearing, change, drink, fry, hot, panFish, sipping, chillAt, cracked, clock, eat, goalOf, helps, midway, milesTo, newTrip, pass, plan, placeOf, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, tidySurvival, timeAt } from '../src/sim/survival.js';
 
 // ---- the rules ----
 const day = plan(1, 7), S = newTrip(day), spots = LAKES.lotw.spots;
@@ -28,10 +28,15 @@ for (let seed = 1; seed < 3000; seed++) {
 }
 const r1 = route(S, 'mud', 'road'), r2 = route(S, 'mud', 'straight'); assert(r1.gas > r2.gas && r1.hours > r2.hours && r1.ok); setOff(S, r1); assert.equal(S.at, 'mud'); assert(!stuck(S) && reserve(S) > 4);
 S.gas = 2; assert(stuck(S)); S.gas = reserve(S) + 0.5; S.heat = true; assert(pass(S, 0.5).includes('saver') && !S.heat && !stuck(S), 'the heater leaves you the gas to get home');
-S.warm = 0.5; assert(eat(S) && S.warm > 0.8); S.food = 0; assert(!eat(S)); S.warm = 0.3; assert(plunge(S), 'too cold already'); const end = newTrip(day); end.at = 'mud'; assert(pass(end, 20).at(-1) === 'cold' || end.hour >= K.late); assert.equal(spend({ bait: 0 }, 'bait'), 0);
+S.warm = 0.5; assert(eat(S) && S.warm > 0.8); S.food = 0; assert(!eat(S)); S.warm = 0.3; assert(plunge(S), 'too cold already'); S.soak = 0; const end = newTrip(day); end.at = 'mud'; assert(pass(end, 20).at(-1) === 'cold' || end.hour >= K.late); assert.equal(spend({ bait: 0 }, 'bait'), 0);
 { const G = { ...newTrip(day), goal: 'eyes' }, f = id => ({ id, length: 15, weight: 1, spot: 'mud' }); assert(helps(G, f('walleye')) && !helps(G, f('perch'))); G.pail = Array(5).fill(f('sauger')); assert(goalOf(G).done && !helps(G, f('walleye')), 'done is done'); }
 for (const g of Object.values(GOALS)) assert(g.word && g.text);
 const c = newTrip(day, ['lures', 'spud', 'screen']); assert.equal(c.lures, K.kit.lures + 3); assert(c.has.spud && c.has.screen && chillAt(c) < chillAt(newTrip(day)));
+// ---- keeping warm ----
+{ const T = newTrip(day, ['dry', 'heater', 'gas']); T.at = 'mud'; T.warm = 0.5; const cold = chillAt(T); assert.equal(T.cups, K.kit.cups); assert(drink(T) && Math.abs(T.warm - 0.6) < 1e-9 && sipping(T) && !drink(T), 'one cup at a time'); assert(chillAt(T) < cold * 0.6);
+  const L = { ...newTrip(day), hour: 16.9, warm: 0.5 }; drink(L); assert(hot(L) < 0.55 && L.warm < 0.56 && L.brew - L.hour < 0.4, 'the thermos cools'); L.cups = 0; L.hour = 18; assert(!drink(L));
+  pass(T, 0.8); assert(!sipping(T)); T.warm = 0.9; plunge(T); assert(T.soak === 1 && chillAt(T) > cold * 1.7, 'wet is cold'); const W = structuredClone(T); W.warm = 1; W.heat = true; assert(pass(W, 1).includes('dried') && !W.soak); assert(change(T) && !T.soak && !T.has.dry && !change(T), 'dry clothes work once');
+  const f = (id, length) => ({ id, length, weight: length / 10, spot: 'mud' }), P = { ...newTrip(day), goal: 'eyes', pail: [f('walleye', 14), f('perch', 15)], ate: [], warm: 0.4 }; assert(!fry(P), 'no fire'); P.heat = true; assert.equal(panFish(P).fish.id, 'perch'); assert(!panFish(P).hurts && fry(P).id === 'perch' && P.warm > 0.79 && P.ate.length === 1); assert(panFish(P).hurts, 'the goal wants the walleye'); }
 // ---- the second lake ----
 for (const [id, L] of Object.entries(TRIPS)) { assert(LAKES[id] && GEAR[L.gear] && L.goals.every(g => GOALS[g])); for (const s of LAKES[id].spots) assert(milesTo('landing', s.id, id) > 0); }
 { const R = newTrip({ ...plan(2, 9, 'red'), sky: [{ at: 0, air: 'clear', off: 0 }, { at: 10, air: 'windy', off: 0 }, { at: 12, air: 'clear', off: 0 }] }); R.at = 'first'; assert.equal(R.gas, TRIPS.red.gas + TRIPS.red.can);
@@ -48,8 +53,10 @@ for (const m of [1.4, 5, 9, 20]) for (const way of ['road', 'straight']) for (le
 assert.equal(heading(0), 'north'); assert.equal(heading(Math.PI / 2), 'east'); assert.equal(heading(-Math.PI / 2), 'west'); assert(toward({ long: 100 }, -10, 0) > 0, 'the mark is to the right when you are left of the line');
 // ---- the save ----
 const junk = [undefined, 'x', 4, [], { open: 'x' }, { open: { at: 'mud' } }, { open: { ...S, at: 'moon' } }, { open: { ...S, goal: 'toString' } }, { n: -4, home: 9, best: 'x', picks: ['toString', 'gas'] }]; for (const v of junk) { const s = tidySurvival({ survival: v }).survival; assert.equal(s.open, null); assert.deepEqual(s.picks, USUAL); assert(s.n >= 0 && s.home <= s.n && s.best === null); }
-const t = newTrip(day); t.at = 'mud'; t.hour = 11; t.pail.push({ id: 'perch', length: 9, weight: 0.4, spot: 'mud' }); t.points = 120; assert.deepEqual(tidySurvival({ survival: { n: 3, home: 2, goals: 1, best: { points: 400, fish: 4 }, picks: USUAL, open: JSON.parse(JSON.stringify(t)) } }).survival.open, t, 'a trip comes back the way it was');
+const t = newTrip(day); t.at = 'mud'; t.hour = 11; t.pail.push({ id: 'perch', length: 9, weight: 0.4, spot: 'mud' }); t.points = 120; t.cups = 1; t.brew = 11.4; t.soak = 0.5; t.ate.push({ id: 'perch', length: 8, weight: 0.3, spot: 'mud' }); t.leg = { from: 'landing', to: 'mud', way: 'straight', key: 4123456789, miles: 5, gas: 5, hours: 0.2, ice: 1, x: 4, z: -60, yaw: 0.2, gone: 70, paid: 0.3, foot: false }; assert.deepEqual(tidySurvival({ survival: { n: 3, home: 2, goals: 1, best: { points: 400, fish: 4 }, picks: USUAL, open: JSON.parse(JSON.stringify(t)) } }).survival.open, t, 'a trip comes back the way it was');
+for (const leg of [7, 'x', {}, { ...t.leg, from: 'moon' }, { ...t.leg, from: 'mud' }, { ...t.leg, x: NaN }, { ...t.leg, way: 'up' }, { ...t.leg, key: -1 }, { ...t.leg, key: 2 ** 33 }]) assert.equal(tidySurvival({ survival: { open: { ...t, leg } } }).survival.open.leg, null);
 assert.equal(tidySurvival({ survival: { open: { ...t, hour: 19 } } }).survival.open, null);
+{ const { cups, brew, soak, ate, leg, ...older } = JSON.parse(JSON.stringify(t)), o = tidySurvival({ survival: { open: older } }).survival.open; assert(o.cups === 0 && o.soak === 0 && o.leg === null && !o.ate.length && pass(o, 1).length >= 0 && o.warm > 0, 'a trip from 0.11.43'); }
 { const { lake, ...old } = JSON.parse(JSON.stringify(t)); assert.equal(tidySurvival({ survival: { open: old } }).survival.open.lake, 'lotw', 'a trip from 0.11.39'); assert.equal(tidySurvival({ survival: { open: { ...t, lake: 'toString' } } }).survival.open, null); }
 
 // ---- days played by bots ----
@@ -71,7 +78,7 @@ function play(B, seed, difficulty = 'normal') {
     const kit = () => ({ zone, time: timeAt(S.hour), air: air(), rng, difficulty }), sim = new FishSim(kit()), two = new Deadstick({ ...kit(), bait: 'shiner' }), lure = new Lure(zone.depth, LURES.spoon); sim.pace = K.bites; two.sim.pace *= K.bites; let hook = -1, busy = 12, T = 0;
     while (S.hour < until && !stuck(S)) {
       T += dt; secs += dt; const e = lost(pass(S, dt * K.pace / 3600)); if (e) return { S, why: e, secs };
-      if (B.warm) { if (S.warm < 0.55) eat(S); if (S.has.heater) S.heat = S.warm < 0.6 || S.heat && S.warm < 0.9; if (S.warm < 0.25) break; if (S.gas < reserve(S) * 1.25) break; }
+      if (B.warm) { if (S.warm < 0.85) drink(S); if (S.warm < 0.55) eat(S); if (S.has.heater) S.heat = S.warm < 0.6 || S.heat && S.warm < 0.9; if (S.warm < 0.25) break; if (S.gas < reserve(S) * 1.25) break; }
       if (sim.time !== timeAt(S.hour)) sim.time = two.sim.time = timeAt(S.hour); if ((busy -= dt) > 0) continue; sim.air = two.sim.air = air();
       lure.update(dt, jig(T), 0, lure.line < zone.depth - 1.2 ? 1 : 0); sim.update(dt, lure); for (const e of sim.drain()) if (e.type === 'strike') hook = 0.5;
       if (S.bait > 0) two.update(dt); let f = null; if (hook > 0 && (hook -= dt) <= 0) { f = sim.setHook().fish; if (f) lure.reset(); } else if (two.striker?.strikeT > 1.5) { f = two.grab(); two.rebait(); spend(S, 'bait'); }

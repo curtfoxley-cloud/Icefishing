@@ -4,9 +4,9 @@ import { DIFFICULTY } from '../sim/fishSim.js';
 // sentences, and sometimes a tension bar drawn as { line, drag, hot } in percent of what the line holds.
 // Words in braces, such as {reel}, turn into the player's own buttons from BUTTONS.
 export const BUTTONS = {
-  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
-  pad: { reel: 'X', out: 'LB', thumb: 'LB', act: 'A', set: 'Press A', rod: 'Use the right stick', drag: 'LT and RT', two: 'Press Y', view: 'the View button', lure: 'Press LT or RT' },
-  keys: { reel: 'R', out: 'F', thumb: 'F', act: 'Space', set: 'Press Space', rod: 'Drag the mouse, or hold W', drag: 'Q and E', two: 'Press G', view: 'T', lure: 'Press Q or E' }
+  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', pop: 'Drag up fast on the right side, then back down', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
+  pad: { reel: 'X', out: 'LB', thumb: 'LB', act: 'A', set: 'Press A', rod: 'Use the right stick', pop: 'Push the right stick up fast, then let go', drag: 'LT and RT', two: 'Press Y', view: 'the View button', lure: 'Press LT or RT' },
+  keys: { reel: 'R', out: 'F', thumb: 'F', act: 'Space', set: 'Press Space', rod: 'Drag the mouse, or hold W', pop: 'Press W, then let go', drag: 'Q and E', two: 'Press G', view: 'T', lure: 'Press Q or E' }
 };
 export const MANUAL = {
   basics: { name: 'Basics', items: [
@@ -30,7 +30,8 @@ export const MANUAL = {
     ['Change your lure', 'Reel all the way up. {lure}. Each fish has its favorite. Tiny jigs are for perch and panfish. Rattles and swimming minnows call bigger fish.'],
     ['Bait box', 'Some lures take bait. Open the bait box while your line is up. New bait changes what bites.'],
     ['Second rod', 'It fishes by itself in its own hole. When it gets a bite, grab it. {two}.'],
-    ['Make some noise', 'Four hard pops of a spoon can call a pike. After dark, pounding the bottom with a big lure can call an eelpout.']
+    ['Call a pike', 'Four hard pops can call a pike. Use the gold spoon or the rattle spoon, and let your line down. {pop}. That is one pop. Do four within 10 seconds, and don’t reel. Then go easy and watch. At best it works half the time. If no pike comes, wait two minutes and try again.'],
+    ['Call an eelpout', 'After dark, pounding the bottom with a big lure can call an eelpout.']
   ] },
   finder: { name: 'Finder', items: [
     ['Flasher', 'The top of the dial is the ice. Follow it clockwise to the bottom, which is brown. The thin white line is your lure. Colored bars are fish. Blue is weak, yellow is stronger, and red is strong.'],
@@ -51,14 +52,19 @@ export const MANUAL = {
     ...(DIFFICULTY.uffda ? [['Uff Da', 'The hardest way to fish. You get fewer bites, the fish spook easily, and they fight a little harder than Old Timer fish.']] : [])
   ] },
   survival: { name: 'Survival', items: [
-    ['One day, out and back', 'Survival is on Lake of the Woods and Upper Red Lake, under the red button in the menu. You leave the landing at 8 in the morning with a goal for the day, gas, bait, lures and a hot meal. The clock runs while you fish. A whole day is about 15 minutes.'],
+    ['One day, out and back', 'Survival is on Lake of the Woods and Upper Red Lake, under the red button in the menu. You leave the landing at 8 in the morning with a goal for the day, gas, bait, lures, a hot meal and a thermos of coffee. The clock runs while you fish. A whole day is about 15 minutes.'],
     ['How you win', 'Every day has one goal, such as five walleye or sauger. Finish the goal and get back to the landing, and you win the day. The corner of the screen counts for you. Only fish you keep count. A win pays half again the points and $30, and your first win on each lake gets you new gear.'],
     ['How you lose', 'If you get home without the goal, it is not a win, but you keep your points and fish. If you get too cold, call for help, or are still out at 6:30 PM, you lose the day’s points and fish. Your gear and your journal are always safe.'],
     ['Gas', 'Miles of gas run the sled and the heater. A hole with the gas auger takes 2 miles. The hand auger takes none. The corner of the screen shows how much gas the road home needs. Wind and heavy snow make it more.'],
     ['Steering', 'You steer the sled the whole way. The compass at the top shows where you are pointed, and the orange mark shows where you want to go. Look for the tall orange flag. Every extra mile burns gas, daylight and warmth. If the tank runs dry, you go on by foot, and that is slow and cold.'],
-    ['Two ways across', 'The staked road is safe, and longer. Stay between the stakes, because deep snow is slow and burns more gas. Straight across saves gas, but you find your own heading, and the dark patches are thin ice. Steer around them. If you break through, you lose warmth, gas and half your bait. The ice chisel puts flags where it is safe.'],
+    ['Two ways across', 'The staked road is safe, and longer. Stay between the stakes, because deep snow is slow and burns more gas. Straight across saves gas, but you find your own heading, and the dark patches are thin ice. Steer around them. If you break through, you lose warmth, gas and half your bait, and you are soaked. The ice chisel puts flags where it is safe.'],
     ['Wind on Upper Red', 'The rides are short there, but the lake is wide open. An hour of hard wind cracks the ice and closes the staked road. Then the only way home is straight across, over thin ice. The road opens again about two hours after the wind drops. Listen to the radio in Camp.'],
-    ['Stay warm', 'The warmth bar in the corner shows how you are doing. At the end of it, the trip is over. Cold hands make a fish harder to fight. Open Camp to eat, to use the heater, to hear the radio, and to ride.']
+    ['Stay warm', 'The warmth bar in the corner shows how you are doing. At the end of it, the trip is over. Cold hands make a fish harder to fight. Open Camp to eat, to use the heater, to hear the radio, and to ride.'],
+    ['Coffee', 'Tap Coffee at the hole, or drink it in Camp. A cup warms you a little, and then the cold bites half as hard for up to 45 minutes. One cup works at a time. The thermos cools all day, so a cup in the morning does twice as much as a cup at dusk.'],
+    ['Wet clothes', 'If you break through the ice, wet clothes nearly double how fast you lose heat. They take about four hours to dry on you, or less than one by the heater. If you packed dry clothes, change in Camp.'],
+    ['Cook a fish', 'With the heater on, you can cook a fish from your pail in Camp. It warms you as much as a meal, and it takes about 20 minutes. The fish still counts toward your limit, but not toward your goal.'],
+    ['Work', 'Drilling a hole by hand warms you up. It is slower than the gas auger, and it saves 2 miles of gas.'],
+    ['Quit any time', 'You can save and leave in the middle of a ride. You come back on the sled, where you were.']
   ] },
   controls: { name: 'Controls', items: [] }
 };

@@ -52,10 +52,11 @@ export class Rod {
     this.line = new Tube(12, 4, this.lineMat); this.line.mesh.castShadow = false; this.group.add(this.line.mesh);
     this.bead = new THREE.Mesh(new THREE.SphereGeometry(0.0145, 16, 12), std('#ff4d12', { roughness: 0.4, emissive: '#ff3d00', emissiveIntensity: 0.35 })); this.bead.castShadow = true; this.group.add(this.bead);
     this.guides = Array.from({ length: 5 }, (_, i) => { const m = new THREE.Mesh(new THREE.TorusGeometry(0.0085 - i * 0.001, 0.0011, 6, 16), std('#b9c2c8', { metalness: 0.7, roughness: 0.3 })); this.group.add(m); return m; });
+    this.frets = Array.from({ length: 6 }, (_, i) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 0.006, 12).rotateX(Math.PI / 2), std('#ffd466', { metalness: 0.5, roughness: 0.25, emissive: '#5a3c00', emissiveIntensity: 0.5 })); m.visible = false; this.group.add(m); return m; });
     const h = this.handle = new THREE.Group(); this.group.add(h);
     const cork = std('#b98a55', { roughness: 0.95 }), blk = std('#15181b', { roughness: 0.4 }), al = std('#9fa9b0', { metalness: 0.7, roughness: 0.3 }), red = std('#a8321f', { metalness: 0.4, roughness: 0.35 });
     const cyl = (r1, r2, l, m, z, x = 0, y = 0) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r1, r2, l, 20), m); o.rotation.x = Math.PI / 2; o.position.set(x, y, z); o.castShadow = true; h.add(o); return o; };
-    cyl(0.0125, 0.0145, 0.24, cork, 0.1); cyl(0.0145, 0.0125, 0.03, blk, 0.225); cyl(0.008, 0.0125, 0.05, cork, -0.045); cyl(0.0132, 0.0132, 0.012, red, -0.018);
+    this.parts = { metal: this.guides.map(m => m.material), reel: [red], grip: [cork] }; cyl(0.0125, 0.0145, 0.24, cork, 0.1); cyl(0.0145, 0.0125, 0.03, blk, 0.225); cyl(0.008, 0.0125, 0.05, cork, -0.045); cyl(0.0132, 0.0132, 0.012, red, -0.018);
     const reel = this.reel = new THREE.Group(); reel.position.set(0, -0.052, -0.012); h.add(reel);
     const disc = (r, w, m, x) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r, r, w, 32), m); o.rotation.z = Math.PI / 2; o.position.x = x; o.castShadow = true; reel.add(o); return o; };
     disc(0.04, 0.006, blk, 0.012); disc(0.03, 0.02, std('#d8dfe0'), 0); disc(0.04, 0.006, red, -0.012);
@@ -67,8 +68,10 @@ export class Rod {
     this.rodParts = [...this.group.children]; this.hands = [makeHand(1, 0.005), makeHand(-1, 0.005)]; for (const m of this.hands) { m.visible = false; this.group.add(m); } this.byHand = false; this.haul = 0;
     this.tip = V(); this.dir = V(); this.end = V(0, -0.05, holeZ); this.crank = 0;
   }
+  // The colors a special rod adds to its blank. `frets` puts gold bands up the pole.
+  trim({ metal = '#b9c2c8', reel = '#a8321f', grip = '#b98a55', frets } = {}) { for (const [k, c] of Object.entries({ metal, reel, grip })) for (const m of this.parts[k]) m.color.set(c); this.fretted = !!frets; for (const f of this.frets) { f.visible = this.fretted && !this.byHand; if (frets) f.material.color.set(frets); } }
   // Tip-up fish come in hand over hand, with no rod.
-  setHand(on) { if (on === this.byHand) return; this.byHand = on; for (const o of this.rodParts) if (o !== this.line.mesh && o !== this.wet.mesh) o.visible = !on; for (const m of this.hands) m.visible = on; }
+  setHand(on) { if (on === this.byHand) return; this.byHand = on; for (const o of this.rodParts) if (o !== this.line.mesh && o !== this.wet.mesh) o.visible = !on; for (const f of this.frets) f.visible = !on && this.fretted; for (const m of this.hands) m.visible = on; }
   hand(dt, { lift, load }) {
     this.haul += this.spun * dt * 0.42; const strain = clamp(load / 9, 0, 1), w = Math.sin(this.haul * 2) * 0.012;
     this.tip.set(0.03 + w, 0.66 + this.lift * 0.16 - strain * 0.07, -0.98 + strain * 0.05);
@@ -115,6 +118,7 @@ export class Rod {
     this.pts.forEach(put); this.wp.forEach((p, i) => put(p, BLANK + i));
     this.blank.set(this.pts, t => 0.0062 - 0.0048 * t);
     this.guides.forEach((g, i) => { const k = 4 + Math.round(i * 3.4); g.position.copy(this.pts[Math.min(18, k)]); g.position.y -= 0.009 - i * 0.0013; g.quaternion.copy(q); });
+    if (this.fretted) this.frets.forEach((f, i) => { const k = [2, 5, 6, 8, 10, 13][i], r = 0.0062 - 0.0048 * k / 18 + 0.0013; f.position.copy(this.pts[k]); f.quaternion.setFromUnitVectors(this.fwd ??= V(0, 0, 1), (this.lay ??= V()).subVectors(this.pts[k + 1], this.pts[k - 1]).normalize()); f.scale.set(r, r, 1); });
     this.wire.set(this.wp, 0.0013);
     if (this.byHand) this.hand(dt, { lift, load }); else this.tip.copy(this.wp[8]); this.bead.position.copy(this.tip);
     this.sag += (clamp(slack, 0, 1.2) * 0.05 - this.sag) * Math.min(1, dt * 6);

@@ -159,7 +159,8 @@ export const LAKES = {
     fish: {
       perch: { water: [7, 28], rate: 1.7, size: { median: 8.6, spread: 0.2, max: 13 } }, walleye: { water: [10, 30], size: { median: 16, max: 26.5 } }, tullibee: { water: [18, 120], rate: 0.8, size: { min: 8, max: 16 } },
       pike: { rate: 1.1 }, crappie: { rate: 0.45, size: { min: 4, max: 14 } }, bluegill: { rate: 0.6, size: { max: 10 } }, bass: { rate: 0.35, size: { max: 18 } }, smallmouth: { rate: 0.8 }, muskie: { rate: 1.4, size: { median: 39 } },
-      eelpout: { rate: 0.7, water: [22, 130] }, whitefish: { water: [30, 130], rate: 0.4 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { rate: 0.25 }, bowfin: { rate: 0.4 }, bullhead: {}
+      // Walker threw the Eelpout Festival on this ice for forty years, so more of them roam its rock and sand here than elsewhere
+      eelpout: { rate: 0.85, water: [20, 130], habitat: { reef: 1.7, sand: 1.5, mud: 1.1 } }, whitefish: { water: [30, 130], rate: 0.4 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { rate: 0.25 }, bowfin: { rate: 0.4 }, bullhead: {}
     },
     house: { style: 'family', is: 'Grandpa\'s, from 1961' },
     look: { shore: 'points', ridge: 0.8, road: true, houses: 'some', bare: 0.35, sights: [['marina', 126, 449]] },
