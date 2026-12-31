@@ -64,6 +64,8 @@ export const MANUAL = {
     ['Wet clothes', 'If you break through the ice, wet clothes nearly double how fast you lose heat. They take about four hours to dry on you, or less than one by the heater. If you packed dry clothes, change in Camp.'],
     ['Cook a fish', 'With the heater on, you can cook a fish from your pail in Camp. It warms you as much as a meal, and it takes about 20 minutes. The fish still counts toward your limit, but not toward your goal.'],
     ['Work', 'Drilling a hole by hand warms you up. It is slower than the gas auger, and it saves 2 miles of gas.'],
+    ['Gear wears out', 'Three things wear on a Survival trip. Drilling dulls your blades, so the next hole is slower and burns more gas. Fish fray your line, and a frayed line breaks sooner. Big fish, pike and time in the red fray it most. The heater soots up and goes out, faster in the wind. Camp shows how each one is doing.'],
+    ['Fix it on the ice', 'You can fix all three in Camp. It costs daylight, about 5 to 15 minutes each. A tool roll cuts that to a third. Fix the line before you go after a big fish, and the blades before you drill again. Every trip starts with good gear.'],
     ['Quit any time', 'You can save and leave in the middle of a ride. You come back on the sled, where you were.']
   ] },
   controls: { name: 'Controls', items: [] }

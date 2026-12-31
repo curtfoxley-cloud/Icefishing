@@ -37,6 +37,9 @@ export class UI {
   hush() { this.sayT = 0; $('say').classList.remove('in'); }
   update(dt) { if (this.sayT > 0 && (this.sayT -= dt) <= 0) $('say').classList.remove('in'); }
   fitted() { const c = this.trace; if (c.clientWidth && Math.abs(c.width - c.clientWidth * Math.min(devicePixelRatio || 1, 2)) > 2) this.fit(); }
+  // The flasher and the line view share one canvas. Clear it when the view changes, or the old picture shows
+  // through for a moment, and draw the new one in the next update.
+  wipe() { this.hist.length = 0; this.acc = 1; this.g.clearRect(0, 0, this.trace.width, this.trace.height); this.fitted(); }
   // The flasher. The top of the dial is the ice and depth runs clockwise to the bottom.
   // Fish are bars: wider for a stronger echo. The lure is the thin line with the arrow.
   // The dial is solid. A lit window behind it would pass for a fish.
