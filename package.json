@@ -27,6 +27,7 @@
     "perch": "node test/perch.mjs",
     "survival": "node test/survival.mjs",
     "pole": "node test/pole.mjs",
+    "second": "node test/second.mjs",
     "tipup": "node test/tipup.mjs"
   },
   "dependencies": {

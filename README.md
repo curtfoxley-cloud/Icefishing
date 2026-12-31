@@ -93,6 +93,7 @@ An optional day trip on Lake of the Woods or Upper Red Lake, from the red button
 - Blades, line and heater wear from 1 to 0 and are fixed in Camp. The numbers are `wear` and `fix` in `src/data/survival.js`. Nothing wears out in Casual play.
 - `npm run survival` checks the rules and the save, and plays days with six kinds of bots. A careful one gets home, and a careless one does not.
 - `npm run pole` bends the pole under every pull and checks that it stays above the ice.
+- `npm run second` checks that nothing covers the second hole or stands in front of it.
 
 ## Easygoing, Old Timer or Uff Da
 
