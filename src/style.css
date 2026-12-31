@@ -214,3 +214,6 @@ body:not(.ready) #menu{visibility:hidden}
 /* With the camera on there is no room above the bar, so they go below it */
 .lens[data-state=fight]:not([data-ev=surv]) #say{top:calc(31vh + 48px);width:max-content;max-width:86vw}}
 .camp{display:grid;grid-template-columns:1fr 1fr;gap:8px}.camp button{padding:0 8px;line-height:1.15}@media (max-height:480px){.camp{grid-template-columns:repeat(3,1fr)}}[data-ev=surv] #b-d3 kbd{display:none}
+/* The clock and the daylight left stay on one line, so the box stays clear of the tension bar */
+#svh #sv-l{white-space:nowrap}
+@media (orientation:portrait){#svh p:first-child{gap:6px}#svh #sv-t{font-size:1.1rem}#svh #sv-l{font-size:.82rem}}
