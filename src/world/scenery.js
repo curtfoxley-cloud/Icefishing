@@ -193,9 +193,22 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
 
   // A house or a tent goes up until the spot has as many as it can hold. `homes` in lakes.js says how many.
   // Trucks and sleds park by a home, so nobody leaves one out alone.
-  let most = look.homes ?? Infinity; const lived = [];
-  const settle = (x, z, rot) => { if (lived.length >= most) return null; const at = lay(x, z, rot); if (at) lived.push(at); return at; };
-  const park = (x, z, rot) => { const at = lay(x, z, rot, true), out = lay(x, z, rot); return out && lived.some(h => Math.hypot(h[0] - at[0], h[1] - at[1]) < 9 * Math.max(1, spread)) ? out : null; };
+  let most = look.homes ?? Infinity; const lived = [], people = [];
+  // The view you start with belongs to the lake and the sky. What would stand in it goes around you to one side, as far out
+  // as it was, and turned the same way to you. Near ones go far enough that you have to look for them. `ahead` leaves them.
+  const swing = ([x, z, r], a) => [x * Math.cos(a) - z * Math.sin(a), x * Math.sin(a) + z * Math.cos(a), r - a], turned = v => Math.atan2(Math.sin(v), Math.cos(v));
+  const lane = rad(look.roadAt ?? moved), onRoad = (x, z) => { if (!look.road) return false; const X = x * Math.cos(lane) + z * Math.sin(lane), Z = z * Math.cos(lane) - x * Math.sin(lane); return Z < 44 && Math.abs(X - roadX(Z)) < 5; };
+  const open = ([x, z]) => Math.hypot(x, z) < rim(Math.atan2(x, -z) + view) - 9 && !onRoad(x, z) && lived.every(h => Math.hypot(h.at[0] - x, h.at[1] - z) > 7.5) && solid.every(o => Math.hypot(o.x - x, o.z - z) > 4) && people.every(o => Math.hypot(o.x - x, o.z - z) > 3.5);
+  const aside = at => {
+    const b = Math.atan2(at[0], -at[1]), d = Math.hypot(at[0], at[1]), side = b < 0 ? -1 : 1, clear = rad(d < 40 ? 62 : 42); if (look.ahead || (Math.abs(b) >= clear && lived.every(h => !h.by || Math.hypot(h.at[0] - at[0], h.at[1] - at[1]) > 7.5))) return 0;
+    for (let k = 0; k < 14; k++) for (const s of [side, -side]) { const to = s * (Math.max(clear, Math.abs(b)) + rad(k * 7)), by = turned(to - b); if (Math.abs(to) < 3 && open(swing(at, by))) return by; }
+    return null;
+  };
+  const settle = (x, z, rot) => { if (lived.length >= most) return null; const was = lay(x, z, rot), by = was && aside(was); if (!was || by === null) return null; const at = by ? swing(was, by) : was; lived.push({ was, at, by }); return at; };
+  // Whoever stands by a house goes with it
+  const beside = (at, reach) => { let best = null, near = reach * Math.max(1, spread); for (const h of lived) { const d = Math.hypot(h.was[0] - at[0], h.was[1] - at[1]); if (d < near) { near = d; best = h; } } return best; };
+  const park = (x, z, rot) => { const at = lay(x, z, rot, true), out = lay(x, z, rot), h = out && beside(at, 9); return h ? swing(out, h.by) : null; };
+  const stand = (x, z, rot) => { const at = lay(x, z, rot), h = at && beside(at, 6), to = h ? swing(at, h.by) : at; return to && lived.some(o => Math.hypot(o.at[0] - to[0], o.at[1] - to[1]) < 2.8) ? null : to; };
 
   // Warm light spilling out on the snow after dark.
   function glow(h, size, halo, y) {
@@ -298,9 +311,8 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
     for (const s of [-0.46, 0.46]) { k.add(box(0.13, 0.04, 1.15), '#17191c', s, 0.05, 0.95); k.add(box(0.3, 0.04, 0.05), '#8d949b', s * 0.6, 0.24, 0.95, 0, 0, s > 0 ? -0.5 : 0.5); }
   }
   // Someone else out here, sitting on a bucket with a short rod.
-  const people = [];
   function angler(k, x, z, rot, coat, hat) {
-    const at = lay(x, z, rot); if (!at) return; [x, z, rot] = at;
+    const at = stand(x, z, rot); if (!at) return; [x, z, rot] = at;
     k.at.makeRotationY(rot).setPosition(x, snowHeight(x, z), z); people.push({ x, z });
     k.add(new THREE.CylinderGeometry(0.16, 0.14, 0.36, 10), '#dfe2de', 0, 0.2, 0); k.add(new THREE.CapsuleGeometry(0.2, 0.4, 3, 9), coat, 0, 0.72, 0.03, 0, 0.16); k.add(new THREE.SphereGeometry(0.12, 9, 7), '#c79a80', 0, 1.17, 0.12); k.add(new THREE.SphereGeometry(0.145, 9, 6, 0, 7, 0, 1.7), hat, 0, 1.2, 0.09);
     for (const s of [-1, 1]) { k.add(new THREE.CapsuleGeometry(0.075, 0.34, 2, 7), '#22282f', s * 0.13, 0.4, 0.24, 0, 1.45); k.add(new THREE.CapsuleGeometry(0.065, 0.34, 2, 7), '#22282f', s * 0.14, 0.22, 0.47); k.add(new THREE.CapsuleGeometry(0.06, 0.32, 2, 7), coat, s * 0.2, 0.78, 0.2, 0, 1.0); }
@@ -381,7 +393,7 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
   if (look.packed) {            // February: everyone who has a house or a tent is out. Trucks only where there is a road
     const k = kit(), C = [['#e8e8e4', '#a3342a'], ['#d9dce0', '#2d5580'], ['#4d555e', '#c9ced3'], ['#ece7da', '#3f6b4c']];
     [[-34, -20, 0.9], [15, -47, -0.3], [-15, -66, 0.4], [39, -27, 1.2], [-41, -58, 1], [54, -34, 0.6], [-36, 9, 1.7], [33, 6, 2]].forEach(([x, z, a], i) => {
-      if (lived.length >= most) return; const [lx, lz] = lay(x, z, 0, true); if ([...solid, ...people].some(o => Math.hypot(o.x - lx, o.z - lz) < 6) || group.children.some(o => o.userData.house && Math.hypot(o.position.x - lx, o.position.z - lz) < 7)) return;
+      if (lived.length >= most) return; const was = lay(x, z, 0, true), by = aside(was); if (by === null) return; const [lx, lz] = swing(was, by); if ([...solid, ...people].some(o => Math.hypot(o.x - lx, o.z - lz) < 6) || group.children.some(o => o.userData.house && Math.hypot(o.position.x - lx, o.position.z - lz) < 7)) return;
       if (look.road && i % 2 === 0) wheelhouse(k, x, z, a, ...C[i / 2], true); else if (i % 3) tent(x, z, a, ['#2f5f8f', '#c96a1e', '#b3372a'][i % 3], i + 3); else flip(x, z, a, '#b3372a', i + 3); if (i % 2) angler(k, x + 3.2, z + 1.4, a - 1, '#2b3f58', '#e0a32a');
     });
     k.build(group, winMat);

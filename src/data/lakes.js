@@ -20,7 +20,8 @@
 //         `marks` are things that stand on the ice, [name, bearing, distance]; `folk` is
 //         [share of the neighbors who came, how far they spread, bearing
 //         they moved to, mirrored]; `homes` is the most fish houses and tents here in January, and 0 keeps
-//         the spot empty. Small lakes get few. season.js changes it by month; `reeds` is [bearing, distance]; `rice` is [nearest, half-width of
+//         the spot empty. Small lakes get few. season.js changes it by month. They stand to the sides, out of the
+//         view you start with, unless a busy spot says `ahead`; `reeds` is [bearing, distance]; `rice` is [nearest, half-width of
 //         the open lane]; `rocks` is one pile at [bearing, distance]; `roadAt` turns the ice road;
 //         `city` is blocks of far-off fish houses, [bearing, distance, houses]
 // house   the fish house here: `style` is a name from world/houses.js, and `is` finishes
@@ -57,7 +58,7 @@ export const LAKES = {
       { id: 'weeds', litter: 'plain', name: 'Muskeg Bay', depth: 9, bottom: 'weeds', ground: 'in Muskeg Bay, off Warroad', ice: [24, 34], view: 4.01,
         scene: { homes: 2, road: false, ridge: 0, folk: [0.35, 1.2, 150, 0] } },
       { id: 'break', name: 'Rocky Point', depth: 16, bottom: 'sand', ground: 'over sand off Rocky Point', ice: [20, 30], view: 1.31,
-        scene: { homes: 7, ridge: 0, folk: [1, 1, 0, 0] } },
+        scene: { ahead: true, homes: 7, ridge: 0, folk: [1, 1, 0, 0] } },
       { id: 'reef', name: 'Garden Island', depth: 21, bottom: 'reef', ground: 'on the rocky bar south of Garden Island', ice: [17, 25], view: 0.26,
         scene: { homes: 3, ridge: 0, folk: [0.5, 1.15, 0, 1] } },
       { id: 'mud', name: 'Pine Island', depth: 29, bottom: 'mud', ground: 'over mud north of Pine Island', ice: [13, 21], view: 2.27,
@@ -150,7 +151,7 @@ export const LAKES = {
       { id: 'wayzata', litter: 'plain', name: 'Wayzata Bay', depth: 29, bottom: 'reef', ground: 'in Wayzata Bay', ice: [12, 18], view: 0.35,
         scene: { homes: 4, folk: [0.5, 1.2, 60, 0] } },
       { id: 'crystal', litter: 'plain', name: 'Crystal Bay', depth: 38, bottom: 'mud', ground: 'in Crystal Bay', ice: [10, 16], view: 4.36,
-        scene: { homes: 8, folk: [1, 1, 0, 0] } }
+        scene: { ahead: true, homes: 8, folk: [1, 1, 0, 0] } }
     ]
   },
   leech: {
@@ -175,7 +176,7 @@ export const LAKES = {
       { id: 'hump', litter: 'plain', name: 'The hump', depth: 27, bottom: 'reef', ground: 'on top of a hump in Walker Bay', ice: [14, 22], view: 3.40,
         scene: { homes: 4, ridge: 0, folk: [0.8, 1, 60, 0] } },
       { id: 'walker', litter: 'plain', name: 'Walker Bay', depth: 48, bottom: 'mud', ground: 'over deep water in Walker Bay', ice: [12, 19], view: 3.49,
-        scene: { homes: 7, ridge: 0.8, folk: [1, 1, 0, 0] } }
+        scene: { ahead: true, homes: 7, ridge: 0.8, folk: [1, 1, 0, 0] } }
     ]
   },
   red: {
@@ -199,11 +200,11 @@ export const LAKES = {
       { id: 'river', litter: 'plain', name: 'Tamarac River', depth: 7, bottom: 'sand', ground: 'off the mouth of the Tamarac River', ice: [22, 30], view: 1.40,
         scene: { homes: 8, folk: [0.4, 1.2, 0, 1] } },
       { id: 'first', litter: 'plain', name: 'Domaas Creek', depth: 9, bottom: 'sand', ground: 'off the mouth of Domaas Creek', ice: [22, 32], view: 1.48,
-        scene: { homes: 20, folk: [1, 1, 0, 0] } },
+        scene: { ahead: true, homes: 20, folk: [1, 1, 0, 0] } },
       { id: 'rocks', litter: 'plain', name: '11 feet', depth: 11, bottom: 'reef', ground: 'where the map has no name', ice: [20, 30], view: 0.26,
         scene: { homes: 3, road: false, folk: [0.2, 1.9, 60, 0] } },
       { id: 'flat', litter: 'plain', name: 'The big flat', depth: 15, bottom: 'mud', ground: 'on miles of flat bottom', ice: [17, 27], view: 1.92,
-        scene: { homes: 9, ridge: 0.8, bare: 0.3, folk: [0.6, 1.6, 0, 1] } }
+        scene: { ahead: true, homes: 9, ridge: 0.8, bare: 0.3, folk: [0.6, 1.6, 0, 1] } }
     ]
   },
   vermilion: {
@@ -254,7 +255,7 @@ export const LAKES = {
       { id: 'hump', name: 'Rock Reef', depth: 30, bottom: 'reef', ground: 'on the edge of the rock reef around Rock Island', ice: [12, 19], view: 4.10,
         scene: { homes: 2, folk: [0.55, 1.5, 60, 0] } },
       { id: 'basin', litter: 'plain', name: 'Sandy Point', depth: 38, bottom: 'mud', ground: 'off Sandy Point, where the bottom drops', ice: [11, 17], view: 5.65,
-        scene: { homes: 7, folk: [1, 1, 0, 1] } }
+        scene: { ahead: true, homes: 7, folk: [1, 1, 0, 1] } }
     ]
   },
   fish: {
@@ -332,9 +333,9 @@ export const LAKES = {
       { id: 'garrison', name: 'Pike Point', depth: 15, bottom: 'reef', ground: 'over boulders off Pike Point, south of Garrison', ice: [16, 26], view: 5.32,
         scene: { homes: 4, city: [[115, 60, 110], [-120, 70, 80]], road: false, folk: [0.4, 1.3, 90, 0] } },
       { id: 'gravel', name: 'Three Mile Reef', depth: 18, bottom: 'reef', ground: 'on a rock reef out from Hunters Point', ice: [17, 27], view: 1.66,
-        scene: { homes: 6, city: [[-50, 60, 140], [62, 56, 120], [170, 90, 80]], folk: [0.6, 1.2, 0, 1], roadAt: 14 } },
+        scene: { ahead: true, homes: 6, city: [[-50, 60, 140], [62, 56, 120], [170, 90, 80]], folk: [0.6, 1.2, 0, 1], roadAt: 14 } },
       { id: 'main', name: 'Wigwam Bay', depth: 20, bottom: 'sand', ground: 'on sand in Wigwam Bay, right off the main road', ice: [18, 28], view: 4.19,
-        scene: { homes: 10, city: [[-6, 42, 230], [92, 50, 130], [180, 55, 120]] } },
+        scene: { ahead: true, homes: 10, city: [[-6, 42, 230], [92, 50, 130], [180, 55, 120]] } },
       { id: 'flat', name: 'Mud flat', depth: 28, bottom: 'mud', ground: 'on the edge of a big mud flat', ice: [15, 25], view: 6.02,
         scene: { homes: 3, city: [[-30, 84, 170], [100, 110, 90]], ridge: 0.8, folk: [0.55, 1.5, 0, 0] } },
       { id: 'hole', name: 'Off the flats', depth: 38, bottom: 'mud', ground: 'over deep muck, south of the mud flats', ice: [14, 24], view: 1.31,
