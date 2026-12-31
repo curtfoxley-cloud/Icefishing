@@ -64,19 +64,21 @@ function litter(kind, rand, depth) {
   const place = (x, z, s, tilt = 0) => new THREE.Matrix4().compose(V(x, 0, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(tilt * (rand() - 0.5), rand() * 6.28, tilt * (rand() - 0.5))), V(s, s, s));
   // Keep the ground under both lures clear, and more in back than in front.
   const at = near => { let x, z; do { x = (rand() - 0.5) * 15; z = 1.2 - rand() * 11; } while (Math.hypot(x, z) < near || (z > -0.6 && Math.abs(x) < 2.4) || Math.hypot(x - TWO.x, z - TWO.z) < near || (z > TWO.z - 0.5 && Math.abs(x - TWO.x) < 1.5)); return [x, z]; };
+  // A log or a limb, left out if it would lie across either lure or its line
+  const long = (g, m, color) => { const P = g.attributes.position, a = V().fromBufferAttribute(P, 0).applyMatrix4(m), b = V().fromBufferAttribute(P, P.count - 1).applyMatrix4(m), p = V(); for (let i = 0; i <= 12; i++) { p.lerpVectors(a, b, i / 12); if (Math.hypot(p.x, p.z) < 0.9 || Math.hypot(p.x - TWO.x, p.z - TWO.z) < 0.9) return; } add(g, m, color); };
   const rock = (x, z, s) => { const g = new THREE.IcosahedronGeometry(1, 2), P = g.attributes.position, a = rand() * 9; for (let i = 0; i < P.count; i++) { const p = V().fromBufferAttribute(P, i), k = 1 + 0.17 * Math.sin(p.x * 3 + a) * Math.sin(p.y * 4 + a) + 0.12 * Math.sin(p.z * 5 + a * 2); P.setXYZ(i, p.x * k * 1.25, p.y * k * 0.72, p.z * k); } g.computeVertexNormals(); add(g, place(x, z, s, 0.5), ['#7d7a70', '#6a6b68', '#8b8371'][rand() * 3 | 0]); };
   if (kind === 'weeds') for (let i = 0; i < 46; i++) { const [x, z] = at(1.3), h = 1 + rand() * 2.6; for (let k = 0; k < 3; k++) { const g = new THREE.PlaneGeometry(0.1 + rand() * 0.12, h, 1, 5); g.translate((rand() - 0.5) * 0.3, h / 2, 0); add(g, place(x, z, 1, 0.35), ['#5c7a34', '#6f8a3a', '#4c6a35', '#7f7f3c'][rand() * 4 | 0], true); } }
   if (kind === 'reef' || kind === 'rock') for (let i = 0; i < 26; i++) { const [x, z] = at(1.4); rock(x, z, 0.25 + rand() * rand() * 1.5); }
   const close = i => [[-2.2, -1.5], [1.5, -2.2], [-0.8, -3.6]][i].map(v => v + rand() * 0.5);          // a few that you can always make out, even in dark water
-  if (kind === 'wood') for (let i = 0; i < 8; i++) { const [x, z] = i < 3 ? close(i) : at(1.9), h = 0.7 + rand() * 1.7, g = new THREE.CylinderGeometry(0.2, 0.42, h, 9, 3); g.translate(0, h / 2, 0); add(g, place(x, z, 0.8 + rand() * 0.6, 0.3), '#5b4632'); if (rand() > 0.4) { const l = new THREE.CylinderGeometry(0.1, 0.16, 3.4, 7); l.rotateZ(1.5); l.translate(0, 0.15, 0); add(l, place(x + rand(), z - 1, 1, 0.1), '#64503a'); } }
+  if (kind === 'wood') for (let i = 0; i < 8; i++) { const [x, z] = i < 3 ? close(i) : at(1.9), h = 0.7 + rand() * 1.7, g = new THREE.CylinderGeometry(0.2, 0.42, h, 9, 3); g.translate(0, h / 2, 0); add(g, place(x, z, 0.8 + rand() * 0.6, 0.3), '#5b4632'); if (rand() > 0.4) { const l = new THREE.CylinderGeometry(0.1, 0.16, 3.4, 7); l.rotateZ(1.5); l.translate(0, 0.15, 0); long(l, place(x + rand(), z - 1, 1, 0.1), '#64503a'); } }
   if (kind === 'gravel') for (let i = 0; i < 230; i++) { const [x, z] = at(0.35), s = 0.05 + rand() * rand() * 0.2, g = new THREE.IcosahedronGeometry(1, s > 0.15 ? 1 : 0); g.scale(1.2, 0.6, 0.9); g.translate(0, 0.25, 0); add(g, place(x, z, s, 0.4), ['#8f8778', '#6f6c66', '#a3947b', '#7c6a58', '#b1a895'][rand() * 5 | 0]); }
   if (kind === 'trees') {
     const limb = (m, len, r) => { const l = new THREE.CylinderGeometry(r * 0.35, r, len, 6); l.translate(0, len / 2, 0); return [l, m]; };
     for (let i = 0; i < 7; i++) {          // the trunks go up through the ice when the water is shallow
       const [x, z] = i < 3 ? close(i) : at(2.1), h = Math.max(4, Math.min(depth + 2, 13)) * (0.7 + rand() * 0.4), r = 0.2 + rand() * 0.16, base = place(x, z, 1, 0.16), t = new THREE.CylinderGeometry(r * 0.55, r * 1.25, h, 9, 4); t.translate(0, h / 2, 0); add(t, base.clone(), ['#5f5243', '#6b5f50', '#544838'][i % 3]);
-      for (let k = 0, n = 4 + (rand() * 4 | 0); k < n; k++) { const up = h * (0.22 + 0.7 * rand()), m = base.clone().multiply(new THREE.Matrix4().makeTranslation(0, up, 0)).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, rand() * 6.28, 0.95 + rand() * 0.6, 'YXZ'))), [l, q] = limb(m, 0.7 + rand() * 1.9, 0.055 + rand() * 0.04); add(l, q, '#5c4f40'); }
+      for (let k = 0, n = 4 + (rand() * 4 | 0); k < n; k++) { const up = h * (0.22 + 0.7 * rand()), m = base.clone().multiply(new THREE.Matrix4().makeTranslation(0, up, 0)).multiply(new THREE.Matrix4().makeRotationFromEuler(new THREE.Euler(0, rand() * 6.28, 0.95 + rand() * 0.6, 'YXZ'))), [l, q] = limb(m, 0.7 + rand() * 1.9, 0.055 + rand() * 0.04); long(l, q, '#5c4f40'); }
     }
-    for (let i = 0; i < 4; i++) { const [x, z] = at(2.2), l = new THREE.CylinderGeometry(0.09, 0.17, 3.6, 7); l.rotateZ(1.5); l.translate(0, 0.14, 0); add(l, place(x, z - 0.8, 1, 0.1), '#64503a'); }
+    for (let i = 0; i < 4; i++) { const [x, z] = at(2.2), l = new THREE.CylinderGeometry(0.09, 0.17, 3.6, 7); l.rotateZ(1.5); l.translate(0, 0.14, 0); long(l, place(x, z - 0.8, 1, 0.1), '#64503a'); }
   }
   const pebbles = { weeds: 0, mud: 2, gravel: 0 }[kind] ?? 9; for (let i = 0; i < pebbles; i++) { const [x, z] = at(0.7); rock(x, z, 0.05 + rand() * 0.13); }
   const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['normal', nor, 3], ['uv', uv, 2], ['color', col, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); g.setIndex(idx); return g;
@@ -87,7 +89,7 @@ const BEDS = { sand: [0.34, 0.06, 0.05], gravel: [0, 0.34, 0.08], mud: [0, 0.05,
 const TIME = { morning: 0.72, day: 1, night: 0.05 };
 
 const TWO = V(SECOND.x * 3.28, 0, (SECOND.z + 1.62) * 3.28), ZERO = V(), LID = 0.17;      // the second hole, from the first, and how high the holes are
-const UP = V(0, 1, 0), KNOT = 0.15;      // the knot is this far above the middle of a lure
+const UP = V(0, 1, 0), KNOT = 0.15, MUD = 0.06;      // the knot is this far above the middle of a lure, and the floor this far under the deepest a lure can go
 const keen = (list, ...states) => list.some(f => states.includes(f.state));
 
 export class Below {
@@ -110,7 +112,7 @@ export class Below {
     const w = { ...lake.water, ...spot.water }, k = TIME[time] * light, key = `${lake.id} ${spot.id} ${spot.depth}`, tint = C(w.color).convertLinearToSRGB(), deep = 1 - clamp(spot.depth / 110) * 0.45;
     water.uTop.value.copy(tint).multiplyScalar((0.13 + k) * deep * 1.35); water.uDeep.value.copy(tint).multiplyScalar((0.09 + k * 0.55) * deep); water.uSun.value = (0.1 + k) * deep * 1.35; water.uLamp.value = time === 'night' ? 2.2 : 0.65; water.uHaze.value = 1.9 / w.see;
     if (this.key === key) return; this.key = key; this.bottom = spot.depth; let q = [...key].reduce((a, c) => (a * 31 + c.charCodeAt(0)) >>> 0, 7); const rand = () => ((q = (q * 1664525 + 1013904223) >>> 0) / 4294967296);
-    this.stuff.geometry.dispose(); const kind = spot.litter ?? spot.bottom, floor = spot.litter && spot.litter !== 'wood' ? spot.litter : spot.bottom; this.stuff.geometry = litter(kind, rand, spot.depth); this.floor.material.uniforms.uBed.value.set(...(BEDS[floor] ?? [0, 0.14, 0.12])); this.stuff.position.y = this.floor.position.y = -spot.depth - 0.06; this.floor.material.uniforms.uColor.value.set(FLOORS[floor] ?? '#7a6b50').convertLinearToSRGB(); this.at = 1;
+    this.stuff.geometry.dispose(); const kind = spot.litter ?? spot.bottom, floor = spot.litter && spot.litter !== 'wood' ? spot.litter : spot.bottom; this.stuff.geometry = litter(kind, rand, spot.depth); this.floor.material.uniforms.uBed.value.set(...(BEDS[floor] ?? [0, 0.14, 0.12])); this.stuff.position.y = this.floor.position.y = -spot.depth - MUD; this.floor.material.uniforms.uColor.value.set(FLOORS[floor] ?? '#7a6b50').convertLinearToSRGB(); this.at = 1;
     for (const s of this.swimmers.values()) this.drop(s); this.swimmers.clear();
   }
   take(id) {
@@ -124,17 +126,24 @@ export class Below {
   // robbed is true just after a fish took the second rod's bait. paint(id) asks for a fish's picture.
   update(dt, o) {
     this.clock += dt; water.uT.value = this.clock; const F = o.fight, D = F ? null : o.two, d = F ? Math.min(F.line, this.bottom) : o.lure;
-    if (D && !D.robbed) this.deep2 = D.lure; this.watch = D && (D.robbed || keen(D.fish, 'strike') || (keen(D.fish, 'inspect') && !keen(o.fish, 'inspect', 'strike'))) ? 2 : this.watch - dt; const two = this.onTwo = !!D && this.watch > 0 && !keen(o.fish, 'strike'), see = two ? this.deep2 : d, k = 1 - Math.exp(-dt * (2.2 + Math.abs(see - this.at) * 2)); this.at += (see - this.at) * k; const aim = this.aim.lerp(two ? TWO : ZERO, 1 - Math.exp(-dt * 6));
+    if (D && (!D.robbed || this.deep2 === undefined)) this.deep2 = D.lure; this.watch = D && (D.robbed || keen(D.fish, 'strike') || (keen(D.fish, 'inspect') && !keen(o.fish, 'inspect', 'strike'))) ? 2 : this.watch - dt; const two = this.onTwo = !!D && this.watch > 0 && !keen(o.fish, 'strike'), see = two ? this.deep2 : d, k = 1 - Math.exp(-dt * (2.2 + Math.abs(see - this.at) * 2)); this.at += (see - this.at) * k; const aim = this.aim.lerp(two ? TWO : ZERO, 1 - Math.exp(-dt * 6));
     const back = F ? 2.9 + Math.min(4, F.fish.length / 12) * 0.75 : 2.5; this.off = lerp(this.off ?? 2.5, back, 1 - Math.exp(-dt * 2)); const eye = this.cam.position, y = Math.max(-this.bottom + 0.75, -this.at + 0.3); const pan = this.pan = lerp(this.pan ?? 0, F ? this.swimmers.get(F.fish.id)?.mesh.position.x ?? 0 : 0, 1 - Math.exp(-dt * 3)); eye.set(aim.x + pan + Math.sin(this.clock * 0.23) * 0.16, y + Math.sin(this.clock * 0.31) * 0.05, aim.z + this.off); this.cam.lookAt(aim.x + pan, -this.at + 0.05, aim.z); this.back.position.copy(eye); this.specks.material.uniforms.uEye.value.copy(eye);
     this.lid.visible = this.hole.visible = this.at < 16; this.lid.position.y = 0.2; this.hole.position.y = this.hole2.position.y = LID; this.hole2.visible = this.lid.visible && !!o.drilled;
     const want = new Set(); let mouth = null;
     if (F) { want.add(F.fish.id); mouth = this.swim(dt, F.fish, o, F); } else mouth = this.school(dt, o.fish, o, ZERO, want);
     // Fish by the second rod that only pass by are left out until the camera is over there: the water hides them anyway.
     const jaw = D && this.school(dt, two ? D.fish : D.fish.filter(f => f.state !== 'roam'), { ...D, paint: o.paint }, TWO, want); this.lure2.visible = this.line2.visible = !!D && D.lure > 0.3;
-    if (this.lure2.visible) { const L = this.lure2; L.userData.pick('hook', D.bait); L.position.set(TWO.x, -D.lure - Math.min(0.25, Math.abs(D.tug) * 0.1), TWO.z); L.rotation.set(0, Math.sin(this.clock * 0.6) * 0.8, 0); if (jaw) L.position.copy(jaw); this.string(this.line2, L, TWO, 0.05); }
+    if (this.lure2.visible) { const L = this.lure2; L.userData.pick('hook', D.bait); L.position.set(TWO.x, -D.lure - Math.min(0.25, Math.abs(D.tug) * 0.1), TWO.z); L.rotation.set(0, Math.sin(this.clock * 0.6) * 0.8, 0); if (jaw) L.position.copy(jaw); this.rest(L); this.string(this.line2, L, TWO, 0.05); }
     for (const [id, s] of this.swimmers) if (!want.has(id)) { this.drop(s); this.swimmers.delete(id); }
-    const L = this.lure, tug = Math.min(0.25, Math.abs(o.tug ?? 0) * 0.1); L.userData.pick(o.kind, o.bait); L.position.set(0, -d - tug, 0); if (mouth) { L.position.copy(mouth); L.position.y += this.shank(o.kind, o.bait); } L.rotation.set(Math.sin(this.clock * 2.1) * 0.12, Math.sin(this.clock * 0.7) * 0.7 + clamp((d - (this.was ?? d)) / Math.max(dt, 1e-3) * 0.1, -0.5, 0.5), 0); this.was = d;
-    this.string(this.line, L, ZERO, KNOT);
+    const L = this.lure, tug = Math.min(0.25, Math.abs(o.tug ?? 0) * 0.1); L.userData.pick(o.kind, o.bait); const hang = this.shank(o.kind, o.bait); L.position.set(0, Math.min(hang, d) - d - tug, 0); if (mouth) { L.position.copy(mouth); L.position.y += hang; } L.rotation.set(Math.sin(this.clock * 2.1) * 0.12, Math.sin(this.clock * 0.7) * 0.7 + clamp((d - (this.was ?? d)) / Math.max(dt, 1e-3) * 0.1, -0.5, 0.5), 0); this.was = d;
+    this.rest(L); this.string(this.line, L, ZERO, KNOT);
+  }
+  // A lure lies on the floor and never sinks into it, whatever bait hangs below the hook
+  rest(L) {
+    const m = this.turned ??= new THREE.Matrix4(), v = this.point ??= V(); let low = 0; L.updateMatrixWorld(true);
+    if (L.position.y > 0.65 - this.bottom) return;
+    L.traverseVisible(c => { if (!c.isMesh) return; const P = c.geometry.attributes.position; m.copy(c.matrixWorld); for (let i = 0; i < P.count; i++) low = Math.min(low, v.fromBufferAttribute(P, i).applyMatrix4(m).y - L.position.y); });
+    L.position.y = Math.max(L.position.y, 0.01 - this.bottom - MUD - low);
   }
   // Run a line from the knot on a lure to the middle of its hole. A fish pulls the lure off to one side,
   // so a line drawn straight up would go through the ice beside the hole.
@@ -171,6 +180,7 @@ export class Below {
     }
     to.x += at.x; to.z += at.z; to.y = Math.max(-this.bottom + 0.13 * L, Math.min(-0.3, to.y)); if (!s.seen) { s.seen = true; M.position.copy(to); s.turn = turn; s.pitch = pitch; }
     const e = 1 - Math.exp(-dt * quick), da = Math.atan2(Math.sin(turn - s.turn), Math.cos(turn - s.turn)); M.position.lerp(to, e); s.turn += da * (1 - Math.exp(-dt * 4)); s.pitch += (pitch - s.pitch) * (1 - Math.exp(-dt * 4));
+    M.position.y = Math.max(M.position.y, (0.13 + 0.53 * Math.abs(Math.sin(s.pitch))) * L - this.bottom - MUD);      // no part of a tipped fish goes into the floor
     M.scale.setScalar(L * 1.06); M.rotation.set(0, s.turn, s.pitch, 'YZX'); s.uni.uPhase.value += dt * beat; s.uni.uBend.value = lerp(s.uni.uBend.value, bend + Math.min(0.12, Math.abs(da) * 0.1), Math.min(1, dt * 6));
     return (s.jaw ??= V()).set(0.488, -0.02, 0).applyMatrix4((M.updateMatrix(), M.matrix));
   }
