@@ -83,7 +83,7 @@ A ten minute event in late March, off Ravens Point on Lake Winnibigoshish. Pick 
 
 ## Survival
 
-An optional day trip on Lake of the Woods, from the red button on the menu. You leave Wheelers Point at 8 AM with limited gas, food, bait and lures, and three extra things you pick. Points and fish count only when you get back to the landing. The fishing is the same as everywhere else, and nothing here changes an ordinary day.
+An optional day trip on Lake of the Woods, from the red button on the menu. You leave Wheelers Point at 8 AM with limited gas, food, bait and lures, and three extra things you pick. Each day has one goal. Finish it and get back to the landing, and you win the day. Home without it is no win, but you keep the points and fish. If somebody has to fetch you, you lose both. The fishing is the same as everywhere else, and nothing here changes an ordinary day.
 
 - `src/data/survival.js` holds the numbers, the packing list and the goals. Tune it here first.
 - `src/sim/survival.js` holds the rules, with no graphics. A trip is plain data in `store.survival.open`, so it survives a closed app.

@@ -73,7 +73,9 @@ export function setOff(S, r) { S.gas -= r.gas; S.at = r.to; S.heat = false; }
 export function plunge(S) { const p = K.plunge; S.wet++; S.warm = clamp(S.warm - p.warm); S.gas = Math.max(0, S.gas - p.gas); S.bait = Math.ceil(S.bait * (1 - p.bait)); return S.warm <= 0; }
 export function eat(S) { if (S.food < 1 || S.warm > 0.95) return false; S.food--; S.warm = clamp(S.warm + K.cold.meal); return true; }
 export function spend(S, what) { if (S[what] > 0) S[what]--; return S[what]; }
-export const goalOf = S => { const g = GOALS[S.goal], n = Math.min(g.of, g.n(S.pail)); return { text: g.text, n, of: g.of, done: n >= g.of }; };
+export const goalOf = S => { const g = GOALS[S.goal], n = Math.min(g.of, g.n(S.pail)); return { text: g.text, word: g.word, n, of: g.of, done: n >= g.of }; };
+// Would keeping this fish, { id, length, spot }, bring the goal closer?
+export const helps = (S, f) => goalOf({ ...S, pail: [...S.pail, f] }).n > goalOf(S).n;
 // What is in it for you if you get home now
 export function stake(S) { const done = goalOf(S).done; return { done, fish: S.pail.length, points: S.points + (done ? Math.round(S.points * K.pay.bonus) : 0), cash: S.pail.length * K.pay.fish + (done ? K.pay.goal : 0) }; }
 

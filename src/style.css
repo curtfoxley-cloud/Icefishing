@@ -194,3 +194,6 @@ body:not(.ready) #menu{visibility:hidden}
 #s-stops{white-space:pre-line;overflow-wrap:anywhere;color:var(--dim);margin-top:18px}
 
 .ways{display:grid;gap:12px}.way{display:grid;gap:6px;border-top:1px solid rgba(242,247,251,.16);padding-top:10px}.way p{display:grid;gap:1px}.way small,#ev .row small{opacity:.8;font-weight:500}.way button{min-height:56px;line-height:1.15}.way button span{display:grid;gap:2px}[data-state=launch] :is(#left,#right,#depth),[data-state=launch] #count,[data-ev=surv][data-state=ride] #depth{display:none}#ev-m i{transition:width .3s}
+
+#ev .goal{display:grid;gap:3px;background:rgba(255,106,43,.16);border-left:5px solid var(--orange);border-radius:8px;padding:10px 14px}#ev .goal b{font-size:1.3rem;line-height:1.15}[data-ev=surv] #ev-b{white-space:pre-line}
+@media (orientation:portrait){#ev .v-surv th{white-space:normal;width:9em}[data-ev=surv] #evh{top:calc(max(14px,env(safe-area-inset-top)) + 146px)}[data-ev=surv] #say{top:37vh}}

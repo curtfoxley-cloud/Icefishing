@@ -13,7 +13,7 @@ import { FishSim } from '../src/sim/fishSim.js';
 import { Deadstick } from '../src/sim/deadstick.js';
 import { Lure } from '../src/sim/lure.js';
 import { makeRng } from '../src/sim/rng.js';
-import { airAt, bearing, chillAt, clock, eat, goalOf, midway, milesTo, newTrip, pass, plan, placeOf, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, tidySurvival, timeAt } from '../src/sim/survival.js';
+import { airAt, bearing, chillAt, clock, eat, goalOf, helps, midway, milesTo, newTrip, pass, plan, placeOf, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, tidySurvival, timeAt } from '../src/sim/survival.js';
 
 // ---- the rules ----
 const day = plan(1, 7), S = newTrip(day), spots = LAKES[K.lake].spots;
@@ -27,6 +27,8 @@ for (let seed = 1; seed < 3000; seed++) {
 const r1 = route(S, 'mud', 'road'), r2 = route(S, 'mud', 'straight'); assert(r1.gas > r2.gas && r1.hours > r2.hours && r1.ok); setOff(S, r1); assert.equal(S.at, 'mud'); assert(!stuck(S) && reserve(S) > 4);
 S.gas = 2; assert(stuck(S)); S.gas = reserve(S) + 0.5; S.heat = true; assert(pass(S, 0.5).includes('saver') && !S.heat && !stuck(S), 'the heater leaves you the gas to get home');
 S.warm = 0.5; assert(eat(S) && S.warm > 0.8); S.food = 0; assert(!eat(S)); S.warm = 0.3; assert(plunge(S), 'too cold already'); const end = newTrip(day); end.at = 'mud'; assert(pass(end, 20).at(-1) === 'cold' || end.hour >= K.late); assert.equal(spend({ bait: 0 }, 'bait'), 0);
+{ const G = { ...newTrip(day), goal: 'eyes' }, f = id => ({ id, length: 15, weight: 1, spot: 'mud' }); assert(helps(G, f('walleye')) && !helps(G, f('perch'))); G.pail = Array(5).fill(f('sauger')); assert(goalOf(G).done && !helps(G, f('walleye')), 'done is done'); }
+for (const g of Object.values(GOALS)) assert(g.word && g.text);
 const c = newTrip(day, ['lures', 'spud', 'screen']); assert.equal(c.lures, K.kit.lures + 3); assert(c.has.spud && c.has.screen && chillAt(c) < chillAt(newTrip(day)));
 // ---- the save ----
 const junk = [undefined, 'x', 4, [], { open: 'x' }, { open: { at: 'mud' } }, { open: { ...S, at: 'moon' } }, { open: { ...S, goal: 'toString' } }, { n: -4, home: 9, best: 'x', picks: ['toString', 'gas'] }]; for (const v of junk) { const s = tidySurvival({ survival: v }).survival; assert.equal(s.open, null); assert.deepEqual(s.picks, USUAL); assert(s.n >= 0 && s.home <= s.n && s.best === null); }

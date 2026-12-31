@@ -31,12 +31,12 @@ export const PACK = {
 };
 export const USUAL = ['gas', 'food', 'heater'];                  // packed until you change it
 
-// One of these is the job for the day. `n` reads the pail and says how far along it is
+// One of these is the goal for the day. Finish it and get home, and you win. `word` is what the corner of the screen counts. `n` reads the pail and says how far along it is
 const count = (...ids) => p => p.filter(f => ids.includes(f.id)).length;
 export const GOALS = {
-  eyes: { text: 'Bring home 5 walleye or sauger', of: 5, n: count('walleye', 'sauger') },
-  kinds: { text: 'Bring home 4 kinds of fish', of: 4, n: p => new Set(p.map(f => f.id)).size },
-  long: { text: 'Bring home a fish of 18 inches or more', of: 1, n: p => p.filter(f => f.length >= 18).length },
-  mess: { text: 'Bring home 8 fish', of: 8, n: p => p.length },
-  places: { text: 'Bring home fish from 2 spots', of: 2, n: p => new Set(p.map(f => f.spot)).size }
+  eyes: { text: 'Bring home 5 walleye or sauger', of: 5, word: 'walleye or sauger', n: count('walleye', 'sauger') },
+  kinds: { text: 'Bring home 4 kinds of fish', of: 4, word: 'kinds of fish', n: p => new Set(p.map(f => f.id)).size },
+  long: { text: 'Bring home a fish of 18 inches or more', of: 1, word: 'fish over 18 inches', n: p => p.filter(f => f.length >= 18).length },
+  mess: { text: 'Bring home 8 fish', of: 8, word: 'fish', n: p => p.length },
+  places: { text: 'Bring home fish from 2 spots', of: 2, word: 'spots', n: p => new Set(p.map(f => f.spot)).size }
 };
