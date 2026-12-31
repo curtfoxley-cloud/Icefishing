@@ -88,6 +88,7 @@ An optional day trip on Lake of the Woods or Upper Red Lake, from the red button
 - `src/data/survival.js` holds the numbers, the packing list and the goals. Tune it here first. `TRIPS` holds the lakes. On Upper Red Lake, wind cracks the ice and closes the staked road.
 - `src/sim/survival.js` holds the rules, with no graphics. A trip is plain data in `store.survival.open`, so it survives a closed app.
 - `src/survive.js` is the part you play, and `src/world/thin.js` lays out the thin ice.
+- `src/sim/way.js` lays out a ride and works out what a bad line costs. `src/world/way.js` draws the staked road and the flag you ride to. The snow moves along with the sled, so the ride has no edge.
 - `npm run survival` checks the rules and the save, and plays days with six kinds of bots. A careful one gets home, and a careless one does not.
 
 ## Easygoing, Old Timer or Uff Da

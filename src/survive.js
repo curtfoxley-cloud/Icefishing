@@ -12,8 +12,10 @@ import { pageOf } from './log.js';
 import { rank } from './progress.js';
 import { clamp, makeRng } from './sim/rng.js';
 import { bearing, chillAt, cracked, clock, eat, goalOf, helps, midway, milesTo, newTrip, pass, placeOf, plan, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, timeAt } from './sim/survival.js';
+import { deep, heading, layWay, left, rode, toward, WAY } from './sim/way.js';
 import { save } from './save.js';
 import { layIce, onThin, ThinIce } from './world/thin.js';
+import { Trail } from './world/way.js';
 
 // Playing a Survival trip: one day on the ice, out from the landing and back.
 // Mixed into Game. The rules are in sim/survival.js. The drilling, the jigging, the fight and
@@ -39,7 +41,7 @@ export const Survive = {
     return [head('Survival', `One day, out from ${L.from} and back`), to, h('p.dim', null, L.say), h('.goal', null, h('small', null, 'Today’s goal'), h('b', null, goalOf(S).text), h('span', null, `Do that and get home, and you win the day. You leave at ${clock(K.start)}. It is dark at ${clock(K.dark)}.`)),
       h('table', null, [['Goal done, and home', `You win. Half again the points, and $${K.pay.goal} extra`], ['Home without the goal', 'No win, but you keep your points and fish'], ['You don’t make it home', 'You lose the day’s points and fish. You never lose gear']].map(([a, b]) => h('tr', null, h('th', null, a), h('td', null, b)))),
       h('p.dim', null, `${WEATHER[S.sky[0].air].label} this morning. ${r ? `The radio says ${WEATHER[r.air].label.toLowerCase()} around ${clock(Math.round(r.at))}.` : ''}`), h('h3', null, `Pack ${K.picks} extra things`), count, pack, h('h3', null, 'Good to know'),
-      h('ol', null, h('li', null, 'Only fish you keep count toward the goal.'), h('li', null, 'Your gas runs the sled, the gas auger and the heater. Save enough to get home.'), h('li', null, 'The staked road is safe and long. Straight across is short, with thin ice.'), h('li', null, `If you get too cold, or you are still out at ${clock(K.late)}, somebody has to come get you.`)),
+      h('ol', null, h('li', null, 'Only fish you keep count toward the goal.'), h('li', null, 'Your gas runs the sled, the gas auger and the heater. Save enough to get home.'), h('li', null, 'You steer the sled. Follow the stakes on the road, or ride by the compass straight across, around the thin ice.'), h('li', null, 'Every extra mile burns gas, daylight and warmth.'), h('li', null, `If you get too cold, or you are still out at ${clock(K.late)}, somebody has to come get you.`)),
       V.n ? h('p.dim', null, `${record(V)}${V.best ? ` Your best is ${V.best.points} points and ${V.best.fish} fish.` : ''}`) : null, row(btn('Close', () => this.close()), go)];
   },
   survSaved(S) {
@@ -90,7 +92,7 @@ export const Survive = {
     if (!now && this.world.clock < (this.hudAt ?? 0)) return; this.hudAt = this.world.clock + 0.25; const S = this.surv, T = this.ui, left = K.dark - S.hour, g = goalOf(S), bar = (id, k, cls) => { const e = $(id); e.firstElementChild.style.width = `${clamp(k) * 100}%`; e.className = `meter ${cls}`; };
     T.text('sv-t', clock(S.hour)); T.text('sv-l', left > 0 ? `dark in ${span(Math.ceil(left * 12) / 12)}` : `search at ${clock(K.late)}`); $('svh').classList.toggle('late', left < 1);
     T.text('sv-g', g.done ? 'Done. Go home' : g.now); bar('sv-gm', g.done ? 1 : g.share, g.done ? 'done' : ''); T.text('sv-w', `${hands(S.warm)}${S.heat ? ', heater on' : ''}`); bar('sv-wm', S.warm, S.warm < 0.2 ? 'ice' : S.warm < 0.4 ? 'cold' : '');
-    const need = S.at === 'landing' ? 0 : route(S, 'landing', cracked(S) ? 'straight' : 'road').gas; T.text('sv-f', `${Math.floor(S.gas)} mi${need ? `, home takes ${need}` : ''}`);
+    const need = S.at === 'landing' ? 0 : route(S, 'landing', cracked(S) ? 'straight' : 'road').gas; const Y = this.way, gas = S.gas + (Y ? Y.gas * (1 - Y.paid) : 0); T.text('sv-f', Y?.foot ? 'Empty. On foot' : `${Math.floor(gas)} mi${need && !Y ? `, home takes ${need}` : ''}`);
   },
   // Make the goal jump when a fish counts
   popGoal() { this.hudSurv(true); const e = $('sv-goal'); e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); },
@@ -109,25 +111,46 @@ export const Survive = {
     const sos = out && btn(stuck(S) ? 'Radio for help' : 'Radio for help and lose the fish', () => { if (!sos.asked && !stuck(S)) { sos.asked = true; sos.textContent = 'You lose the fish and the points. Call?'; return; } this.close(); this.fade(() => this.survOver(false, 'called')); });
     return [head('Where to?', `${clock(S.hour)}. You have ${Math.floor(S.gas)} miles of gas`), stuck(S) ? h('p.warn', null, 'You do not have the gas to get home. Call for a ride.') : null, stuck(S) && sos, cracked(S) ? h('p.warn', null, 'The wind cracked the ice. The staked road is closed until it freezes over.') : null, h('.ways', null, list), !stuck(S) && sos, btn(out ? 'Stay here' : 'Look around first', () => this.close())];
   },
-  rideSurv(r) { const S = this.surv; if (this.fading > 0) return; this.from = null; this.close(); this.dropping = false; const from = S.at; setOff(S, r); S.owe = r.hours; save(this.store); this.survRoute = { from, way: r.way, left: r.way === 'straight' ? (r.miles > 8 || cracked(S) ? 2 : 1) : 0 }; this.startRide(r.to); },
-  // Part of the ride goes by behind each fade
-  payRide(share = 1) { const S = this.surv, d = (S.owe ?? 0) * share; if (!d) return; S.owe = share === 1 ? 0 : S.owe - d; this.survHear(pass(S, d, true), true); this.air = airNow(S); this.shift = null; this.moveSky(); this.hudSurv(true); save(this.store); },
-  // Out in the middle, on the straight way. Returns false once the crossings are behind you
-  startCross() {
-    const S = this.surv, R = this.survRoute, W = this.world, T = this.trek; this.dropIce(); if (!R?.left || this.survEnd) return false; R.left--;
-    if (T.leg !== 'thin') { T.leg = 'thin'; const place = midway(R.from, S.at, S.lake); this.setSpot({ id: 'open', name: 'Open ice', place, depth: 30, bottom: 'mud', ice: [4, 8], fish: {}, view: bearing(R.from, S.at, S.lake), scene: { road: false, ridge: 0, houses: 'none', bare: 0.35, folk: [0, 1, 0, 0] } }); }
-    const rng = makeRng((S.seed ^ Math.imul(Math.round(S.hour * 50) + R.left, 40503)) >>> 0); W.setThin(this.thin = new ThinIce(layIce(rng, T.far), { flags: S.has.spud, seed: S.seed })); this.groan = 0; const v = this.sled?.speed ?? 0; this.mount(0, T.far, 0); this.sled.speed = Math.min(v, 9); this.ui.say('Thin ice', 4, 'big', S.has.spud ? 'Ride between the flags' : 'Steer around the dark ice'); return true;
+  rideSurv(r) { const S = this.surv; if (this.fading > 0) return; this.from = null; this.close(); this.dropping = false; const from = S.at; setOff(S, r); S.owe = r.hours; save(this.store); this.fade(() => this.startOpen(r, from)); },
+  // Whatever is left of the ride goes by behind the fade
+  payRide() { const S = this.surv, d = S.owe ?? 0; if (!d) return; S.owe = 0; this.survHear(pass(S, d, true), true); this.air = airNow(S); this.shift = null; this.moveSky(); this.hudSurv(true); save(this.store); },
+  // ---- the ride ----
+  // Open lake between two places. Where you point the sled is where you go, and extra miles cost gas, time and warmth
+  startOpen(r, from) {
+    const S = this.surv, W = this.world, P = placeOf(r.to, S.lake), miles = milesTo(from, r.to, S.lake), rng = makeRng((S.seed ^ Math.imul(Math.round(S.hour * 50) + 1, 40503)) >>> 0); this.packUp(); this.dropIce(); const Y = this.way = layWay(rng, r, miles, r.way === 'road' ? 0 : r.miles > 8 || cracked(S) ? 2 : 1);
+    Y.miles = miles; Y.name = P.name; Y.view = bearing(from, r.to, S.lake); Y.owe = 0; this.setSpot({ id: 'open', name: 'Open ice', place: midway(from, r.to, S.lake), depth: 30, bottom: 'mud', ice: [4, 8], fish: {}, view: Y.view, scene: { road: false, ridge: 0, houses: 'none', bare: 0.35, folk: [0, 1, 0, 0] } });
+    this.trek = { to: r.to, leg: 'open', far: 60 }; W.setTrail(new Trail(Y, this.time === 'night')); const ice = Y.ice.flatMap(z => layIce(rng, 62, z + 11)); if (ice.length) W.setThin(this.thin = new ThinIce(ice, { flags: S.has.spud, seed: S.seed })); this.groan = 0;
+    this.mount(0, 0, Y.yaw); W.ground.setOpen(true); this.audio.kind = 'sled'; this.audio.crunch(0, 0.3); $('compass').hidden = false; this.go('ride');
+    const way = heading(Y.view); this.ui.say(Y.road.length ? 'Follow the staked road' : `Ride ${way}`, 6, 'big', Y.road.length ? `Stay between the stakes to ${P.name}` : this.set.assist ? 'Turn until the orange mark is in the middle' : `${P.name} is ${way} of here`);
   },
-  dropIce() { if (this.thin) { this.thin = null; this.world.setThin(null); } },
+  openPace() { const Y = this.way; return Y.foot ? 0.3 : Y.off ? 0.6 : 1; },
+  // Pay for the ground you cover, as you cover it
+  payWay(L, dt) {
+    const S = this.surv, Y = this.way, c = rode(Y, L.speed * dt, Y.off); Y.owe += c.hours + c.over; S.owe = Math.max(0, S.owe - c.hours); S.gas = Math.max(0, S.gas - c.gas);
+    if (!S.gas && c.gas && !Y.foot) { Y.foot = true; this.ui.say('You are out of gas', 6, 'big', 'You are on foot now, and it is slow and cold'); this.audio.crunch(0, 0.4); }
+    if (Y.owe > 0.02) { const air = this.air, e = pass(S, Y.owe, true); Y.owe = 0; this.survHear(e, true); if (airNow(S) !== air) this.setAir(airNow(S), true); }
+  },
+  tickOpen(dt) {
+    const L = this.sled, Y = this.way, was = Y.off; if (this.fading > 0) return; Y.off = deep(Y, L.x, L.z); this.payWay(L, dt); const d = left(Y, L.x, L.z); Y.close = Math.min(Y.close, d); this.drawWay(L, d);
+    if (this.survEnd) { const why = this.survEnd; return this.fade(() => this.survOver(false, why)); } if (d < WAY.near) return this.fade(() => this.arrive(this.trek.to));
+    if (Y.off && !was) this.ui.say('You are off the road', 4, '', 'Deep snow is slow, and it burns more gas'); else if (d > Y.close + 30) { Y.close = d; this.ui.say('Wrong way', 4, 'big', `${Y.name} is ${heading(Y.view + toward(Y, L.x, L.z))} of you`); }
+    if (this.thin) this.tickCross(dt);
+  },
+  // The compass: your heading in the middle, and an orange mark for where you want to go
+  drawWay(L, d) {
+    const Y = this.way, deg = a => a * 180 / Math.PI, turn = a => ((a + 180) % 360 + 360) % 360 - 180, at = deg(Y.view - L.yaw), el = $('compass'), wide = 60;
+    for (const s of el.querySelectorAll('[data-at]')) { const k = turn(s.dataset.at - at); s.style.left = `${50 + k / wide * 50}%`; s.hidden = Math.abs(k) > wide - 4; }
+    const off = turn(deg(Y.view + toward(Y, L.x, L.z)) - at), m = $('cp-to'); m.hidden = !this.set.assist; m.style.left = `${50 + clamp(off / wide, -0.96, 0.96) * 50}%`; m.textContent = off < -wide ? '◀' : off > wide ? '▶' : '▼'; this.ui.text('cp-name', `${Y.name}, ${(d / Y.long * Y.miles).toFixed(1)} mi`);
+  },
+  dropIce() { this.way = null; $('compass').hidden = true; this.world.setTrail(null); if (this.thin) { this.thin = null; this.world.setThin(null); } },
   tickCross(dt) {
-    const L = this.sled, on = onThin(this.thin.list, L.x, L.z), A = this.audio; this.groan = Math.max(0, this.groan - dt); if (this.fading > 0) return;
+    const L = this.sled, on = onThin(this.thin.list, L.x, L.z), A = this.audio; this.groan = Math.max(0, this.groan - dt);
     if (on) { if (!this.groan) { this.groan = 0.35; A.creak(0.9); this.input.buzz(50, 0.8, this.set.haptics); } this.world.shake = Math.max(this.world.shake, 0.5); if (on.k > 0.38) return this.breakIn(on.p); }
-    if (L.z < -this.trek.far * 0.93) { this.trek.done = true; this.fade(() => { this.trek.done = false; if (!this.startCross()) this.comeIn(); }); }
   },
   // Through the ice. You always get out. It costs you warmth, gas and bait
   breakIn(p) {
     const S = this.surv, dead = plunge(S), L = this.sled; this.thin.open(p); L.speed = 0; this.audio.breakthrough(); this.audio.splash(1); this.world.shake = 2; this.input.buzz([120, 40, 160], 1, this.set.haptics); this.world.bits.burst(L.x, L.y + 0.1, L.z, 90, 0.9, 2.6, 0.02, 0.4); save(this.store); if (dead) this.survEnd = 'cold';
-    this.fade(() => { if (dead) return this.survOver(false, 'cold'); this.mount(p.x, p.z - p.r - 1.6, 0); this.hudSurv(true); this.ui.say('You broke through', 5, 'big', 'You pulled the sled out. You are soaked, and you lost gas and bait'); });
+    this.fade(() => { if (dead) return this.survOver(false, 'cold'); this.mount(p.x, p.z - p.r - 1.6, 0); this.world.ground.setOpen(true); this.hudSurv(true); this.ui.say('You broke through', 5, 'big', 'You pulled the sled out. You are soaked, and you lost gas and bait'); });
   },
   // The ride is over. At the landing, so is the trip
   survArrive() { this.payRide(); this.dropIce(); this.dismount(); if (this.spot.id !== this.surv.at) this.setSpot(this.surv.at); if (this.survEnd) return this.survOver(false, this.survEnd); if (this.surv.at === 'landing') return this.survOver(true); this.begin(); this.ui.say(this.spot.name, 4, 'big', clock(this.surv.hour)); },
@@ -168,7 +191,7 @@ export const Survive = {
   // Off to the menu. The trip waits for you in the save
   endSurv() {
     if (!this.surv) return; const S = this.surv; if (S.owe && this.store.survival.open) { this.survHear(pass(S, S.owe, true), true); S.owe = 0; if (this.survEnd) { this.loseFish(S); this.store.survival.open = null; } } if (this.survEnd && this.store.survival.open) { this.loseFish(S); this.store.survival.open = null; }
-    this.surv = this.survEnd = this.survRoute = this.baitSay = null; this.dropIce(); delete document.body.dataset.ev; this.pills({}); this.world.scenery.near.visible = this.world.scenery.tracks.visible = true; const o = this.home; this.pail = []; this.lake = o.lake; this.spot = o.spot; this.shift = null; this.air = o.air; this.world.setMonth(monthOf(this.store)); this.world.setLake(o.lake); this.setMode(o.mode); this.setTime(o.time); this.setSpot(o.spot.id); this.home = null; save(this.store);
+    this.surv = this.survEnd = this.baitSay = null; this.dropIce(); delete document.body.dataset.ev; this.pills({}); this.world.scenery.near.visible = this.world.scenery.tracks.visible = true; const o = this.home; this.pail = []; this.lake = o.lake; this.spot = o.spot; this.shift = null; this.air = o.air; this.world.setMonth(monthOf(this.store)); this.world.setLake(o.lake); this.setMode(o.mode); this.setTime(o.time); this.setSpot(o.spot.id); this.home = null; save(this.store);
   }
 };
 const airNow = S => S.sky.findLast(w => w.at <= S.hour).air;
