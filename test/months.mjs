@@ -39,6 +39,11 @@ assert(lakeIn('superior', 'dec').spots.every(s => s.inside)); assert.equal(lakeI
   const drawn = readFileSync(new URL('../src/world/scenery.js', import.meta.url), 'utf8'), kinds = new Set(lakes.map(id => LAKES[id].look.houses));
   for (const m of NEW) { for (const id of lakes) { const k = lakeIn(id, m).look.houses; assert(k === 'village' || drawn.includes(`look.houses === '${k}'`), `${id}: nothing draws ${k}`); } for (const k of Object.keys(SEASON[m].houses ?? {})) assert(kinds.has(k), `no lake has ${k}`); }
 }
+{ // Every spot says how many houses and tents it can hold. Small lakes stay quiet, even in February
+  const homes = (id, m) => lakeIn(id, m).spots.map(s => s.scene?.homes), small = { rice: 3, pike: 3, winnie: 2, fish: 8 };
+  for (const id of lakes) { const jan = homes(id, 'jan'), feb = homes(id, 'feb'), dec = homes(id, 'dec'); assert(jan.every(Number.isInteger), `${id}: a spot has no homes`); jan.forEach((n, i) => { assert(feb[i] >= n, id); assert.equal(feb[i] === 0, n === 0, `${id}: an empty spot stays empty`); }); if (dec.length === jan.length) dec.forEach((n, i) => assert(n <= jan[i], id)); if (small[id]) assert(Math.max(...feb) <= small[id], id); }
+  for (const id of ['rice', 'pike', 'winnie']) assert(homes(id, 'jan').includes(0), `${id} has a spot to yourself`);
+}
 { // March closes walleye everywhere but Lake of the Woods, and the lake map says so
   const mar = MONTHS.mar.when; for (const id of lakes) assert.equal(isShut(id, 'walleye', mar), id !== 'lotw', id);
   assert.match(headline('gull', mar), /^Walleye are closed\. You may keep 20 perch, 10 crappie and 20 sunfish\.$/); assert.match(headline('superior', mar), /3 lake trout and 5 salmon/); assert.equal(headline('gull'), headline('gull', MONTHS.feb.when)); assert.equal(headline('lotw', mar), headline('lotw'));
