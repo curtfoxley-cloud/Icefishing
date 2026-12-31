@@ -37,11 +37,12 @@ export class UI {
   fitted() { const c = this.trace; if (c.clientWidth && Math.abs(c.width - c.clientWidth * Math.min(devicePixelRatio || 1, 2)) > 2) this.fit(); }
   // The flasher. The top of the dial is the ice and depth runs clockwise to the bottom.
   // Fish are bars: wider for a stronger echo. The lure is the thin line with the arrow.
+  // The dial is solid. A lit window behind it would pass for a fish.
   flasher(dt, lure, echoes) {
     this.acc = (this.acc ?? 0) + dt; if (this.acc < 0.066) return; this.acc = 0; this.fitted();
     const { g } = this, c = this.trace, w = c.width, R = w / 2, ring = R * 0.72, wide = R * 0.27, span = Math.PI * 1.86, top = -Math.PI / 2 + 0.2, a = ft => top + clamp(ft / (lure.bottom * 1.07)) * span, ft = lure.bottom * 1.07 / span;
     const arc = (from, to, color, width = wide, r = ring) => { g.strokeStyle = color; g.lineWidth = width; g.beginPath(); g.arc(R, R, r, from, to); g.stroke(); };
-    g.clearRect(0, 0, w, w); g.fillStyle = 'rgba(9,18,29,.8)'; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill(); arc(top, top + span, 'rgba(226,240,250,.08)');
+    g.clearRect(0, 0, w, w); g.fillStyle = '#0d1826'; g.beginPath(); g.arc(R, R, R, 0, 7); g.fill(); arc(top, top + span, 'rgba(226,240,250,.08)');
     const step = lure.bottom > 45 ? 20 : lure.bottom > 14 ? 5 : 2; for (let f = step; f < lure.bottom - step * 0.3; f += step) arc(a(f) - 0.012, a(f) + 0.012, 'rgba(226,240,250,.4)', R * 0.07, R * 0.95);
     arc(top - 0.05, top + 0.03, 'rgba(226,240,250,.8)');
     for (const e of [...echoes].sort((p, q) => p.power - q.power)) { const k = clamp(e.power * (0.88 + Math.random() * 0.24)), half = Math.max(0.035, (0.12 + k * 0.32) / ft / 1.4); arc(a(e.depth) - half, a(e.depth) + half, k > 0.6 ? '#ff5a3c' : k > 0.28 ? '#ffd23f' : '#4fb7e0', wide * (0.45 + 0.55 * k)); if (e.big) arc(a(e.depth) - half, a(e.depth) + half, '#fff', R * 0.05, ring + wide * 0.62); }
