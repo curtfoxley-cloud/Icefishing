@@ -50,12 +50,13 @@ export const MANUAL = {
     ...(DIFFICULTY.uffda ? [['Uff Da', 'The hardest way to fish. You get fewer bites, the fish spook easily, and they fight a little harder than Old Timer fish.']] : [])
   ] },
   survival: { name: 'Survival', items: [
-    ['One day, out and back', 'Survival is on Lake of the Woods, under the red button in the menu. You leave Wheelers Point at 8 in the morning with a goal for the day, gas, bait, lures and a hot meal. The clock runs while you fish. A whole day is about 15 minutes.'],
-    ['How you win', 'Every day has one goal, such as five walleye or sauger. Finish the goal and get back to the landing, and you win the day. The corner of the screen counts for you. Only fish you keep count. A win pays half again the points and $30, and your first win gets you the beaver mitts.'],
+    ['One day, out and back', 'Survival is on Lake of the Woods and Upper Red Lake, under the red button in the menu. You leave the landing at 8 in the morning with a goal for the day, gas, bait, lures and a hot meal. The clock runs while you fish. A whole day is about 15 minutes.'],
+    ['How you win', 'Every day has one goal, such as five walleye or sauger. Finish the goal and get back to the landing, and you win the day. The corner of the screen counts for you. Only fish you keep count. A win pays half again the points and $30, and your first win on each lake gets you new gear.'],
     ['How you lose', 'If you get home without the goal, it is not a win, but you keep your points and fish. If you get too cold, call for help, or are still out at 6:30 PM, you lose the day’s points and fish. Your gear and your journal are always safe.'],
     ['Gas', 'Miles of gas run the sled and the heater. A hole with the gas auger takes 2 miles. The hand auger takes none. The corner of the screen shows how much gas the road home needs. Wind and heavy snow make it more.'],
     ['Two ways across', 'The staked road is safe, and longer. Straight across saves gas, but the dark patches are thin ice. Steer around them. If you break through, you lose warmth, gas and half your bait. The ice chisel puts flags where it is safe.'],
-    ['Stay warm', 'Cold hands make a fish harder to fight. Open Camp to eat, to use the heater, to hear the radio, and to ride.']
+    ['Wind on Upper Red', 'The rides are short there, but the lake is wide open. An hour of hard wind cracks the ice and closes the staked road. Then the only way home is straight across, over thin ice. The road opens again about two hours after the wind drops. Listen to the radio in Camp.'],
+    ['Stay warm', 'The warmth bar in the corner shows how you are doing. At the end of it, the trip is over. Cold hands make a fish harder to fight. Open Camp to eat, to use the heater, to hear the radio, and to ride.']
   ] },
   controls: { name: 'Controls', items: [] }
 };

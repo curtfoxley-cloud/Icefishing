@@ -3,10 +3,11 @@ import { LAKES } from '../data/lakes.js';
 import { SPECIES } from '../data/species.js';
 import { TIMES } from '../data/times.js';
 import { nextWeather, rollWeather, WEATHER } from '../data/weather.js';
-import { GOALS, LANDING, PACK, SURVIVAL as K, USUAL } from '../data/survival.js';
+import { GOALS, PACK, SURVIVAL as K, TRIPS, tripOn, USUAL } from '../data/survival.js';
 import { clamp, makeRng } from './rng.js';
 
 // The rules of a Survival trip. No graphics here. A trip is plain data, so it can be saved at any moment:
+//   lake           an id from TRIPS
 //   n, seed        which trip it is            at       the spot you are at, or 'landing'
 //   hour           the time, 13.5 is 1:30 PM   warm     1 is warm and 0 is too cold to go on
 //   gas            miles left                  food, bait, lures    what is left of each
@@ -16,12 +17,12 @@ import { clamp, makeRng } from './rng.js';
 //   owe            hours of a ride that have not gone by yet
 //   landed         every fish, kept or not     wet      times you broke through
 
-const C = CHARTS[K.lake], MILE = C.mile[0] / C.mile[1], place = id => (id === 'landing' ? LANDING.place : C.spots[id]), spots = LAKES[K.lake].spots;
-export const placeOf = id => (id === 'landing' ? LANDING : spots.find(s => s.id === id));
-export const milesTo = (a, b) => Math.hypot(place(a)[0] - place(b)[0], place(a)[1] - place(b)[1]) * MILE;
+const place = (id, lake) => (id === 'landing' ? tripOn(lake).landing.place : CHARTS[lake].spots[id]);
+export const placeOf = (id, lake) => (id === 'landing' ? tripOn(lake).landing : LAKES[lake].spots.find(s => s.id === id));
+export const milesTo = (a, b, lake) => { const [p, q] = [place(a, lake), place(b, lake)], [m, px] = CHARTS[lake].mile; return Math.hypot(p[0] - q[0], p[1] - q[1]) * m / px; };
 // Half way between two places, on the chart
-export const midway = (a, b) => [0, 1].map(i => (place(a)[i] + place(b)[i]) / 2);
-export const bearing = (a, b) => Math.atan2(place(b)[0] - place(a)[0], place(a)[1] - place(b)[1]);
+export const midway = (a, b, lake) => [0, 1].map(i => (place(a, lake)[i] + place(b, lake)[i]) / 2);
+export const bearing = (a, b, lake) => Math.atan2(place(b, lake)[0] - place(a, lake)[0], place(a, lake)[1] - place(b, lake)[1]);
 
 // The hour in the words the rest of the game uses. The last light is like the first, and the fish think so too
 export const timeAt = hour => (hour < 10 ? 'morning' : hour < 15 ? 'day' : hour < K.dark ? 'morning' : 'night');
@@ -29,14 +30,14 @@ export const clock = hour => { const m = Math.floor(hour * 60 + 1e-6), h = m / 6
 export const span = hours => { const m = Math.max(0, Math.round(hours * 60)), h = m / 60 | 0; return h ? `${h} h${m % 60 ? ` ${m % 60} min` : ''}` : `${m} min`; };
 
 // What the day will be like. You see this before you pack
-export function plan(n, seed) {
-  const rng = makeRng(seed), lake = LAKES[K.lake], sky = [{ at: 0, air: rollWeather(rng, lake, 'morning', 'heavy'), off: 0 }]; let at = K.start, before;
+export function plan(n, seed, id = 'lotw') {
+  const rng = makeRng(seed), lake = LAKES[id], sky = [{ at: 0, air: rollWeather(rng, lake, 'morning', 'heavy'), off: 0 }]; let at = K.start, before;
   for (;;) { at += rng.range(1.8, 3.6); if (at > K.dark) break; const last = sky.at(-1).air, air = nextWeather(rng, lake, timeAt(at), last, before); before = last; sky.push({ at, air, off: rng.range(-0.8, 0.8) }); }
-  const ids = Object.keys(GOALS); return { n, seed, sky, goal: ids[rng.int(0, ids.length - 1)] };
+  const ids = tripOn(id).goals; return { lake: id, n, seed, sky, goal: ids[rng.int(0, ids.length - 1)] };
 }
 export function newTrip(day, picks = USUAL) {
-  const S = { ...day, at: 'landing', hour: K.start, warm: 1, ...K.kit, has: {}, heat: false, pail: [], points: 0, owe: 0, landed: 0, wet: 0 };
-  for (const id of picks.slice(0, K.picks)) { const p = PACK[id]; if (p.has) S.has[id] = true; for (const k in p.add) S[k] += p.add[k]; } return S;
+  const S = { ...day, at: 'landing', hour: K.start, warm: 1, gas: tripOn(day.lake).gas, ...K.kit, has: {}, heat: false, pail: [], points: 0, owe: 0, landed: 0, wet: 0 };
+  for (const id of picks.slice(0, K.picks)) { const p = PACK[id]; if (p.has) S.has[id] = true; if (p.can) S.gas += tripOn(S.lake).can; for (const k in p.add) S[k] += p.add[k]; } return S;
 }
 export const airAt = (S, hour = S.hour) => S.sky.findLast(w => w.at <= hour).air;
 // The next change, as the radio has it. It is right about what is coming, and roughly right about when
@@ -44,26 +45,31 @@ export function radio(S) { const w = S.sky.find(w => w.at > S.hour); return w ? 
 
 // Warmth lost in an hour here. `ride` is on the sled, with no heater and no windbreak
 export function chillAt(S, ride) {
-  const c = K.cold, W = WEATHER[airAt(S)], time = timeAt(S.hour), t = TIMES[time].temp + W.temp, screen = S.has.screen && !ride ? c.screen : 1, open = placeOf(S.at).open ?? LAKES[K.lake].open;
+  const c = K.cold, W = WEATHER[airAt(S)], time = timeAt(S.hour), t = TIMES[time].temp + W.temp, screen = S.has.screen && !ride ? c.screen : 1, open = placeOf(S.at, S.lake).open ?? LAKES[S.lake].open;
   return (c.base + c.degree * Math.max(0, 32 - t) + c.wind * W.blow * open * (ride ? 1 : screen)) * (ride ? c.ride : screen < 1 ? 0.85 : 1) * (S.hour >= K.dark ? c.night : 1);
 }
-// Let time go by. Returns what happened, in order: air, cool, stiff, numb, saver, dusk, dark, then cold or late, which end the trip
+// Let time go by. Returns what happened, in order: air, crack, healed, cool, stiff, numb, saver, dusk, dark, then cold or late, which end the trip
 export function pass(S, hours, ride = false) {
   const out = []; let left = hours;
   while (left > 1e-9) {
-    const d = Math.min(left, 0.05), was = { hour: S.hour, warm: S.warm, air: airAt(S) }; left -= d;
+    const d = Math.min(left, 0.05), was = { hour: S.hour, warm: S.warm, air: airAt(S), cut: cracked(S) }; left -= d;
     if (S.heat && !ride) { S.gas -= K.heat * d; if (S.gas <= reserve(S)) { S.gas = Math.max(0, S.gas); S.heat = false; out.push('saver'); } }
     S.warm = clamp(S.warm + ((S.heat && !ride ? K.cold.heater : 0) - chillAt(S, ride)) * d); S.hour += d;
-    if (airAt(S) !== was.air) out.push('air'); for (const [k, v] of [['cool', 0.6], ['stiff', 0.4], ['numb', 0.2]]) if (was.warm >= v && S.warm < v) out.push(k);
+    if (airAt(S) !== was.air) out.push('air'); if (cracked(S) !== was.cut) out.push(was.cut ? 'healed' : 'crack'); for (const [k, v] of [['cool', 0.6], ['stiff', 0.4], ['numb', 0.2]]) if (was.warm >= v && S.warm < v) out.push(k);
     for (const [k, h] of [['dusk', K.dark - 1.5], ['dark', K.dark]]) if (was.hour < h && S.hour >= h) out.push(k);
     if (S.warm <= 0) { out.push('cold'); break; } if (S.hour >= K.late) { out.push('late'); break; }
   }
   return out;
 }
+// On some lakes the wind breaks the ice, and the staked road is cut until it freezes again
+export function cracked(S, hour = S.hour) {
+  const C = tripOn(S.lake).crack; if (!C) return false;
+  return S.sky.some((w, i) => { if (WEATHER[w.air].blow <= 1) return false; const from = Math.max(w.at, K.start) + C.after, to = S.sky[i + 1]?.at ?? 99; return to > from && hour >= from && hour < to + C.heal; });
+}
 // Ways to get somewhere. The staked road is checked and longer. The straight way crosses thin ice
 export function route(S, to, way) {
-  const drag = K.drag[airAt(S)], miles = milesTo(S.at, to) * (way === 'road' ? K.road : 1), gas = Math.ceil(miles * drag), check = way === 'straight' && S.has.spud ? 0.08 : 0;
-  return { to, way, miles: Math.round(miles), gas, hours: miles * drag / K.mph + check, ok: S.gas >= gas };
+  const drag = K.drag[airAt(S)], miles = milesTo(S.at, to, S.lake) * (way === 'road' ? K.road : 1), gas = Math.ceil(miles * drag), check = way === 'straight' && S.has.spud ? 0.08 : 0;
+  return { to, way, miles: Math.round(miles), gas, hours: miles * drag / K.mph + check, cut: way === 'road' && cracked(S), ok: S.gas >= gas && !(way === 'road' && cracked(S)) };
 }
 // Gas for the shortest way home in this weather, and a little over. The heater stops here
 export const reserve = S => (S.at === 'landing' ? 0 : route(S, 'landing', 'straight').gas + 1);
@@ -73,7 +79,7 @@ export function setOff(S, r) { S.gas -= r.gas; S.at = r.to; S.heat = false; }
 export function plunge(S) { const p = K.plunge; S.wet++; S.warm = clamp(S.warm - p.warm); S.gas = Math.max(0, S.gas - p.gas); S.bait = Math.ceil(S.bait * (1 - p.bait)); return S.warm <= 0; }
 export function eat(S) { if (S.food < 1 || S.warm > 0.95) return false; S.food--; S.warm = clamp(S.warm + K.cold.meal); return true; }
 export function spend(S, what) { if (S[what] > 0) S[what]--; return S[what]; }
-export const goalOf = S => { const g = GOALS[S.goal], n = Math.min(g.of, g.n(S.pail)); return { text: g.text, word: g.word, n, of: g.of, done: n >= g.of }; };
+export const goalOf = S => { const g = GOALS[S.goal], n = Math.min(g.of, g.n(S.pail)); return { text: g.text, word: g.word, n, of: g.of, done: n >= g.of, share: n / g.of, now: `${n} of ${g.of} ${g.word}`, ...g.so?.(S.pail) }; };
 // Would keeping this fish, { id, length, spot }, bring the goal closer?
 export const helps = (S, f) => goalOf({ ...S, pail: [...S.pail, f] }).n > goalOf(S).n;
 // What is in it for you if you get home now
@@ -87,9 +93,9 @@ export function tidySurvival(s) {
 }
 const goodPicks = l => { const p = [...new Set(Array.isArray(l) ? l : [])].filter(k => typeof k === 'string' && Object.hasOwn(PACK, k)).slice(0, K.picks); return p.length === K.picks ? p : [...USUAL]; };
 function tidyTrip(S) {
-  if (!S || typeof S !== 'object' || !placeOf(S.at) || typeof S.goal !== 'string' || !Object.hasOwn(GOALS, S.goal) || !Array.isArray(S.sky)) return null;
+  const lake = S?.lake ?? 'lotw'; if (!S || typeof S !== 'object' || typeof lake !== 'string' || !Object.hasOwn(TRIPS, lake) || !placeOf(S.at, lake) || typeof S.goal !== 'string' || !Object.hasOwn(GOALS, S.goal) || !Array.isArray(S.sky)) return null;
   const sky = S.sky.filter(w => w && typeof w.air === 'string' && Object.hasOwn(WEATHER, w.air) && Number.isFinite(w.at)).slice(0, 12).map(w => ({ at: w.at, air: w.air, off: Number.isFinite(w.off) ? w.off : 0 })); if (!sky.length || sky[0].at > K.start) return null;
   const hour = num(S.hour, 24, 24), warm = num(S.warm, 1); if (hour < K.start || hour >= K.late || !warm) return null;
-  return { n: whole(S.n, 1e6), seed: whole(S.seed, 2 ** 32), sky, goal: S.goal, at: S.at, hour, warm, gas: num(S.gas, 200), food: whole(S.food, 20), bait: whole(S.bait, 99), lures: whole(S.lures, 20), has: Object.fromEntries(Object.keys(PACK).filter(k => PACK[k].has && S.has?.[k]).map(k => [k, true])), heat: false,
+  return { lake, n: whole(S.n, 1e6), seed: whole(S.seed, 2 ** 32), sky, goal: S.goal, at: S.at, hour, warm, gas: num(S.gas, 200), food: whole(S.food, 20), bait: whole(S.bait, 99), lures: whole(S.lures, 20), has: Object.fromEntries(Object.keys(PACK).filter(k => PACK[k].has && S.has?.[k]).map(k => [k, true])), heat: false,
     pail: (Array.isArray(S.pail) ? S.pail : []).filter(f => f && typeof f.id === 'string' && Object.hasOwn(SPECIES, f.id) && num(f.length, 99)).slice(0, 200).map(f => ({ id: f.id, length: num(f.length, 99), weight: num(f.weight, 199), spot: typeof f.spot === 'string' ? f.spot.slice(0, 20) : '' })), points: whole(S.points, 1e6), owe: num(S.owe, 6), landed: whole(S.landed, 999), wet: whole(S.wet, 99) };
 }

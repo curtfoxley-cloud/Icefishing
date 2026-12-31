@@ -2,7 +2,8 @@
 // Run: npm run survival [trips for each bot]
 import assert from 'node:assert/strict';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
-import { GOALS, PACK, SURVIVAL as K, USUAL } from '../src/data/survival.js';
+import { GEAR } from '../src/data/event.js';
+import { GOALS, PACK, SURVIVAL as K, TRIPS, USUAL } from '../src/data/survival.js';
 import { LAKES } from '../src/data/lakes.js';
 import { LURES } from '../src/data/lures.js';
 import { WEATHER } from '../src/data/weather.js';
@@ -13,13 +14,13 @@ import { FishSim } from '../src/sim/fishSim.js';
 import { Deadstick } from '../src/sim/deadstick.js';
 import { Lure } from '../src/sim/lure.js';
 import { makeRng } from '../src/sim/rng.js';
-import { airAt, bearing, chillAt, clock, eat, goalOf, helps, midway, milesTo, newTrip, pass, plan, placeOf, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, tidySurvival, timeAt } from '../src/sim/survival.js';
+import { airAt, bearing, chillAt, cracked, clock, eat, goalOf, helps, midway, milesTo, newTrip, pass, plan, placeOf, plunge, radio, reserve, route, setOff, span, spend, stake, stuck, tidySurvival, timeAt } from '../src/sim/survival.js';
 
 // ---- the rules ----
-const day = plan(1, 7), S = newTrip(day), spots = LAKES[K.lake].spots;
-assert.deepEqual(plan(1, 7), day, 'the same seed is the same day'); assert.equal(S.gas, K.kit.gas + 20); assert.equal(S.food, 3); assert(S.has.heater && !S.has.spud);
+const day = plan(1, 7), S = newTrip(day), spots = LAKES.lotw.spots;
+assert.deepEqual(plan(1, 7), day, 'the same seed is the same day'); assert.equal(S.gas, TRIPS.lotw.gas + 20); assert.equal(S.food, 3); assert(S.has.heater && !S.has.spud);
 assert.equal(clock(8), '8:00 AM'); assert.equal(clock(12.5), '12:30 PM'); assert.equal(clock(13), '1:00 PM'); assert.equal(span(1.5), '1 h 30 min'); assert.equal(span(0.25), '15 min');
-assert(milesTo('landing', 'mud') < milesTo('landing', 'deep') && milesTo('landing', 'deep') < milesTo('landing', 'reef'), 'the ladder of risk'); assert.equal(midway('mud', 'deep').length, 2); assert(Math.abs(bearing('landing', 'mud')) < 0.6, 'out is north');
+assert(milesTo('landing', 'mud', 'lotw') < milesTo('landing', 'deep', 'lotw') && milesTo('landing', 'deep', 'lotw') < milesTo('landing', 'reef', 'lotw'), 'the ladder of risk'); assert.equal(midway('mud', 'deep', 'lotw').length, 2); assert(Math.abs(bearing('landing', 'mud', 'lotw')) < 0.6, 'out is north');
 for (let seed = 1; seed < 3000; seed++) {
   const d = plan(seed, seed); assert(d.sky.length > 1 && GOALS[d.goal]); d.sky.forEach((w, i) => assert(WEATHER[w.air] && (!i || w.at > d.sky[i - 1].at))); assert.notEqual(d.sky[0].air, 'heavy');
   const t = newTrip(d); let last = 0; for (; t.hour < K.dark; t.hour += 0.25) { const r = radio(t); if (r) assert(r.at >= t.hour - 1e-9 && WEATHER[r.air]); assert(chillAt(t) > 0 && chillAt(t, true) > chillAt(t)); last++; } assert(last > 30);
@@ -30,10 +31,15 @@ S.warm = 0.5; assert(eat(S) && S.warm > 0.8); S.food = 0; assert(!eat(S)); S.war
 { const G = { ...newTrip(day), goal: 'eyes' }, f = id => ({ id, length: 15, weight: 1, spot: 'mud' }); assert(helps(G, f('walleye')) && !helps(G, f('perch'))); G.pail = Array(5).fill(f('sauger')); assert(goalOf(G).done && !helps(G, f('walleye')), 'done is done'); }
 for (const g of Object.values(GOALS)) assert(g.word && g.text);
 const c = newTrip(day, ['lures', 'spud', 'screen']); assert.equal(c.lures, K.kit.lures + 3); assert(c.has.spud && c.has.screen && chillAt(c) < chillAt(newTrip(day)));
+// ---- the second lake ----
+for (const [id, L] of Object.entries(TRIPS)) { assert(LAKES[id] && GEAR[L.gear] && L.goals.every(g => GOALS[g])); for (const s of LAKES[id].spots) assert(milesTo('landing', s.id, id) > 0); }
+{ const R = newTrip({ ...plan(2, 9, 'red'), sky: [{ at: 0, air: 'clear', off: 0 }, { at: 10, air: 'windy', off: 0 }, { at: 12, air: 'clear', off: 0 }] }); R.at = 'first'; assert.equal(R.gas, TRIPS.red.gas + TRIPS.red.can);
+  assert(!cracked(R, 10.5) && cracked(R, 11) && cracked(R, 13.9) && !cracked(R, 14.1), 'wind cuts the road, and it freezes again'); R.hour = 11; assert(!route(R, 'landing', 'road').ok && route(R, 'landing', 'straight').ok && !stuck(R)); assert(!cracked({ ...R, lake: 'lotw' })); R.hour = 10; const e = pass(R, 1.2); assert(e.includes('crack')); assert(pass(R, 3).includes('healed')); }
 // ---- the save ----
 const junk = [undefined, 'x', 4, [], { open: 'x' }, { open: { at: 'mud' } }, { open: { ...S, at: 'moon' } }, { open: { ...S, goal: 'toString' } }, { n: -4, home: 9, best: 'x', picks: ['toString', 'gas'] }]; for (const v of junk) { const s = tidySurvival({ survival: v }).survival; assert.equal(s.open, null); assert.deepEqual(s.picks, USUAL); assert(s.n >= 0 && s.home <= s.n && s.best === null); }
 const t = newTrip(day); t.at = 'mud'; t.hour = 11; t.pail.push({ id: 'perch', length: 9, weight: 0.4, spot: 'mud' }); t.points = 120; assert.deepEqual(tidySurvival({ survival: { n: 3, home: 2, goals: 1, best: { points: 400, fish: 4 }, picks: USUAL, open: JSON.parse(JSON.stringify(t)) } }).survival.open, t, 'a trip comes back the way it was');
 assert.equal(tidySurvival({ survival: { open: { ...t, hour: 19 } } }).survival.open, null);
+{ const { lake, ...old } = JSON.parse(JSON.stringify(t)); assert.equal(tidySurvival({ survival: { open: old } }).survival.open.lake, 'lotw', 'a trip from 0.11.39'); assert.equal(tidySurvival({ survival: { open: { ...t, lake: 'toString' } } }).survival.open, null); }
 
 // ---- days played by bots ----
 const dt = 1 / 30, jig = t => { const c = t % 6; return c < 2.4 ? Math.max(0, Math.sin(c / 1.2 * Math.PI * 2)) * 0.6 : 0; }, CARE = K.start + 7.6;
@@ -41,13 +47,16 @@ const BOTS = {
   // Goes where the bite should be near home, keeps warm, and starts back by the road with light left
   careful: { picks: USUAL, to: ['mud'], way: 'road', back: 15.6, warm: true }, mover: { picks: USUAL, to: ['deep', 'mud'], way: 'road', back: 15.6, warm: true },
   far: { picks: ['gas', 'food', 'spud'], to: ['reef'], way: 'straight', back: 14.8, warm: true, dunk: 0.1 }, bold: { picks: ['gas', 'food', 'heater'], to: ['deep', 'reef'], way: 'straight', back: 15.8, warm: true, dunk: 0.3 },
-  noheat: { picks: ['bait', 'food', 'gas'], to: ['mud'], way: 'road', back: 15.6, warm: true }, careless: { picks: ['bait', 'lures', 'spud'], to: ['mud'], way: 'road', back: 17.5, warm: false }
+  noheat: { picks: ['bait', 'food', 'gas'], to: ['mud'], way: 'road', back: 15.6, warm: true }, careless: { picks: ['bait', 'lures', 'spud'], to: ['mud'], way: 'road', back: 17.5, warm: false },
+  // Upper Red Lake: near home and careful, three spots, out on the flat, and careless
+  redcare: { lake: 'red', picks: USUAL, to: ['first'], way: 'road', back: 15.6, warm: true }, redthree: { lake: 'red', picks: USUAL, to: ['first', 'reeds', 'river'], way: 'road', back: 15.6, warm: true },
+  redfar: { lake: 'red', picks: ['gas', 'heater', 'spud'], to: ['flat'], way: 'road', back: 15.4, warm: true, dunk: 0.1 }, redlax: { lake: 'red', picks: ['bait', 'lures', 'spud'], to: ['flat'], way: 'road', back: 17.5, warm: false, dunk: 0.3 }
 };
 function play(B, seed, difficulty = 'normal') {
-  const S = newTrip(plan(seed, seed * 7919), B.picks), rng = makeRng(seed); let secs = 0; const lost = e => e.find(x => x === 'cold' || x === 'late');
-  const ride = to => { let r = route(S, to, B.way); if (!r.ok) r = route(S, to, 'straight'); if (!r.ok) return 'gas'; setOff(S, r); secs += 22; const e = lost(pass(S, r.hours, true)); if (e) return e; return r.way === 'straight' && B.dunk && rng.chance(B.dunk) && plunge(S) ? 'cold' : null; };
+  const S = newTrip(plan(seed, seed * 7919, B.lake), B.picks), rng = makeRng(seed); let secs = 0; const lost = e => e.find(x => x === 'cold' || x === 'late');
+  const ride = to => { let r = route(S, to, B.way); if (!r.ok) r = route(S, to, 'straight'); if (!r.ok) return 'gas'; setOff(S, r); secs += 22; const e = lost(pass(S, r.hours, true)); if (e) return e; if (r.way === 'straight' && B.way === 'road') S.forced = true; return r.way === 'straight' && B.dunk && rng.chance(B.dunk) && plunge(S) ? 'cold' : null; };
   for (const [i, id] of B.to.entries()) {
-    if (i && route(S, id, 'straight').gas + milesTo(id, 'landing') * 1.35 > S.gas) break; const no = ride(id); if (no) return { S, why: no, secs }; const zone = placeOf(id), air = () => feel(timeAt(S.hour), airAt(S)), until = K.start + (B.back - K.start) * (i + 1) / B.to.length; S.gas -= K.hole;
+    if (i && route(S, id, 'straight').gas + milesTo(id, 'landing', S.lake) * 1.35 > S.gas) break; const no = ride(id); if (no) return { S, why: no, secs }; const zone = placeOf(id, S.lake), air = () => feel(timeAt(S.hour), airAt(S)), until = K.start + (B.back - K.start) * (i + 1) / B.to.length; S.gas -= K.hole;
     const kit = () => ({ zone, time: timeAt(S.hour), air: air(), rng, difficulty }), sim = new FishSim(kit()), two = new Deadstick({ ...kit(), bait: 'shiner' }), lure = new Lure(zone.depth, LURES.spoon); sim.pace = K.bites; two.sim.pace *= K.bites; let hook = -1, busy = 12, T = 0;
     while (S.hour < until && !stuck(S)) {
       T += dt; secs += dt; const e = lost(pass(S, dt * K.pace / 3600)); if (e) return { S, why: e, secs };
@@ -55,7 +64,7 @@ function play(B, seed, difficulty = 'normal') {
       if (sim.time !== timeAt(S.hour)) sim.time = two.sim.time = timeAt(S.hour); if ((busy -= dt) > 0) continue; sim.air = two.sim.air = air();
       lure.update(dt, jig(T), 0, lure.line < zone.depth - 1.2 ? 1 : 0); sim.update(dt, lure); for (const e of sim.drain()) if (e.type === 'strike') hook = 0.5;
       if (S.bait > 0) two.update(dt); let f = null; if (hook > 0 && (hook -= dt) <= 0) { f = sim.setHook().fish; if (f) lure.reset(); } else if (two.striker?.strikeT > 1.5) { f = two.grab(); two.rebait(); spend(S, 'bait'); }
-      if (f) { busy = 14; if (rng.chance(0.06)) { if (!spend(S, 'lures')) break; continue; } S.landed++; if (judge(K.lake, f, S.pail, K.when).ok) S.pail.push({ id: f.species, length: f.length, weight: f.weight, spot: id }); }
+      if (f) { busy = 14; if (rng.chance(0.06)) { if (!spend(S, 'lures')) break; continue; } S.landed++; if (judge(S.lake, f, S.pail, K.when).ok) S.pail.push({ id: f.species, length: f.length, weight: f.weight, spot: id }); }
     }
   }
   const no = ride('landing'); return { S, why: no, secs };
@@ -63,14 +72,15 @@ function play(B, seed, difficulty = 'normal') {
 // Each bot plays in a thread of its own, so the whole check takes a few seconds.
 const N = +(process.argv[2] ?? 40), show = {};
 function tell(name, B) {
-  const l = Array.from({ length: N }, (_, i) => play(B, i + 1)), mean = f => l.reduce((a, r) => a + f(r), 0) / N, home = l.filter(r => !r.why); const by = Object.fromEntries(Object.keys(GOALS).map(g => { const q = l.filter(r => r.S.goal === g); return [g, q.filter(r => !r.why && goalOf(r.S).done).length / q.length]; }));
+  const l = Array.from({ length: N }, (_, i) => play(B, i + 1)), mean = f => l.reduce((a, r) => a + f(r), 0) / N, home = l.filter(r => !r.why); const by = Object.fromEntries(TRIPS[B.lake ?? 'lotw'].goals.map(g => { const q = l.filter(r => r.S.goal === g); return [g, q.filter(r => !r.why && goalOf(r.S).done).length / q.length]; }));
   const won = home.filter(r => stake(r.S).done).length;
-  return { name, home: home.length / N, goal: won / N, says: `${name.padEnd(9)} home ${Math.round(home.length / N * 100)}%, goal ${Math.round(won / N * 100)}%, landed ${mean(r => r.S.landed).toFixed(1)}, kept ${mean(r => r.S.pail.length).toFixed(1)}, warm at the end ${mean(r => r.S.warm).toFixed(2)}, gas left ${mean(r => r.S.gas).toFixed(0)}, meals left ${mean(r => r.S.food).toFixed(1)}, ${(mean(r => r.secs) / 60).toFixed(1)} minutes. Lost to ${JSON.stringify(l.reduce((o, r) => { if (r.why) o[r.why] = (o[r.why] ?? 0) + 1; return o; }, {}))}\n          ${Object.entries(by).map(([g, v]) => `${g} ${Math.round(v * 100)}%`).join(', ')}` };
+  return { name, home: home.length / N, goal: won / N, says: `${name.padEnd(9)} home ${Math.round(home.length / N * 100)}%, goal ${Math.round(won / N * 100)}%, landed ${mean(r => r.S.landed).toFixed(1)}, kept ${mean(r => r.S.pail.length).toFixed(1)}, warm at the end ${mean(r => r.S.warm).toFixed(2)}, gas left ${mean(r => r.S.gas).toFixed(0)}, meals left ${mean(r => r.S.food).toFixed(1)}, ${(mean(r => r.secs) / 60).toFixed(1)} minutes. Road cut for ${l.filter(r => r.S.forced).length}. Lost to ${JSON.stringify(l.reduce((o, r) => { if (r.why) o[r.why] = (o[r.why] ?? 0) + 1; return o; }, {}))}\n          ${Object.entries(by).map(([g, v]) => `${g} ${Math.round(v * 100)}%`).join(', ')}` };
 }
 if (!isMainThread) parentPort.postMessage(tell(workerData, BOTS[workerData]));
 else {
 for (const r of await Promise.all(Object.keys(BOTS).map(name => new Promise((done, fail) => new Worker(new URL(import.meta.url), { workerData: name, argv: process.argv.slice(2) }).on('message', done).on('error', fail))))) { show[r.name] = r; console.log(r.says); }
 if (N < 20) { console.log('Too few trips to judge the balance'); process.exit(); }
-assert(show.careful.home > 0.95, 'a careful angler gets home'); assert(show.careful.goal > 0.35 && show.careful.goal < 0.85, 'the goal is a goal'); assert(show.careless.home < 0.5, 'a careless one does not'); assert(show.bold.home > 0.5 && show.bold.home < show.careful.home + 0.001);
+assert(show.careful.home > 0.95, 'a careful angler gets home'); assert(show.careful.goal > 0.35 && show.careful.goal < 0.85, 'the goal is a goal'); assert(show.careless.home < 0.5, 'a careless one does not'); assert(show.redcare.home > 0.95 && show.redlax.home < 0.5); assert(show.redcare.goal + show.redthree.goal > 0.5 && show.redcare.goal < 0.9);
+assert(show.bold.home > 0.5 && show.bold.home < show.careful.home + 0.001);
 console.log('Survival checks out');
 }
