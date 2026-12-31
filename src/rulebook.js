@@ -37,7 +37,7 @@ export const Rulebook = {
   drawDay() { const n = keptToday(this.store).length, at = lakesOn(this.dayPage()).length; $('b-day').hidden = !n && !at; $('b-day').firstElementChild.textContent = `${n} kept${at > 1 ? `, ${at} lakes` : ' today'}`; },
   sleep() {
     closeDay(this.store); const n = newDay(this.store); this.setTime('morning'); save(this.store); this.drawDay(); this.audio.thump(0.2);
-    this.tell(`Good morning. It is day ${n}, and your limits start over.`); $('go').focus();
+    this.sayNews(`Good morning. It is day ${n}, and your limits start over.`); $('go').focus();
   },
   // The month, on the main menu. A new month is a new day, so the page says so if you kept any fish today.
   drawMonth() { const { label } = MONTHS[monthOf(this.store)]; $('month').firstElementChild.textContent = label; $('month').setAttribute('aria-label', `${label}. Change month`); },
@@ -51,5 +51,5 @@ export const Rulebook = {
   // Build the lake again as it is in the month you are in
   showMonth() { this.drawMonth(); this.setLake(this.lake.id); save(this.store); },
   // A few words over the main menu
-  tell(words) { $('news').textContent = words; $('news').hidden = !words; clearTimeout(this.newsT); this.newsT = setTimeout(() => ($('news').hidden = true), 10000); }
+  sayNews(words) { $('news').textContent = words; $('news').hidden = !words; clearTimeout(this.newsT); this.newsT = setTimeout(() => ($('news').hidden = true), 10000); }
 };

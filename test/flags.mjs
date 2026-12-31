@@ -17,6 +17,8 @@ console.log(`flags in the last 20 minutes of 40, with nobody resetting them: ${(
 // method. The Extravaganza once kept where you came from in `home`, and Flag up broke until you restarted the game.
 {
   const { readFileSync } = await import('node:fs'), read = f => readFileSync(new URL(`../src/${f}`, import.meta.url), 'utf8');
-  const files = ['main.js', 'ride.js', 'flagup.js', 'survive.js', 'spearing.js', 'town.js', 'event/play.js', 'event/perch.js'], src = files.map(read), methods = new Set(src.flatMap(s => [...s.matchAll(/^  (?:async )?([a-zA-Z_]\w*)\([^)]*\) \{/gm)].map(m => m[1])));
+  const files = ['main.js', 'ride.js', 'flagup.js', 'survive.js', 'spearing.js', 'town.js', 'rulebook.js', 'manual.js', 'logbook.js', 'gear.js', 'event/play.js', 'event/perch.js'], src = files.map(read), methods = new Set(src.flatMap(s => [...s.matchAll(/^  (?:async )?([a-zA-Z_]\w*)\([^)]*\) \{/gm)].map(m => m[1])));
   assert(methods.has('home') && methods.has('startFlags')); src.forEach((s, i) => { for (const m of s.matchAll(/\bthis\.(\w+) = /g)) assert(!methods.has(m[1]) , `${files[i]} saves over the method ${m[1]}()`); });
+  // Two modes must not share a method name either, because the last one added wins. The menu's tell() once silenced the Extravaganza's loudspeaker.
+  const owner = {}; src.forEach((s, i) => { for (const m of s.matchAll(/^  (?:async |get |set )?([a-zA-Z_]\w*)\([^)]*\) \{/gm)) { const n = m[1]; if (['constructor', 'if', 'for', 'while'].includes(n)) continue; assert((owner[n] ??= files[i]) === files[i], `${files[i]} and ${owner[n]} both have ${n}()`); } });
 }
