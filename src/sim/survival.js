@@ -114,6 +114,6 @@ function tidyTrip(S) {
 const tidyPail = l => (Array.isArray(l) ? l : []).filter(f => f && typeof f.id === 'string' && Object.hasOwn(SPECIES, f.id) && num(f.length, 99)).slice(0, 200).map(f => ({ id: f.id, length: num(f.length, 99), weight: num(f.weight, 199), spot: typeof f.spot === 'string' ? f.spot.slice(0, 20) : '' }));
 // A ride you left in the middle. If anything about it is wrong, you are simply there, as before
 function tidyLeg(L, to, lake) {
-  const far = v => Number.isFinite(v) && Math.abs(v) < 1e5; if (!L || typeof L !== 'object' || L.from === to || !placeOf(L.from, lake) || !['road', 'straight'].includes(L.way) || ![L.key, L.miles, L.gas, L.hours, L.x, L.z, L.yaw, L.gone, L.paid].every(far)) return null;
+  const far = v => Number.isFinite(v) && Math.abs(v) < 1e5; if (!L || typeof L !== 'object' || L.from === to || !placeOf(L.from, lake) || !['road', 'straight'].includes(L.way) || !(Number.isInteger(L.key) && L.key >= 0 && L.key < 2 ** 32) || ![L.miles, L.gas, L.hours, L.x, L.z, L.yaw, L.gone, L.paid].every(far)) return null;
   return { from: L.from, to, way: L.way, key: L.key, miles: num(L.miles, 99), gas: num(L.gas, 200), hours: num(L.hours, 6), ice: whole(L.ice, 2), x: L.x, z: L.z, yaw: L.yaw, gone: num(L.gone, 1e5), paid: num(L.paid, 1), foot: !!L.foot };
 }
