@@ -7,7 +7,7 @@ import { makeRng } from '../sim/rng.js';
 
 const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o }));
 
-function makeTip(glow) {
+export function makeTip(glow) {
   const g = new THREE.Group(), wood = std('#c79a5b', { roughness: 0.85 }), dark = std('#22272b', { roughness: 0.5 }), orange = std('#ff5a14', { side: THREE.DoubleSide, emissive: '#ff4a00', emissiveIntensity: 0.4 }), steel = std('#aeb8be', { metalness: 0.6, roughness: 0.35 });
   const add = (geo, m, x, y, z, p = g) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; p.add(o); return o; };
   const board = new THREE.Group(); g.add(board);
@@ -16,11 +16,16 @@ function makeTip(glow) {
   const arm = new THREE.Group(); arm.position.set(0.03, 0.38, 0); board.add(arm); add(new THREE.CylinderGeometry(0.004, 0.005, 0.95, 6), steel, 0, 0.475, 0, arm);
   const fg = new THREE.PlaneGeometry(0.4, 0.27, 8, 1); fg.translate(0.2, 0, 0); const flag = add(fg, orange, 0, 0.81, 0, arm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: '#ff5a20', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); lamp.scale.setScalar(1.3); lamp.position.y = 0.98; arm.add(lamp);
-  const base = flag.geometry.attributes.position.array.slice(); let lift = 0, vel = 0, spin = 0;
+  const base = flag.geometry.attributes.position.array.slice(); let lift = 0, vel = 0, spin = 0, laid = false;
   return {
     group: g, board,
+    // Out of the hole and over on its side: it rests on the end of each lath and the tip of the flag's
+    // wire, like a real one. The wire holds it up, so the flag stays out until it stands again.
+    // It is turned so the flag faces you, and its glow lies over the snow instead of being cut by it. `npm run tipup` checks it.
+    lay(on) { laid = on; lamp.material.depthTest = !on; if (on) { lift = 1; vel = 0; board.position.set(-0.56, 0.225, -0.33); board.quaternion.setFromEuler(new THREE.Euler(-1.723, 0.95, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.678)); } else { board.position.set(0, 0, 0); board.quaternion.identity(); } },
     update(dt, t, T, night) {
-      vel += ((T.up ? 1 : 0) - lift) * 130 * dt - vel * 6.5 * dt; lift += vel * dt; arm.rotation.z = (1 - lift) * 1.93; const open = Math.min(1.1, Math.max(0.04, lift)); flag.scale.set(open, 0.25 + 0.75 * Math.min(1, open), 1);
+      vel += ((T.up || laid ? 1 : 0) - lift) * 130 * dt - vel * 6.5 * dt; lift += vel * dt; if (lift < 0) { lift = 0; vel *= -0.3; }  /* it lands on the lath, and does not swing down through the ice */
+      arm.rotation.z = (1 - lift) * 1.93; const open = Math.min(1.1, Math.max(0.04, lift)); flag.scale.set(open, 0.25 + 0.75 * Math.min(1, open), 1);
       const p = flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(t * 7 + base[i * 3] * 13) * 0.16 * base[i * 3]); p.needsUpdate = true;
       if (T.up && T.fish) spin += dt * (9 + 5 * Math.sin(t * 1.9)); spool.rotation.z = spin; lamp.material.opacity = night * Math.max(0, lift) * (0.6 + 0.35 * Math.sin(t * 9));
     }
@@ -54,7 +59,7 @@ export function makeYard() {
       for (const s of slicks) { const p = s.m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = s.x - O.x + s.flat[i * 3] * s.r, z = s.z - O.z + s.flat[i * 3 + 2] * s.r; p.setXYZ(i, x, snowHeight(x, z) + 0.05, z); } p.needsUpdate = true; s.m.geometry.computeVertexNormals(); s.m.visible = list.every(t => Math.hypot(t.x - s.x, t.z - s.z) > s.r + 1.3); }
     },
     brew(color) { coffee.material.color.set(color); },
-    aside(k, on) { const b = tips[k].board; b.position.set(on ? -0.62 : 0, on ? 0.02 : 0, on ? -0.3 : 0); b.rotation.set(on ? -1.35 : 0, 0, 0); },
+    aside(k, on) { tips[k].lay(on); },
     onIce(x, z) { return slicks.some(s => s.m.visible && Math.hypot(x + O.x - s.x, z + O.z - s.z) < s.r * 0.86); },
     spill(from, vel) { loose.position.copy(from); fly.v.copy(vel); fly.on = true; loose.visible = true; stain.material.opacity = 0; },
     tidy() { fly.on = false; loose.visible = false; stain.material.opacity = 0; },
