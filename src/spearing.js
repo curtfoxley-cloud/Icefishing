@@ -75,7 +75,7 @@ export const Dark = {
 
   // ---- the morning ----
   // A line on the screen. A more important one is not talked over
-  spearSay(text, secs = 3.5, weight = 1, sub = '') { const A = this.darkAt; if (this.ui.sayT > 0 && weight < A.weight) return; A.weight = weight; this.ui.say(text, secs, '', sub); },
+  spearSay(text, secs = 3.5, weight = 1, sub = '') { const A = this.darkAt; if (this.dark.mode === 'haul' && this.dark.spear?.hit) return; if (this.ui.sayT > 0 && weight < A.weight) return; A.weight = weight; this.ui.say(text, secs, '', sub); },
   lesson(id, text, secs, sub) { const A = this.darkAt; if (A.taught[id]) return; A.taught[id] = 1; this.spearSay(text, secs, 2, sub); return true; },
   tickSpear(dt, inp) {
     const S = this.dark, H = this.darkroom, A = this.darkAt; this.audio.update('morning', this.world.clock += dt); this.ui.update(dt); if (H.fit()) A.aim = this.fitAim(A.aim); S.hole = H.hole; S.eye = H.eye; S.hard = this.set.difficulty;
@@ -92,8 +92,8 @@ export const Dark = {
     if (good) { this.store.spear.passed++; this.store.points += PTS.pass; this.darkAt.earned += PTS.pass; } if (how !== 'leave' || this.dark.mode !== 'watch') return; const n = Math.round(f.length); this.spearSay(good ? `Good call. That ${f.kind} was ${n} inches` : `That pike was ${n} inches`, 3.8, 2, good ? `+${PTS.pass} points` : 'You could have kept it');
   },
   sp_throw() { const a = this.dark.aim; this.darkroom.splash(a.x, a.z, 0.8); this.audio.skim(); this.audio.hiss({ f: 900, f2: 240, q: 0.7, dur: 0.5, gain: 0.2, at: 0.05 }); this.input.buzz(25, 0.6, this.set.haptics); },
-  sp_hit({ fish: f, clean }) { const S = this.dark, H = this.darkroom, p = S.sight(f.y, S.spear.aim); H.puff(p, 26, 2, 1.2); H.puff(f, 14, 1, 1); this.audio.thump(0.7); this.audio.flop(0.4); this.input.buzz([60, 40, 120], 1, this.set.haptics); this.spearSay(clean ? 'Right behind the head' : 'You got it', 2.5, 4, S.temper.tear ? 'Hold Pull. Let go when it thrashes' : 'Hold Pull'); },
-  // It thrashes only while you pull. The words are by the fish, because your thumb covers the button
+  sp_hit({ fish: f, clean }) { const S = this.dark, H = this.darkroom, p = S.sight(f.y, S.spear.aim); H.puff(p, 26, 2, 1.2); H.puff(f, 14, 1, 1); this.audio.thump(0.7); this.audio.flop(0.4); this.input.buzz([60, 40, 120], 1, this.set.haptics); this.ui.hush(); },
+  // It thrashes only while you pull. The words are at the top, because your thumb covers the button
   sp_thrash() { this.audio.flop(0.5); this.input.buzz([50, 30, 50], 1, this.set.haptics); this.ui.hush(); },
   sp_calm() { this.audio.tick(0.3); this.input.buzz(18, 0.4, this.set.haptics); },
   sp_tore() { this.audio.snap(); this.input.buzz(80, 0.7, this.set.haptics); this.spearSay('It tore loose', 3.5, 5, 'Let go as soon as it thrashes'); },
@@ -126,10 +126,10 @@ export const Dark = {
       why === 'fined' ? h('p', null, 'Three fines in one morning. Let the long ones swim.') : why === 'broke' ? h('p', null, `You still owe ${usd(this.store.spear.owe)}. Sell some fish at the fry, then pay it on the Pike spearing page.`) : null,
       h('table', null, line('Pike kept', String(n)), line('Good calls', String(S.passed)), line('Throws', String(S.throws)), line('Points', String(A.earned)), A.lost ? line('Fines', `−${usd(A.lost)}`) : null), h('p.dim', null, n ? 'The pike are in your pail. They sell at the fish fry when you head home.' : 'Small tugs hold a pike. Hard work scares it.'), row(btn('Main menu', () => this.close(), 'main'))];
   },
-  // What to do with a speared fish, next to the fish. Green shows how far up it is. Red means let go, and white shows how much hold is left
+  // What to do with a speared fish. It sits on the far edge of the hole, clear of the fish and of both thumbs. Green
+  // shows how far up the fish is. Red means let go, and white shows how much hold is left
   cueAt(haul, wild) {
-    const S = this.dark, H = this.darkroom, C = $('sp-cue'); C.hidden = !haul; if (!haul) return; C.classList.toggle('wild', wild); this.ui.text('sp-cue-t', wild ? 'Let go' : 'Pull'); $('sp-cue-b').style.width = `${(clamp(wild ? 1 - S.spear.tear : S.pull) * 100).toFixed(0)}%`;
-    H.steady(); const q = S.sight(S.spear.y, S.spear.aim), p = H.toScreen(q.x, q.y, q.z), w = innerWidth, h = innerHeight, side = H.tall ? 90 : 235; C.style.transform = `translate(${clamp(p.x, side, w - side).toFixed(1)}px,${clamp(p.y - 118, H.tall ? 196 : 82, h - (H.tall ? 330 : 150)).toFixed(1)}px)`;
+    const S = this.dark, C = $('sp-cue'); C.hidden = !haul; if (!haul) return; C.classList.toggle('wild', wild); this.ui.text('sp-cue-t', wild ? 'Let go' : 'Pull'); $('sp-cue-b').style.width = `${(clamp(wild ? 1 - S.spear.tear : S.pull) * 100).toFixed(0)}%`;
   },
   // The words and the ring on the screen
   drawSpear() {
