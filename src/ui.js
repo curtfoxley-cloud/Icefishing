@@ -118,7 +118,7 @@ export class UI {
   }
   paintSoon(id) { if (this.soon[0] !== id) this.soon = [id, ...this.soon.filter(s => s !== id)]; this.paintNext(); }
   wake() { this.awake = true; this.paintNext(); }
-  score(store) { document.querySelectorAll('.got').forEach(e => (e.textContent = `${collected(store.journal)} of ${TOTAL}`)); this.rank('j', rank(store.points), store.points); }
+  score(store) { document.querySelectorAll('.got').forEach(e => (e.textContent = `${collected(store.journal)} of ${TOTAL}`)); this.rank('j', rank(store.points), store.points); $('j-rank').textContent = `You are a ${rank(store.points).name}`; }
   journal(store) {
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
     // How to work the lure for it. This shows before you catch one too, because that is when it helps.

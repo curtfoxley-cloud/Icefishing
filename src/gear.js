@@ -24,11 +24,11 @@ export function wayTo(id, s, trip) {
   const { win } = GEAR[id]; return { where: win.includes('Survival') ? 'Survival' : win.includes('Perch Power Hour') ? 'Perch Power Hour' : 'Extravaganza', text: win };
 }
 
-// The Gear screen. What you own is on one page, and what you don't have yet is on the other.
+// The Gear page of the journal. What you own is on one page, and what you don't have yet is on the other.
 export const GearPage = {
   drawGear(tab = 'own') {
     const s = this.store, G = sortGear(s, this.lake.id), n = G.own.length, of = n + G.need.length, tabs = [['own', `You own ${n}`], ['need', `Still to get ${G.need.length}`]];
-    $('g-tabs').replaceChildren(...tabs.map(([id, name]) => h('button', { 'aria-pressed': id === tab, on: () => { this.drawGear(id); $('gear').firstElementChild.scrollTop = 0; $('g-tabs').querySelector('[aria-pressed=true]').focus(); } }, name)));
+    $('g-tabs').replaceChildren(...tabs.map(([id, name]) => h('button', { 'aria-pressed': id === tab, on: () => { this.drawGear(id); $('journal').firstElementChild.scrollTop = 0; $('g-tabs').querySelector('[aria-pressed=true]').focus(); } }, name)));
     const again = id => { this.drawGear('own'); $('g-list').querySelector(`[data-gear=${id}]`).focus({ preventScroll: true }); }, shop = this.state === 'menu' && G.need.some(g => g.id in COLORS || g.slot === 'kit');
     const list = tab === 'own' ? [h('p', null, 'Tap a thing to use it. It goes with you to every lake, unless it says otherwise.'), this.ownList(G.own, again)]
       : [h('p', null, G.need.length ? `You have ${n} of ${of}. Here is how to get the rest.` : `You have all ${of}. Holy buckets.`), shop && btn(`Go to the bait shop. ${usd(banked(s))} in the bank`, () => this.townOpen('shop')), this.needList(G.need)];
@@ -46,6 +46,4 @@ export const GearPage = {
     return h('.gear', null, ...Object.entries({ ...SLOTS, kit: 'Upgrades' }).map(([slot, name]) => { const L = list.filter(g => g.slot === slot); return L.length > 0 && h('div', { role: 'group', 'aria-label': name }, h('span', null, name), h('ul', null, ...L.map(row))); }));
   },
   useGear(id) { putOn(book(this.store), id, this.lake.id); save(this.store); this.audio.tick(0.1); this.dressUp(); if (id in AUGERS && this.state === 'drill') this.setAuger(id); },
-  // Both lists on one page, for the record book
-  gearList(after) { const G = sortGear(this.store, this.lake.id); return [h('p', null, `You own ${G.own.length}`), this.ownList(G.own, after), G.need.length > 0 && h('p', null, `You don't have ${G.need.length} yet`), G.need.length > 0 && this.needList(G.need)].filter(Boolean); }
 };

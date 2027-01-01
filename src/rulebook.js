@@ -14,7 +14,7 @@ const $ = id => document.getElementById(id), fish = n => `${n} fish`;
 export const Rulebook = {
   // The button opens the journal to this lake. From the lake map it shows the lake you are looking at, and closes back to the map.
   openRules(from) {
-    const pin = this.sheet === 'map' && this.pin, back = this.mapFrom; this.pageNow = 'law'; this.open('journal', from); if (pin) { this.drawRules(pin); this.rulesMap = { id: pin, from: back }; }
+    const pin = this.sheet === 'map' && this.pin, back = this.mapFrom; this.open('law', from); if (pin) { this.drawRules(pin); this.rulesMap = { id: pin, from: back }; }
   },
   // The rules page of the journal: one lake, or a few words on all of them
   drawRules(id) {
@@ -35,14 +35,13 @@ export const Rulebook = {
       ...(harbor && lake ? [h('h3', null, 'On the big lake')] : []), ...(lake ? [table(sheet(id, kept, when))] : [h('p', null, 'Only the harbor is open. The big lake past the ship canal has no safe ice yet.')]),
       ...(harbor ? [h('h3', null, 'In the harbor'), table(sheet('harbor', kept, when))] : []),
       ...(LAKES[id].note ?? []).map(t => h('p.dim', null, t)),
-      h('p.dim', null, `Limits start over when you sleep. ${this.state === 'menu' ? '' : 'You can do that from the main menu.'}`),
-      this.state === 'menu' && kept.length > 0 && btn('Sleep until morning', () => { this.rulesMap = null; this.close(); this.sleep(); })];
+      h('p.dim', null, 'Limits start over on a new day. To start one, tap the day at the top of the main menu.')];
   },
   // The day on the main menu: every lake you fished, and how your limits stand. A new day starts here,
   // so that one stray tap can't end this one.
   openDay() {
     this.rulesMap = null; const p = this.dayPage(); $('rules').firstElementChild.replaceChildren(head(`Day ${this.store.keep.day.n} so far`), ...this.dayTop(p, true), h('p.dim', null, 'A new day gives you whole limits again. This day stays in your log.'),
-      row(btn('Start a new day', () => { this.close(); this.sleep(); }), btn('Open the log', () => { this.close(); this.pageNow = 'log'; this.open('journal', $('b-day')); }), btn('Done', () => this.close(), 'main'))); this.open('rules', $('b-day')); $('rules').querySelector('.main').focus({ preventScroll: true });
+      row(btn('Start a new day', () => { this.close(); this.sleep(); }), btn('Open the log', () => { this.close(); this.open('log', $('b-day')); }), btn('Done', () => this.close(), 'main'))); this.open('rules', $('b-day')); $('rules').querySelector('.main').focus({ preventScroll: true });
   },
   dayPage() { const now = { day: this.store.keep.day.n }; return pageOf(this.store.log, now) ?? { ...now, sky: [], fish: [] }; },
   // It only shows once you have landed a fish today.

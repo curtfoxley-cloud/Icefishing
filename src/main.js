@@ -57,6 +57,8 @@ import { SPECIES, skyWord } from './data/species.js';
 import { lakeIn, sunIn, warmIn } from './data/season.js';
 
 const $ = id => document.getElementById(id);
+// The pages of the journal, in the order of its tabs
+const BOOK = ['fish', 'log', 'ranks', 'goals', 'gear', 'law', 'manual'];
 
 class Game {
   constructor(store) {
@@ -80,7 +82,7 @@ class Game {
     if (window.icebound?.quit) document.querySelectorAll('[data-quit]').forEach(b => { b.hidden = false; b.addEventListener('click', () => window.icebound.quit()); });
     $('l-go').addEventListener('click', () => { const id = this.pin; if (this.state !== 'menu') this.toMenu(); this.close(); this.setLake(id); this.showFry(); });
     document.querySelectorAll('[data-rules]').forEach(b => b.addEventListener('click', () => { this.audio.start(); this.openRules(b); })); $('b-day').addEventListener('click', () => { this.audio.start(); this.openDay(); }); $('month').addEventListener('click', () => { this.audio.start(); this.openMonths(); });
-    $('s-keys').addEventListener('click', () => { this.pageNow = 'manual'; this.open('journal', this.from); this.drawManual('controls'); });
+    $('s-keys').addEventListener('click', () => { this.open('manual', this.from); this.drawManual('controls'); });
     $('b-town').addEventListener('click', () => { this.audio.start(); this.townOpen('shop'); });
     $('b-bait').addEventListener('click', () => { $('b-bait').blur(); this.openBait(); }); $('under').addEventListener('click', () => { this.audio.start(); this.openBait('flag'); this.from = $('under'); });
     $('air').addEventListener('click', () => { this.audio.start(); this.setAir(WEATHER_IDS[(WEATHER_IDS.indexOf(this.air) + 1) % WEATHER_IDS.length]); });
@@ -199,7 +201,8 @@ class Game {
   drawSpots() { if (!this.free) return; this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.felt, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.felt, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
   // The Android app knows when Android closed it on the player, and why.
   showStops() { const s = window.IceApp?.stops?.() ?? '', e = $('s-stops'); e.hidden = !s; e.textContent = `The app closed by itself. If it keeps happening, send a picture of this.\nVersion ${VERSION}\n${s}`; }
-  open(id, from) { this.rulesMap = null; if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'settings') { this.showStops(); $('b-tips').textContent = 'Show tips again'; } if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? (this.store.landed ? 'fish' : 'manual')); } if (id === 'gear') this.drawGear(); if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  // Each page of the journal opens by its own name too. That does not change the page the Journal button goes back to.
+  open(id, from) { const page = BOOK.includes(id) ? id : null; if (page) id = 'journal'; this.rulesMap = null; if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'settings') { this.showStops(); $('b-tips').textContent = 'Show tips again'; } if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); const was = this.pageNow; this.page(page ?? was ?? (this.store.landed ? 'fish' : 'manual')); if (page) this.pageNow = was; } if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {
     const t = $('y-code'); t.value = pack(this.store); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { /* leave it selected */ } }
     $('y-say').textContent = ok ? 'Copied. Paste it into the other copy of the game' : 'Hold your finger on the code, then choose Copy';
@@ -479,16 +482,15 @@ class Game {
     if (won.length) { const now = rank(s.points); R.up ||= now.n > R.after.n; R.after = now; } this.prize = won.filter(g => g.gear).map(g => GEAR[g.gear].name).join(', ');
   }
   // Say what a challenge paid, or that you made a big rank, once the fish is off your hands
-  showPrize() { if (this.risen?.length) this.ui.say(title(this.risen[0].lake, this.risen[0].step, this.risen[0].id), 5, 'big', this.prize ? `New gear: ${this.prize}` : this.risen[1] ? `And ${title(this.risen[1].lake, this.risen[1].step, this.risen[1].id)}` : 'See your ranks in the journal'); else if (this.prize) this.ui.say('New gear', 4, '', `${this.prize}. Pick it under Gear`); this.prize = ''; this.risen = null; }
-  // The pages of the journal: the fish, the log of every day, the challenges, the rules and the manual
+  showPrize() { if (this.risen?.length) this.ui.say(title(this.risen[0].lake, this.risen[0].step, this.risen[0].id), 5, 'big', this.prize ? `New gear: ${this.prize}` : this.risen[1] ? `And ${title(this.risen[1].lake, this.risen[1].step, this.risen[1].id)}` : 'Tap Menu, then Ranks, to see them all'); else if (this.prize) this.ui.say('New gear', 4, '', `${this.prize}. Tap Menu, then Gear, to use it`); this.prize = ''; this.risen = null; }
+  // The pages of the journal: the fish, the log of every day, the challenges, your gear, the rules and the manual
   page(id) {
-    this.pageNow = id; document.querySelectorAll('[data-page]').forEach(b => b.setAttribute('aria-pressed', b.dataset.page === id)); for (const k of ['fish', 'log', 'ranks', 'goals', 'law', 'manual']) $(k).hidden = k !== id; if (id === 'log') this.drawLog(); if (id === 'ranks') this.drawRanks(); if (id === 'law') this.drawRules(this.lake.id); if (id === 'manual') this.drawManual(this.state === 'fight' ? 'drag' : this.chapter); if (id !== 'goals') return;
+    this.pageNow = id; document.querySelectorAll('[data-page]').forEach(b => b.setAttribute('aria-pressed', b.dataset.page === id)); for (const k of BOOK) $(k).hidden = k !== id; if (id === 'log') this.drawLog(); if (id === 'ranks') this.drawRanks(); if (id === 'gear') this.drawGear(); if (id === 'law') this.drawRules(this.lake.id); if (id === 'manual') this.drawManual(this.state === 'fight' ? 'drag' : this.chapter); if (id !== 'goals') return;
     const s = this.store, rows = Object.entries(GOALS).map(([k, g]) => ({ k, g, ...progress(k, s, this.trip), done: s.goals[k] })).sort((a, b) => !!a.done - !!b.done);
     const box = $('journal').firstElementChild, top = box.scrollTop;
-    const list = l => h('ul.goals', null, l.map(({ g, n, of, done }) => h(`li${done ? '.done' : ''}`, null, h('b', null, `${done ? '★' : '☆'} ${g.name}`), h('span', null, g.text), h('small', null, [done ? 'Done' : of > 1 && `${n} of ${of}`, `${g.pts} points`, g.gear && GEAR[g.gear].name].filter(Boolean).join(', ')), !done && of > 1 && h('.meter', null, h('i', { style: `width:${n / of * 100}%` })))));
+    const list = l => h('ul.goals', null, l.map(({ g, n, of, done }) => h(`li${done ? '.done' : ''}`, null, h('b', null, `${done ? '★' : '☆'} ${g.name}`), h('span', null, g.text), h('small', null, [done ? 'Done' : of > 1 && `${n} of ${of}`, `${g.pts} points`, g.gear && `wins ${GEAR[g.gear].name}`].filter(Boolean).join(', ')), !done && of > 1 && h('.meter', null, h('i', { style: `width:${n / of * 100}%` })))));
     $('goals').replaceChildren(h('p', null, `${rows.filter(q => q.done).length} of ${rows.length} done. Do them or don't. The fish won't mind.`),
-      list(rows.filter(q => !q.g.run)), h('h3', null, 'In a row'), h('p', null, 'Another kind of fish from the same lake starts you over. A fish that gets away does not. Your streak waits for you when you leave.'), list(rows.filter(q => q.g.run)),
-      btn('See your gear', () => this.open('gear', this.from))); box.scrollTop = top;
+      list(rows.filter(q => !q.g.run)), h('h3', null, 'In a row'), h('p', null, 'Another kind of fish from the same lake starts you over. A fish that gets away does not. Your streak waits for you when you leave.'), list(rows.filter(q => q.g.run))); box.scrollTop = top;
   }
   // A word on the card about what a fish is good for
   advise(f, R, v) { if (v.ok) v.why += R.stars > 3 ? '. A good one to let go' : (SUPPER.eat[f.species] ?? 0) >= 0.8 ? '. Good eating' : ''; return v; }

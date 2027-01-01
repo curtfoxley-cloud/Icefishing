@@ -12,7 +12,7 @@ The journal has a page of 45 optional challenges, each done once. They pay point
 
 The journal has a page of ranks. Each fish on each lake has three: Regular, Guide and Legend, such as "Mille Lacs Legend: Walleye". Each lake has the same three for itself, such as "Pike Lake Legend", and those take ranks in a share of its fish. On each lake, the easiest third of the Legend ranks count fish landed on any difficulty, the middle third count only Old Timer, and the hardest third count only Uff Da. `PACE` in `src/data/ranks.js` says how long one fish takes, and everything else follows from it. Measure it again with `node tools/ranks.mjs` after a change to bites, fights or what lives in a lake. A rank in the save is never taken back. The rules are in `src/ranks.js`, the page is in `src/rankpage.js`, and `npm run ranks` checks them. Ranks pay nothing, and they are apart from the points rank on the catch card.
 
-The **Gear** button on the main menu and in the menu on the ice opens one page for what you own and one for what you still have to get, with how to get each thing and how far along you are. The screen is `src/gear.js`. A new piece of gear needs a line in `GEAR` in `src/data/event.js` and a way to earn it, and `npm run gear` checks that every piece has one. A `lake` in that line keeps it on one lake. The purple guitar rod only comes out on Lake Minnetonka, and `worn` in `src/event/book.js` puts the rod you used before in your hand anywhere else.
+The **Gear** button on the main menu and in the menu on the ice opens the Gear tab of the journal. It has one list for what you own and one for what you still have to get, with how to get each thing and how far along you are. The screen is `src/gear.js`. A new piece of gear needs a line in `GEAR` in `src/data/event.js` and a way to earn it, and `npm run gear` checks that every piece has one. A `lake` in that line keeps it on one lake. The purple guitar rod only comes out on Lake Minnetonka, and `worn` in `src/event/book.js` puts the rod you used before in your hand anywhere else.
 
 Keeping and releasing fish matters after the trip. Good eaters in the pail make a supper, and supper pays 25% more points on the next trip. Big fish that you could have kept but let go make that lake better. Keeping many fish from one spot slows it for a few trips. The rules live in `src/keep.js`, the numbers in `src/data/supper.js`, and `npm run keep` checks them. The two events do not count.
 
@@ -81,12 +81,14 @@ To ship an update, raise `version` in both `package.json` and `app/deck/package.
 
 ## Menus
 
-Each thing has one place, and it keeps that place on every lake and in every mode. Put a new button with its own kind.
+Each thing has one place, and it keeps that place on every lake and in every mode. Put a new button with its own kind. The test for every item is the name over it: if it does not belong under that name, it goes somewhere else. Do not put a link to one page at the bottom of another.
 
 - **Main menu, right side:** where you fish. The lake, its red event button, and its spots.
-- **Main menu, left side:** how you fish, then **Walk out and fish**, then your own things: Journal, Gear, Shop, Settings. What only Flag up needs (coffee and bait) is in one row that comes and goes.
-- **Menu on the ice:** the two ways out are at the top, **Back to fishing** and **Main menu**. Then the places to go, and then the day's choices. An event hides what it does not allow (`.free` in `src/index.html`). Journal, Lake rules and Settings are always there.
-- **Journal:** everything you read. Fish, Log, Challenges, Rules and Manual.
+- **Main menu, left side:** how you fish, then **Walk out and fish**, then one bar of pictures and words: Journal, Ranks, Gear, Town, Settings. What only Flag up needs (coffee and bait) is in one row that comes and goes.
+- **Menu on the ice:** the two ways out are at the top, **Back to fishing** and **Main menu**. Then the places to go, then the same bar as the main menu with Rules in place of Town, and then the day's choices. An event hides what it does not allow (`.free` in `src/index.html`). The bar is always there.
+- **Journal:** seven tabs. Fish, Log, Ranks, Challenges, Gear, Rules and Manual. `BOOK` in `src/main.js` lists them, and `open('ranks')` opens the journal at that tab. Everything about rank is under Ranks, with the points rank at the top.
+- **Town:** two tabs, the bait shop and the pull tabs at the bar.
+- **Settings:** Help, View, Sound and feel, and Your save.
 - **Every page:** its name or tabs on the left and **Done** on the right. They stay put while the page scrolls. A page that ends in a choice keeps its buttons in view at the bottom.
 
 ## Perch Power Hour

@@ -13,7 +13,7 @@ export const RankPage = {
   // Every lake is a row, with the lake you are on first. One row at a time is open, and it starts with that one.
   drawRanks(open = this.lake.id) {
     const here = this.lake.id;
-    $('ranks').replaceChildren(
+    $('r-lakes').replaceChildren(
       h('p', null, 'Each fish has three ranks on each lake: Regular, Guide and Legend. Every one you land there counts, even if you let it go.'),
       h('p', null, `Some Legend ranks count only fish landed on Old Timer, and some only on Uff Da. You are on ${HARDNESS[this.set.difficulty].name} now.`),
       ...[here, ...Object.keys(LADDERS).filter(id => id !== here)].map(lake => h('section', null, this.rankRow(lake, lake === open), lake === open && this.rankLake(lake))));
