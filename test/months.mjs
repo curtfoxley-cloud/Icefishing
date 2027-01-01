@@ -24,7 +24,7 @@ const lakes = Object.keys(LAKES);
 }
 const NEW = OPEN.filter(m => m !== 'jan'); assert.deepEqual(NEW, ['dec', 'feb', 'mar']);
 for (const m of NEW) for (const id of lakes) { // Every other month, lake by lake
-  const S = SEASON[m], J = LAKES[id], D = lakeIn(id, m); assert(D.spots.length); assert.equal(D.id, id); assert.equal(D.look.month, m); assert.deepEqual(Object.keys(D.fish), Object.keys(J.fish)); assert(Object.keys(D.air).every(k => WEATHER[k]));
+  const S = SEASON[m], J = LAKES[id], D = lakeIn(id, m); assert(D.spots.length); assert.equal(D.id, id); assert.equal(D.look.month, m); assert.deepEqual(Object.keys(D.fish), Object.keys(id === 'superior' && m === 'dec' ? J.spots.find(s => s.inside).fish : J.fish)); assert(Object.keys(D.air).every(k => WEATHER[k]));
   if (S.roads && !S.roads.includes(id)) assert(!D.look.road && !D.look.city && D.spots.every(s => !s.scene?.road && !s.scene?.city), `${id} has a road or a town in ${m}`); else assert.equal(D.look.road, J.look.road);
   for (const s of D.spots) {
     const j = J.spots.find(o => o.id === s.id), p = placeOf(id, s.id); assert.equal(s.depth, j.depth); assert(s.ice[0] >= (S.least ?? 0) && s.ice[0] < s.ice[1] && (m === 'dec' ? s.ice[1] < j.ice[1] : s.ice[1] > j.ice[1]), `${id} ${s.id} ice ${s.ice}`);

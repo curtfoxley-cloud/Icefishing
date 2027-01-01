@@ -1,11 +1,11 @@
-import { CHECKED, placeOf, sheet } from './data/limits.js';
+import { CHECKED, sheet } from './data/limits.js';
 import { LAKES } from './data/lakes.js';
 import { keptToday, newDay } from './keep.js';
 import { closeDay, lakesOn, pageOf } from './log.js';
 import { save } from './save.js';
 import { btn, h, head, row } from './event/screens.js';
 import { MONTHS, monthOf } from './data/months.js';
-import { OPEN, SEASON, midline } from './data/season.js';
+import { OPEN, SEASON, lakeIn, midline } from './data/season.js';
 
 const $ = id => document.getElementById(id), fish = n => `${n} fish`;
 
@@ -17,10 +17,11 @@ export const Rulebook = {
     const onMap = this.sheet === 'map' && this.pin, id = onMap || this.lake.id; this.drawRules(id); this.open('rules', from); $('rules').querySelector('.main').focus({ preventScroll: true }); this.rulesMap = onMap ? { id, from: this.mapFrom } : null;
   },
   drawRules(id) {
-    const kept = keptToday(this.store), { when } = MONTHS[monthOf(this.store)], harbor = LAKES[id].spots.some(s => placeOf(id, s.id) === 'harbor'), main = sheet(id, kept, when), same = r => main.some(m => m.name === r.name && m.lines.join() === r.lines.join());
+    const kept = keptToday(this.store), { when } = MONTHS[monthOf(this.store)], spots = lakeIn(id, monthOf(this.store)).spots, harbor = spots.some(s => s.inside), lake = spots.some(s => !s.inside);
     const table = rows => h('table', null, rows.map(r => h('tr', null, h('th', null, r.name, h('small', null, !r.had ? '' : r.had < r.n ? `${r.had} of ${r.n} kept` : 'Limit reached')), h('td', null, r.lines.join('. ')))));
     $('rules').firstElementChild.replaceChildren(...[head(`Rules on ${LAKES[id].name}`, `What you may keep in ${midline(monthOf(this.store))}`), h('p', null, kept.length ? `You kept ${fish(kept.length)} today. Statewide limits count all of them, even after you sell or eat them.` : 'Statewide limits count the fish you keep on every lake, even after you sell or eat them.', ' You can always catch and release.'),
-      table(main), ...(harbor ? [h('h3', null, 'In the harbor'), table(sheet('harbor', kept, when).filter(r => !same(r)))] : []),
+      ...(harbor && lake ? [h('h3', null, 'On the big lake')] : []), ...(lake ? [table(sheet(id, kept, when))] : [h('p', null, 'Only the harbor is open. The big lake past the ship canal has no safe ice yet.')]),
+      ...(harbor ? [h('h3', null, 'In the harbor'), table(sheet('harbor', kept, when))] : []),
       ...(LAKES[id].note ?? []).map(t => h('p.dim', null, t)),
       h('p.dim', null, `Limits start over when you sleep. ${this.state === 'menu' ? '' : 'You can do that from the main menu.'}`),
       h('p.dim', null, `Based on Minnesota’s winter rules, checked in ${CHECKED}. This is a game and not the whole law. Before you fish for real, read the DNR’s own rules.`),

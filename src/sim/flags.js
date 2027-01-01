@@ -2,7 +2,7 @@ import { population } from '../data/species.js';
 import { BAITS } from '../data/bait.js';
 
 // Which fish take a shiner hanging still under a tip-up.
-const LIKES = { pike: 3.5, walleye: 1.3, eelpout: 1.3, sauger: 0.9, perch: 0.3, whitefish: 0.35, roundwhite: 0.05, bullhead: 0.3, laketrout: 2, coho: 0.8, crappie: 0.5, bluegill: 0.12, bass: 1.6, pumpkinseed: 0.12, rockbass: 0.5, smallmouth: 0.7, muskie: 2.5, bowfin: 1.2, carp: 0.1, tullibee: 0.4, sturgeon: 1.5, drum: 0.9, goldeye: 0.5, quillback: 0.05, steelhead: 0.7, browntrout: 1.2, chinook: 0.8, ruffe: 0.1, goby: 0.08 };
+const LIKES = { pike: 3.5, walleye: 1.3, eelpout: 1.3, sauger: 0.9, perch: 0.3, whitefish: 0.35, roundwhite: 0.05, bullhead: 0.3, laketrout: 2, coho: 0.8, crappie: 0.5, bluegill: 0.12, bass: 1.6, pumpkinseed: 0.12, rockbass: 0.5, smallmouth: 0.7, muskie: 2.5, bowfin: 1.2, carp: 0.1, tullibee: 0.4, sturgeon: 1.5, drum: 0.9, goldeye: 0.5, quillback: 0.05, steelhead: 0.7, browntrout: 1.2, brooktrout: 0.8, whitesucker: 0.1, chinook: 0.8, ruffe: 0.1, goby: 0.08 };
 export const REST = 9;              // seconds an empty flag stays up before your buddy sets it again
 export const HOLD = [17, 30];      // seconds a fish hangs on after the flag pops
 

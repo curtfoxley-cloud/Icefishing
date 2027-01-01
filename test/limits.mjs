@@ -2,7 +2,10 @@
 // Run: npm run limits
 import assert from 'node:assert/strict';
 import { headline, isShut, judge, placeOf, ruleFor, sheet } from '../src/data/limits.js';
-import { LAKES } from '../src/data/lakes.js';
+import { MONTHS } from '../src/data/months.js';
+import { OPEN, lakeIn } from '../src/data/season.js';
+import { population } from '../src/data/species.js';
+import { LAKES, fishAt } from '../src/data/lakes.js';
 import { SPECIES } from '../src/data/species.js';
 import { LURES } from '../src/data/lures.js';
 import { BAITS } from '../src/data/bait.js';
@@ -32,7 +35,8 @@ assert.equal(judge('superior', f('steelhead', 24, { wild: true }), []).ok, false
   assert(ok('millelacs', 'perch', 9, on('gull', 15, 'perch', 9))); assert(!ok('millelacs', 'perch', 9, on('gull', 20, 'perch', 9))); assert(!ok('gull', 'perch', 9, on('superior', 21, 'perch', 9))); assert(!ok('vermilion', 'walleye', 27, on('gull', 1, 'walleye', 22)), 'one over 20 across the state');
   assert(!ok('gull', 'walleye', 15, [...on('red', 4, 'walleye', 15), ...on('vermilion', 2, 'walleye', 15)])); assert.equal(judge('vermilion', f('walleye', 15), on('gull', 5, 'walleye', 15)).why, '5 of 6 walleye and sauger kept today, statewide'); }
 // Both ends of every size rule, to the quarter inch the card shows, on every lake
-for (const place of [...Object.keys(LAKES), 'harbor']) for (const id of Object.keys(LAKES[place === 'harbor' ? 'superior' : place].fish)) {
+const livesAt = place => Object.keys(fishAt(LAKES[place === 'harbor' ? 'superior' : place].fish, place === 'harbor'));
+for (const place of [...Object.keys(LAKES), 'harbor']) for (const id of livesAt(place)) {
   const r = ruleFor(place, id), ok = len => judge(place, f(id, len), []).ok, is = (len, want) => assert.equal(ok(len), want, `${place} ${id} at ${len}`); if (!r || r.shut) continue;
   const min = r.min?.[id] ?? (r.min > 0 ? r.min : 0), sized = !r.over?.[2] || r.over[2] === id;
   if (min) { is(min, true); is(min - 0.25, false); is(min - 0.1, true); is(min - 0.2, false); } if (r.above) { is(r.above, false); is(r.above + 0.25, true); } if (r.max) { is(r.max, true); is(r.max + 0.25, false); }
@@ -47,11 +51,23 @@ assert.deepEqual(['walleye', 'pike', 'perch', 'muskie'].map(id => [isShut('gull'
 assert.equal(placeOf('superior', 'harbor'), 'harbor'); assert.equal(placeOf('superior', 'ledge'), 'superior'); assert.equal(placeOf('gull', 'extravaganza'), 'gull');
 // The rules page covers every fish once, and says the numbers that judge() uses
 for (const place of [...Object.keys(LAKES), 'harbor']) {
-  const rows = sheet(place), fish = Object.keys(LAKES[place === 'harbor' ? 'superior' : place].fish); assert.deepEqual(rows.flatMap(r => r.of).sort(), [...fish].sort(), place);
+  const rows = sheet(place), fish = livesAt(place); assert.deepEqual(rows.flatMap(r => r.of).sort(), [...fish].sort(), place);
   for (const row of rows) { const r = ruleFor(place, row.of[0]), words = row.lines.join('. '); assert.ok(!/undefined|NaN|null/.test(words + row.name), words); if (!r || r.shut) { assert.equal(row.n, 0); continue; } for (const v of [r.n, r.above, r.max, ...(r.slot ?? []), ...(r.over && (!r.over[2] || row.of.includes(r.over[2])) ? r.over.slice(0, 2) : []), ...(r.back ?? []).filter(b => b < 90), ...row.of.map(id => r.most?.[id] ?? 0), ...row.of.map(id => r.min?.[id] ?? 0)].filter(v => v > 0)) assert.ok(new RegExp(`\\b${String(v).replace('.', '\\.')}\\b`).test(words), `${place} ${row.name} says ${v}: ${words}`); }
   if (process.argv[2]) for (const r of rows) console.log(`  ${place} | ${r.name} | ${r.lines.join('. ')}`);
 }
 // Every fish in every lake gets a plain answer, and every lure and bait knows every fish.
 for (const l of Object.values(LAKES)) { console.log(`${l.name}: ${headline(l.id)}`); for (const id of Object.keys(l.fish)) { const j = judge(l.id, f(id, SPECIES[id].size.median), []); assert.ok(j.why && !/undefined|NaN/.test(j.why)); if (process.argv[2]) console.log('  ', id, j.ok ? 'keep:' : 'back:', j.why); } }
 for (const id of Object.keys(SPECIES)) for (const k of [...Object.values(LURES), ...Object.values(BAITS)]) if (k.taste && Object.keys(k.taste).length) if (!(id in k.taste)) console.log('no taste set:', id, k.name);
+// Every fish on a rules page can bite there, in every month, and every fish that can bite is on the page.
+for (const id of Object.keys(LAKES)) for (const m of OPEN) {
+  const spots = lakeIn(id, m).spots;
+  for (const place of [id, ...(id === 'superior' ? ['harbor'] : [])]) {
+    const here = spots.filter(s => placeOf(id, s.id) === place); if (!here.length) continue;
+    const best = {}; for (const s of here) for (const t of ['morning', 'day', 'night']) { const o = population(s, t, 'clear'), all = Object.values(o).reduce((a, b) => a + b, 0); for (const k in o) best[k] = Math.max(best[k] ?? 0, o[k] / all); }
+    const page = sheet(place, [], MONTHS[m].when).flatMap(r => r.of); assert.deepEqual([...page].sort(), Object.keys(best).sort(), `${place} in ${m}`);
+    for (const k of page) assert.ok(best[k] > 0.0025, `${k} is on the ${place} page in ${m}, but it is ${(best[k] * 100).toFixed(2)}% of the fish at its best`);
+  }
+}
+assert.match(headline('superior', MONTHS.dec.when, lakeIn('superior', 'dec').spots), /^Only the harbor is open/); assert.ok(!lakeIn('superior', 'dec').fish.laketrout && lakeIn('superior', 'jan').fish.laketrout);
+for (const id of ['brooktrout', 'muskie']) assert.equal(judge('superior', f(id, 30), []).act, 'release');
 console.log(`${cases.length + 2} cases right`);
