@@ -37,6 +37,14 @@ export class FlagLine {
   reset(t) { t.up = false; t.fish = null; t.busy = false; t.t = t.empty = 0; t.ice = Math.round(this.rng.range(...this.spot.ice)); this.next = Math.max(this.next, 4); }
 }
 
+// Nothing stands between you at the bucket and this spot on the lake.
+export const clearTo = (p, things) => { const d2 = p.x * p.x + p.z * p.z; return things.every(h => { const k = Math.min(1, Math.max(0, (h.x * p.x + h.z * p.z) / d2)); return Math.hypot(h.x - p.x * k, h.z - p.z * k) > h.r; }); };
+// The raised flag you are looking at: the one nearest the middle of the view, or null if none is close to it.
+// at: where you stand on the lake. yaw: where you look. half: half the width of the view, in radians.
+export function lookedAt(tips, at, yaw, half) {
+  let best = null, least = half * 0.6; for (const t of tips) if (t.up) { const off = Math.abs(wrap(Math.atan2(at.x - t.x, at.z - t.z) - yaw)); if (off < least) { least = off; best = t; } } return best;
+}
+
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Running on snow grips. Running on glare ice does not: you keep going the way
 // you were going.

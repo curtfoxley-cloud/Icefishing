@@ -130,6 +130,8 @@ Pick one on the main menu or the pause screen. You can switch at any time.
 - **Old Timer** fish bite just as often, but they fight dirty. They run again, swim at you to make slack, and dive when they see the light. Reel against a run and the hook tears out or the line parts. A late hook set barely holds. Pike and muskie chew the line. The rod nods and the phone buzzes just before a run.
 - **Uff Da** is Old Timer on a slow day. You catch a bit over half as many fish. A bite is over sooner, fish spook more easily, and they pull a bit harder. The water still wakes up after a long dry spell.
 
+On Uff Da nobody calls a flag in Flag up. There are no words, sound, buzz, arrow or flag count, and the button says Run only while you look at a raised flag. Nothing blocks the view from the bucket to a tip-up, and the flat of each flag faces you. This is `hunt` in `src/data/hardness.js`.
+
 The game does not call out every bite. Until you have landed three fish it always says "Fish on!". After that it does so for about one bite in three. The rod bend, the thump and the buzz come with every bite. The numbers are `TELL` in `src/data/hardness.js`. Turning off **Bite help** in Settings stops the words for all of them.
 
 ## Drag

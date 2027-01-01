@@ -3,7 +3,7 @@
 //   store.taught   { id: how many times it was said }
 // How many times a tip is said before it stops. Every other tip is said once.
 // 'turned' counts fish you turned with your thumb, and stops the line that tells you how.
-const TIMES = { nib: 6, nod: 6, run: 6, thumb: 6, turned: 2, 'see-called': 3, 'see-look': 3, 'see-turned': 3 };
+const TIMES = { nib: 6, nod: 6, run: 6, thumb: 6, turned: 2, call: 3, 'see-called': 3, 'see-look': 3, 'see-turned': 3 };
 export const knows = (taught, id) => (taught[id] ?? 0) >= (TIMES[id] ?? 1);
 
 // Saves from before 0.11.58 did not keep this. After a few fish you have had all of these. The rest need

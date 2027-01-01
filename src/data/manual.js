@@ -41,6 +41,7 @@ export const MANUAL = {
   ] },
   flags: { name: 'Flag up', items: [
     ['Four tip-ups', 'Sit by your bucket and watch. When a flag pops, run to it. The longer you take, the more line the fish has.'],
+    ...(DIFFICULTY.uffda ? [['Flags on Uff Da', 'Nothing tells you that a flag is up. There are no words, no sound and no marker. Look around for an orange flag, face it, and run.']] : []),
     ['Fight by hand', 'A tip-up has no reel. You pull the line in with your hands. Your grip works like drag, and Squeeze works like a thumb on the spool.'],
     ['Coffee', 'Dark roast makes you quick and shaky. Decaf does nothing. Kahlúa makes your arms strong and your feet wander.']
   ] },
@@ -50,7 +51,7 @@ export const MANUAL = {
     ['Look up the rules', 'Out on the ice, tap Menu, then Lake rules. The Rules page of the journal has every lake.'],
     ['Start a new day', 'Your limits start over when you sleep. Tap See your day on the main menu.'],
     ['Easygoing or Old Timer', 'In Easygoing, a hooked fish rarely gets off. Old Timer fish run twice, swim at you, and dive at the hole. The hook can tear out, so the red comes sooner. Pike chew the line, so watch the white mark creep toward the red.'],
-    ...(DIFFICULTY.uffda ? [['Uff Da', 'The hardest way to fish. You get fewer bites, the fish spook easily, and they fight a little harder than Old Timer fish.']] : [])
+    ...(DIFFICULTY.uffda ? [['Uff Da', 'The hardest way to fish. You get fewer bites, the fish spook easily, and they fight a little harder than Old Timer fish. Nobody calls the flags on your tip-ups, so you have to look for them.']] : [])
   ] },
   survival: { name: 'Survival', items: [
     ['One day, out and back', 'Survival is on Lake of the Woods and Upper Red Lake, under the red button in the menu. You leave the landing at 8 in the morning with a goal for the day, gas, bait, lures, a hot meal and a thermos of coffee. The clock runs while you fish. A whole day is about 15 minutes.'],
