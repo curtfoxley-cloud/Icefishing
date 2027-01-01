@@ -36,6 +36,7 @@ import { MONTHS, monthOf } from './data/months.js';
 import { AUGERS, GEAR } from './data/event.js';
 import { btn, h } from './event/screens.js';
 import { cashIn, sellPail, tuned } from './fry.js';
+import { reward } from './sim/reward.js';
 import { DOES } from './data/shop.js';
 import { Town } from './town.js';
 import { Rulebook } from './rulebook.js';
@@ -57,7 +58,7 @@ const $ = id => document.getElementById(id);
 class Game {
   constructor(store) {
     this.store = store; this.set = this.store.settings; this.rng = makeRng();
-    book(this.store); if (cashIn(this.store)) save(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); this.world = new World($('view'), lakeIn(store.lake, monthOf(store))); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.ui.when = () => MONTHS[monthOf(this.store)].when; this.ui.lakeOf = id => lakeIn(id, monthOf(this.store)); this.ui.water = { tired: (l, s) => isTired(this.store, l, s), kept: l => wellKept(this.store, l), thief: (l, s) => { const A = thiefAt(this.store, l, s); return A ? ` The jig thief lives here. It has ${count(A.jigs.length)} of yours.` : ''; } }; this.input = new Input($('view'), document.body);
+    book(this.store); if (cashIn(this.store)) save(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); if (reward(this.store)) save(this.store); this.world = new World($('view'), lakeIn(store.lake, monthOf(store))); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.ui.when = () => MONTHS[monthOf(this.store)].when; this.ui.lakeOf = id => lakeIn(id, monthOf(this.store)); this.ui.water = { tired: (l, s) => isTired(this.store, l, s), kept: l => wellKept(this.store, l), thief: (l, s) => { const A = thiefAt(this.store, l, s); return A ? ` The jig thief lives here. It has ${count(A.jigs.length)} of yours.` : ''; } }; this.input = new Input($('view'), document.body);
     this.lake = lakeIn(this.store.lake, monthOf(this.store)); this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2] ?? this.lake.spots[0]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
     this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time; this.mild = this.rng.range(-MILD, MILD); this.air = this.store.landed ? rollWeather(this.rng, this.lake, this.time) : 'snow'; this.aurora = this.rng.chance(AURORA);
     this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden || !!this.sheet; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => ['run', 'ride', 'sit', 'stroll'].includes(this.state); this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
@@ -205,7 +206,7 @@ class Game {
     const n = collected(j.journal), was = collected(this.store.journal);
     if (was && !this.sure) { this.sure = true; $('y-load').textContent = 'Yes, replace mine'; return void ($('y-say').textContent = `This code has ${n} sizes and ${j.points} points. Yours has ${was} sizes and ${this.store.points} points. Replace yours?`); }
     try { localStorage.setItem('icebound.v1.old', JSON.stringify(this.store)); } catch { /* storage is off */ }
-    Object.assign(this.store, j); if (this.surv) this.store.survival.open = this.surv; mend(this.store); if (this.state === 'menu') this.showMonth(); this.setThief(); settle(this.store); this.purse(); this.drawDay(); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
+    Object.assign(this.store, j); if (this.surv) this.store.survival.open = this.surv; mend(this.store); if (this.state === 'menu') this.showMonth(); this.setThief(); settle(this.store); reward(this.store); this.purse(); this.drawDay(); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
   }
   calm() { this.sure = false; $('y-load').textContent = 'Load this code'; }
   // The Back button on a phone. False means there is nothing to back out of.

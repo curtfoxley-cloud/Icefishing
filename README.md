@@ -93,6 +93,7 @@ An optional day trip on Lake of the Woods or Upper Red Lake, from the red button
 - `src/sim/way.js` lays out a ride and works out what a bad line costs. `src/world/way.js` draws the staked road and the flag you ride to. The snow moves along with the sled, so the ride has no edge.
 - Warmth is one number from 1 to 0. Cold, wind, wet clothes and the ride take it away. Coffee, meals, the heater, a cooked fish and drilling by hand give it back. `S.leg` in a saved trip is a ride you quit in the middle.
 - Blades, line and heater wear from 1 to 0 and are fixed in Camp. The numbers are `wear` and `fix` in `src/data/survival.js`. Nothing wears out in Casual play.
+- `src/sim/reward.js` holds what a win gets you: a coat patch for each lake, a carved decoy for the fish house shelf, and a working painted decoy for winning every lake the hard way. The hard way is no heater and no hotdish, or three holes with blades you never sharpened. The patches and the carved decoy come from the gear in the save, so old wins count. `S.holes`, `S.honed`, `S.bare` and `store.survival.hard` track the hard way.
 - `npm run survival` checks the rules and the save, and plays days with six kinds of bots. A careful one gets home, and a careless one does not.
 - `npm run pole` bends the pole under every pull and checks that it stays above the ice.
 - `npm run second` checks that nothing covers the second hole or stands in front of it.
