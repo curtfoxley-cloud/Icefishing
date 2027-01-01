@@ -172,8 +172,9 @@ export class Arm {
     this.w = V(); this.d = V(); this.e = V(); this.a = V(); this.pole = V(); this.t = V(); this.u = V(); this.v = V(); this.q = V(); this.c = Array.from({ length: 6 }, () => V()); this.line = Array.from({ length: N + 1 }, () => V());
   }
   // A patch is a piece of the sleeve's own surface with its own picture, so it bends with the cloth.
+  // It borrows the sleeve's points. Let go of them before you throw a patch away, or the sleeve freezes in place.
   sew(ids) {
-    const key = ids.join(); if (key === (this.sewn ?? '')) return; this.sewn = key; for (const q of this.patches ?? []) { q.geo.dispose(); q.mesh.removeFromParent(); }
+    const key = ids.join(); if (key === (this.sewn ?? '')) return; this.sewn = key; for (const q of this.patches ?? []) { q.geo.deleteAttribute('position').deleteAttribute('normal').dispose(); q.mesh.removeFromParent(); }
     this.patches = ids.filter(id => SEWN[id]).slice(0, PLACE.length).map((id, k) => {
       const [row, wide] = PLACE[k], from = row - 5, to = row + 5, geo = new THREE.BufferGeometry(), idx = []; for (let i = Math.max(3, from); i < to; i++) for (let j = ACROSS[0]; j < ACROSS[1]; j++) { const d = i * (K + 1) + j, b = d + K + 1; idx.push(d, b + 1, d + 1, d, b, b + 1); }
       geo.setAttribute('position', this.geo.attributes.position); geo.setAttribute('normal', this.geo.attributes.normal); const uv = new THREE.BufferAttribute(new Float32Array((N + 1) * (K + 1) * 2).fill(-1), 2); geo.setAttribute('uv', uv); geo.setIndex(idx);
