@@ -276,3 +276,5 @@ body:not(.ready) #menu{visibility:hidden}
 @media (max-height:480px) and (orientation:landscape) and (max-width:800px){#tackle p{margin-bottom:4px;line-height:1.2}#tackle p b{font-size:min(1.15rem,16px)}#tackle p span{font-size:min(1rem,14.5px)}#hud #tackle #b-bait{min-height:48px}}
 @media (orientation:portrait) and (max-height:760px){[data-ev] #pa{font-size:min(1rem,16px);top:calc(max(14px,env(safe-area-inset-top)) + 142px)}}
 #ev .rank1 b{line-height:1.1}
+/* Upright at an event, the words and the tension bar go under the camera, its button and the catch count */
+@media (orientation:portrait){[data-ev]:is([data-state=fish],[data-state=ready],[data-state=swap]):not([data-ev=surv]):not([data-ev=spear]) #say{top:max(27vh,304px)}[data-ev][data-state=fight]:not([data-ev=surv]):not([data-ev=spear]) #tens{top:max(31vh,304px)}[data-ev][data-state=fight]:not([data-ev=surv]):not([data-ev=spear]) #say{top:calc(max(31vh,304px) + 60px);bottom:auto}}
