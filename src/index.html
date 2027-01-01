@@ -37,7 +37,7 @@
   <p id="mark" hidden></p>
   <div id="compass" hidden><div><b data-at="0">N</b><i data-at="15"></i><i data-at="30"></i><b data-at="45">NE</b><i data-at="60"></i><i data-at="75"></i><b data-at="90">E</b><i data-at="105"></i><i data-at="120"></i><b data-at="135">SE</b><i data-at="150"></i><i data-at="165"></i><b data-at="180">S</b><i data-at="195"></i><i data-at="210"></i><b data-at="225">SW</b><i data-at="240"></i><i data-at="255"></i><b data-at="270">W</b><i data-at="285"></i><i data-at="300"></i><b data-at="315">NW</b><i data-at="330"></i><i data-at="345"></i><span id="cp-to">▼</span></div><p id="cp-name"></p></div>
   <div id="evh"><p><b id="ev-t"></b> <span id="ev-l"></span></p><p id="ev-b"></p><p id="ev-f"></p><div class="meter" id="ev-m" hidden><i></i></div></div>
-  <div id="svh"><p><b id="sv-t"></b> <span id="sv-l"></span></p><div id="sv-goal"><p><b>Goal</b><span id="sv-g"></span></p><div class="meter" id="sv-gm"><i></i></div></div><div><p><b>Warmth</b><span id="sv-w"></span></p><div class="meter" id="sv-wm"><i></i></div></div><p><b>Gas</b><span id="sv-f"></span></p></div>
+  <div id="svh"><p><b id="sv-t"></b> <span id="sv-l"></span></p><button id="sv-goal" aria-label="See today’s goal"><p><b>Goal</b><span id="sv-g"></span></p><div class="meter" id="sv-gm"><i></i></div></button><div><p><b>Warmth</b><span id="sv-w"></span></p><div class="meter" id="sv-wm"><i></i></div></div><p><b>Gas</b><span id="sv-f"></span></p></div>
   <p id="pa" role="status"><span id="pa-t"></span></p>
   <div id="toss" hidden><i></i></div>
   <div id="dos" hidden><button id="b-d1"><span></span><kbd class="p">Y</kbd><kbd class="k">G</kbd></button><button id="b-d2"><span></span><kbd class="p">B</kbd><kbd class="k">C</kbd></button><button id="b-d3"><span></span><kbd class="p">View</kbd><kbd class="k">T</kbd></button></div>
@@ -67,6 +67,7 @@
 <div id="pause" class="sheet" data-menu hidden><div>
   <h2 class="now">Taking a break<small data-air></small></h2>
   <p id="pail" class="dim" hidden></p>
+  <button id="p-goal" hidden></button>
   <button id="resume" class="main">Back to fishing</button>
   <div class="row evonly"><button data-ev-open="map">Event map</button><button data-ev-open="board">Leaderboard</button><button data-ev-open="rules">Rules</button></div>
   <div class="row"><button data-open="map">Change lake</button><button data-open="move">Change spot</button><button data-open="gear">Gear</button><button data-rules>Rules</button></div>
@@ -82,7 +83,7 @@
   <label>Bite help<input type="checkbox" data-set="assist" id="s-a"></label>
   <label>Fish finder<select data-set="view" id="s-r"><option value="flasher">Flasher</option><option value="camera">Underwater camera</option><option value="off">None</option></select></label>
   <label>Frame rate<select data-set="fps" id="s-f"><option value="cool">Coolest phone</option><option value="auto">Balanced</option><option value="smooth">Smoothest</option></select></label>
-  <label>Text size<input type="range" min="0.9" max="1.5" step="0.1" data-set="text" id="s-t"></label>
+  <label>Text size <b id="s-tn"></b><input type="range" min="0.9" max="1.5" step="0.1" data-set="text" id="s-t"></label>
   <label>Look speed<input type="range" min="0.5" max="2" step="0.1" data-set="look" id="s-l"></label>
   <label>Vibration<input type="range" min="0" max="1" step="0.1" data-set="haptics" id="s-h"></label>
   <label>Volume<input type="range" min="0" max="1" step="0.05" data-set="master" id="s-v"></label>
