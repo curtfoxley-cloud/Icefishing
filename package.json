@@ -10,6 +10,7 @@
     "gear": "node test/gear.mjs",
     "keep": "node test/keep.mjs",
     "goals": "node test/goals.mjs",
+    "ranks": "node test/ranks.mjs",
     "hardness": "node test/hardness.mjs",
     "fights": "node test/oldtimer.mjs",
     "drag": "node test/drag.mjs",
@@ -30,7 +31,8 @@
     "second": "node test/second.mjs",
     "tips": "node test/tips.mjs",
     "tipup": "node test/tipup.mjs",
-    "spear": "node test/spear.mjs"
+    "spear": "node test/spear.mjs",
+    "moves": "node test/moves.mjs"
   },
   "dependencies": {
     "@fontsource-variable/national-park": "^6.0.0",

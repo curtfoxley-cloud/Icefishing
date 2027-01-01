@@ -10,6 +10,7 @@ import { LAKES } from './data/lakes.js';
 import { reading } from './data/weather.js';
 import { MONTHS, monthOf } from './data/months.js';
 import { SPECIES } from './data/species.js';
+import { climb, title } from './ranks.js';
 import { CLASSES, rank, record } from './progress.js';
 import { settle } from './goals.js';
 import { keepFish, keptToday, setOut } from './keep.js';
@@ -112,7 +113,7 @@ export const Dark = {
     const s = this.store, E = book(s), a = this.dark.aim, f = { species: c.species, length: c.length, weight: c.weight, usual: { median: 27, spread: 0.2 } }, now = { day: s.keep.day.n, month: monthOf(s) }; this.darkroom.splash(a.x, a.z, 1); this.audio.landed(c.ok); this.input.buzz(60, 0.8, this.set.haptics); this.dropPad(); this.ui.hush();
     const line = write(s, now, f, { lake: HOUSE, spot: SPOT, time: 'morning', says: reading('morning', this.airNow, this.warmth), down: Math.round(c.down), act: c.ok ? 'keep' : 'turnin', why: c.why.split('. ')[0] });
     if (c.ok) {
-      const R = c.R = record(s, f, { time: 'morning', air: this.airNow, lake: HOUSE, spot: SPOT, depth: BASE.depth, down: Math.round(c.down), on: Date.now(), on2: 'the spear' }, false, c.clean && ['Hit behind the head', PTS.clean]); setOut(s, HOUSE); this.pail.push(keepFish(s, HOUSE, SPOT, f)); line.fate = 'kept';
+      const R = c.R = record(s, f, { time: 'morning', air: this.airNow, lake: HOUSE, spot: SPOT, depth: BASE.depth, down: Math.round(c.down), on: Date.now(), on2: 'the spear' }, false, c.clean && ['Hit behind the head', PTS.clean]); R.ranks = climb(s, HOUSE, f.species, this.set.difficulty); setOut(s, HOUSE); this.pail.push(keepFish(s, HOUSE, SPOT, f)); line.fate = 'kept';
       const won = settle(s, this.trip); for (const g of won) { R.total += g.pts; R.rows.push([`Challenge: ${g.name}`, g.pts]); } const up = rank(s.points); R.up ||= up.n > R.after.n; R.after = up; this.darkAt.earned += R.total; s.spear.kept++; if (c.length > (s.spear.best?.[0] ?? 0)) s.spear.best = [c.length, c.weight];
     } else { c.paid = charge(s, E, c.fine).paid; c.bank = E.cash; this.darkAt.lost += c.fine; this.purse(); }
     s.spear.knows = true; save(s); this.drawSpear(); this.evOpen('spearcatch');
@@ -122,7 +123,7 @@ export const Dark = {
   ev_spearcatch() {
     const S = this.dark, c = S.card, cv = h('canvas.fish', { width: 1024, height: 300 }), R = c.R, line = (a, b) => h('tr', null, h('th', null, a), h('td', null, b)); cv.getContext('2d').drawImage(fishCanvas(c.species), 0, 106, 1024, 300, 0, 0, 1024, 300);
     return [head(SPECIES[c.species].name, c.ok ? `Pike ${S.kept.length} of the morning. You may keep ${S.room} more today` : `Fine ${S.fines.length} of ${SPEAR.strikes}`), cv, h('p.rank1', null, h('b', null, inches(c.length)), ` ${pounds(c.weight)}`, R && h('span', null, ` ${'★'.repeat(R.stars)}${'☆'.repeat(5 - R.stars)} ${CLASSES[R.stars - 1]}`)), c.ok ? null : h('p.warn', null, `${c.why}.`),
-      h('table', null, R ? [...R.rows.map(([a, b]) => line(a, `+${b}`)), line('Points', `+${R.total}`), R.up && line('New rank', R.after.name)].filter(Boolean) : [line('The fine', usd(c.fine)), line('Paid from the bank', usd(c.paid)), line('Left in the bank', usd(c.bank)), this.store.spear.owe > 0 && line('Still owed', usd(this.store.spear.owe))].filter(Boolean)),
+      h('table', null, R ? [...R.rows.map(([a, b]) => line(a, `+${b}`)), line('Points', `+${R.total}`), ...R.ranks.map(q => line('New rank', title(q.lake, q.step, q.id))), R.up && line('New rank', R.after.name)].filter(Boolean) : [line('The fine', usd(c.fine)), line('Paid from the bank', usd(c.paid)), line('Left in the bank', usd(c.bank)), this.store.spear.owe > 0 && line('Still owed', usd(this.store.spear.owe))].filter(Boolean)),
       this.store.spear.owe > 0 ? h('p', null, 'The warden keeps your spear until you pay the rest.') : null, row(btn(this.spearShut ? 'Finish the morning' : 'Back to the hole', () => this.close(), 'main'))];
   },
   spearNext() { const S = this.dark; if (!S) return; const why = this.spearShut; S.carryOn(); if (why) return this.spearDone(why); this.darkAt.aim = { ...S.aim }; this.darkAt.taps.clear(); this.darkAt.press = false; this.drawSpear(); },

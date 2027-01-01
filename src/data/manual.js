@@ -27,6 +27,7 @@ export const MANUAL = {
     ['One good fight', 'Start near 3 pounds. When it runs, let go of the reel and thumb the spool. When it turns, reel hard. Tighten the drag as it tires. Loosen a click or two near the hole. Perch and other small fish can’t pull that hard, so just reel them in.']
   ] },
   lures: { name: 'Lures', items: [
+    ['Jig for the fish you want', 'Fish don’t all like the same jigging. Walleye want a lift and a wait. Perch want a small quiver and a dead stop. Lake trout want to chase. The Fish page in the journal says how each one likes it. Watch the finder. If a fish comes in and then backs off, change what you do, and it may come back. In Easygoing, fish hardly mind. In Old Timer and Uff Da, the wrong way costs you close to half of them.'],
     ['Change your lure', 'Reel all the way up. {lure}. Each fish has its favorite. Tiny jigs are for perch and panfish. Rattles and swimming minnows call bigger fish.'],
     ['Bait box', 'Some lures take bait. Open the bait box while your line is up. New bait changes what bites.'],
     ['Second rod', 'It fishes by itself in its own hole. When it gets a bite, grab it. {two}.'],
