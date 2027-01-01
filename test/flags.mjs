@@ -22,3 +22,12 @@ console.log(`flags in the last 20 minutes of 40, with nobody resetting them: ${(
   // Two modes must not share a method name either, because the last one added wins. The menu's tell() once silenced the Extravaganza's loudspeaker.
   const owner = {}; src.forEach((s, i) => { for (const m of s.matchAll(/^  (?:async |get |set )?([a-zA-Z_]\w*)\([^)]*\) \{/gm)) { const n = m[1]; if (['constructor', 'if', 'for', 'while'].includes(n)) continue; assert((owner[n] ??= files[i]) === files[i], `${files[i]} and ${owner[n]} both have ${n}()`); } });
 }
+
+// Uff Da: you run only for a flag you are looking at, and nothing may stand in front of one.
+{
+  const { lookedAt, clearTo } = await import('../src/sim/flags.js'), { HARDNESS } = await import('../src/data/hardness.js'), me = { x: 0, z: 0 }, tip = (x, z, up) => ({ x, z, up });
+  assert.deepEqual(Object.keys(HARDNESS).filter(k => HARDNESS[k].hunt), ['uffda']);
+  const ahead = tip(0, -25, true), right = tip(25, 0, true); assert.equal(lookedAt([ahead, right], me, 0, 0.7), ahead); assert.equal(lookedAt([ahead, right], me, -Math.PI / 2, 0.7), right); assert.equal(lookedAt([ahead, right], me, Math.PI, 0.7), null);
+  assert.equal(lookedAt([tip(0, -25, false)], me, 0, 0.7), null); assert.equal(lookedAt([ahead], me, Math.PI * 2, 0.7), ahead);
+  assert(!clearTo(ahead, [{ x: 0.5, z: -12, r: 2.9 }])); assert(clearTo(ahead, [{ x: 5, z: -12, r: 2.9 }, { x: 0, z: 9, r: 2.9 }, { x: 0, z: -40, r: 2.9 }]));
+}

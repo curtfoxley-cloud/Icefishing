@@ -16,16 +16,18 @@ export function makeTip(glow) {
   const arm = new THREE.Group(); arm.position.set(0.03, 0.38, 0); board.add(arm); add(new THREE.CylinderGeometry(0.004, 0.005, 0.95, 6), steel, 0, 0.475, 0, arm);
   const fg = new THREE.PlaneGeometry(0.4, 0.27, 8, 1); fg.translate(0.2, 0, 0); const flag = add(fg, orange, 0, 0.81, 0, arm);
   const lamp = new THREE.Sprite(new THREE.SpriteMaterial({ map: glow, color: '#ff5a20', transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, opacity: 0 })); lamp.scale.setScalar(1.3); lamp.position.y = 0.98; arm.add(lamp);
-  const base = flag.geometry.attributes.position.array.slice(); let lift = 0, vel = 0, spin = 0, laid = false;
+  const base = flag.geometry.attributes.position.array.slice(); let lift = 0, vel = 0, spin = 0, laid = false, swing = 0;
   return {
     group: g, board,
+    // The turn about its wire that shows the whole flag to the bucket. A flag seen edge-on is only a line. Used when T.face is set.
+    turn(yaw) { swing = Math.atan(Math.tan(yaw)); },
     // Out of the hole and over on its side: it rests on the end of each lath and the tip of the flag's
     // wire, like a real one. The wire holds it up, so the flag stays out until it stands again.
     // It is turned so the flag faces you, and its glow lies over the snow instead of being cut by it. `npm run tipup` checks it.
     lay(on) { laid = on; lamp.material.depthTest = !on; if (on) { lift = 1; vel = 0; board.position.set(-0.56, 0.225, -0.33); board.quaternion.setFromEuler(new THREE.Euler(-1.723, 0.95, 0, 'YXZ')).multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), -0.678)); } else { board.position.set(0, 0, 0); board.quaternion.identity(); } },
     update(dt, t, T, night) {
       vel += ((T.up || laid ? 1 : 0) - lift) * 130 * dt - vel * 6.5 * dt; lift += vel * dt; if (lift < 0) { lift = 0; vel *= -0.3; }  /* it lands on the lath, and does not swing down through the ice */
-      arm.rotation.z = (1 - lift) * 1.93; const open = Math.min(1.1, Math.max(0.04, lift)); flag.scale.set(open, 0.25 + 0.75 * Math.min(1, open), 1);
+      arm.rotation.z = (1 - lift) * 1.93; const open = Math.min(1.1, Math.max(0.04, lift)); flag.scale.set(open, 0.25 + 0.75 * Math.min(1, open), 1); flag.rotation.y = T.face && !laid ? swing * Math.min(1, Math.max(0, lift)) : 0;
       const p = flag.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin(t * 7 + base[i * 3] * 13) * 0.16 * base[i * 3]); p.needsUpdate = true;
       if (T.up && T.fish) spin += dt * (9 + 5 * Math.sin(t * 1.9)); spool.rotation.z = spin; lamp.material.opacity = night * Math.max(0, lift) * (0.6 + 0.35 * Math.sin(t * 9));
     }
@@ -55,7 +57,7 @@ export function makeYard() {
     // Everything out here is stored in lake coordinates, then drawn relative to the hole in play.
     place(list, active) {
       O.x = list[active].x; O.z = list[active].z + 1.62;
-      list.forEach((t, k) => { const x = t.x - O.x, z = t.z - O.z, on = k === active; tips[k].group.position.set(x, on ? 0 : snowHeight(x, z), z); tips[k].group.rotation.y = on ? 0 : k * 1.3; dots[k].visible = !on; dots[k].position.set(x, snowHeight(x, z) + 0.02, z); });
+      list.forEach((t, k) => { const x = t.x - O.x, z = t.z - O.z, on = k === active; tips[k].group.position.set(x, on ? 0 : snowHeight(x, z), z); tips[k].group.rotation.y = on ? 0 : k * 1.3; tips[k].turn(Math.atan2(-t.x, -t.z) - tips[k].group.rotation.y); dots[k].visible = !on; dots[k].position.set(x, snowHeight(x, z) + 0.02, z); });
       for (const s of slicks) { const p = s.m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const x = s.x - O.x + s.flat[i * 3] * s.r, z = s.z - O.z + s.flat[i * 3 + 2] * s.r; p.setXYZ(i, x, snowHeight(x, z) + 0.05, z); } p.needsUpdate = true; s.m.geometry.computeVertexNormals(); s.m.visible = list.every(t => Math.hypot(t.x - s.x, t.z - s.z) > s.r + 1.3); }
     },
     brew(color) { coffee.material.color.set(color); },
