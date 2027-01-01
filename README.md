@@ -30,6 +30,8 @@ The weather changes what bites. Each kind of weather is a temperature, a wind, a
 
 The look of the lake is made to be cheap, because phones run hot. `src/world/noise.js` works out the noise and the clouds once, at the start, so the sky needs one look at a picture for each pixel. `src/world/trace.js` holds what lies on the snow: long shadows, sled trails, boot prints and morning mist. The real shadow map only covers the ground around the hole. Everything farther off throws a flat shadow worked out from its outline, so a new thing on the ice needs a line of `shade.add(...)`. `snowy` in `src/world/atmo.js` lays snow on whatever faces up. Measure the drawing time before and after you add to any of this.
 
+`wantFps` in `src/main.js` picks how often the game draws: 60 a second in a fight, on a ride or while you look around, 40 while you only jig on a fast screen, 30 while you wait and 20 on the main menu. It draws nothing when paused or behind a page, and it sleeps between frames. A new thing that moves fast needs a word there. The Frame rate setting also sets how sharp the 3D picture is (`sharpen` in `src/world/scene.js`).
+
 There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
 
 Changing spots starts a short snowmobile ride, about ten seconds. "Go right there" skips it. The ride is in `src/ride.js` and the machine is in `src/world/sled.js`. It is built the first time you ride.

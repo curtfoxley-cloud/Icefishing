@@ -89,11 +89,12 @@ class Game {
   }
   still() { return this.paused || document.hidden || (this.sheet === 'ev' && !!(this.show || this.surv || this.dark) && this.state !== 'results'); }
   wantFps(now) {
-    const mode = this.set.fps, w = this.world; if (mode === 'cool' || w.tired) return 30; if (mode === 'smooth') return 60;
-    const busy = ['fight', 'run', 'ride', 'kneel', 'land', 'ceremony', 'awards', 'weigh', 'toss', 'sound'].includes(this.state) || (this.state === 'stroll' && this.run.speed > 0.3) || this.input.active() || w.turning() || this.nib > 0 || this.sim?.striker || this.two?.striker || this.state === 'swap' || this.state === 'spear' || (this.state === 'drill' && this.rpm > 0.05) || this.fading > 0 || (this.state === 'fish' && this.dropping);
-    if (busy) this.busyAt = now; return now - (this.busyAt ?? -1e4) < 350 ? 60 : 30;
+    const mode = this.set.fps, w = this.world, idle = this.state === 'menu' && w.phone ? 20 : 30; if (mode === 'smooth') return 60; if (mode === 'cool' || w.tired) return idle;
+    // A fast screen can show 40 even frames a second. That is plenty while only the rod moves.
+    const jig = w.phone && slot < 9.5, busy = ['fight', 'run', 'ride', 'kneel', 'land', 'ceremony', 'awards', 'weigh', 'toss', 'sound'].includes(this.state) || (this.state === 'stroll' && this.run.speed > 0.3) || (this.input.active() && !(jig && this.input.jigging())) || w.turning() || this.nib > 0 || this.sim?.striker || this.two?.striker || this.state === 'swap' || (this.state === 'spear' && this.spearBusy()) || (this.state === 'drill' && this.rpm > 0.05) || this.fading > 0 || (this.state === 'fish' && this.dropping);
+    if (busy) this.busyAt = now; if (this.input.active()) this.jigAt = now; const near = at => now - (at ?? -1e4) < 350; return near(this.busyAt) ? 60 : near(this.jigAt) ? 40 : idle;
   }
-  applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); for (const s of [this.sim, this.two?.sim]) if (s) s.diff = DIFFICULTY[this.hardness()]; this.pickView(); }
+  applySettings() { const S = this.set; document.documentElement.style.setProperty('--ts', S.text); this.world.sharpen(S.fps); this.audio.setVolumes({ master: S.master, ambient: S.ambient }); for (const s of [this.sim, this.two?.sim]) if (s) s.diff = DIFFICULTY[this.hardness()]; this.pickView(); }
   // The screens you can use. A contest only allows what you packed.
   get views() { return ['flasher', 'camera'].filter(v => !this.show || this.show.kit.has(v)).concat('off'); }
   flashing() { return this.eyes === 'flasher'; }
@@ -483,15 +484,27 @@ class Game {
 Object.assign(Game.prototype, Ride, FlagUp, ShowUp, PerchDay, Town, Rulebook, Manual, GearPage);
 for (const M of [Logbook, Survive, Dark]) Object.defineProperties(Game.prototype, Object.getOwnPropertyDescriptors(M));
 // Phones get hot when a game draws as fast as the screen allows. This one draws 60
-// frames a second while something needs it, 30 while you wait, and none when paused.
-let game, last = performance.now(), slot = 1e3, drawn = false;
-function frame(now) {
-  if (!game.manual) requestAnimationFrame(frame);
-  const gap = now - last; slot = Math.min(slot * 1.002, Math.max(4, now - (frame.at ?? now - 16))); frame.at = now;
-  if (game.still() && drawn) { if (gap > 30) { last = now; game.update(Math.min(0.05, gap / 1000)); if (game.world.dirty) { game.world.dirty = false; game.world.render(); } } return; }
-  const fps = game.wantFps(now); if (gap < 1000 / fps - 2.5) return;
+// frames a second while something needs it, 40 while you jig, 30 while you wait, 20 on the main
+// menu, and none when paused or behind a page. Between frames it sleeps, so the screen's own
+// pace (120 a second on many phones) does not keep the phone awake. A touch wakes it at once.
+let game, last = performance.now(), slot = 1e3, drawn = false, nap = 0, asked = false, page = null, pageAt = 0;
+let straight = true;          // no sleep since the last look at the clock, so the gap between the two is the screen's pace
+const ask = () => { clearTimeout(nap); nap = 0; if (!asked) { asked = true; requestAnimationFrame(frame); } };
+const sleep = ms => { if (game.manual) return; const t = ms - (performance.now() - last) - slot * 0.6; straight = t < slot * 1.6; if (straight) ask(); else nap = setTimeout(ask, t); };
+for (const n of ['pointerdown', 'keydown']) addEventListener(n, () => { if (nap) ask(); }, true);
+// What you tap on a page can change the lake behind it
+for (const n of ['click', 'input']) addEventListener(n, () => { if (game?.sheet) game.world.dirty = true; }, true);
+// An error in one frame must not stop the ones after it
+function frame(now) { asked = false; let ms = 33; try { ms = draw(now); } finally { sleep(ms); } }
+// Returns how long to wait, counted from the last frame drawn
+function draw(now) {
+  const gap = now - last; if (straight) slot = Math.min(slot * 1.002, Math.max(4, now - (frame.at ?? now - 16))); frame.at = now;
+  // A page over the main menu hides most of the lake. Once the view settles, the lake holds still behind it.
+  const over = game.state === 'menu' && game.sheet; if (over !== page) { page = over; pageAt = now; }
+  if ((game.still() || (over && now - pageAt > 1500)) && drawn) { if (gap > 30) { last = now; game.update(Math.min(0.05, gap / 1000)); if (game.world.dirty) { game.world.dirty = false; game.world.odd = 0; game.world.render(); } } return 33; }
+  const fps = game.wantFps(now); if (gap < 1000 / fps - 2.5) return 1000 / fps;
   const due = Math.ceil((1000 / fps - 2.5) / slot) * slot; if (gap < 250) game.world.tune(gap > due * 1.3);
-  last = now; game.update(Math.min(0.05, gap / 1000)); game.world.render(); drawn = true;
+  last = now; game.update(Math.min(0.05, gap / 1000)); if (game.world.dirty) { game.world.dirty = false; game.world.odd = 0; } game.world.calm = game.state === 'menu'; game.world.render(); drawn = true; return 1000 / fps;
 }
 
 // Start in steps, and let the loading screen draw between them.
