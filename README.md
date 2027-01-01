@@ -105,6 +105,7 @@ An optional day trip on Lake of the Woods or Upper Red Lake, from the red button
 - Blades, line and heater wear from 1 to 0 and are fixed in Camp. The numbers are `wear` and `fix` in `src/data/survival.js`. Nothing wears out in Casual play.
 - `src/sim/reward.js` holds what a win gets you: a coat patch for each lake, a carved decoy for the fish house shelf, and a working painted decoy for winning every lake the hard way. The hard way is no heater and no hotdish, or three holes with blades you never sharpened. The patches and the carved decoy come from the gear in the save, so old wins count. `S.holes`, `S.honed`, `S.bare` and `store.survival.hard` track the hard way.
 - `npm run survival` checks the rules and the save, and plays days with six kinds of bots. A careful one gets home, and a careless one does not.
+- `npm run tips` checks which tips an old save already had, and that the save keeps them.
 - `npm run pole` bends the pole under every pull and checks that it stays above the ice.
 - `npm run second` checks that nothing covers the second hole or stands in front of it.
 
@@ -174,6 +175,7 @@ The manual is the last page of the journal, and **See the controls** in Settings
 - `src/data` holds species, lakes, lighting, weather, coffee and the lines you say when a fish gets away. Tune the game here first.
 - `src/sim/roam.js` moves the perch school on Big Winnie. It leaves after five to eight minutes, and moving to another of its spots finds it again. A lake turns this on with `roam` in `src/data/lakes.js`. `npm run roam` checks that moving pays.
 - `src/data/bait.js` holds the baits and which fish take them. `rig` in `src/data/lures.js` puts a bait on a lure. A change of bait should change what bites, not how often. `npm run baits` prints both.
+- `src/tips.js` keeps track of the tips you have had, so each one is said once per save and not once per start. New tips go through `tip(id, ...)` in `src/main.js` with an id of their own. If you change what a tip teaches, change its id too. **Show tips again** in Settings forgets them all. The code that moves a journal leaves them out, because another device has other controls.
 - `src/thief.js` holds the jig thief: a big pike that bites off a tiny jig while you fish for panfish, and stays by that spot with it. Only a bigger lure, the second rod or a tip-up can catch it. Catch it and you get points and a mount for the fish house. There is one at a time, and none in the events. `npm run thief` tests it.
 - Noise calls fish. Four hard pops of a spoon can bring a pike, and four hits on the bottom with a big lure can bring an eelpout after dark. `Lure.listen` hears it, and `callIn` in `src/sim/fishSim.js` answers. The fish takes the place of the next one due, so noise changes what you meet, not how many. `npm run thief` measures that too.
 - `src/data/bartalk.js` holds what people say at the bar and the fish fry.
