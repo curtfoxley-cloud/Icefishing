@@ -29,7 +29,8 @@
     "pole": "node test/pole.mjs",
     "second": "node test/second.mjs",
     "tipup": "node test/tipup.mjs",
-    "spear": "node test/spear.mjs"
+    "spear": "node test/spear.mjs",
+    "moves": "node test/moves.mjs"
   },
   "dependencies": {
     "@fontsource-variable/national-park": "^6.0.0",

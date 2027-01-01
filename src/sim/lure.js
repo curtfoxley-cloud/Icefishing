@@ -1,4 +1,5 @@
 import { clamp } from './rng.js';
+import { Strokes } from './moves.js';
 
 export const LIFT_FT = 2.6;      // how far a full rod lift moves the lure
 const SINK = 3.1;                // ft/s, flutter fall on a slack line
@@ -30,6 +31,7 @@ export class Lure {
     this.pop = false;       // true on the step of a hard pop, or of a smack on the bottom after one
     this.top = 0; this.hits = [];       // the highest it has been since it last hit bottom
     this.pounded = false;   // true on the step when the last few hits on the bottom made enough noise
+    (this.strokes ??= new Strokes()).clear();      // what the rod has been doing, for a fish to judge
     this.called = false;    // true on the step when the last few made enough noise to carry
   }
   update(dt, lift, reel, out) {
@@ -50,6 +52,7 @@ export class Lure {
     this.energy += (Math.min(speed, 9) - this.energy) * (1 - Math.exp(-dt / 1.6));
     this.flash += (Math.min(speed, 6) - this.flash) * (1 - Math.exp(-dt / 6));
     this.still = speed > 0.3 ? 0 : this.still + dt;
+    this.strokes.update(dt, this, out);
   }
   // Hard pops and smacks on the bottom make noise. A slow lift does not, and neither does the reel.
   listen(dt, lift, busy) {

@@ -1,20 +1,22 @@
 import { SPECIES, weightFor, population, taken } from '../data/species.js';
 import { clamp, lerp } from './rng.js';
+import { fitOf } from './moves.js';
 
 const SIGHT = 16;       // ft
 const CALL = 120;       // seconds before noise can call in another fish, whether or not one came
 export const SOLO = 1.3; // pace for one rod alone, which has every fish to itself
 let nextId = 1;
 
+// jig: how often a fish that came to the lure backs off when it is worked all wrong for that kind. See moves.js
 export const DIFFICULTY = {
-  easy: { window: 1.5, rate: 1.25, wary: 0.7, fight: 0.8 },
-  normal: { window: 1.0, rate: 1.0, wary: 1.0, fight: 1.0 },
-  hard: { window: 0.72, rate: 0.8, wary: 1.35, fight: 1.2 },
+  easy: { window: 1.5, rate: 1.25, wary: 0.7, fight: 0.8, jig: 0 },
+  normal: { window: 1.0, rate: 1.0, wary: 1.0, fight: 1.0, jig: 0.13 },
+  hard: { window: 0.72, rate: 0.8, wary: 1.35, fight: 1.2, jig: 0.9 },
   // Old Timer: fish bite as often as ever, but they know how to get off. See `old` in fight.js
-  old: { window: 0.85, rate: 1.0, wary: 1.0, fight: 1.0, old: true },
+  old: { window: 0.85, rate: 1.0, wary: 1.0, fight: 1.0, jig: 0.9, old: true },
   // Uff Da: a bit over half the fish of Old Timer, and the same dirty fights a bit stronger. `wait` stretches
   // how long a dry spell runs before luck steps in, so it is slow but never dead
-  uffda: { window: 0.72, rate: 0.4, wary: 1.3, fight: 1.1, wait: 2, old: true }
+  uffda: { window: 0.72, rate: 0.4, wary: 1.3, fight: 1.1, wait: 2, jig: 0.9, old: true }
 };
 
 // Fish swim past the hole. Each one decides for itself whether to notice the
@@ -167,12 +169,15 @@ export class FishSim {
       return;
     }
     // Swim toward the lure. The far edge of a school hangs back.
-    const goal = f.state === 'approach' ? 0.5 : 0.25;
+    // One that backed off hangs a few feet out and a little lower, and watches what you do next.
+    f.fit = Math.max(fitOf(sp.move, lure), (f.fit ?? 0) - dt / 3);
+    const goal = f.shy ? 2.2 : f.state === 'approach' ? 0.5 : 0.25;
     if (r > goal) {
       const s = Math.min(r - goal, (sp.fight.runSpeed * 0.5 + 1) * dt);
       f.x -= f.x / r * s; f.z -= f.z / r * s;
     }
-    f.depth += clamp(dz, -2.2 * dt, 2.2 * dt);
+    else if (f.shy && r > 0.01) { f.x += f.x / r * 1.4 * dt; f.z += f.z / r * 1.4 * dt; }
+    const swims = sp.move === 'chase' ? 4.5 : 2.2; f.depth = Math.min(this.zone.depth, f.depth + clamp(dz + (f.shy ? 1.5 : 0), -swims * dt, swims * dt));
     const near = r < 1 && Math.abs(dz) < 1.6;
 
     if (f.state === 'strike') {
@@ -185,6 +190,11 @@ export class FishSim {
       return;
     }
 
+    if (f.shy) {
+      f.shy -= dt; if (fitOf(sp.move, lure) > 0.7) { f.shy = 0; f.sure = true; f.interest = Math.max(f.interest, 0.85); this.events.push({ type: 'back', fish: f }); }
+      else if (f.shy <= 0) { f.shy = 0; f.no = lure.kit; this.events.push({ type: 'turned', fish: f }); this.leave(f, 20); }
+      return;
+    }
     if (Math.abs(dz) > 7) { this.leave(f, 5); return; }
     const [lo, hi] = sp.energy, e = lure.energy;
     let gain;
@@ -194,7 +204,9 @@ export class FishSim {
     else gain = lerp(-0.09 * (0.6 + sp.wary), 0.3, e / lo);
     // Going still after good movement is what turns a looker into an eater.
     const [pa, pb] = sp.pause;
-    const paused = lure.live || lure.still >= pa && lure.still <= pb * (1 + luck) && lure.flash > lo * 0.3;
+    const paused = lure.live || lure.still >= pa && (sp.move === 'rest' || lure.still <= pb * (1 + luck) && lure.flash > lo * 0.3);
+    // Some fish take it on the move, if it moves the way they like
+    const follows = (sp.move === 'chase' || sp.move === 'rise') && !lure.live && f.fit > 0.6; if (follows) gain = 0.34;
     if (paused && near) gain = lure.live ? 0.17 : 0.34;
     if (gain > 0) gain *= clamp(Math.sqrt(taste), 0.5, 1.3);
     gain *= gain > 0 ? 1 + 0.5 * luck : 1 - 0.7 * luck;
@@ -210,8 +222,8 @@ export class FishSim {
       this.nibblePulse(sp);
       this.quiet = Math.min(this.quiet, 20);
     }
-    if (f.interest > 0.8 && paused && rng.chance(dt * 1.5 * f.interest)) this.strike(f);
-    else if (f.interest > 0.8 && pa < 0.1 && e > lo && rng.chance(dt * 1.1)) this.strike(f);
+    if (f.interest > 0.8 && (paused || follows) && rng.chance(dt * 1.5 * f.interest)) this.commit(f);
+    else if (f.interest > 0.8 && pa < 0.1 && e > lo && rng.chance(dt * 1.1)) this.commit(f);
     if (f.t > 26) this.leave(f, 12);
   }
 
@@ -219,6 +231,13 @@ export class FishSim {
     f.state = 'leave'; f.left = secs;
     f.dir = this.rng.range(0, Math.PI * 2);
     if (this.striker === f) this.striker = null;
+  }
+
+  // It is right there and ready. If the lure is worked wrong for its kind it may back off for a few seconds,
+  // and come back if you change what you do. After a long dry spell it is less fussy.
+  commit(f) {
+    if (!f.sure && this.rng.chance(this.diff.jig * (1 - f.fit) * (1 - 0.4 * this.luck))) { f.shy = this.rng.range(5, 8); this.events.push({ type: 'balk', fish: f }); return; }
+    f.sure = true; this.strike(f);
   }
 
   strike(f) {
