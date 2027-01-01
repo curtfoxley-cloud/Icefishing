@@ -73,6 +73,9 @@ export const Dark = {
     const T = A.taps, inp = { aim: A.aim, swim: n ? { x, z } : null, work: T.has('tug') || hits.has('reel') || (keys && hits.has('act')), throw: T.has('throw') || hits.has('spAct') || hits.has('out') && keys || rt || !keys && hits.has('act'), pull: !!(A.press || I.held.spAct || K.out || b(0) || b(7)), depth: (I.held.spUp || K.looser || b(4) || b(12) ? 1 : 0) - (I.held.spDown || K.tighter || b(5) || b(13) ? 1 : 0) }; T.clear(); return inp;
   },
 
+  // Smooth while you aim, work the decoy or haul, or a fish is close. Calm while you watch an empty hole.
+  spearBusy() { const S = this.dark, A = this.darkAt; return !this.world.phone || !S || S.mode !== 'watch' || !!(A?.drag || A?.pad || A?.press) || S.fish.some(f => !['pass', 'leave'].includes(f.state)); },
+
   // ---- the morning ----
   // A line on the screen. A more important one is not talked over
   spearSay(text, secs = 3.5, weight = 1, sub = '') { const A = this.darkAt; if (this.dark.mode === 'haul' && this.dark.spear?.hit) return; if (this.ui.sayT > 0 && weight < A.weight) return; A.weight = weight; this.ui.say(text, secs, '', sub); },
