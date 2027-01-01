@@ -4,7 +4,8 @@
 // at      longitude and latitude, for the Minnesota map. The lakes by Duluth sit so close
 //         together that their pins are spread out to be read and tapped
 // fish    the species in the lake. Each entry can override `water` or `habitat` from
-//         species.js, and `rate` says how common the fish is here (1 is usual)
+//         species.js, and `rate` says how common the fish is here (1 is usual). By Duluth, `inside` says
+//         which side of the canal it lives on. Each spot gets only its own fish, and the rules page reads the same list
 // short   a shorter name for the map
 // water   its color under the ice, and how many feet you can see. For the underwater camera
 // roam    a school that travels between spots. See sim/roam.js
@@ -50,7 +51,7 @@ export const LAKES = {
     fish: {
       walleye: { size: { median: 16, max: 31.5 } }, sauger: {}, perch: { size: { median: 8.6, max: 13 } }, pike: { rate: 1.1, size: { median: 27, min: 18, max: 42 } }, eelpout: {}, whitefish: { rate: 0.7 },
       tullibee: { water: [21, 45], rate: 0.7, size: { median: 10.5 } }, crappie: { water: [7, 22], habitat: { weeds: 1.3, reef: 1.2 }, rate: 0.25 }, smallmouth: { rate: 0.7 }, sturgeon: { water: [14, 40], rate: 1.7, size: { median: 42, spread: 0.24, max: 72 } },
-      rockbass: { rate: 0.4 }, pumpkinseed: { rate: 0.35 }, muskie: { rate: 0.6 }
+      rockbass: { rate: 0.4 }, pumpkinseed: { rate: 0.35 }, muskie: { rate: 0.6 }, whitesucker: {}, bullhead: { rate: 0.9 }
     },
     house: { style: 'rental', is: 'a resort rental with the holes drilled', rental: true },
     look: { shore: 'pines', ridge: 1, road: true, houses: 'village', bare: 0 },
@@ -72,10 +73,12 @@ export const LAKES = {
     name: 'Lake Superior', open: 1.4, air: { fog: 1.6, heavy: 1.7, windy: 1.5 }, at: [-91.55, 46.95], label: 'right', dow: '16000100', note: ['The real lake is dangerous. The ice is only near shore, and wind can break it up fast.'],
     about: 'The west end, off Duluth. It freezes only near shore, and only some winters. Lake trout country.',
     fish: {
-      // Lake trout come first, from about 35 feet down. Salmon are now and then. The harbor fish stay in the harbor.
-      laketrout: { water: [36, 200], rate: 1.35, size: { median: 24, max: 46 } }, whitefish: { water: [17, 85], habitat: {}, rate: 0.7, size: { median: 20 } }, walleye: { water: [14, 25], habitat: {}, rate: 0.95, size: { median: 18, spread: 0.18, min: 12, max: 28.5 } }, coho: { water: [17, 75], habitat: { sand: 1.2, mud: 0.8 }, rate: 0.75 }, eelpout: { water: [18, 200], habitat: {}, rate: 0.6 },
-      perch: { water: [8, 25], habitat: {}, rate: 0.55, size: { median: 8, max: 10.5 } }, pike: { water: [6, 25], habitat: {}, rate: 1.1, size: { median: 27, min: 18, max: 38 } }, smallmouth: { water: [12, 26], habitat: { reef: 1.5 }, rate: 0.7, size: { median: 14.8, max: 20 } }, browntrout: {}, steelhead: {}, tullibee: { water: [24, 90], habitat: {}, rate: 0.35 },
-      crappie: { water: [10, 24], habitat: {}, rate: 0.15 }, rockbass: { water: [8, 24], habitat: {}, rate: 0.25 }, ruffe: {}, goby: {}, drum: { water: [8, 25], rate: 0.5 }, chinook: {}, sturgeon: { water: [10, 25], rate: 0.7 }, muskie: { water: [10, 25], habitat: {}, rate: 0.6 }, roundwhite: {}
+      // Lake trout come first, from about 35 feet down. Salmon are now and then. `inside: true` keeps a fish in
+      // the harbor, and `inside: false` keeps it out on the big lake.
+      laketrout: { inside: false, water: [36, 200], rate: 1.35, size: { median: 24, max: 46 } }, whitefish: { water: [17, 85], habitat: {}, rate: 0.7, size: { median: 20 } }, walleye: { inside: true, water: [14, 25], habitat: {}, rate: 0.95, size: { median: 18, spread: 0.18, min: 12, max: 28.5 } }, coho: { water: [17, 75], habitat: { sand: 1.2, mud: 0.8 }, rate: 0.75 }, eelpout: { water: [18, 200], habitat: {}, rate: 0.6 },
+      perch: { inside: true, water: [8, 25], habitat: {}, rate: 0.55, size: { median: 8, max: 10.5 } }, pike: { inside: true, water: [6, 25], habitat: {}, rate: 1.1, size: { median: 27, min: 18, max: 38 } }, smallmouth: { inside: true, water: [12, 26], habitat: { reef: 1.5 }, rate: 0.7, size: { median: 14.8, max: 20 } }, browntrout: {}, steelhead: {}, tullibee: { water: [24, 90], habitat: {}, rate: 0.35 },
+      crappie: { inside: true, water: [10, 24], habitat: {}, rate: 0.15 }, rockbass: { inside: true, water: [8, 24], habitat: {}, rate: 0.25 }, ruffe: { inside: true }, goby: { inside: true }, drum: { inside: true, water: [8, 25], rate: 0.5 }, chinook: { inside: false }, sturgeon: { inside: true, water: [10, 25], rate: 0.7 }, muskie: { inside: true, water: [10, 25], habitat: {}, rate: 1.7 },
+      roundwhite: { inside: false }, brooktrout: { inside: false }, whitesucker: { inside: true, rate: 0.9 }
     },
     house: { style: 'flipover', is: 'a flip-over on a sled' }, hear: { waves: 1, ship: 1, ice: 0.6, sled: 0 },
     look: { shore: 'duluth', ridge: 1, road: false, houses: 'tents', bare: 1, edge: 46, sun: { morning: 122, day: 192 } },
@@ -108,7 +111,7 @@ export const LAKES = {
       bluegill: { water: [3, 10], rate: 1.2, size: { median: 7.2, max: 10 } },
       perch: { water: [5, 24], rate: 1.25, size: { median: 8.6, max: 13 } },
       pike: { rate: 1.4, habitat: { weeds: 2, sand: 1.2, reef: 1.2 }, size: { median: 23.5, max: 37 } },
-      bass: { water: [4, 12], rate: 0.4, size: { max: 19 } }, pumpkinseed: { rate: 0.6 }, rockbass: { rate: 0.6 }
+      bass: { water: [4, 12], rate: 0.4, size: { max: 19 } }, pumpkinseed: { rate: 0.6 }, rockbass: { rate: 0.6 }, whitesucker: { water: [3, 9], rate: 1.1 }
     },
     house: { style: 'plywood', is: 'a homemade plywood shack' }, hear: { reeds: 1, sled: 0.4 },
     look: { shore: 'bog', ridge: 0, road: false, houses: 'marsh', bare: 0 },
@@ -137,7 +140,7 @@ export const LAKES = {
       walleye: { water: [18, 42], rate: 0.33, size: { median: 17, max: 26 } },
       perch: { water: [7, 38], rate: 0.35, size: { median: 6.4, max: 8 } },
       bass: { rate: 0.3, size: { median: 11, max: 14 } },
-      pumpkinseed: { water: [3, 15], rate: 0.25 }, rockbass: { water: [6, 30], rate: 0.18 }, smallmouth: { size: { max: 18 } }, muskie: { size: { max: 50 } }, bowfin: {}, carp: {}, bullhead: {}
+      pumpkinseed: { water: [3, 15], rate: 0.25 }, rockbass: { water: [6, 30], rate: 0.18 }, smallmouth: { size: { max: 18 } }, muskie: { size: { max: 50 } }, bowfin: {}, carp: {}, bullhead: {}, whitesucker: { rate: 0.5 }
     },
     house: { style: 'lodge', is: 'nicer than most apartments' },
     look: { shore: 'homes', ridge: 0, road: true, houses: 'town', bare: 0, sights: [['bridge', 541, 238], ['marina', 366, 409], ['steamer', 373.8, 409.4], ['tower', 386, 428], ['depot', 514, 188]] },
@@ -162,7 +165,7 @@ export const LAKES = {
       perch: { water: [7, 28], rate: 1.7, size: { median: 8.6, spread: 0.2, max: 13 } }, walleye: { water: [10, 30], size: { median: 16, max: 26.5 } }, tullibee: { water: [18, 120], rate: 0.8, size: { min: 8, max: 16 } },
       pike: { rate: 1.1 }, crappie: { rate: 0.45, size: { min: 4, max: 14 } }, bluegill: { rate: 0.6, size: { max: 10 } }, bass: { rate: 0.35, size: { max: 18 } }, smallmouth: { rate: 0.8 }, muskie: { rate: 1.4, size: { median: 39 } },
       // Walker threw the Eelpout Festival on this ice for forty years, so more of them roam its rock and sand here than elsewhere
-      eelpout: { rate: 0.85, water: [20, 130], habitat: { reef: 1.7, sand: 1.5, mud: 1.1 } }, whitefish: { water: [30, 130], rate: 0.4 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { rate: 0.25 }, bowfin: { rate: 0.4 }, bullhead: {}
+      eelpout: { rate: 0.85, water: [20, 130], habitat: { reef: 1.7, sand: 1.5, mud: 1.1 } }, whitefish: { water: [30, 130], rate: 0.4 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { rate: 0.25 }, bowfin: { rate: 0.4 }, bullhead: {}, whitesucker: { rate: 0.8 }
     },
     house: { style: 'family', is: 'Grandpa\'s, from 1961' },
     look: { shore: 'points', ridge: 0.8, road: true, houses: 'some', bare: 0.35, sights: [['marina', 126, 449]] },
@@ -190,7 +193,7 @@ export const LAKES = {
       walleye: { water: [6, 16], habitat: { reef: 1.5, sand: 1.2, mud: 1.1 }, rate: 1.3 }, perch: { water: [4, 15], rate: 1.35 },
       crappie: { water: [8, 17], habitat: { mud: 1.3 }, rate: 0.28 }, pike: { water: [3, 15], habitat: { weeds: 2.4, sand: 1.2 }, rate: 0.8 },
       drum: { size: { max: 17 } }, whitefish: { water: [9, 18], habitat: {}, rate: 0.09 }, goldeye: {}, quillback: {}, sturgeon: {},
-      eelpout: { water: [8, 20], rate: 0.12 }, bluegill: { water: [3, 9], rate: 0.08 }, rockbass: { rate: 0.12 }, bass: { water: [3, 10], rate: 0.08 }, muskie: { water: [4, 15], rate: 0.3 }
+      eelpout: { water: [8, 20], rate: 0.12 }, bluegill: { water: [3, 9], rate: 0.08 }, rockbass: { rate: 0.12 }, bass: { water: [3, 10], rate: 0.08 }, muskie: { water: [4, 15], rate: 0.3 }, whitesucker: { water: [4, 16], rate: 0.6 }
     },
     house: { style: 'wheelhouse', is: 'a wheelhouse with bunks' },
     look: { shore: 'flats', ridge: 0, road: true, houses: 'wheels', bare: 0.15 },
@@ -216,7 +219,7 @@ export const LAKES = {
       smallmouth: { water: [12, 34], habitat: { reef: 2.4, sand: 1.8, mud: 0.5 }, rate: 2.4, size: { median: 10.9, spread: 0.2 } },
       pike: { rate: 0.95, size: { median: 22.4 } }, crappie: { rate: 0.6 }, bluegill: { rate: 0.8 }, tullibee: {}, whitefish: { water: [34, 60], rate: 0.45 },
       muskie: { rate: 1.6, size: { median: 37.8, spread: 0.15 } }, eelpout: { rate: 0.6, water: [24, 50] },
-      bass: { rate: 0.2 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { water: [3, 11], rate: 0.25 }
+      bass: { rate: 0.2 }, rockbass: { water: [6, 26], rate: 0.25 }, pumpkinseed: { water: [3, 11], rate: 0.25 }, whitesucker: { rate: 0.8 }
     },
     house: { style: 'cabin', is: 'a little log cabin' },
     look: { shore: 'shield', ridge: 0, road: false, houses: 'cabins', bare: 0.2 },
@@ -241,7 +244,7 @@ export const LAKES = {
       perch: { water: [5, 32], rate: 1.7, size: { median: 6.3, spread: 0.18 } }, bluegill: { water: [5, 24], habitat: { weeds: 1.8, reef: 1.2 }, rate: 0.9, size: { median: 6.1 } }, walleye: { water: [14, 35], rate: 0.75, size: { median: 14.7 } },
       pike: { water: [4, 26], rate: 1.2, size: { median: 22.5, max: 40 } }, crappie: { water: [13, 34], habitat: { reef: 1.4, sand: 1.2, mud: 1.2 }, rate: 0.55 }, tullibee: { water: [26, 60], rate: 0.8, size: { median: 10.2 } }, bass: { rate: 0.7, size: { median: 12.8 } }, smallmouth: { rate: 0.8 },
       muskie: { rate: 0.8, size: { median: 35 } }, eelpout: { rate: 0.3, water: [24, 55] },
-      rockbass: { water: [6, 26], rate: 0.35 }, pumpkinseed: { water: [3, 11], rate: 0.25 }, bullhead: {}
+      rockbass: { water: [6, 26], rate: 0.35 }, pumpkinseed: { water: [3, 11], rate: 0.25 }, bullhead: {}, whitesucker: { rate: 0.7 }, bowfin: { rate: 0.5 }
     },
     house: { style: 'hub', is: 'a pop-up hub tent' },
     look: { shore: 'resorts', ridge: 0, road: true, houses: 'crowd', bare: 0, sights: [['bridge', 331, 50], ['marina', 312, 576]] },
@@ -269,7 +272,7 @@ export const LAKES = {
       crappie: { water: [8, 32], habitat: { reef: 1.6, mud: 1.3, weeds: 1.2 }, rate: 0.8, size: { median: 9.8, max: 14 } },
       perch: { water: [4, 33], rate: 1.35, size: { median: 7.8, spread: 0.14, max: 11 } }, bluegill: { water: [3, 14], rate: 1, size: { median: 6.9, max: 9.5 } },
       pike: { rate: 1.3, habitat: { weeds: 2, sand: 1.4, reef: 1.4 }, size: { median: 25, spread: 0.17, max: 41 } }, bass: { water: [4, 14], rate: 0.35 }, eelpout: { water: [16, 40], rate: 0.12 },
-      pumpkinseed: { water: [3, 12], rate: 0.6 }, rockbass: { water: [5, 22], rate: 0.3 }
+      pumpkinseed: { water: [3, 12], rate: 0.6 }, rockbass: { water: [5, 22], rate: 0.3 }, whitesucker: { water: [4, 34], rate: 1.2 }
     },
     house: { style: 'darkhouse', is: 'a dark house, rented from the resort', rental: true }, hear: { augers: 1, sled: 1.6 },
     look: { shore: 'flooded', ridge: 0, road: true, houses: 'reservoir', bare: 0 },
@@ -298,7 +301,7 @@ export const LAKES = {
     fish: {
       walleye: { water: [12, 46], habitat: { reef: 1.4, sand: 1.4, mud: 1.1 }, rate: 1.25, size: { median: 16, spread: 0.2, max: 26 } }, pike: { rate: 0.95, water: [5, 34], habitat: { weeds: 2, reef: 1.8, sand: 1.4, mud: 0.8 }, size: { median: 26.5, spread: 0.17, min: 16, max: 40 } },
       perch: { water: [6, 58], rate: 1, size: { median: 7, spread: 0.15, max: 9.5 } }, crappie: { water: [14, 62], habitat: { mud: 1.4, sand: 1.1 }, rate: 0.6, size: { median: 11, spread: 0.13, max: 14 } }, bluegill: { rate: 0.7, size: { median: 6, max: 8.5 } },
-      bass: { rate: 0.4, size: { max: 18.5 } }, rockbass: { water: [5, 24], rate: 0.6, size: { max: 9.5 } }, pumpkinseed: { rate: 0.25, size: { max: 8 } }
+      bass: { rate: 0.4, size: { max: 18.5 } }, rockbass: { water: [5, 24], rate: 0.6, size: { max: 9.5 } }, pumpkinseed: { rate: 0.25, size: { max: 8 } }, whitesucker: {}
     },
     house: { style: 'homemade', is: 'a homemade portable you dragged out' }, hear: { augers: 0.35, sled: 0.4 },
     look: { shore: 'ring', ridge: 0, road: false, houses: 'quiet', bare: 0.35 },
@@ -323,7 +326,7 @@ export const LAKES = {
     fish: {
       walleye: { size: { median: 14, spread: 0.23, min: 9, max: 31 }, rate: 1.15 }, perch: { size: { median: 9.6, spread: 0.16, max: 13.5 }, rate: 1.05 }, tullibee: { water: [18, 42], rate: 0.95, size: { median: 11.3, max: 17 } },
       pike: { water: [5, 24], habitat: { weeds: 2.8, sand: 1.4 }, rate: 0.95, size: { median: 27, spread: 0.2, min: 18, max: 45.5 } }, smallmouth: { water: [8, 30], rate: 1.5, size: { median: 13 } }, eelpout: { water: [18, 42], rate: 0.75, size: { median: 20 } },
-      muskie: { rate: 0.5 }, crappie: { water: [6, 16], habitat: { weeds: 1.4 }, rate: 0.12 }, rockbass: { rate: 0.6 }, bluegill: { rate: 0.12 }, bass: { rate: 0.2 }, pumpkinseed: { rate: 0.06 }
+      muskie: { rate: 0.5 }, crappie: { water: [6, 16], habitat: { weeds: 1.4 }, rate: 0.12 }, rockbass: { rate: 0.6 }, bluegill: { rate: 0.12 }, bass: { rate: 0.2 }, pumpkinseed: { rate: 0.06 }, whitesucker: { rate: 0.7 }, bullhead: { rate: 0.7 }, bowfin: { rate: 0.4 }
     },
     house: { style: 'suite', is: 'a big resort rental with nine holes', rental: true },
     look: { shore: 'basin', ridge: 0, road: true, houses: 'city', city: [[-20, 46, 180], [80, 60, 100], [180, 55, 100]], bare: 0.08, sights: [['bigfish', 31.9, 199.6]] },
@@ -350,7 +353,7 @@ export const LAKES = {
     roam: { fish: 'perch', word: 'perch', spots: ['mallard', 'ravens', 'timber', 'moses'] },
     fish: {
       perch: { size: { median: 10, spread: 0.13, min: 6, max: 14.5 }, water: [8, 24], rate: 1.25 }, walleye: { size: { median: 15.8, max: 30 }, water: [14, 30], rate: 1.05 }, pike: { water: [5, 25], habitat: { weeds: 2.2, sand: 1.6, mud: 1.2 }, rate: 1.1, size: { median: 27, spread: 0.19, max: 42 } },
-      eelpout: { water: [24, 60] }, crappie: { water: [9, 22], habitat: { mud: 1.2 }, rate: 0.3 }, tullibee: { water: [26, 60], rate: 0.8 }, whitefish: { water: [26, 60], rate: 0.35 }, muskie: { rate: 0.35, size: { median: 40, max: 56 } }, bluegill: { rate: 0.15 }, rockbass: { rate: 0.4 }, sauger: { rate: 0.1 }, pumpkinseed: { water: [3, 14], rate: 0.25 }, bass: { water: [5, 15], rate: 0.2 }
+      eelpout: { water: [24, 60] }, crappie: { water: [9, 22], habitat: { mud: 1.2 }, rate: 0.3 }, tullibee: { water: [26, 60], rate: 0.8 }, whitefish: { water: [26, 60], rate: 0.35 }, muskie: { rate: 0.35, size: { median: 40, max: 56 } }, bluegill: { rate: 0.15 }, rockbass: { rate: 0.4 }, sauger: { rate: 0.1 }, pumpkinseed: { water: [3, 14], rate: 0.25 }, bass: { water: [5, 15], rate: 0.2 }, whitesucker: { rate: 1.1 }, bullhead: { rate: 0.8 }
     },
     house: { style: 'dayshack', is: 'a plain rented day shack, already warm', rental: true },
     look: { shore: 'forest', ridge: 0, road: true, houses: 'lone', bare: 0.3 },
@@ -370,7 +373,9 @@ export const LAKES = {
     ]
   }
 };
-for (const [id, lake] of Object.entries(LAKES)) { lake.id = id; for (const s of lake.spots) { s.lake = id; s.fish = lake.fish; } }
+// The fish that live on one side of the canal. On every other lake, that is all of them.
+export const fishAt = (fish, inside) => Object.fromEntries(Object.entries(fish).filter(([, f]) => (f.inside ?? !!inside) === !!inside));
+for (const [id, lake] of Object.entries(LAKES)) { lake.id = id; for (const s of lake.spots) { s.lake = id; s.fish = fishAt(lake.fish, s.inside); } }
 // The Extravaganza is fished on Gull, on a bay with no spot of its own.
 export const spotOf = (lake, id) => (id === 'extravaganza' ? { name: 'the Extravaganza' } : LAKES[lake ?? 'lotw']?.spots.find(s => s.id === id) ?? GONE[`${lake}.${id}`]);
 // Spots the game no longer has. Old journals and logs still name them.

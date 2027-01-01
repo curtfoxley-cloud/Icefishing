@@ -140,7 +140,7 @@ export class UI {
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
     // Every lake has a true chart, in the same frame as the state.
     const chart = chartOf(lake), see = $('l-see'), show = on => { $('chart').hidden = !on; $('mn').hidden = pins.hidden = on; see.textContent = on ? 'See the state' : 'See the lake'; }; $('chart').innerHTML = chart; show(false); see.onclick = () => show($('chart').hidden);
-    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur, this.when?.()); $('l-facts').textContent = `${S.length > 1 ? `${S[0].depth} to ` : ''}${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
+    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur, this.when?.(), S); $('l-facts').textContent = `${S.length > 1 ? `${S[0].depth} to ` : ''}${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
     const kinds = Object.keys(lake.fish), more = kinds.length - 9; this.who($('l-who'), kinds.slice(0, more > 1 ? 9 : 10), journal); if (more > 1) { const m = document.createElement('figure'); m.className = 'more'; m.textContent = `${more} more`; $('l-who').append(m); }
   }
   // The lake in cross-section. Tap a spot to see its depth, ice and fish.

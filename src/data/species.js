@@ -236,7 +236,7 @@ export const SPECIES = {
   bullhead: {
     water: [6, 24], habitat: { mud: 1.4, weeds: 1.2 },
     clue: 'Whiskers, a wide head and no scales. It mostly naps until spring.',
-    name: 'Yellow Bullhead', size: { median: 10.5, spread: 0.14, min: 6.5, max: 17, trophy: 14.5 },
+    name: 'Bullhead', size: { median: 10.5, spread: 0.14, min: 6.5, max: 17, trophy: 14.5 },
     weight: { a: -3.374, b: 3.13 }, band: [0, 0.6], school: [1, 2], rate: 0.045,
     activity: { morning: 0.5, day: 0.4, night: 0.7 },
     sky: { dim: 0.15, wind: 0, cold: -0.25 },
@@ -293,6 +293,18 @@ export const SPECIES = {
     fight: { strength: 0.95, stamina: 0.7, runSpeed: 4.8, runEvery: [1.4, 3], runFor: [0.4, 0.9], shake: 0.8, shakeHz: 5, style: 'flutter' },
     note: 'Fish a few feet up. It feeds above the others.'
   },
+  whitesucker: {
+    water: [6, 45], habitat: { sand: 1.3, mud: 1.1 },
+    clue: 'A long, bronze fish with a soft mouth on the underside. It lives in nearly every lake.',
+    name: 'White Sucker', size: { median: 16, spread: 0.16, min: 8, max: 23, trophy: 20 },
+    weight: { a: -3.282, b: 2.94 }, band: [0, 0.5], school: [1, 3], rate: 0.1,
+    activity: { morning: 0.9, day: 0.8, night: 0.8 },
+    sky: { dim: 0, wind: 0, cold: -0.05 },
+    energy: [0.05, 0.9], pause: [1.2, 9], wary: 0.35, nibbleRate: 0.7,
+    strike: { kind: 'load', window: 2, selfHook: 0.06 },
+    fight: { strength: 1, stamina: 0.9, runSpeed: 3.2, runEvery: [2.2, 4.8], runFor: [0.6, 1.5], shake: 0.4, shakeHz: 2.4, style: 'runner' },
+    note: 'It feeds off the bottom. Small bait, lying still.'
+  },
   quillback: {
     water: [5, 18], habitat: { mud: 1.4 },
     clue: 'A deep silver sucker with one long quill on its back.',
@@ -316,6 +328,18 @@ export const SPECIES = {
     strike: { kind: 'slam', window: 1.5, selfHook: 0.2 },
     fight: { strength: 1.1, stamina: 1.25, runSpeed: 8, runEvery: [1.6, 3.6], runFor: [0.8, 1.9], shake: 1.0, shakeHz: 3.6, style: 'runner' },
     note: 'Check the small fin near the tail. A clipped one was stocked.'
+  },
+  brooktrout: {
+    water: [8, 36], habitat: { reef: 1.3, sand: 1.2 },
+    clue: 'Pale worm tracks on a dark back, and red spots with blue rings. A rare native of Superior.',
+    name: 'Brook Trout', size: { median: 15.5, spread: 0.17, min: 8, max: 25, trophy: 21 },
+    weight: { a: -3.483, b: 3.103 }, band: [0.5, 8], school: [1, 2], rate: 0.045,
+    activity: { morning: 1.2, day: 0.8, night: 0.4 },
+    sky: { dim: 0.2, wind: 0.08, cold: 0 },
+    energy: [0.4, 2.4], pause: [0.5, 4], wary: 0.5, nibbleRate: 0.4,
+    strike: { kind: 'thump', window: 1.6, selfHook: 0.1 },
+    fight: { strength: 1.05, stamina: 1, runSpeed: 5, runEvery: [2, 4.2], runFor: [0.6, 1.4], shake: 1.1, shakeHz: 3.6, style: 'bulldog' },
+    note: 'Look at it, then let it go. The season is closed all winter.'
   },
   browntrout: {
     water: [15, 48], habitat: { reef: 1.2, sand: 1.2 },

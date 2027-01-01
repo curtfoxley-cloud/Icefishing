@@ -1,4 +1,4 @@
-import { LAKES } from './lakes.js';
+import { LAKES, fishAt } from './lakes.js';
 import { MONTHS } from './months.js';
 import { SPECIES } from './species.js';
 import { isShut, placeOf } from './limits.js';
@@ -85,10 +85,12 @@ function build(id, month) {
   // `month` in the look tells the shore and the houses what time of the season they stand in
   const look = { ...L.look, month, houses: S.houses?.[L.look.houses] ?? L.look.houses, road: L.look.road && road, bare: bare(L.look.bare), black: S.black ?? 0, wet: S.wet ?? 0, packed: !!S.packed }; if (!road) delete look.city;
   const spots = L.spots.filter(s => !S.shut?.includes(id) || s.inside).map(s => {
-    const o = { ...s, fish: all[placeOf(id, s.id)] ??= fishOf(placeOf(id, s.id)), ice: [inches(S, s.ice[0], L.grow?.[month]), inches(S, s.ice[1], L.grow?.[month]) + 1] }; if (S.ground?.[s.id]) o.ground = S.ground[s.id]; if (!s.scene) return o;
+    const o = { ...s, fish: fishAt(all[placeOf(id, s.id)] ??= fishOf(placeOf(id, s.id)), s.inside), ice: [inches(S, s.ice[0], L.grow?.[month]), inches(S, s.ice[1], L.grow?.[month]) + 1] }; if (S.ground?.[s.id]) o.ground = S.ground[s.id]; if (!s.scene) return o;
     const c = o.scene = { ...s.scene }; if (!road) { delete c.city; if (c.road) c.road = false; } if (c.bare !== undefined) c.bare = bare(c.bare); if (c.homes) c.homes = Math.max(1, Math.round(c.homes * (S.packed ?? S.crowd))); if (c.folk) c.folk = [c.folk[0] * S.crowd, ...c.folk.slice(1)]; return o;
   });
-  return { ...L, fish: all[id], air, look, spots, about: S.about?.[id] ?? L.about, house: S.hub?.includes(id) ? { style: 'hub', is: `a pop-up hub tent, ${S.why}` } : L.house };
+  // With only the harbor open, the lake is the harbor's fish
+  const shut = spots.every(s => s.inside);
+  return { ...L, fish: shut ? spots[0].fish : all[id], air, look, spots, about: S.about?.[id] ?? L.about, house: S.hub?.includes(id) ? { style: 'hub', is: `a pop-up hub tent, ${S.why}` } : L.house };
 }
 const made = {};
 // A lake as it is in a month. It is the same object every time, so a new one means a real change.

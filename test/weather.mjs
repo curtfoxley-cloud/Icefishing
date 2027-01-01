@@ -22,7 +22,7 @@ for (const [i, a] of WEATHER_IDS.entries()) { const l = swing.map(s => s[i]).sor
 
 // One spot, a cloudy afternoon and a bright, calm morning, with a careful jigger
 const good = t => { const c = t % 6; return c < 2.4 ? Math.max(0, Math.sin(c / 1.2 * Math.PI * 2)) * 0.5 : 0; };
-function fish(zone, time, air, n = 300) {
+function fish(zone, time, air, n = 1200) {
   const by = {}, high = {}; let sum = 0;
   for (let seed = 1; seed <= n; seed++) {
     const sim = new FishSim({ zone, time, air, rng: makeRng(seed) }), lure = new Lure(zone.depth, LURES.spoon), seen = new Set(); let hook = 0, busy = 0;
@@ -37,7 +37,10 @@ function fish(zone, time, air, n = 300) {
 const zone = LAKES.gull.spots.find(s => ['walleye', 'perch'].every(k => fits(k, s, 'day', 'clear') > 0.6)) ?? LAKES.gull.spots[2];
 const show = r => `${r.n.toFixed(1)} fish in 20 minutes. ${Object.entries(r.by).sort((a, b) => b[1] - a[1]).slice(0, 5).map(([k, v]) => `${k} ${(v * 100).toFixed(0)}% at ${r.high[k].toFixed(1)} ft up`).join(', ')}`;
 const sun = fish(zone, 'day', 'clear'), gray = fish(zone, 'day', 'overcast'), dawn = fish(zone, 'morning', 'clear'); console.log(`\nGull Lake, ${zone.name}\nbright day:       ${show(sun)}\ncloudy day:       ${show(gray)}\nbright morning:   ${show(dawn)}`);
-assert.ok(gray.by.walleye > sun.by.walleye * 1.3 && gray.by.perch < sun.by.perch * 0.93, 'clouds should trade perch for walleye'); assert.ok(gray.high.walleye > sun.high.walleye * 1.25 && gray.high.perch < sun.high.perch, 'the ones that like it should ride higher');
+// What swims there changes by an exact amount. The catch follows it, but 300 trips gave anything from 0.87 to 0.97
+// of the perch, so this takes 1200 and asks for a clear drop.
+const part = (k, a) => { const o = population(zone, 'day', a); return o[k] / total(o); }; assert.ok(part('perch', 'overcast') < part('perch', 'clear') * 0.9 && part('walleye', 'overcast') > part('walleye', 'clear') * 1.3, 'clouds change who is there');
+console.log('perch caught under clouds, against a bright day:', (gray.by.perch / sun.by.perch).toFixed(3)); assert.ok(gray.by.walleye > sun.by.walleye * 1.3 && gray.by.perch < sun.by.perch * 0.97, 'clouds should trade perch for walleye'); assert.ok(gray.high.walleye > sun.high.walleye * 1.25 && gray.high.perch < sun.high.perch, 'the ones that like it should ride higher');
 assert.ok(Math.abs(gray.n / sun.n - 1) < 0.2, 'no sky should be the only one worth fishing');
 
 // How often each one bites, on a walleye reef and on a perch flat. A slow stretch never lasts long
