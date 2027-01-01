@@ -167,11 +167,22 @@ function loon(shelf) {
   return new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, emissive: '#1a1510' }));
 }
 
+// The decoy you win in Survival: a cedar fish with a burned-in pattern, copper fins and a bent copper tail, on a stand
+function carved(shelf) {
+  const [parts, put] = pieces(), COPPER = '#c9743a', body = new THREE.LatheGeometry([[0, 0.17], [0.018, 0.16], [0.03, 0.135], [0.039, 0.09], [0.042, 0.04], [0.038, -0.025], [0.029, -0.085], [0.017, -0.13], [0.011, -0.15], [0, -0.152]].reverse().map(p => new THREE.Vector2(...p)), 20).rotateZ(-PI / 2).scale(1, 1, 0.78).translate(0, 0.1, 0);
+  put(body, '#a8703c'); const fin = (p, m) => { const s = new THREE.Shape(p.map(q => new THREE.Vector2(...q))); put(m(new THREE.ExtrudeGeometry(s, { depth: 0.003, bevelEnabled: false })), COPPER); };
+  fin([[0, 0.006], [-0.065, 0.045], [-0.045, 0], [-0.065, -0.045], [0, -0.006]], g => g.rotateY(0.3).translate(-0.145, 0.1, 0)); fin([[0.05, 0], [0.01, 0.04], [-0.045, 0.028], [-0.04, 0]], g => g.translate(-0.005, 0.136, 0));
+  for (const s of [1, -1]) { fin([[0.02, 0], [-0.03, 0.065], [-0.055, 0.055], [-0.02, 0]], g => g.rotateX(s * 1.9).translate(0.06, 0.082, s * 0.022)); put(new THREE.SphereGeometry(0.0075, 10, 8).translate(0.128, 0.11, s * 0.0205), '#e9c46a'); put(new THREE.SphereGeometry(0.0042, 8, 6).translate(0.13, 0.111, s * 0.0265), '#14100b');
+    put(new THREE.TorusGeometry(0.026, 0.0022, 5, 16, 2.2).rotateZ(-1.1).translate(0.07, 0.1, s * 0.0285), '#4a2a12'); for (let i = 0; i < 5; i++) { const x = 0.065 - i * 0.034, r = [0.0405, 0.0405, 0.038, 0.032, 0.0255][i]; for (const a of [0.15, 0.62, 1.08]) put(new THREE.SphereGeometry(0.0055, 8, 6).scale(1.3, 0.8, 0.8).translate(x - a * 0.008, 0.1 + Math.sin(a) * r, s * Math.cos(a) * r * 0.78), '#4a2a12'); } }
+  put(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 8).translate(0.01, 0.034, 0), '#8d6a33'); put(new THREE.CylinderGeometry(0.05, 0.056, 0.014, 20).translate(0.01, 0.007, 0), '#4b2e1a');
+  if (shelf) board(put); return new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: '#1f1408' }));
+}
+
 // `up` says what hangs in each place. `at` is where this house has room.
 export function hangUp(up, at) {
   const root = new THREE.Group(), add = (m, [x, y, z, ry = 0, k = 1, rx = 0]) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); m.scale.setScalar(k); m.renderOrder = -18; root.add(m); if (m.userData.tick) root.userData.tick = m.userData.tick; };
   if (FLAGS[up.flag]) add(flag(up.flag), at.flag); if (WALL[up.wall]) add(WALL[up.wall](up.won), at.wall); if (BULBS[up.lights]) add(lights(up.lights, at.lights), [0, 0, 0]);
-  const small = { loon, boots }[up.shelf]; if (small) { const m = small(at.shelf[1] > 0.4); m.castShadow = true; add(m, at.shelf); }
+  const small = { loon, boots, carved }[up.shelf]; if (small) { const m = small(at.shelf[1] > 0.4); m.castShadow = true; add(m, at.shelf); }
   if (up.window) { const [x, y, z, w, h, ry = 0, rx = 0] = at.window; add(curtains(w, h, up.window === 'velvet'), [x, y, z, ry, 1, rx]); } return root;
 }
 export function takeDown(root) { root.traverse(o => { if (!o.isMesh && !o.isPoints) return; o.geometry.dispose(); for (const m of [o.material].flat()) if (m !== edge) { m.map?.dispose(); m.dispose(); } }); root.removeFromParent(); }

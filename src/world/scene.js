@@ -169,6 +169,8 @@ export class World {
     if (!g.tote && !this.tote?.root.visible) return; const T = this.tote ??= makeTote(this.cam); T.root.visible = !!g.tote; if (g.tote) T.update(dt, this.clock, g.tote, this.portrait, g.motion ? clamp((g.speed ?? 0) / 5) : 0, (g.stride ?? 0) * Math.PI);
   }
   dress(gear, trim) { for (const [slot, color] of Object.entries(gear)) { dress(slot, color); this.scenery.near.userData[slot]?.color.set(color); if (slot === 'pail') this.pailColor = color; } this.tote?.paint(this.pailColor); this.mineRod = { ...trim, color: gear.rod ?? '#1c2b33' }; this.holdRod(); }
+  // The patches on your coat, one for each lake you have won in Survival
+  sew(ids) { this.arms[1].sew(ids); }
   faceHole() { this.look.x = this.look.y = this.aim.x = this.aim.y = 0; }
   // Radians per pixel. At speed 1 the scene moves a little faster than the finger.
   lookScale(speed) { const v = this.cam.fov * Math.PI / 180, h = 2 * Math.atan(Math.tan(v / 2) * this.cam.aspect); return { x: h / innerWidth * 1.25 * speed, y: v / innerHeight * 1.25 * speed }; }

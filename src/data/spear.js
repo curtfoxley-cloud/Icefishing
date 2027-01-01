@@ -44,5 +44,6 @@ export const PTS = { clean: 15, pass: 5 }, FINE = { steps: [50, 100, 150], muski
 export const DECOYS = {
   perch: { name: 'Perch', about: 'Pike stay and stare the longest.', call: 1, hold: 1.3, scare: 0, size: 1 },
   redwhite: { name: 'Red and white', about: 'Brings pike in fastest. Makes shy ones nervous.', call: 1.4, hold: 1, scare: 0.2, size: 1 },
-  sucker: { name: 'Sucker', about: 'Brings fewer pike, but bigger ones.', call: 0.8, hold: 1.05, scare: -0.05, size: 1.13 }
+  sucker: { name: 'Sucker', about: 'Brings fewer pike, but bigger ones.', call: 0.8, hold: 1.05, scare: -0.05, size: 1.13 },
+  painted: { name: 'Painted', about: 'Rare. Calls the biggest pike, and they stay to look.', call: 1, hold: 1.2, scare: 0, size: 1.2, prize: true }
 };

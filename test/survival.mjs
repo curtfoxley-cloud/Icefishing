@@ -2,6 +2,10 @@
 // Run: npm run survival [trips for each bot]
 import assert from 'node:assert/strict';
 import { isMainThread, parentPort, Worker, workerData } from 'node:worker_threads';
+import { tidyFry } from '../src/fry.js';
+import { book } from '../src/event/book.js';
+import { pack, unpack } from '../src/carry.js';
+import { hardWay, hasPainted, reward } from '../src/sim/reward.js';
 import { deep, heading, layWay, left, rode, toward, WAY } from '../src/sim/way.js';
 import { GEAR } from '../src/data/event.js';
 import { GOALS, PACK, SURVIVAL as K, TRIPS, USUAL } from '../src/data/survival.js';
@@ -66,6 +70,16 @@ assert.equal(tidySurvival({ survival: { open: { ...t, hour: 19 } } }).survival.o
   const { cups, brew, soak, ate, leg, ...older } = JSON.parse(JSON.stringify(t)), o = tidySurvival({ survival: { open: older } }).survival.open; assert(o.cups === 0 && o.soak === 0 && o.leg === null && !o.ate.length && pass(o, 1).length >= 0 && o.warm > 0, 'a trip from 0.11.43'); }
 { const { lake, ...old } = JSON.parse(JSON.stringify(t)); assert.equal(tidySurvival({ survival: { open: old } }).survival.open.lake, 'lotw', 'a trip from 0.11.39'); assert.equal(tidySurvival({ survival: { open: { ...t, lake: 'toString' } } }).survival.open, null); }
 
+// ---- what a win gets you ----
+{ const mk = (o = {}) => tidyFry(tidySurvival({ journal: {}, points: 0, landed: 0, event: { gear: {}, cash: 0 }, ...o })), won = { 'mitts-beaver': true }; book(mk());
+  const s = mk(); assert(!reward(s) && !s.fry.own.carved && !hasPainted(s)); s.event.gear = { ...won }; assert(reward(s) && s.fry.own.carved && s.fry.up.shelf === 'carved', 'a win from before counts'); assert(!reward(s), 'once'); delete s.fry.up.shelf; assert(!reward(s) && !s.fry.up.shelf, 'put away stays put away');
+  const l = mk({ event: { gear: won, cash: 0 }, fry: { own: { loon: true }, up: { shelf: 'loon' } } }); assert(reward(l) && l.fry.up.shelf === 'loon', 'it does not push the loon off the shelf');
+  const way = (picks, holes, hone) => { const T = newTrip(day, picks); for (let i = 0; i < holes; i++) bored(T, 28); if (hone) fix(T, 'edge'); return hardWay(tidySurvival({ survival: { open: JSON.parse(JSON.stringify({ ...T, hour: 12 })) } }).survival.open); };
+  assert.equal(way(['gas', 'bait', 'spud'], 1), 'cold'); assert.equal(way(['gas', 'food', 'spud'], 1), null); assert.equal(way(USUAL, 1), null); assert.equal(way(USUAL, 2), null); assert.equal(way(USUAL, 3), 'dull'); assert.equal(way(USUAL, 3, true), null);
+  const { holes, honed, bare, ...o55 } = newTrip(day, ['gas', 'bait', 'spud']), o = tidySurvival({ survival: { open: { ...o55, points: 90, pail: [{ id: 'perch', length: 9, weight: 0.4, spot: 'mud' }] } } }).survival.open; assert(o && o.holes === 0 && !o.honed && !o.bare && hardWay(o) === null, 'a trip from 0.11.55'); assert.equal(stake(o).points, stake({ ...o55, points: 90, pail: o.pail }).points);
+  for (const hard of [undefined, 4, 'x', { lotw: 1, moon: true }]) assert.deepEqual(tidySurvival({ survival: { hard } }).survival.hard, {});
+  const h = mk({ survival: { n: 3, goals: 2, hard: { lotw: true } } }); assert(!hasPainted(h)); h.survival.hard.red = true; assert(hasPainted(h)); assert(hasPainted(unpack(pack(h))), 'the journal code keeps it'); }
+
 // ---- days played by bots ----
 const dt = 1 / 30, jig = t => { const c = t % 6; return c < 2.4 ? Math.max(0, Math.sin(c / 1.2 * Math.PI * 2)) * 0.6 : 0; }, CARE = K.start + 7.6;
 const BOTS = {
@@ -73,6 +87,8 @@ const BOTS = {
   careful: { picks: USUAL, to: ['mud'], way: 'road', back: 15.6, warm: true }, mover: { picks: USUAL, to: ['deep', 'mud'], way: 'road', back: 15.6, warm: true },
   far: { picks: ['gas', 'food', 'spud'], to: ['reef'], way: 'straight', back: 14.8, warm: true, dunk: 0.1 }, bold: { picks: ['gas', 'food', 'heater'], to: ['deep', 'reef'], way: 'straight', back: 15.8, warm: true, dunk: 0.3 },
   noheat: { picks: ['bait', 'food', 'gas'], to: ['mud'], way: 'road', back: 15.6, warm: true }, careless: { picks: ['bait', 'lures', 'spud'], to: ['mud'], way: 'road', back: 17.5, warm: false },
+  // The hard way: no heater and no hotdish, and three holes with blades that never see a stone
+  bare: { picks: ['gas', 'bait', 'screen'], to: ['mud'], way: 'road', back: 15.6, warm: true }, dull: { picks: USUAL, to: ['deep', 'mud', 'deep'], way: 'road', back: 15.6, warm: true, dull: true },
   // Upper Red Lake: near home and careful, three spots, out on the flat, and careless
   redcare: { lake: 'red', picks: USUAL, to: ['first'], way: 'road', back: 15.6, warm: true }, redthree: { lake: 'red', picks: USUAL, to: ['first', 'reeds', 'river'], way: 'road', back: 15.6, warm: true },
   redfar: { lake: 'red', picks: ['gas', 'heater', 'spud'], to: ['flat'], way: 'road', back: 15.4, warm: true, dunk: 0.1 }, redlax: { lake: 'red', picks: ['bait', 'lures', 'spud'], to: ['flat'], way: 'road', back: 17.5, warm: false, dunk: 0.3 }
@@ -81,7 +97,7 @@ function play(B, seed, difficulty = 'normal') {
   const S = newTrip(plan(seed, seed * 7919, B.lake), B.picks), rng = makeRng(seed); let secs = 0; const lost = e => e.find(x => x === 'cold' || x === 'late');
   const ride = to => { let r = route(S, to, B.way); if (!r.ok) r = route(S, to, 'straight'); if (!r.ok) return 'gas'; setOff(S, r); secs += 22; const e = lost(pass(S, r.hours, true)); if (e) return e; if (r.way === 'straight' && B.way === 'road') S.forced = true; return r.way === 'straight' && B.dunk && rng.chance(B.dunk) && plunge(S) ? 'cold' : null; };
   for (const [i, id] of B.to.entries()) {
-    if (i && route(S, id, 'straight').gas + milesTo(id, 'landing', S.lake) * 1.35 > S.gas) break; const no = ride(id); if (no) return { S, why: no, secs }; const zone = placeOf(id, S.lake), air = () => feel(timeAt(S.hour), airAt(S)), until = K.start + (B.back - K.start) * (i + 1) / B.to.length; const mend = k => { const w = S.heat; if (!fix(S, k)) return null; const e = lost(pass(S, fixTime(S, k))); if (k === 'burn') S.heat = w; return e; }; if (B.warm && S.edge < K.wear.note) mend('edge'); S.gas -= holeGas(S); bored(S, 28); secs += 28 / 4.7 / biteOf(S);
+    if (i && route(S, id, 'straight').gas + milesTo(id, 'landing', S.lake) * 1.35 > S.gas) break; const no = ride(id); if (no) return { S, why: no, secs }; const zone = placeOf(id, S.lake), air = () => feel(timeAt(S.hour), airAt(S)), until = K.start + (B.back - K.start) * (i + 1) / B.to.length; const mend = k => { const w = S.heat; if (!fix(S, k)) return null; const e = lost(pass(S, fixTime(S, k))); if (k === 'burn') S.heat = w; return e; }; if (B.warm && !B.dull && S.edge < K.wear.note) mend('edge'); S.gas -= holeGas(S); bored(S, 28); secs += 28 / 4.7 / biteOf(S);
     const kit = () => ({ zone, time: timeAt(S.hour), air: air(), rng, difficulty }), sim = new FishSim(kit()), two = new Deadstick({ ...kit(), bait: 'shiner' }), lure = new Lure(zone.depth, LURES.spoon); sim.pace = K.bites; two.sim.pace *= K.bites; let hook = -1, busy = 12, T = 0;
     while (S.hour < until && !stuck(S)) {
       T += dt; secs += dt; const e = lost(pass(S, dt * K.pace / 3600)); if (e) return { S, why: e, secs };
