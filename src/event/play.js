@@ -1,3 +1,4 @@
+import { wonOn } from '../sim/spear.js';
 import { ANTHEM, GEAR, KIT, FORMATS, PA, RAFFLE, RULES, RUN, SLOTS, VENDORS } from '../data/event.js';
 import { LAKES } from '../data/lakes.js';
 import { WEATHER } from '../data/weather.js';
@@ -27,7 +28,7 @@ const TALK = {
 
 export const ShowUp = {
   ...Screens,
-  dressUp() { const E = this.store.event, on = s => GEAR[worn(E, s, this.lake.id)]; this.world.dress(Object.fromEntries(Object.keys(SLOTS).map(s => [s, on(s).color])), on('rod').trim); },
+  dressUp() { const E = this.store.event, on = s => GEAR[worn(E, s, this.lake.id)]; this.world.dress(Object.fromEntries(Object.keys(SLOTS).map(s => [s, on(s).color])), on('rod').trim); this.world.sew(wonOn(this.store)); },
   // ---- arriving and leaving ----
   // o: { kind: 'contest' | 'run' | 'watch' | 'practice', hole, holes, kit }
   async startShow(o) {

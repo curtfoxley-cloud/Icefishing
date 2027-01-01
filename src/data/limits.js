@@ -1,4 +1,4 @@
-import { LAKES } from './lakes.js';
+import { LAKES, fishAt } from './lakes.js';
 import { SPECIES } from './species.js';
 
 // What you may keep in winter, lake by lake. This is the only place that decides it. The catch card,
@@ -54,6 +54,7 @@ const CRAPPIE_5 = { of: ['crappie'], as: 'crappie', n: 5 }, SUNFISH_5 = { of: ['
 // The big lake has its own trout and salmon rules. What it does not list follows the inland rules.
 const SUPERIOR = [
   { of: ['laketrout'], as: 'lake trout', n: 3 }, { of: ['coho', 'chinook'], as: 'salmon', n: 5, min: 10 }, { of: ['walleye'], as: 'walleye', n: 2, min: 15, till: [3, 1] }, { of: ['pike'], as: 'pike', n: 2, till: [3, 1] },
+  { of: ['brooktrout'], as: 'brook trout', shut: 'Season closed' },  // it opens in April. Minnesota Rules 6262.0300
   { of: ['steelhead', 'browntrout'], as: 'trout', n: 5, most: { steelhead: 3 }, min: { steelhead: 16, browntrout: 10 }, over: [16, 1, 'browntrout'] }
 ];
 const HERE = {
@@ -75,11 +76,11 @@ const HERE = {
   // Inside the canal is border water, shared with Wisconsin.
   harbor: [...SUPERIOR, { of: ['smallmouth', 'bass'], as: 'bass', n: 5, min: 14, till: [3, 1] }, { of: ['perch'], as: 'perch', n: 25 }, { of: ['crappie'], as: 'crappie', n: 25 }, { of: ['rockbass'], as: 'rock bass', n: 25 }]
 };
-const water = place => LAKES[place === 'harbor' ? 'superior' : place];
+const water = place => LAKES[place === 'harbor' ? 'superior' : place], lives = Object.fromEntries([...Object.keys(LAKES), 'harbor'].map(p => [p, fishAt(water(p).fish, p === 'harbor')]));
 // Whose rules hold at a spot: the lake's, or the harbor's.
 export const placeOf = (lake, spot) => (LAKES[lake].spots.find(s => s.id === spot)?.inside ? 'harbor' : lake);
 // Where a lake has no sauger, the shared walleye and sauger limit is just a walleye limit.
-export function ruleFor(place, id) { const r = [...(HERE[place] ?? []), ...STATE].find(r => r.of.includes(id)); return r?.of.includes('sauger') && !water(place).fish.sauger ? { ...r, as: 'walleye' } : r; }
+export function ruleFor(place, id) { const r = [...(HERE[place] ?? []), ...STATE].find(r => r.of.includes(id)); return r?.of.includes('sauger') && !lives[place].sauger ? { ...r, as: 'walleye' } : r; }
 
 const quarter = n => Math.round(n * 4) / 4, plural = id => SPECIES[id].name.replace(/^(Yellow|Northern|Lake(?= W)|Largemouth|Common) /, '').toLowerCase();
 const about = (r, id) => !r.over?.[2] || r.over[2] === id, minOf = (r, id) => r.min?.[id] ?? (typeof r.min === 'number' ? r.min : 0);
@@ -122,9 +123,9 @@ const MONTH = ['January', 'February', 'March', 'April'];
 // table that `judge` reads. { name, of, lines, n, had }: `had` is how many of the `n` you kept today.
 export function sheet(place, kept = [], when = WINTER) {
   const rows = new Map(), free = [];
-  for (const id of Object.keys(water(place).fish)) { const r = ruleFor(place, id); if (!r) free.push(id); else if (!rows.has(r.of)) rows.set(r.of, r); }
+  for (const id of Object.keys(lives[place])) { const r = ruleFor(place, id); if (!r) free.push(id); else if (!rows.has(r.of)) rows.set(r.of, r); }
   const out = [...rows.values()].map(r => {
-    const here = r.of.filter(id => water(place).fish[id]), closed = r.shut ?? (ended(r, when) ? r.after ?? 'Season closed' : null), only = id => (here.length > 1 ? `${cap(plural(id))}: ` : ''), big = r.over && (r.over[2] ? only(r.over[2]) : '');
+    const here = r.of.filter(id => lives[place][id]), closed = r.shut ?? (ended(r, when) ? r.after ?? 'Season closed' : null), only = id => (here.length > 1 ? `${cap(plural(id))}: ` : ''), big = r.over && (r.over[2] ? only(r.over[2]) : '');
     const name = cap(here.length > 1 || r.as === 'largemouth bass' ? r.as : plural(here[0])); if (closed) return { name, of: here, lines: [closed], n: 0, had: 0 };
     const lines = [`${r.n} a day${r.zone === NORTHEAST ? ', from all the lakes in the northeast pike zone' : ''}${here.length > 1 ? `, counting ${list(here.map(id => (id === 'bass' ? 'largemouth' : plural(id))))} together` : ''}`];
     for (const id of here) { if (r.most?.[id]) lines.push(`No more than ${r.most[id]} ${plural(id)}`); if (typeof r.min === 'object' && r.min[id]) lines.push(`${only(id)}${r.min[id]} inches or longer`); if (SPECIES[id].clipped) lines.push(`${only(id)}only stocked fish, with a clipped fin`); }
@@ -154,12 +155,13 @@ export function standing(kept) {
     ...lakes.map(l => ({ who: LAKES[l].name, rows: count((HERE[l] ?? []).filter(r => !r.zone), l) }))].filter(g => g.rows.length);
 }
 // One line of rules for the lake map: the fish people come for.
-export function headline(lake, when = WINTER) {
+export function headline(lake, when = WINTER, spots = LAKES[lake].spots) {
+  if (spots.every(s => s.inside)) return `Only the harbor is open. You may keep 5 salmon, 5 trout${isShut('harbor', 'walleye', when) ? '' : ' and 2 walleye'}.`;
   // After February most lakes are closed for walleye, so the line is about what is left
   if (isShut(lake, 'walleye', when)) {
-    const open = (lake === 'superior' ? ['laketrout', 'coho'] : ['perch', 'crappie', 'bluegill']).filter(id => water(lake).fish[id] && !isShut(lake, id, when)).map(id => ruleFor(lake, id)); return `Walleye are closed. You may keep ${list(open.map(r => `${r.n} ${r.as}`))}.`;
+    const open = (lake === 'superior' ? ['laketrout', 'coho'] : ['perch', 'crappie', 'bluegill']).filter(id => lives[lake][id] && !isShut(lake, id, when)).map(id => ruleFor(lake, id)); return `Walleye are closed. You may keep ${list(open.map(r => `${r.n} ${r.as}`))}.`;
   }
-  const r = ruleFor(lake, lake === 'superior' ? 'laketrout' : 'walleye'), id = r.of[0]; if (lake === 'superior') return 'You may keep 3 lake trout, 5 salmon and 2 walleye.';
+  const r = ruleFor(lake, lake === 'superior' ? 'laketrout' : 'walleye'), id = r.of[0]; if (lake === 'superior') return 'You may keep 3 lake trout and 5 salmon, and 2 walleye in the harbor.';
   return `You may keep ${r.n} ${r.as}${r.most ? `, but only ${r.most[id]} can be ${plural(id)}` : ''}. ${r.back ? `Walleye from ${r.back[0]} to ${r.back[1]} inches go back. ` : ''}${r.above ? `They must be over ${r.above} inches. ` : ''}${r.slot ? `Keep them from ${r.slot[0]} to ${r.slot[1]} inches. ` : ''}Only ${r.over[1]} can be over ${r.over[0]} inches.`;
 }
 export const tally = pail => Object.entries(pail.reduce((o, f) => { const k = plural(f.id); o[k] = (o[k] ?? 0) + 1; return o; }, {})).map(([k, n]) => `${n} ${k}`).join(', ');

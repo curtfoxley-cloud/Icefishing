@@ -8,6 +8,7 @@
 // Four of them go together: purple, velvet and a guitar, for the Minneapolis sound. The style only, with no
 // real name, sign, song or guitar.
 export const DECOR = {
+  carved: { place: 'shelf', prize: true, name: 'Carved decoy', does: 'Cedar and copper. You won it in Survival', show: ['#a8703c', '#c9743a'] },
   loon: { place: 'shelf', name: 'Carved wooden loon', cost: 40, does: 'Basswood, by hand. It sits where you can see it', show: ['#15191c', '#f3efe4'] },
   'flag-purple': { place: 'flag', name: 'Purple and gold pennant', cost: 20, does: 'For football fans. It says "Next year!"', show: ['#4f2683', '#ffc62f'] },
   'flag-navy': { place: 'flag', name: 'Navy and red pennant', cost: 20, does: 'For ball games on the radio. It says "April yet?"', show: ['#14284b', '#c8213a'] },

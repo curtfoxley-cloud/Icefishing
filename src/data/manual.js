@@ -53,7 +53,9 @@ export const MANUAL = {
   ] },
   survival: { name: 'Survival', items: [
     ['One day, out and back', 'Survival is on Lake of the Woods and Upper Red Lake, under the red button in the menu. You leave the landing at 8 in the morning with a goal for the day, gas, bait, lures, a hot meal and a thermos of coffee. The clock runs while you fish. A whole day is about 15 minutes.'],
-    ['How you win', 'Every day has one goal, such as five walleye or sauger. Finish the goal and get back to the landing, and you win the day. The corner of the screen counts for you. Only fish you keep count. A win pays half again the points and $30, and your first win on each lake gets you new gear.'],
+    ['How you win', 'Every day has one goal, such as five walleye or sauger. Finish the goal and get back to the landing, and you win the day. The corner of the screen counts for you. Tap Goal there, or open the menu, to see the whole goal. Only fish you keep count. A win pays half again the points and $30, and your first win on each lake gets you new gear.'],
+    ['Prizes', 'Each lake you win gives you a patch for your coat. Your first win also gives you a carved decoy for the shelf in your fish house. Win on both lakes and pike spearing opens.'],
+    ['The hard way', 'Win on both lakes the hard way, and you get a rare painted decoy that calls the biggest pike in spearing. There are two hard ways. Leave both the heater and the hotdish at home, or drill at least 3 holes and never sharpen your blades. Each lake can be won either way. Tap Goal to see how today stands.'],
     ['How you lose', 'If you get home without the goal, it is not a win, but you keep your points and fish. If you get too cold, call for help, or are still out at 6:30 PM, you lose the day’s points and fish. Your gear and your journal are always safe.'],
     ['Gas', 'Miles of gas run the sled and the heater. A hole with the gas auger takes 2 miles. The hand auger takes none. The corner of the screen shows how much gas the road home needs. Wind and heavy snow make it more.'],
     ['Steering', 'You steer the sled the whole way. The compass at the top shows where you are pointed, and the orange mark shows where you want to go. Look for the tall orange flag. Every extra mile burns gas, daylight and warmth. If the tank runs dry, you go on by foot, and that is slow and cold.'],
@@ -70,6 +72,7 @@ export const MANUAL = {
   ] },
   spearing: { name: 'Spearing', items: [
     ['How you unlock it', 'Win a Survival day on Lake of the Woods and on Upper Red Lake. Then go to Mille Lacs and tap Pike spearing in the menu.'],
+    ['The painted decoy', 'It is a prize. Win Survival on both lakes the hard way, and it is on the spearing page with the other decoys. The Survival pages say how.'],
     ['Work the decoy', 'Slide your thumb on the round pad, and the decoy swims that way. Tap the pad to tug it. The bar above the pad shows how hard you work it. With no pike close, work it hard to call one in. When a pike comes close, part of the bar turns green. Keep the white mark in the green to hold the pike. In the gray it gets bored, and in the orange you scare it.'],
     ['Throw the spear', 'Drag on the water to move the spear, or tap where you want it. Ease it over, because fast hands scare fish. Aim just behind the head, then throw. Hold Pull to bring the pike up.'],
     ['Judge the size', 'You can’t put a speared pike back. The decoy is 10 inches long, so a pike longer than three decoys is over 30 inches and over the limit. Let it swim and you get points for the good call.'],

@@ -2,7 +2,7 @@
 
 A first-person ice fishing game set in northern Minnesota, for Android and Steam Deck.
 
-This is an early build. It has twelve lakes, twenty-nine kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion, Gull Lake, Fish Lake, Pike Lake, Mille Lacs and Lake Winnibigoshish each have five or six spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
+This is an early build. It has twelve lakes, thirty-one kinds of fish, six kinds of weather, and morning, day and night. Lake of the Woods, Lake Superior off Duluth, Rice Lake north of Duluth, Lake Minnetonka, Leech Lake, Upper Red Lake, Lake Vermilion, Gull Lake, Fish Lake, Pike Lake, Mille Lacs and Lake Winnibigoshish each have five or six spots, their own fish and their own shoreline. Pick a lake on the Minnesota map.
 
 There are three ways to fish. **Open ice** is one rod and one hole. **Fish house** is the same fishing from a warm room. On Lake of the Woods it is a resort rental, and the holes are drilled before you get there. **Flag up** sets four tip-ups around your bucket: sip your coffee, watch for a flag, then run. Dark roast, decaf and Kahlúa each change the run and the fight.
 
@@ -29,6 +29,8 @@ The month is on the main menu, beside the name of the lake. There are four, and 
 The weather changes what bites. Each kind of weather is a temperature, a wind, a cloud cover and a snowfall. Fish notice three things: how dim it is, how hard it blows and how cold it is for the hour. Each species has its own `sky` row in `src/data/species.js`. Walleye and crappie like it dim. Perch and bluegill like the sun. A fish that likes the sky shows up more often, feeds harder and rides higher off the bottom. A fish that does not sits low. No weather is good or bad for every fish. One kind holds for 9 to 15 minutes and takes two and a half to turn. The numbers are in `src/data/weather.js`, and `npm run weather` checks them. The weather never costs you anything: there is no cold, no forecast and no gear for it.
 
 The look of the lake is made to be cheap, because phones run hot. `src/world/noise.js` works out the noise and the clouds once, at the start, so the sky needs one look at a picture for each pixel. `src/world/trace.js` holds what lies on the snow: long shadows, sled trails, boot prints and morning mist. The real shadow map only covers the ground around the hole. Everything farther off throws a flat shadow worked out from its outline, so a new thing on the ice needs a line of `shade.add(...)`. `snowy` in `src/world/atmo.js` lays snow on whatever faces up. Measure the drawing time before and after you add to any of this.
+
+`wantFps` in `src/main.js` picks how often the game draws: 60 a second in a fight, on a ride or while you look around, 40 while you only jig on a fast screen, 30 while you wait and 20 on the main menu. It draws nothing when paused or behind a page, and it sleeps between frames. A new thing that moves fast needs a word there. The Frame rate setting also sets how sharp the 3D picture is (`sharpen` in `src/world/scene.js`).
 
 There are three augers: gas, hand and electric. You earn the electric one by landing ten fish. `AUGERS` in `src/data/event.js` sets how fast each one cuts and how long the big fish stay close after it.
 
@@ -91,6 +93,7 @@ An optional day trip on Lake of the Woods or Upper Red Lake, from the red button
 - `src/sim/way.js` lays out a ride and works out what a bad line costs. `src/world/way.js` draws the staked road and the flag you ride to. The snow moves along with the sled, so the ride has no edge.
 - Warmth is one number from 1 to 0. Cold, wind, wet clothes and the ride take it away. Coffee, meals, the heater, a cooked fish and drilling by hand give it back. `S.leg` in a saved trip is a ride you quit in the middle.
 - Blades, line and heater wear from 1 to 0 and are fixed in Camp. The numbers are `wear` and `fix` in `src/data/survival.js`. Nothing wears out in Casual play.
+- `src/sim/reward.js` holds what a win gets you: a coat patch for each lake, a carved decoy for the fish house shelf, and a working painted decoy for winning every lake the hard way. The hard way is no heater and no hotdish, or three holes with blades you never sharpened. The patches and the carved decoy come from the gear in the save, so old wins count. `S.holes`, `S.honed`, `S.bare` and `store.survival.hard` track the hard way.
 - `npm run survival` checks the rules and the save, and plays days with six kinds of bots. A careful one gets home, and a careless one does not.
 - `npm run pole` bends the pole under every pull and checks that it stays above the ice.
 - `npm run second` checks that nothing covers the second hole or stands in front of it.
