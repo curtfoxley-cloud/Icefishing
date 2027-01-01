@@ -40,7 +40,7 @@ export class Input {
     const rod = this.rodInHand() && e.button !== 2 && e.clientX > innerWidth * (e.pointerType === 'mouse' ? 0 : 0.4) && ![...this.pointers.values()].some(p => p.rod);
     this.pointers.set(e.pointerId, { rod, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, ys: e.clientY, l0: this.lift, vx: 0, vy: 0, t: e.timeStamp });
     this.glide.x = this.glide.y = 0;
-    if (rod) this.touchLift = this.lift;
+    this.rodLast = rod; if (rod) this.touchLift = this.lift;
   }
   move(e) {
     const p = this.pointers.get(e.pointerId); if (!p) return; this.movedAt = performance.now();
@@ -49,7 +49,7 @@ export class Input {
       const dx = Math.abs(e.clientX - p.x0), dy = Math.abs(e.clientY - p.ys);
       if (Math.hypot(dx, dy) > 12) { p.set = true; if (dx > dy * 1.4) { p.rod = false; this.touchLift = null; } }
     }
-    if (p.rod) this.touchLift = clamp(p.l0 + (p.y0 - e.clientY) / (Math.min(innerHeight, innerWidth) * 0.42), 0, 1);
+    this.rodLast = p.rod; if (p.rod) this.touchLift = clamp(p.l0 + (p.y0 - e.clientY) / (Math.min(innerHeight, innerWidth) * 0.42), 0, 1);
     else {
       const k = this.lookScale(), dx = (e.clientX - p.x) * k.x, dy = (e.clientY - p.y) * k.y, dt = Math.max(1, e.timeStamp - p.t) / 1000, a = Math.min(1, dt * 25);
       this.look.x += dx; this.look.y += dy; p.vx += (dx / dt - p.vx) * a; p.vy += (dy / dt - p.vy) * a; p.t = e.timeStamp;
@@ -111,6 +111,10 @@ export class Input {
     const K = this.keys, a = this.gp?.axes, now = performance.now();
     if (K.up || K.down || K.left || K.right || K.reel || K.out || this.held.reel || this.held.out || Math.abs(this.glide.x) + Math.abs(this.glide.y) > 0.02 || (a && a.slice(0, 4).some(v => Math.abs(v) > 0.14)) || (this.gp?.buttons.some(b => b.value > 0.3))) return true;
     return now - (this.movedAt ?? -1e4) < 200;
+  }
+  // Only the rod is moving: no looking around and no reeling.
+  jigging() {
+    const H = this.held, K = this.keys; return !!this.rodLast && !(H.reel || H.out || K.reel || K.out || K.left || K.right) && Math.abs(this.glide.x) + Math.abs(this.glide.y) < 0.02;
   }
   buzz(ms, strong = 0.5, scale = 1) {
     if (scale <= 0) return;
