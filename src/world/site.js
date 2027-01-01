@@ -62,7 +62,7 @@ export function holeTexture() {
   const q = g.createRadialGradient(64, 64, 14, 64, 64, 62); q.addColorStop(0, 'rgba(150,186,206,.95)'); q.addColorStop(0.5, 'rgba(186,208,222,.6)'); q.addColorStop(1, 'rgba(205,222,234,0)'); g.fillStyle = q; g.fillRect(0, 0, S, S);
   for (let i = 0; i < 150; i++) { const a = rng.next() * 7, d = 21 + Math.abs(rng.normal()) * 13; dot(64 + Math.cos(a) * d, 64 + Math.sin(a) * d, rng.range(1, 3.4), rng.chance(0.6) ? 'rgba(236,244,250,.9)' : 'rgba(150,182,202,.8)'); } dot(64, 64, 21, '#7fb0c4'); dot(64, 65, 19, '#0a2c3c'); dot(64, 67, 17, '#041722'); return tex(cv);
 }
-// One small sign on a lath beside every hole, with its number.
+// One small sign on a lath behind every hole, with its number. It stays clear of a second hole and of what you see from there.
 function stakes(list) {
   const cv = document.createElement('canvas'); cv.width = 704; cv.height = 64; const g = cv.getContext('2d'); g.fillStyle = '#ff7a1c'; g.fillRect(0, 0, 640, 64); g.fillStyle = '#cda56a'; g.fillRect(640, 0, 64, 64); g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 10; i++) words(g, String(i), i * 64 + 32, 35, 60, '#1b0a02', 850);
   const parts = [], tag = (p, cell) => { p.setAttribute('aCell', new THREE.BufferAttribute(new Float32Array(p.attributes.position.count).fill(cell), 1)); parts.push(p); };
@@ -72,7 +72,7 @@ function stakes(list) {
     sh.vertexShader = sh.vertexShader.replace('void main() {', 'attribute float aCell;attribute vec4 aAt;\nvoid main() {').replace('#include <uv_vertex>', '#include <uv_vertex>\nfloat dg=aCell<0.?10.:floor(mod(floor(aAt.w+.5)/pow(10.,3.-aCell)+.0001,10.));vMapUv=vec2((dg+uv.x)/11.,uv.y);')
       .replace('#include <beginnormal_vertex>', 'float yc=cos(aAt.z),ys=sin(aAt.z);vec3 objectNormal=vec3(normal.x*yc+normal.z*ys,normal.y,-normal.x*ys+normal.z*yc);').replace('#include <begin_vertex>', 'vec3 transformed=vec3(position.x*yc+position.z*ys+aAt.x,position.y,-position.x*ys+position.z*yc+aAt.y);');
   })); m.frustumCulled = false; m.position.y = FLOOR;
-  return { mesh: m, sort(eye, reach) { let n = 0; for (const h of list) { const d = Math.abs(h.x - eye.x) + Math.abs(h.z - eye.z); if (d < reach && n < max) at.array.set([h.x - 0.62, h.z - 0.42, (h.n * 7 % 10 - 5) * 0.03, h.n], n++ * 4); } geo.instanceCount = n; at.needsUpdate = true; } };
+  return { mesh: m, sort(eye, reach) { let n = 0; for (const h of list) { const d = Math.abs(h.x - eye.x) + Math.abs(h.z - eye.z); if (d < reach && n < max) at.array.set([h.x + 0.55, h.z - 0.85, (h.n * 7 % 10 - 5) * 0.03, h.n], n++ * 4); } geo.instanceCount = n; at.needsUpdate = true; } };
 }
 function flagTexture() {
   const cv = document.createElement('canvas'); cv.width = 380; cv.height = 200; const g = cv.getContext('2d'); for (let i = 0; i < 13; i++) { g.fillStyle = i % 2 ? '#f4f1ea' : '#b22234'; g.fillRect(0, i * 200 / 13, 380, 200 / 13 + 1); } g.fillStyle = '#3c3b6e'; g.fillRect(0, 0, 152, 200 * 7 / 13); g.fillStyle = '#fff';

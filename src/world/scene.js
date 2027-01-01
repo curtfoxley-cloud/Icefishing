@@ -14,7 +14,7 @@ import { Below } from './below.js';
 import { makeYard } from './yard.js';
 import { makeShanty } from './shanty.js';
 import { snowHeight } from './ground.js';
-import { makeSecond, SECOND } from './second.js';
+import { makeSecond, SECOND, DEAD } from './second.js';
 import { clamp, lerp } from '../sim/rng.js';
 import { makeSite } from './site.js';
 import { makeTote } from './tote.js';
@@ -134,7 +134,7 @@ export class World {
 
     this.auger.group.visible = g.auger != null; if (g.auger != null) this.auger.set(g.auger, g.rpm, dt, g.rpm);
     this.rod.group.visible = g.rod; if (g.rod) this.rod.update(dt, { lift: g.lift, load: g.load, spring: g.spring, slack: g.slack, reel: g.reelSpin });
-    if (this.second.root.visible) this.second.update(dt, g.second ?? {});
+    if (this.second.root.visible) this.second.update(dt, g.second ?? { wet: !this.there || this.jigDown !== false });
     const fill = this.poseFish(dt, g); this.sleeves(); const mouth = this.fish?.visible ? this.mouth() : null;
 
     // The lure hangs under the tip, then sinks through the hole at true scale.
@@ -164,7 +164,7 @@ export class World {
   carry(dt, g) {
     if (!g.tote && !this.tote?.root.visible) return; const T = this.tote ??= makeTote(this.cam); T.root.visible = !!g.tote; if (g.tote) T.update(dt, this.clock, g.tote, this.portrait, g.motion ? clamp((g.speed ?? 0) / 5) : 0, (g.stride ?? 0) * Math.PI);
   }
-  dress(gear, trim) { this.rod.trim(trim); for (const [slot, color] of Object.entries(gear)) { dress(slot, color); this.scenery.near.userData[slot]?.color.set(color); if (slot === 'pail') this.pailColor = color; } this.tote?.paint(this.pailColor); }
+  dress(gear, trim) { for (const [slot, color] of Object.entries(gear)) { dress(slot, color); this.scenery.near.userData[slot]?.color.set(color); if (slot === 'pail') this.pailColor = color; } this.tote?.paint(this.pailColor); this.mineRod = { ...trim, color: gear.rod ?? '#1c2b33' }; this.holdRod(); }
   faceHole() { this.look.x = this.look.y = this.aim.x = this.aim.y = 0; }
   // Radians per pixel. At speed 1 the scene moves a little faster than the finger.
   lookScale(speed) { const v = this.cam.fov * Math.PI / 180, h = 2 * Math.atan(Math.tan(v / 2) * this.cam.aspect); return { x: h / innerWidth * 1.25 * speed, y: v / innerHeight * 1.25 * speed }; }
@@ -242,8 +242,10 @@ export class World {
   sit(there) {
     const x = this.seat.x = there ? SECOND.x : 0, z = this.seat.z = there ? SECOND.z - HOLE_Z : 0, S = this.scenery, b = this.snow.userData, R = this.shanty.room, inside = this.shanty.inside, floor = inside ? R.floor : 0, bx = this.base.x + x, bz = this.base.z + z;
     this.site?.place(bx, bz); S.far.position.set(-bx, 0, -bz); S.near.position.set(-x, 0, -0.4 - z); S.tracks.position.set(-x, 0, -z); this.shanty.root.position.set(-x, 0, -z); this.ground.uOff.value.set(bx, bz); b.uMin.value.set(R.x0 - x, 0, R.z0 - z); b.uMax.value.set(R.x1 - x, inside ? R.top : -1, R.z1 - z);
-    this.second.place(there ? -SECOND.x : SECOND.x, there ? 2 * HOLE_Z - SECOND.z : SECOND.z, floor, there ? 1 : -1); this.dirty = true;
+    this.second.place(there ? -SECOND.x : SECOND.x, there ? 2 * HOLE_Z - SECOND.z : SECOND.z, floor, there ? 1 : -1); this.there = there; this.holdRod(); this.dirty = true;
   }
+  // The rod in your hand is your own, or the second rod while you are at its hole. The other one stays behind.
+  holdRod() { const mine = this.mineRod ??= { color: '#1c2b33' }, now = this.there ? DEAD : mine; this.rod.trim(now); this.rod.blank.mesh.material.color.set(now.color); this.second.lay(this.there ? mine : null); }
   houseSpots() { this.scenery.far.updateMatrixWorld(); const o = this.yard.origin; return this.scenery.homes.map(h => { const p = h.getWorldPosition(V(0, 0, 0)); return { x: p.x + o.x, z: p.z + o.z }; }); }
   // Things a runner has to go around, in lake coordinates. They only move when the spot changes.
   obstacles() {
@@ -292,5 +294,6 @@ export class World {
     const was = [], T = this.tote ??= makeTote(this.cam); for (const r of [this.site.root, T.root]) r.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     this.render(); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
   }
-  render() { this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); if (this.peek && this.below) this.below.render(this.r, this.peek); }
+  // `room` is the dark house, which takes the whole screen while you spear
+  render() { if (this.room) return this.room.render(); this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); if (this.peek && this.below) this.below.render(this.r, this.peek); }
 }

@@ -453,7 +453,7 @@ export function makeScenery() {
   const near = new THREE.Group(); near.position.z = -0.4; root.add(near);
   const std = (color, o = {}) => atmo(new THREE.MeshStandardMaterial({ color, roughness: 0.6, ...o }));
   const add = (geo, mat, x, y, z, rx = 0, ry = 0, rz = 0, parent = near) => { const m = new THREE.Mesh(geo, mat); m.position.set(x, y, z); m.rotation.set(rx, ry, rz); m.castShadow = true; m.receiveShadow = true; parent.add(m); return m; };
-  const bucket = new THREE.Group(); bucket.position.set(-0.98, 0.05, -1.5); near.add(bucket);
+  const bucket = new THREE.Group(); bucket.position.set(-1.6, 0.025, -1.8); near.add(bucket);
   const pail = near.userData.pail = std('#e2e4e0', { side: THREE.DoubleSide, roughness: 0.45 });
   add(new THREE.CylinderGeometry(0.15, 0.13, 0.36, 36, 1, true), pail, 0, 0.18, 0, 0, 0, 0, bucket); add(new THREE.CircleGeometry(0.147, 30).rotateX(-Math.PI / 2), std('#31566b', { roughness: 0.25 }), 0, 0.27, 0, 0, 0, 0, bucket);
   for (const y of [0.355, 0.3, 0.275]) add(new THREE.TorusGeometry(0.153, 0.005, 6, 36), pail, 0, y, 0, Math.PI / 2, 0, 0, bucket);
