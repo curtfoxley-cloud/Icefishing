@@ -45,6 +45,7 @@ import { Manual } from './manual.js';
 import { GearPage } from './gear.js';
 import { CARRY, mend, sold as toFry } from './log.js';
 import { LURES, LURE_IDS, rig } from './data/lures.js';
+import { credit, knows } from './tips.js';
 import { count, nab, sizeOf, steal, strikes, thiefAt } from './thief.js';
 import { BAITS, FLAG, LONG, MINNOWS, TWO } from './data/bait.js';
 import { Deadstick } from './sim/deadstick.js';
@@ -59,7 +60,7 @@ class Game {
   constructor(store) {
     this.store = store; this.set = this.store.settings; this.rng = makeRng();
     book(this.store); if (cashIn(this.store)) save(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); if (reward(this.store)) save(this.store); this.world = new World($('view'), lakeIn(store.lake, monthOf(store))); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.ui.when = () => MONTHS[monthOf(this.store)].when; this.ui.lakeOf = id => lakeIn(id, monthOf(this.store)); this.ui.water = { tired: (l, s) => isTired(this.store, l, s), kept: l => wellKept(this.store, l), thief: (l, s) => { const A = thiefAt(this.store, l, s); return A ? ` The jig thief lives here. It has ${count(A.jigs.length)} of yours.` : ''; } }; this.input = new Input($('view'), document.body);
-    this.lake = lakeIn(this.store.lake, monthOf(this.store)); this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2] ?? this.lake.spots[0]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null; this.tips = {};
+    this.lake = lakeIn(this.store.lake, monthOf(this.store)); this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2] ?? this.lake.spots[0]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null;
     this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time; this.mild = this.rng.range(-MILD, MILD); this.air = this.store.landed ? rollWeather(this.rng, this.lake, this.time) : 'snow'; this.aurora = this.rng.chance(AURORA);
     this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden || !!this.sheet; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => ['run', 'ride', 'sit', 'stroll'].includes(this.state); this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
     document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setHard(this.set.difficulty); this.setCoffee(this.store.coffee); this.drawMonth(); this.setLake(this.lake.id); this.ui.score(this.store); this.dressUp(); this.quietSky = false; this.setAir(this.air); this.comeHome();
@@ -84,7 +85,7 @@ class Game {
     $('b-ev').addEventListener('click', () => { this.audio.start(); this.evOpen(this.lake.id in TRIPS ? 'surv' : this.lake.id === HOUSE ? 'spear' : this.perchHere() ? 'perch' : 'lobby'); }); document.querySelectorAll('[data-ev-open]').forEach(b => b.addEventListener('click', () => this.evOpen(b.dataset.evOpen)));
     $('b-pause').addEventListener('click', () => this.pause(true)); for (const id of ['sv-goal', 'p-goal']) $(id).addEventListener('click', () => { if (this.surv && !this.entering) this.evOpen('survgoal'); }); $('resume').addEventListener('click', () => this.pause(false)); $('leave').addEventListener('click', () => { if (this.show && this.show.kind !== 'practice' && !this.leaving) { this.leaving = true; $('leave').textContent = 'Leave the event?'; return; } this.toMenu(); this.showFry(); });
     $('c-go').addEventListener('click', () => this.release()); $('c-keep').addEventListener('click', () => this.keep()); this.pail = []; document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => this.open(b.dataset.open, b))); document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => this.close()));
-    $('m-go').addEventListener('click', () => { const id = this.next ?? this.spot.id; this.close(); this.pause(false); this.arrive(id); }); $('m-ride').addEventListener('click', () => { const id = this.next ?? this.spot.id; this.close(); this.pause(false); this.startRide(id); });
+    $('b-tips').addEventListener('click', () => this.tipsAgain()); $('m-go').addEventListener('click', () => { const id = this.next ?? this.spot.id; this.close(); this.pause(false); this.arrive(id); }); $('m-ride').addEventListener('click', () => { const id = this.next ?? this.spot.id; this.close(); this.pause(false); this.startRide(id); });
     for (const e of document.querySelectorAll('[data-set]')) { const k = e.dataset.set, S = this.set; if (e.type === 'checkbox') e.checked = S[k]; else e.value = S[k]; const put = () => { S[k] = e.type === 'checkbox' ? e.checked : e.type === 'range' ? +e.value : e.value; this.applySettings(); save(this.store); }; e.addEventListener('input', put);
       // A swipe that scrolls the page can start on a slider. The browser moves the slider first and then cancels the touch, so put it back
       if (e.type === 'range') { let was = null; e.addEventListener('pointerdown', () => { was = e.value; }); e.addEventListener('pointerup', () => { was = null; }); e.addEventListener('pointercancel', () => { if (was === null) return; e.value = was; was = null; put(); }); } }
@@ -195,7 +196,7 @@ class Game {
   drawSpots() { if (!this.free) return; this.ui.spots($('spots'), this.lake, this.spot.id, this.time, this.felt, this.store.journal, id => { this.audio.start(); this.setSpot(id); }); this.ui.spots($('spots2'), this.lake, this.next ?? this.spot.id, this.time, this.felt, this.store.journal, id => { this.next = id; this.drawSpots(); }); }
   // The Android app knows when Android closed it on the player, and why.
   showStops() { const s = window.IceApp?.stops?.() ?? '', e = $('s-stops'); e.hidden = !s; e.textContent = `The app closed by itself. If it keeps happening, send a picture of this.\nVersion ${VERSION}\n${s}`; }
-  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'settings') this.showStops(); if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'gear') this.drawGear(); if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'manual') this.drawManual(this.state === 'fight' ? 'drag' : this.chapter); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  open(id, from) { if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'settings') { this.showStops(); $('b-tips').textContent = 'Show tips again'; } if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); this.page(this.pageNow ?? 'fish'); } if (id === 'gear') this.drawGear(); if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'manual') this.drawManual(this.state === 'fight' ? 'drag' : this.chapter); if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {
     const t = $('y-code'); t.value = pack(this.store); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { /* leave it selected */ } }
     $('y-say').textContent = ok ? 'Copied. Paste it into the other copy of the game' : 'Hold your finger on the code, then choose Copy';
@@ -215,7 +216,7 @@ class Game {
   close() { if (!this.sheet) return; if (this.sheet === 'rules' && this.rulesMap) { const { id, from } = this.rulesMap; this.rulesMap = null; this.open('map', from); return this.showPin(id); } if (this.sheet === 'town') this.townShut(); $(this.sheet).hidden = true; this.sheet = null; this.calm(); const ev = $('ev').hidden && this.evView; this.next = null; this.from?.focus(); if (this.state !== 'menu' && !this.paused) document.activeElement?.blur(); if (ev) this.evClosed(); }
   go(s) { this.state = s; this.t = 0; if (!this.free) this.pills({}); this.prompt(); }
   begin() {
-    this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth, this.kit()); this.clearTwo(); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.hardness(), air: this.felt }); this.tips.sky = false;
+    this.ui.show('tens', false);    $('menu').hidden = true; this.ui.show('hud', true); this.world.ground.setDrilled(false); this.lure = new Lure(this.spot.depth, this.kit()); this.clearTwo(); this.iceIn = Math.round(this.rng.range(...this.spot.ice)); this.world.ground.setIce(this.iceIn); this.sim = new FishSim({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.hardness(), air: this.felt }); this.skySaid = false;
     this.herd();
     this.count ??= 0; this.broke = 0; this.dropping = false; this.depthMemo = null; this.cut = 0; this.rpm = 0; this.scoops = 0; this.ui.hist.length = 0; this.world.faceHole(); this.fight = null; this.world.setFish(null);
     document.activeElement?.blur(); for (let i = 0; i < 4; i++) this.audio.crunch(0.1 + i * 0.52, 0.22 + i * 0.03); this.cup = null; this.asked = false; this.ui.text('count', `${this.count} landed`); if (this.mode === 'flag') return this.startFlags(); this.flags = null; this.goInside(this.mode === 'house'); this.world.openYard(false);
@@ -271,7 +272,13 @@ class Game {
     const big = weight > 4, pile = (this.piles ??= {})[big] ??= []; if (!pile.length) pile.push(...PHRASES.filter(p => big || !p.big).sort((a, b) => (big ? !!a.big - !!b.big : 0) || Math.random() - 0.5));
     let p = pile.pop(); if (p === this.lastWords && pile.length) p = pile.pop(); this.lastWords = p; this.ui.say(p.text, 3.4, 'big', why);
   }
-  tip(id, msg, secs = 6) { if (this.tips[id] || this.ui.sayT > 0.4) return false; this.tips[id] = true; this.ui.say(msg, secs); return true; }
+  // A tip, said once and then saved as said. It counts when it has been up for half its time, so one that a
+  // fish cuts short comes back later. Give a tip a new id when its words teach something new.
+  tip(id, msg, secs = 6) { if (this.knows(id) || this.ui.sayT > 0.4) return false; this.telling = { id, msg, left: secs / 2 }; this.ui.say(msg, secs); return true; }
+  knows(id) { return knows(this.store.taught, id); }
+  learn(id) { if (this.knows(id)) return; const T = this.store.taught; T[id] = (T[id] ?? 0) + 1; save(this.store); }
+  hearTip(dt) { const T = this.telling; if (!T) return; if (this.ui.sayT <= 0 || this.ui.cache['say-t'] !== T.msg) this.telling = null; else if ((T.left -= dt) <= 0) { this.telling = null; this.learn(T.id); } }
+  tipsAgain() { this.store.taught = {}; this.store.spear.knows = false; this.telling = this.tipAt = null; save(this.store); $('b-tips').textContent = 'The tips are back on'; }
 
   update(dt) {
     const inp = this.input.poll(dt), h = inp.hits, W = this.world, A = this.audio; this.t += dt;
@@ -280,7 +287,7 @@ class Game {
     if (this.paused || this.entering || (this.sheet === 'ev' && (this.show || this.surv || this.dark) && this.state !== 'results')) { inp.look.x = inp.look.y = 0; return; }
     if (this.dark) { if (this.state === 'spear') this.tickSpear(dt, inp); return; }
     this.lookIdle = inp.looking || Math.abs(inp.look.x) + Math.abs(inp.look.y) > 0.0005 ? 0 : (this.lookIdle ?? 0) + dt;
-    this.tickAir(dt); A.update(this.time, W.clock); this.ui.update(dt);
+    this.tickAir(dt); A.update(this.time, W.clock); this.ui.update(dt); this.hearTip(dt);
     const g = { look: inp.look, menu: this.state === 'menu', standing: this.state === 'drill' || this.state === 'skim', motion: this.set.motion, rumble: 0, rod: false, lift: inp.lift, load: 0, spring: { still: 0.27, tug: 0 }, slack: 0, reelSpin: 0, side: this.side, pull: this.pull, lureDepth: this.lure.depth, fishOn: false, auger: null, rpm: 0, fishPose: null, focus: 0, recenter: this.lookIdle > 2 && (inp.dragging || this.state === 'fight') || this.state === 'land' };
     if (g.menu) { g.look = { x: 0, y: 0 }; }
     this.tickFade?.(dt); if (!this.free && !(this.fading > 0)) this.tapPill(h); const act = h.has('act'); this[`on_${this.state}`]?.(dt, inp, act, g);
@@ -373,8 +380,8 @@ class Game {
     sim.update(dt, lure); this.watchSchool(dt);
     for (const e of sim.drain()) {
       if (e.type === 'strike' && this.free && LURES[this.store.lure].small && (e.fish.thief || strikes(this.store, this.store.lure, e.fish.species, sim.odds.pike ?? 0, () => this.rng.next()))) return this.robbed(e.fish);
-      if (S.assist && this.eyes !== 'off' && !sim.striker && e.fish.weight > 2.5) { const say = { called: 'Something heard that', look: e.fish.species === 'eelpout' ? 'A mark on the bottom. Keep pounding' : 'Something big came to look. Go easy', turned: 'It turned away. Jig again' }[e.type], k = `see-${e.type}`; if (say && (this.tips[k] ?? 0) < 3) { this.tips[k] = (this.tips[k] ?? 0) + 1; this.ui.say(say, 2.6); } }
-      if (e.type === 'nibble') { this.nib = 1.3; A.tick(0.1); this.input.buzz(18, 0.25, S.haptics); if (S.assist && !(this.tips.nib > 5)) { this.tips.nib = (this.tips.nib ?? 0) + 1; this.ui.say('Nibble. Hold still', 1.6); } }
+      if (S.assist && this.eyes !== 'off' && !sim.striker && e.fish.weight > 2.5) { const say = { called: 'Something heard that', look: e.fish.species === 'eelpout' ? 'A mark on the bottom. Keep pounding' : 'Something big came to look. Go easy', turned: 'It turned away. Jig again' }[e.type], k = `see-${e.type}`; if (say && !this.knows(k)) { this.learn(k); this.ui.say(say, 2.6); } }
+      if (e.type === 'nibble') { this.nib = 1.3; A.tick(0.1); this.input.buzz(18, 0.25, S.haptics); if (S.assist && !this.knows('nib')) { this.learn('nib'); this.ui.say('Nibble. Hold still', 1.6); } }
       if (e.type === 'strike') { this.nib = 2.5; A.thump(0.32); this.input.buzz([70, 30, 70], 0.9, S.haptics); e.fish.told = S.assist && toldBite(this.store.landed, () => this.rng.next()); if (!e.fish.told) this.ui.hush(); else this.ui.say(this.input.device === 'touch' ? 'Fish on! Swipe up' : `Fish on! ${this.input.device === 'pad' ? 'A' : 'Space'} to set the hook`, 2.4, 'big'); }
       if (e.type === 'dropped') { this.gotAway('It let go. Keep jigging', e.fish.weight); this.spend('bait'); }
     }
@@ -389,14 +396,14 @@ class Game {
       if (r.reason === 'missed') this.gotAway('You missed it', f?.weight); else if (r.reason === 'early') this.ui.say('Too soon. Wait for the pull', 1.8); else this.ui.hush();
     }
     this.quiet = sim.quiet; this.slowDay(Math.min(sim.quiet, this.two?.sim.quiet ?? Infinity));
-    if (this.t > 24 && !this.dropping && !this.perch && !this.tips.sky && this.ui.sayT <= 0.4) { this.tips.sky = true; const w = this.skyTip(); if (w) this.ui.say(WEATHER[this.airNow].label, 6, '', w); }
+    if (this.t > 24 && !this.dropping && !this.perch && !this.skySaid && this.ui.sayT <= 0.4) { this.skySaid = true; const w = this.skyTip(); if (w) this.ui.say(WEATHER[this.airNow].label, 6, '', w); }
     if (this.t > 6 && sim.thief) this.tip('thief', LURES[this.store.lure].small ? 'The jig thief lives here. Try something bigger' : 'The jig thief lives here. Watch for a big mark', 5);
     if (this.t > 34 && LURES[this.store.lure].pops && sim.odds.pike > 0.4) this.tip('pops', 'This is pike water. Four hard pops can call one in', 6);
     if (this.t > 34 && LURES[this.store.lure].pounds && sim.odds.eelpout > 0.4) this.tip('pound', 'This is eelpout water. Let the lure pound the bottom', 6);
     if (this.flashing() && lure.line > 6 && sim.fish.some(f => f.high && f.state === 'roam' && Math.hypot(f.x, f.z) < 3)) this.tip('high', 'A mark right under the ice. Reel up to it', 5);
     if (this.t > 45) this.tip('swap', 'Want another lure? Reel all the way up', 5);
     if (lure.line > 3 && !lure.onBottom && !this.dropping) {
-      if (this.tip('jig', `${this.ui.name(this.input.device, 'rod')} to lift the jig, then let it fall`, 7)) this.tipAt = this.t; else if (this.tips.jig && this.t - (this.tipAt ?? 0) > 16) this.tip('pause', 'Jig a few times, then hold still. Most fish hit on the pause', 7);
+      if (this.tip('jig', `${this.ui.name(this.input.device, 'rod')} to lift the jig, then let it fall`, 7)) this.tipAt = this.t; else if (this.knows('jig') && this.t - (this.tipAt ?? 0) > 16) this.tip('pause', 'Jig a few times, then hold still. Most fish hit on the pause', 7);
     }
     g.rod = true; g.lift = this.jerk > 0 ? 1.15 : inp.lift; g.reelSpin = inp.reel ? -13 : out ? 17 : 0; g.lureDepth = lure.depth;
     const acc = clamp(-lure.vel * 0.075, -0.3, 0.5); g.spring = { still: lure.slack > 0.12 || lure.onBottom ? -0.1 : 0.27 + acc, tug: sim.tug }; g.load = Math.max(0, sim.tug - 0.55) * 1.6 + Math.max(0, acc) * 0.5; g.slack = lure.slack + (lure.onBottom ? 0.25 : 0) + Math.max(0, -sim.tug); this.pull *= Math.exp(-dt * 3); g.pull = this.pull;
@@ -405,7 +412,7 @@ class Game {
 
   hooked(fish, g, depth = this.lure.depth) {
     if (this.show || this.surv) { this.pills({}); this.spend('bait'); } this.fight = new Fight({ fish, depth, rng: this.rng, difficulty: DIFFICULTY[this.hardness()], strong: (this.bought('line') ? DOES.line : 1) * (this.surv ? holdOf(this.surv) : 1), teeth: this.bought('leader') ? DOES.leader : 1 }); this.barely = 0; this.caughtAt = depth; this.world.setFish(fish.species, fish.length); this.jerk = 0; $('b-act').classList.remove('hot');
-    this.go('fight'); this.ui.show('tens', true); this.input.buzz(120, 1, this.set.haptics); this.fTips = 0; g.rod = true; g.lift = 1; g.load = 2; g.fishOn = true; g.spring = { still: 1, tug: 0 };
+    this.go('fight'); this.ui.show('tens', true); this.input.buzz(120, 1, this.set.haptics); this.toldRun = false; g.rod = true; g.lift = 1; g.load = 2; g.fishOn = true; g.spring = { still: 1, tug: 0 };
     this.ui.say(fish.weight > 5 ? 'That is a good one' : 'Hooked', 1.6, fish.weight > 5 ? 'big' : '');
   }
   on_fight(dt, inp, act, g) {
@@ -418,9 +425,13 @@ class Game {
     if (F.thumb && F.turn > 0 && (this.groanT = (this.groanT ?? 0) - dt) <= 0) { this.groanT = 0.1; A.groan(F.turn); this.input.buzz(45, 0.35 + F.turn * 0.5, H); }
     if (F.strain > 0.1 && Math.random() < dt * 14) { A.creak(F.strain); this.input.buzz(25, 0.8, H); }
     for (const e of F.drain()) {
-      if (e.type === 'run' && F.fish.weight > 1.3 && this.fTips < 3) { this.ui.say(F.heft > 0.1 && (this.tips.turned ?? 0) < 2 ? `It is running. Hold ${this.thumbKey} to turn it` : this.flags ? 'It is running. Let the line slide' : 'It is running. Let the drag give line', 1.8); this.fTips++; }
-      if (e.type === 'turned') { A.thump(0.45); this.input.buzz([90, 40, 90], 1, H); this.tips.turned = (this.tips.turned ?? 0) + 1; this.ui.say(`Turned! ${this.flags ? 'Pull' : 'Reel'}!`, 1.6, 'big'); if (F.line < 9) this.world.ground.ripple(0.8); }
-      if (e.type === 'nod') { A.thump(0.3); this.input.buzz([40, 40, 40], 0.8, H); this.nod = 0.45; if ((this.tips.nod ?? 0) < 6) { this.tips.nod = (this.tips.nod ?? 0) + 1; this.ui.say('It is about to run. Let go of the reel', 1.6); } }
+      if (e.type === 'run' && F.fish.weight > 1.3 && !this.toldRun) {
+        // Once a fight, and not for good. The thumb button lights up for every run.
+        const k = F.heft > 0.1 && !this.knows('turned') && !this.knows('thumb') ? 'thumb' : 'run';
+        if (!this.knows(k)) { this.toldRun = true; this.learn(k); this.ui.say(k === 'thumb' ? `It is running. Hold ${this.thumbKey} to turn it` : this.flags ? 'It is running. Let the line slide' : 'It is running. Let the drag give line', 1.8); }
+      }
+      if (e.type === 'turned') { A.thump(0.45); this.input.buzz([90, 40, 90], 1, H); this.learn('turned'); this.ui.say(`Turned! ${this.flags ? 'Pull' : 'Reel'}!`, 1.6, 'big'); if (F.line < 9) this.world.ground.ripple(0.8); }
+      if (e.type === 'nod') { A.thump(0.3); this.input.buzz([40, 40, 40], 0.8, H); this.nod = 0.45; if (!this.knows('nod')) { this.learn('nod'); this.ui.say('It is about to run. Let go of the reel', 1.6); } }
       if (e.type === 'again') { this.input.buzz(120, 1, H); this.ui.say('It is going again!', 1.6); }
       if (e.type === 'charge') { this.input.buzz([25, 60, 25], 0.5, H); this.ui.say('It is coming at you. Reel!', 1.9, 'big'); }
       if (e.type === 'dive') { this.ui.say('It saw the light. Let it go!', 2, 'big'); A.splash(0.9); this.world.ground.ripple(1); this.world.bits.burst(0, 0, -1.62, 26, 0.6, 1.4, 0.014, 0.1); this.input.buzz(200, 1, H); }
@@ -516,7 +527,7 @@ const wait = ms => new Promise(done => setTimeout(done, ms));
 async function start() {
   const step = async (k, name) => { $('l-bar').style.transform = `scaleX(${k})`; boot.mark(name); await rest(); };
   await Promise.race([document.fonts.load('700 1em "National Park"'), wait(600)]); await step(0.2, 'reading the journal');
-  const store = load(), old = !store.landed && unpack(boot.old() ?? ''); if (old) Object.assign(store, old); boot.note(`${store.lake}, ${store.time}, ${store.mode}, ${store.month}, ${store.settings.view}, spot ${store.spots[store.lake] ?? 'none'}`); if (boot.plain) plainTrip(store); if (store.landed) boot.keep(pack(store)); const g = new Game(store); g.L = LAKES; await step(0.6, 'preparing the pictures');
+  const store = load(), old = !store.landed && unpack(boot.old() ?? ''); if (old) { Object.assign(store, old); store.taught = credit(store); } boot.note(`${store.lake}, ${store.time}, ${store.mode}, ${store.month}, ${store.settings.view}, spot ${store.spots[store.lake] ?? 'none'}`); if (boot.plain) plainTrip(store); if (store.landed) boot.keep(pack(store)); const g = new Game(store); g.L = LAKES; await step(0.6, 'preparing the pictures');
   g.update(0.04); if (!boot.quiet) await Promise.race([g.world.warm(), wait(8000)]); await step(0.9, 'first picture');
   g.world.render(); await step(1, 'menu');
   game = window.__game = g; document.body.classList.add('ready'); requestAnimationFrame(t => { last = t - 40; frame(t); });

@@ -113,7 +113,7 @@ export const ShowUp = {
     if (this.perch) return this.strollPerch(dt, inp, act, g);
     const R = this.run, W = this.world, S = this.show, push = Math.max(inp.act && this.input.device !== 'pad' ? 1 : 0, inp.fwd) * clamp(this.t * 3);
     if (R.update(dt, W.look.x, push, false, PACE)) { this.audio.crunch(0, 0.16); this.input.buzz(8, 0.1, this.set.haptics); } W.site.block(R); const a = this.where();
-    if (!S.inside && a.z < 126.4) { R.z = 126.4 - W.base.z; if (!this.tips.gate) { this.tips.gate = true; this.ui.say('Check in at the gate first', 3); } }
+    if (!S.inside && a.z < 126.4) { R.z = 126.4 - W.base.z; if (!this.knows('gate')) { this.learn('gate'); this.ui.say('Check in at the gate first', 3); } }
     if (this.t > 4 && !S.walked) { S.walked = true; if (push < 0.1) this.tip('walk', this.input.device === 'touch' ? 'Hold Walk, and drag to turn' : this.input.device === 'pad' ? 'Left stick to walk and turn' : 'Hold W to walk. A and D turn', 6); }
     Object.assign(g, { player: R, far: true, running: true, stride: R.stride, speed: R.speed }); this.point(this.goal());
     // What can you do right here?

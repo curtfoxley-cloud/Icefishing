@@ -28,6 +28,7 @@
     "survival": "node test/survival.mjs",
     "pole": "node test/pole.mjs",
     "second": "node test/second.mjs",
+    "tips": "node test/tips.mjs",
     "tipup": "node test/tipup.mjs",
     "spear": "node test/spear.mjs"
   },

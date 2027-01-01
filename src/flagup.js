@@ -20,7 +20,7 @@ export const FlagUp = {
     }
     this.stock(); if (this.store.fry.fresh) this.sim.slow *= DOES.fresh.taste; this.flags = new FlagLine({ sim: this.sim, spot: this.spot, rng: this.rng, places, bait: this.store.under }); this.active = 0; this.spills = 0; this.run = new Runner();
     W.openYard(true, this.flags.tips, 0); W.ground.setDrilled(true); W.ground.setSlush(0.7); W.ground.setFloat(0); W.ground.setIce(this.flags.tips[0].ice); W.yard.aside(0, false);
-    this.home(true); if (!this.tips.flags) { this.tips.flags = true; this.ui.say('Four flags out. Two are yours, two are your buddy’s', 5); } else this.ui.say(COFFEE[this.store.coffee].hint, 4);
+    this.home(true); if (!this.knows('flags')) { this.learn('flags'); this.ui.say('Four flags out. Two are yours, two are your buddy’s', 5); } else this.ui.say(COFFEE[this.store.coffee].hint, 4);
   },
   home(quiet) {
     const o = this.world.yard.origin; this.run.x = -o.x; this.run.z = -o.z; this.run.vx = this.run.vz = 0; this.cup = { level: 1, sip: false }; this.world.yard.tidy(); this.world.faceHole(); if (!quiet) { const n = this.flags.tips.filter(t => !t.up).length; this.ui.say('Fresh cup', 3, '', n === 4 ? 'All four flags are set' : `${n} of 4 flags are set`); } this.go('sit');
@@ -66,7 +66,7 @@ export const FlagUp = {
     this.flagEvents(dt, true); const R = this.run, W = this.world, push = Math.max(inp.act ? 1 : 0, inp.fwd) * clamp(this.t * 2.2), o = W.yard.origin, ice = W.yard.onIce(R.x, R.z);
     const brew = COFFEE[this.store.coffee], b = this.buzzed(), weave = brew.sway * b * (Math.sin(W.clock * 1.35) + 0.5 * Math.sin(W.clock * 2.1 + 1));
     if (R.update(dt, W.look.x + weave, push, ice, 1 + brew.run * b)) { if (ice) this.audio.hiss({ f: 2400, q: 1.5, dur: 0.07, gain: 0.12 }); else this.audio.crunch(0, 0.2); this.input.buzz(12, 0.15, this.set.haptics); }
-    if (ice && !this.onIce && R.speed > 3) { this.audio.hiss({ f: 1500, f2: 3400, q: 1.2, dur: 0.5, gain: 0.16, attack: 0.06 }); if (!this.tips.slick) { this.tips.slick = true; this.ui.say('Glare ice. Steer early', 2.4); } } this.onIce = ice;
+    if (ice && !this.onIce && R.speed > 3) { this.audio.hiss({ f: 1500, f2: 3400, q: 1.2, dur: 0.5, gain: 0.16, attack: 0.06 }); if (!this.knows('slick')) { this.learn('slick'); this.ui.say('Glare ice. Steer early', 2.4); } } this.onIce = ice;
     for (const h of W.obstacles()) { const dx = R.x + o.x - h.x, dz = R.z + o.z - h.z, d = Math.hypot(dx, dz); if (d < h.r) { R.x += dx / d * (h.r - d); R.z += dz / d * (h.r - d); } }
     const far = Math.hypot(R.x + o.x, R.z + o.z); const edge = W.lake.look.edge ?? 70; if (far > edge) { R.x -= (R.x + o.x) * (1 - edge / far); R.z -= (R.z + o.z) * (1 - edge / far); }
     let best = null, bd = 1e9; for (const t of this.flags.tips) if (t.up) { const d = Math.hypot(t.x - o.x - R.x, t.z - o.z - R.z); if (d < bd) { bd = d; best = t; } }
