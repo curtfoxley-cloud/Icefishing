@@ -70,11 +70,11 @@ export const MANUAL = {
   ] },
   spearing: { name: 'Spearing', items: [
     ['How you unlock it', 'Win a Survival day on Lake of the Woods and on Upper Red Lake. Then go to Mille Lacs and tap Pike spearing in the menu.'],
-    ['Work the decoy', 'Slide your thumb on the round pad, and the decoy swims that way. Tap the pad to tug it. Hard work calls pike from far off, and the ring around the pad fills. Small tugs hold a pike that is close. If the ring turns orange, slow down.'],
+    ['Work the decoy', 'Slide your thumb on the round pad, and the decoy swims that way. Tap the pad to tug it. The bar above the pad shows how hard you work it. With no pike close, work it hard to call one in. When a pike comes close, part of the bar turns green. Keep the white mark in the green to hold the pike. In the gray it gets bored, and in the orange you scare it.'],
     ['Throw the spear', 'Drag on the water to move the spear, or tap where you want it. Ease it over, because fast hands scare fish. Aim just behind the head, then throw. Hold Pull to bring the pike up.'],
     ['Judge the size', 'You can’t put a speared pike back. The decoy is 10 inches long, so a pike longer than three decoys is over 30 inches and over the limit. Let it swim and you get points for the good call.'],
     ['Fines', 'A fine comes out of your bank. The first is $50, the next is $100, and then $150. A muskie costs double. Three fines end the morning. If the bank can’t cover a fine, the warden keeps your spear until you pay the rest.'],
-    ['How hard', 'In Easygoing, pike give you time and stay on the spear. In Old Timer, they scare easily, and a speared pike thrashes. Let up on Pull when it does, or it tears loose. In Uff Da, few pike come by.'],
+    ['How hard', 'In Easygoing, pike give you time and stay on the spear. In Old Timer, they scare easily, and a speared pike thrashes when you pull. Let go of Pull and it quits right away. Then pull again. If you hold on, it tears loose. In Uff Da, few pike come by.'],
     ['The season', 'Spearing ends on the last day of February. Speared pike count toward your limit for the day, and you can sell them at the fish fry.']
   ] },
   controls: { name: 'Controls', items: [] }

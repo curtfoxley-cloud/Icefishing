@@ -2,7 +2,7 @@ import { clamp, lerp, makeRng } from './rng.js';
 import { weightFor } from '../data/species.js';
 import { judge } from '../data/limits.js';
 import { TRIPS } from '../data/survival.js';
-import { DECOYS, SPEAR, DAY, VISIT, FINE, TEMPER, TUG, HOUSE } from '../data/spear.js';
+import { DECOYS, SPEAR, DAY, VISIT, FINE, TEMPER, THRASH, TUG, HOUSE } from '../data/spear.js';
 
 // Spearing from a dark house, with no graphics, so it runs in Node. One unit is one foot.
 // The water's surface is y = 0 and the floor is y = -depth. x runs to the right of the seat and z toward it.
@@ -38,6 +38,9 @@ export class Spearing {
   // Where the line of sight through the aim is, at height y.
   sight(y, a = this.aim) { const k = -y / this.eye.y; return { x: a.x + (a.x - this.eye.x) * k, y, z: a.z + (a.z - this.eye.z) * k }; }
 
+  // The nearest place the spear can go. The ice is thick, so a spear aimed at the very edge would go through the wall.
+  fit(t) { const k = 1 - SPEAR.rest / this.eye.y, one = (v, half, e) => clamp(v, (-half - e * (1 - k)) / k, (half - e * (1 - k)) / k); return { x: one(t.x, this.hole.w / 2 - 0.44, this.eye.x), z: one(t.z, this.hole.d / 2 - 0.34, this.eye.z) }; }
+
   get temper() { return TEMPER[this.hard] ?? TEMPER.normal; }
   // inp: { aim: {x, z} where the hand should go, work: one small tug on the decoy, swim: { x, z } up to 1 long, the way to swim it, depth: -1 to 1, throw, pull }
   step(dt, inp = {}) {
@@ -50,7 +53,7 @@ export class Spearing {
     this.visit(dt); for (const f of this.fish) this.swim(f, dt); this.fish = this.fish.filter(f => !f.gone); return this.events;
   }
   moveHand(dt, inp) {
-    const a = this.aim, w = this.hole.w / 2 - 0.15, d = this.hole.d / 2 - 0.15, t = inp.aim ?? a, x = clamp(t.x, -w, w), z = clamp(t.z, -d, d); if (this.mode !== 'watch') { this.hand = 0; return; }
+    const a = this.aim, { x, z } = this.fit(inp.aim ?? a); if (this.mode !== 'watch') { this.hand = 0; return; }
     let dx = (x - a.x) * (1 - Math.exp(-dt * 13)), dz = (z - a.z) * (1 - Math.exp(-dt * 13)); const go = hyp(dx, dz), cap = SPEAR.hand * dt; if (go > cap) { dx *= cap / go; dz *= cap / go; }
     a.x += dx; a.z += dz; this.hand = lerp(this.hand, Math.min(go, cap) / dt, 1 - Math.exp(-dt * 12));
   }
@@ -90,12 +93,12 @@ export class Spearing {
       else if (r < 8.5 && f.keen > 0 && R.chance(dt * (0.3 + D.life * 1.7 + (r < 4 ? 0.7 : 0)))) { f.state = 'come'; f.t = 0; }
       if (f.t > 4 && r > 11.5 + (f.lag ?? 0)) f.gone = true;
     } else if (f.state === 'come') {
-      to = { x: 0, z: 0 }; y = this.level(f); speed = lerp(0.6, 2.3, clamp((r - 2) / 5)); f.keen -= dt * (D.life < 0.12 ? 0.07 : 0.005); if (r < 1.5 + f.L / 2) { f.state = 'look'; f.t = 0; f.at = Math.atan2(f.z, f.x); this.say('look', { fish: f }); } if (f.keen <= 0) this.leave(f);
+      to = { x: 0, z: 0 }; y = this.level(f); speed = lerp(0.6, 2.3, clamp((r - 2) / 5)); f.keen -= dt * (D.life < TUG.quiet ? 0.07 : 0.005); if (r < 1.5 + f.L / 2) { f.state = 'look'; f.t = 0; f.at = Math.atan2(f.z, f.x); this.say('look', { fish: f }); } if (f.keen <= 0) this.leave(f);
     } else if (f.state === 'look') {
       // It hangs just off the decoy and stares. Small tugs hold it. Hard ones wear on it, and so does a dead decoy.
       f.near += dt; f.at += f.spin * dt * 0.09; const stand = 0.95 + f.L / 2; to = null; y = this.level(f); const tx = Math.cos(f.at) * stand, tz = Math.sin(f.at) * stand, e = 1 - Math.exp(-dt * 0.9); f.x += (tx - f.x) * e; f.z += (tz - f.z) * e;
       f.dir += clamp(turnTo(f.dir, Math.atan2(D.z * 0.4 - f.z, D.x * 0.4 - f.x)), -1, 1) * dt * 1.6; f.v = lerp(f.v, 0.25, 1 - Math.exp(-dt * 3));
-      if (D.life > TUG.hard) f.wary += dt * 0.24 * f.shy * this.temper.shy; f.keen -= dt * (D.still > 3.5 ? 0.15 : D.life > TUG.hard ? 0.07 : 0.035) / this.lure.hold / this.temper.hold;
+      if (D.life > TUG.hard) f.wary += dt * 0.24 * f.shy * this.temper.shy; f.keen -= dt * (D.life < TUG.quiet ? 0.15 : D.life > TUG.hard ? 0.07 : 0.035) / this.lure.hold / this.temper.hold;
       if (f.t > f.wait && D.life > 0.1 && f.kind !== 'walleye') { f.t = 0; f.wait = R.range(6, 12); if (R.chance(0.35 + f.bold * 0.5)) { f.state = 'rush'; f.t = 0; } } if (f.keen <= 0) this.leave(f);
     } else if (f.state === 'rush') {
       to = { x: D.x, z: D.z }; y = D.y; speed = 7; turn = 9; const n = this.nose(f); if (hyp(n.x - D.x, n.z - D.z) < 0.35 || f.t > 0.9) { if (f.t <= 0.9) { D.knock = 1; D.dash = 2; D.y -= 0.2; this.say('bump', { fish: f }); } f.state = 'think'; f.t = 0; f.v = 0.4; }
@@ -125,18 +128,26 @@ export class Spearing {
       if (f.kind === 'perch' || f.y > was || f.y < S.y) continue; const p = this.sight(f.y, S.aim), c = Math.cos(f.dir), s = Math.sin(f.dir), dx = p.x - f.x, dz = p.z - f.z, along = (dx * c + dz * s) / f.L, side = Math.abs(dz * c - dx * s);
       if (Math.abs(along) > 0.52 || side > SPEAR.reach + f.L * 0.045) { if (Math.abs(along) < 0.75 && side < 1.3) S.near = f; continue; }
       const t = 0.5 - along; if (t > 0.84) { S.tail = f; this.say('tail', { fish: f }); continue; }        // it slides off the tail
-      S.hit = f; f.state = 'pinned'; f.react = undefined; f.pin = along; S.y = f.y; S.clean = t > 0.1 && t < 0.42; S.tear = 0; S.next = 0.9; this.mode = 'haul'; this.pull = 0; this.say('hit', { fish: f, clean: S.clean }); return;
+      S.hit = f; f.state = 'pinned'; f.react = undefined; f.pin = along; S.y = f.y; S.clean = t > 0.1 && t < 0.42; S.tear = 0; S.next = THRASH.first; S.from0 = { ...S.aim }; this.mode = 'haul'; this.pull = 0; this.say('hit', { fish: f, clean: S.clean }); return;
     }
     if (S.y <= floor + 0.05) { S.y = floor + 0.05; this.mode = 'haul'; this.pull = 0; const at = this.sight(floor, S.aim); this.next = Math.max(this.next, 5); this.say('miss', { at, near: S.tail ? 'tail' : S.near ? 'near' : null, fish: S.tail ?? S.near }); }
   }
   haul(dt, inp) {
     const S = this.spear, f = S.hit, from = (S.from ??= S.y); S.t = (S.t ?? 0) + dt;
     if (!f) { if (S.t > 0.5) this.pull += dt * 0.75; } else {
-      f.fight = clamp(1.3 - this.pull); const T = this.temper.tear;
-      // Above Easygoing it thrashes in bursts. Pull through one and the tines rip out, sooner if you hit it far back.
-      if (T) { if ((S.next -= dt) <= 0) { S.wild = !S.wild; S.next = S.wild ? 0.85 : this.rng.range(0.9, 1.5); if (S.wild) this.say('thrash', { fish: f }); } S.wildFor = S.wild ? (S.wildFor ?? 0) + dt : 0; f.fight = S.wild ? 1.6 : 0.4; if (S.wild && inp.pull && S.wildFor > 0.3) S.tear += dt * T * (S.clean ? 0.8 : 1.5); }
+      // Above Easygoing it thrashes when you pull. Let up and it quits at once. Hold on and the tines slip out, sooner
+      // if you hit it far back.
+      const T = this.temper.tear, H = THRASH; f.fight = clamp(1.3 - this.pull);
+      if (T) {
+        S.slack = inp.pull ? 0 : (S.slack ?? 0) + dt;
+        if (!S.wild) { S.tear = Math.max(0, S.tear - dt * H.heal); if (inp.pull && (S.next -= dt) <= 0) { S.wild = true; S.wildFor = 0; this.say('thrash', { fish: f }); } }
+        else { S.wildFor += dt; if (inp.pull && S.wildFor > H.grace) S.tear += dt * T * (S.clean ? 0.8 : 1.5); if (S.slack >= H.calm || S.wildFor > H.most) { const eased = S.slack >= H.calm; S.wild = false; S.next = this.rng.range(...H.gap); this.say('calm', { fish: f, good: eased }); } }
+        f.fight = S.wild ? (inp.pull ? 1.8 : 0.9) : 0.3;
+      }
       if (S.tear >= 1) { f.shot = true; f.react = undefined; this.spear.hit = null; this.bolt(f, 'tore'); this.pull = 0; S.from = S.y; S.t = 0; this.say('tore', { fish: f }); return; }
-      this.pull = clamp(this.pull + dt * (inp.pull && !(S.wild && T) ? 0.5 / (0.8 + f.length / 60) : -0.04));
+      this.pull = clamp(this.pull + dt * (S.wild ? (inp.pull ? -THRASH.slip : 0) : inp.pull ? 0.5 / (0.8 + f.length / 60) : -0.04));
+      // It comes up toward the middle of the hole, so a long fish does not scrape the ice.
+      const k = clamp(this.pull) * 0.8; S.aim.x = lerp(S.from0.x, 0, k); S.aim.z = lerp(S.from0.z, 0.1, k);
     }
     S.y = lerp(from, SPEAR.rest, clamp(this.pull)); if (f) { const p = this.sight(S.y, S.aim); f.x = p.x - Math.cos(f.dir) * f.pin * f.L; f.z = p.z - Math.sin(f.dir) * f.pin * f.L; f.y = S.y; }
     if (this.pull < 1) return; this.spear = null; if (!f) { this.mode = 'watch'; this.say('ready'); return; } this.land(f, S.clean);

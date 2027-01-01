@@ -19,12 +19,17 @@ export const SPEAR = {
 // react: how long you have after the throw. hold: how long it stays to look. tear: how fast a speared pike rips
 // loose when you pull while it thrashes. In Easygoing it never does.
 export const TEMPER = {
-  normal: { call: 1, shy: 0.9, react: 1.05, hold: 1, tear: 0 }, old: { call: 1, shy: 1.3, react: 0.82, hold: 0.8, tear: 1 }, uffda: { call: 0.33, shy: 1.45, react: 0.76, hold: 0.7, tear: 1.25 }
+  normal: { call: 1, shy: 0.9, react: 1.05, hold: 1, tear: 0 }, old: { call: 1, shy: 1.3, react: 0.82, hold: 0.8, tear: 1 }, uffda: { call: 0.28, shy: 1.45, react: 0.76, hold: 0.7, tear: 1.25 }
 };
 // The decoy. A tap is a tug: it hops and darts the way its nose points. A push swims it that way, and how far you
 // push is how hard it works. It never circles by itself. `reach` is how far the line lets it go. Work past `hard`
-// calls pike from the farthest, but wears on one that is close.
-export const TUG = { dart: 2.7, hop: 0.24, stop: 2.1, swim: 2.6, quick: 9, spin: 8, reach: 1.25, stir: 0.3, push: 0.56, rest: 0.45, hard: 0.72 };
+// calls pike from the farthest, but scares one that is close. Under `quiet` a pike loses interest. The meter on the
+// screen has the same two marks.
+export const TUG = { dart: 2.7, hop: 0.24, stop: 2.1, swim: 2.6, quick: 9, spin: 8, reach: 1.25, stir: 0.3, push: 0.56, rest: 0.45, quiet: 0.1, hard: 0.72 };
+// A speared pike thrashes only while you pull. Let up for `calm` seconds and it quits, and you can pull again. Hold on
+// past `grace` and the tines start to slip. `gap` is the time between thrashes, `most` is the longest one, and
+// `heal` is how fast the hold comes back.
+export const THRASH = { first: 0.8, gap: [1, 1.7], grace: 0.35, calm: 0.15, most: 1.9, heal: 0.25, slip: 0.12 };
 export const SPOT = 'wahkon', HOUSE = 'millelacs';
 export const DAY = { minutes: 6, from: 8, to: 12, season: [2, 28] };
 export const VISIT = {

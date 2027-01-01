@@ -103,6 +103,8 @@ A dark house on Mille Lacs. It opens once you win Survival on both lakes. The ga
 - `src/sim/spear.js` holds the rules, the decoy, the fish and the fines, with no graphics. `npm run spear` plays mornings with careful and careless bots on all three difficulties.
 - `src/world/darkhouse.js` draws the hole and the room with the game's own renderer. `src/spearing.js` is the part you play.
 - The spear flies along the line of sight, so it hits what is under the ring if the fish is still there. A deeper fish has longer to leave.
+- A speared pike thrashes only while you pull, above Easygoing. Letting go for 0.15 seconds stops it. `THRASH` in the data file holds the times.
+- `gate` in `darkhouse.js` turns the handle and the rope so they always come up through the opening, never through the boards or the ice.
 - A speared fish can't go back. A pike over 30 inches, a walleye or a muskie costs money from the bank. What the bank can't cover is owed, and the page stays shut until it is paid.
 - `OPEN_SPEAR=1 npm run build` makes a build with spearing already open, for trying it out. Never ship that build.
 

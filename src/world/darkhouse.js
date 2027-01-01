@@ -6,7 +6,7 @@ import { SPEAR } from '../data/spear.js';
 // The dark house, looking down the hole. One unit is one foot and the water's surface is y = 0, the same as in
 // src/sim/spear.js. It is drawn in two passes: everything under the water goes into a picture, and then the room
 // is drawn with that picture on the water, bent by the ripples. Nothing here uses three's lights.
-const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), C = h => new THREE.Color(h).convertLinearToSRGB(), LIP = 0.36, SEAT = 4.4;
+const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z), UP = V(0, 1, 0), C = h => new THREE.Color(h).convertLinearToSRGB(), LIP = 0.36, SEAT = 4.4, RIM = LIP + 0.14, UNDER = -0.66, SHAFT = 5.65;
 const sea = { uT: { value: 0 }, uDeep: { value: C('#2a7560') }, uHaze: { value: 0.07 }, uGlow: { value: 1 }, uHalf: { value: new THREE.Vector2(2.5, 1.5) } };
 const FISHY = `
 #ifdef FISH
@@ -124,7 +124,7 @@ void main(){vec2 p=vW.xz,s=.05*vec2(cos(p.x*4.1+p.y*2.+uT*.9)+.6*cos(p.x*9.-uT*1
 for(int i=0;i<5;i++){vec4 q=uRing[i];vec2 d=p-q.xy;float r=length(d)+.001,w=q.z*3.2,a=q.w*exp(-q.z*1.5)*exp(-pow((r-w)*1.6,2.));a+=q.w*.55*exp(-q.z*1.1)*exp(-r*.5);s+=d/r*a*sin((r-w)*13.);}
 vec2 uv=gl_FragCoord.xy/uSize+s*.021;vec3 c=texture2D(uPic,uv).rgb;float sheen=pow(max(0.,s.x*.7+s.y*.7),2.)*.9;vec2 e=uHalf-abs(p);float edge=min(e.x,e.y);
 c=c*mix(.55,1.,smoothstep(0.,.5,edge))*uGlow+vec3(.75,.95,.9)*sheen*uGlow;c=mix(c*.35,c,smoothstep(0.,.03,edge));gl_FragColor=vec4(c,1.);}` })); this.dryS.add(this.water);
-    this.steel = forge(wet('#fff', { TINTED: 1 })); this.steelUp = forge(dry('#fff', { TINTED: 1 })); this.wetS.add(this.steel); this.dryS.add(this.steelUp); this.rope = post(0.022, wet('#e8dcc0')); this.ropeUp = post(0.022, dry('#e8dcc0', { TINTED: 1 })); this.wetS.add(this.rope); this.dryS.add(this.ropeUp);
+    this.steel = forge(wet('#fff', { TINTED: 1 })); this.steelUp = forge(dry('#fff', { TINTED: 1 })); this.wetS.add(this.steel); this.dryS.add(this.steelUp); this.rope = post(0.022, wet('#e8dcc0')); this.ropeUp = post(0.022, dry('#e8dcc0', { TINTED: 1 })); this.ropeTop = post(0.022, dry('#e8dcc0', { TINTED: 1 })); this.wetS.add(this.rope); this.dryS.add(this.ropeUp, this.ropeTop);
     this.line = post(0.009, wet('#eef2ea')); this.lineUp = post(0.009, dry('#eef2ea', { TINTED: 1 })); this.wetS.add(this.line); this.dryS.add(this.lineUp); this.stick = post(0.045, dry('#d79a58', { TINTED: 1 })); this.dryS.add(this.stick);
     this.pool = {}; this.shapes = new Map(); this.dirt = this.puffs(); this.wetS.add(this.dirt); this.tip = V(0, SPEAR.rest, 0); this.lean = UP.clone(); this.eye = { x: 0, y: SEAT, z: 0.9 }; this.fit();
   }
@@ -153,6 +153,12 @@ c=c*mix(.55,1.,smoothstep(0.,.5,edge))*uGlow+vec3(.75,.95,.9)*sheen*uGlow;c=mix(
     const kit = heap(), tx = tall ? w - 0.15 : w + 0.75, tz = tall ? d + 0.85 : -0.4; kit.add(new THREE.CylinderGeometry(0.17, 0.17, 0.75, 16), at(tx, 0.37, tz), '#2f6b46'); kit.add(new THREE.CylinderGeometry(0.15, 0.17, 0.2, 16), at(tx, 0.85, tz), '#c8d0d0'); const cx = tall ? -w + 0.1 : -w - 0.8, cz = tall ? -d - 0.75 : -0.6; for (let i = 0; i < 5; i++) kit.add(new THREE.TorusGeometry(0.34 - i * 0.03, 0.028, 6, 26), at(cx + 0.02 * i, 0.04 + i * 0.035, cz, 1, 1, 1, Math.PI / 2 + 0.05 * (i % 2)), '#d9caa2'); const K = new THREE.Mesh(kit.done(), dry('#fff', { TINTED: 1 })); K.position.y = LIP; g.add(K); this.dryS.add(g);
     const U = heap(), wall = (x, z, sx, sz) => U.add(new THREE.BoxGeometry(sx, 0.62, sz, 1, 3, 1), at(x, -0.31, z), (_, y) => C('#6fc4b0').lerp(C('#a4ead6'), clamp(1 + y / 0.62))); for (const k of [-1, 1]) { wall(k * (w + 0.1), 0, 0.2, H.d + 0.4); wall(0, k * (d + 0.1), H.w + 0.4, 0.2); } this.under = new THREE.Mesh(U.done(), wet('#fff', { TINTED: 1, WALL: 1 })); this.wetS.add(this.under);
   }
+  // Turn the spear so that the handle comes up through the hole, clear of the ice and the boards. Returns where it
+  // crosses the top edge. The tip may be far out under the ice, so the bottom edge of the ice counts too.
+  gate(tip) {
+    const L = this.lean, k = (RIM - tip.y), t = clamp((RIM - UNDER) / k, 0, 0.9), g = V(0, RIM, 0); for (const [a, half] of [['x', this.hole.w / 2 - 0.09], ['z', this.hole.d / 2 - 0.09]]) { const low = tip.y < UNDER ? [(-half - t * tip[a]) / (1 - t), (half - t * tip[a]) / (1 - t)] : [-half, half]; g[a] = clamp(tip[a] + L[a] / Math.max(0.05, L.y) * k, Math.max(-half, low[0]), Math.min(half, low[1])); }
+    L.copy(g).sub(tip).normalize(); return g;
+  }
   setDecoy(kind) { if (this.kind === kind) return; this.kind = kind; if (this.fake) this.wetS.remove(this.fake); this.fake = (this.fakes ??= {})[kind] ??= carve(kind); this.wetS.add(this.fake); }
   // Where a point on the screen meets the water, and back again. Both use the still eye that the sim aims from.
   steady() { this.cam.position.set(this.eye.x, this.eye.y, this.eye.z); this.cam.lookAt(0, 0, this.tall ? 0.12 : 0.03); this.cam.updateMatrixWorld(); }
@@ -173,8 +179,12 @@ c=c*mix(.55,1.,smoothstep(0.,.5,edge))*uGlow+vec3(.75,.95,.9)*sheen*uGlow;c=mix(
     // Decoy, its line and the stick
     const D = S.decoy, top = V(0, 0, 0), F = this.fake; F.position.set(D.x + D.knock * 0.3 * Math.sin(T * 30), D.y, D.z); F.rotation.set(0, -D.turn, 0.05 * Math.sin(T * 2) + D.pop * 0.45, 'YXZ'); F.rotateX(0.3 * D.pop * Math.sin(T * 26) + 0.06 * Math.sin(T * 9) * Math.min(1, D.v)); const eye = V(0.05, 0.12, 0).applyMatrix4((F.updateMatrix(), F.matrix)), hang = V(this.tall ? 0 : -0.05, 1.35 + 0.5 * D.pop, this.tall ? -0.2 : -0.25); hang.x += D.x * 0.35; hang.z += D.z * 0.3; span(this.line, eye, hang); span(this.lineUp, top.set(lerp(eye.x, hang.x, -eye.y / (hang.y - eye.y)), 0, lerp(eye.z, hang.z, -eye.y / (hang.y - eye.y))), hang); span(this.stick, hang, V(-this.hole.w / 2 - 2.6, 1.7, this.tall ? -this.hole.d / 2 + 0.6 : -1));
     // The spear. It rests on a slant toward your right hand, and straightens along your eye as it flies.
-    const P = S.spear, p = P ? S.sight(P.y, P.aim) : S.sight(SPEAR.rest + 0.03 * Math.sin(T * 1.3)), hand = V(this.tall ? 1.7 : 2.7, 3.6, this.tall ? 2.6 : 2), tip = V(p.x, p.y, p.z), lean = (P && !P.from ? V(this.eye.x + 0.7, this.eye.y, this.eye.z + 0.5) : hand).clone().sub(tip).normalize(); this.lean.lerp(lean, 1 - Math.exp(-dt * (P ? 12 : 7))).normalize(); this.tip.copy(tip);
-    for (const m of [this.steel, this.steelUp]) { m.position.copy(tip); m.quaternion.setFromUnitVectors(UP, this.lean); m.rotateY(0.5); } const end = tip.clone().addScaledVector(this.lean, 5.65); for (const m of [this.rope, this.ropeUp]) span(m, end, V(hand.x + 0.4, 4, hand.z)); if (P && P.y < -1 && !P.from && Math.random() < dt * 60) this.puff(tip, 1, 1, 0.3);
+    const P = S.spear, p = P ? S.sight(P.y, P.aim) : S.sight(SPEAR.rest + 0.03 * Math.sin(T * 1.3)), hand = V(this.tall ? 1.7 : 2.7, 3.6, this.tall ? 2.6 : 2), tip = V(p.x, p.y, p.z), lean = (P && !P.from ? V(this.eye.x + 0.7, this.eye.y, this.eye.z + 0.5) : hand).clone().sub(tip).normalize(); this.lean.lerp(lean, 1 - Math.exp(-dt * (P ? 12 : 7))).normalize(); const gate = this.gate(tip); this.tip.copy(tip);
+    for (const m of [this.steel, this.steelUp]) { m.position.copy(tip); m.quaternion.setFromUnitVectors(UP, this.lean); m.rotateY(0.5); }
+    // A slanted head would push its end tines into the lake floor, so it rides up by that much
+    const side = V(0.3, 0, 0).applyQuaternion(this.steel.quaternion), lift = Math.max(0, 0.02 - this.depth - (tip.y - Math.abs(side.y))); if (lift) for (const m of [this.steel, this.steelUp]) m.position.y += lift;
+    // The rope follows the handle. When the handle is all under water, the rope bends over the edge of the hole.
+    const end = tip.clone().addScaledVector(this.lean, SHAFT), grip = V(hand.x + 0.4, 4, hand.z), deep = end.y < RIM; end.y += lift; for (const m of [this.rope, this.ropeUp]) span(m, end, deep ? gate : grip); this.ropeTop.visible = deep; if (deep) span(this.ropeTop, gate, grip); if (P && P.y < -1 && !P.from && Math.random() < dt * 60) this.puff(tip, 1, 1, 0.3);
     const A = this.dirt.geometry.attributes; this.bits.forEach((b, i) => { b.t += dt; b.v.multiplyScalar(Math.exp(-dt * (b.k === 1 ? 0.2 : 1.1))); b.p.addScaledVector(b.v, dt); const k = b.t / b.life, on = k < 1 && b.p.y < 0; A.position.setXYZ(i, b.p.x, b.p.y, b.p.z); A.look.setXYZ(i, on ? b.s * (b.k ? 1 : 0.6 + k * 1.6) : 0, on ? (b.k === 0 ? 0.34 : 0.8) * (1 - k) : 0, b.k); }); A.position.needsUpdate = A.look.needsUpdate = true;
     this.steady(); const c = this.cam; c.position.x += Math.sin(T * 0.7) * 0.012; c.position.y += Math.sin(T * 1.1) * 0.014; c.updateMatrixWorld();
   }
