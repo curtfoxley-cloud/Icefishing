@@ -1,6 +1,6 @@
 import { DIFFICULTY } from '../sim/fishSim.js';
 
-// The manual in the menu. Each chapter is a list of short entries: a heading, a few plain
+// The manual, a page of the journal. Each chapter is a list of short entries: a heading, a few plain
 // sentences, and sometimes a tension bar drawn as { line, drag, hot } in percent of what the line holds.
 // Words in braces, such as {reel}, turn into the player's own buttons from BUTTONS.
 export const BUTTONS = {
@@ -48,6 +48,7 @@ export const MANUAL = {
   keeping: { name: 'Keeping', items: [
     ['Keep it or let it go', 'Good eaters make a supper. A good supper pays more points on your next trip. Let the big ones go, and that lake gets better.'],
     ['Limits', 'The card tells you if you may keep a fish. Some limits count every lake you fished that day. Tap Rules to see them all.'],
+    ['Look up the rules', 'Out on the ice, tap Menu, then Lake rules. The Rules page of the journal has every lake.'],
     ['Start a new day', 'Your limits start over when you sleep. Tap See your day on the main menu.'],
     ['Easygoing or Old Timer', 'In Easygoing, a hooked fish rarely gets off. Old Timer fish run twice, swim at you, and dive at the hole. The hook can tear out, so the red comes sooner. Pike chew the line, so watch the white mark creep toward the red.'],
     ...(DIFFICULTY.uffda ? [['Uff Da', 'The hardest way to fish. You get fewer bites, the fish spook easily, and they fight a little harder than Old Timer fish. Nobody calls the flags on your tip-ups, so you have to look for them.']] : [])
