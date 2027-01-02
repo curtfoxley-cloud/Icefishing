@@ -255,7 +255,7 @@ export class World {
   houseSpots() { this.scenery.far.updateMatrixWorld(); const o = this.yard.origin; return this.scenery.homes.map(h => { const p = h.getWorldPosition(V(0, 0, 0)); return { x: p.x + o.x, z: p.z + o.z }; }); }
   // Things a runner has to go around, in lake coordinates. They only move when the spot changes.
   obstacles() {
-    this.blocks ??= [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ ...t, r: 0.95 }))];
+    this.blocks ??= [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ r: 0.95, ...t }))];
     return this.blocks;
   }
   turning() { return Math.abs(this.aim.x - this.look.x) + Math.abs(this.aim.y - this.look.y) > 0.0015; }

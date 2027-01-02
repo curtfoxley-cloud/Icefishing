@@ -96,17 +96,16 @@ export function bootprints(n) {
 const jag = (g, k, seed) => { const r = makeRng(seed); g.deleteAttribute('uv'); g.deleteAttribute('normal'); g = mergeVertices(g); const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setXYZ(i, p.getX(i) * (1 + r.range(-k, k)), p.getY(i) * (1 + r.range(-k, k)), p.getZ(i) * (1 + r.range(-k, k))); return g; };
 const faceted = g => { g = g.toNonIndexed(); g.computeVertexNormals(); return g; };
 export const rockGeometry = () => faceted(jag(new THREE.IcosahedronGeometry(1, 1), 0.2, 4));
-// An old Christmas tree, about six feet tall: whorls of branches that sag at the tips.
-export function spruceGeometry() {
-  const parts = [], r = makeRng(12);
-  for (let i = 0; i < 7; i++) {
-    const t = i / 6, R = 0.5 * (1 - t * 0.84), y = 0.24 + t * 1.36, g = new THREE.ConeGeometry(R, 0.44 - t * 0.1, 11, 1, true), p = g.attributes.position, tip = Array.from({ length: 11 }, (_, k) => (k % 2 ? 0.66 : 1.12) + r.range(-0.12, 0.12));
-    for (let v = 0; v < p.count; v++) if (p.getY(v) < 0) { const k = tip[v % 12 % 11]; p.setXYZ(v, p.getX(v) * k, p.getY(v) - (k - 0.8) * 0.13, p.getZ(v) * k); }
-    parts.push(faceted(g.rotateY(i * 0.9).translate(0, y + 0.1, 0)));
-  }
-  parts.push(faceted(new THREE.CylinderGeometry(0.03, 0.04, 0.4, 5).translate(0, 0.1, 0)));
-  for (const g of parts) g.deleteAttribute('uv'); return mergeGeometries(parts);
+// A wooden lath stake that marks an ice road: about four and a half feet tall, bright orange at the top, with snow
+// kicked in around its foot. `tape` is the reflector wrapped around it, a mesh of its own so that it can shine at night.
+export function stakeGeometry() {
+  const part = (g, c) => { const q = new THREE.Color(c); g = g.toNonIndexed(); g.deleteAttribute('uv'); g.setAttribute('color', new THREE.Float32BufferAttribute(Array.from({ length: g.attributes.position.count }, () => [q.r, q.g, q.b]).flat(), 3)); return g; };
+  return {
+    stake: mergeGeometries([part(new THREE.BoxGeometry(0.085, 1.1, 0.05).translate(0, 0.5, 0), '#b08a5c'), part(new THREE.BoxGeometry(0.089, 0.34, 0.054).translate(0, 1.22, 0), '#f2601f'), part(new THREE.SphereGeometry(0.2, 7, 3, 0, 6.29, 0, 1.57).scale(1, 0.5, 1), '#eef3f9')]),
+    tape: new THREE.BoxGeometry(0.1, 0.11, 0.066).translate(0, 0.97, 0)
+  };
 }
+export const tapeColor = lamp => new THREE.Color('#d9dee2').lerp(new THREE.Color('#ffd58c'), lamp).multiplyScalar(0.8 + 0.5 * lamp);
 
 // Ice fog lying in bands over the lake at dawn. Two rings of it, near and far, drift slowly.
 export function makeMist() {

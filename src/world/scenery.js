@@ -8,7 +8,7 @@ import { buildChart, sights } from './chartshore.js';
 import { MARKS } from './marks.js';
 import { buildDuluth } from './duluth.js';
 import { bulbMat, gabled, hangShore, makeStrings, round, shineStrings } from './festive.js';
-import { bootprints, makeMist, makeShade, makeTrail, rockGeometry, spruceGeometry } from './trace.js';
+import { bootprints, makeMist, makeShade, makeTrail, rockGeometry, stakeGeometry, tapeColor } from './trace.js';
 
 
 const uTree = { value: new THREE.Color('#fff') };
@@ -400,8 +400,9 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
   }
   if (look.city) city(look.city);
 
-  // Ice road, marked the usual way: old Christmas trees stuck in the snow.
-  let trees = [];
+  // Ice road: a plowed lane with a low bank of snow along each side, and wooden stakes to mark it.
+  // No lake in the game is known to mark its roads with old Christmas trees, the way Lake Winnebago does.
+  let stakes = [], tape = null;
   if (look.road) {
   const rp = [], ri = [], ru = [];
   for (let i = 0; i <= 60; i++) { const z = 40 - i * 4.6, x = roadX(z); rp.push(x - 2.6, 0.14, z, x + 2.6, 0.14, z); ru.push(0, i, 1, i); if (i < 60) ri.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 1, i * 2 + 3, i * 2 + 2); }
@@ -409,25 +410,34 @@ function makePlace(look, glowTex, snowMat, dark, rim, view) {
   const rc = document.createElement('canvas'); rc.width = 128; rc.height = 64; { const g = rc.getContext('2d'); const q = g.createLinearGradient(0, 0, 128, 0); [[0, 0], [0.12, 0.35], [0.24, 0.8], [0.4, 0.45], [0.5, 0.3], [0.6, 0.45], [0.76, 0.8], [0.88, 0.35], [1, 0]].forEach(([o, a]) => q.addColorStop(o, `rgba(158,184,206,${a})`)); g.fillStyle = q; g.fillRect(0, 0, 128, 64); }
   const rt = new THREE.CanvasTexture(rc); rt.colorSpace = THREE.SRGBColorSpace; rt.wrapT = THREE.RepeatWrapping;
   const road = new THREE.Mesh(rg, atmo(new THREE.MeshStandardMaterial({ map: rt, transparent: true, depthWrite: false, roughness: 0.5, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))); road.receiveShadow = true; const lane = new THREE.Group(); lane.rotation.y = -rad(look.roadAt ?? moved); lane.add(road);
-  const spruce = new THREE.InstancedMesh(spruceGeometry(), snowy(new THREE.MeshStandardMaterial({ color: '#2c4436', roughness: 1, flatShading: true })), 14);
-  for (let i = 0; i < 14; i++) { const z = 6 - i * 9, lean = 0.06 * Math.sin(i * 3), s = 1 + 0.14 * Math.sin(i * 5); M.compose(V(roadX(z) - 3.2, 0.08, z), Q.setFromEuler(E.set(lean, i * 1.7, lean)), V(s, s, s)); spruce.setMatrixAt(i, M); }
-  lane.add(spruce); group.add(lane); lane.updateMatrixWorld();
-  trees = Array.from({ length: 14 }, (_, i) => { const p = V(roadX(6 - i * 9) - 3.2, 0, 6 - i * 9).applyMatrix4(lane.matrixWorld); return { x: p.x, z: p.z }; });
+  group.add(lane); lane.updateMatrixWorld();
+  const at = (x, z) => V(x, 0, z).applyMatrix4(lane.matrixWorld), EDGE = 3.4;
+  const bp = [], bi = []; for (const side of [-1, 1]) for (let i = 0; i <= 120; i++) {
+    const z = 40 - i * 2.3, k = bp.length / 3, tall = 0.24 + 0.05 * Math.sin(i * 1.9 + side) + 0.04 * Math.sin(i * 0.73);
+    for (const [o, h] of [[2.3, -0.14], [2.75, tall * 0.8], [2.95, tall], [3.75, -0.14]]) { const p = at(roadX(z) + side * (o + 0.07 * Math.sin(i * 2.7 + o * 9)), z); bp.push(p.x, snowHeight(p.x, p.z) + h, p.z); }
+    if (i < 120) for (let q = 0; q < 3; q++) { const a = k + q, b = a + 4; bi.push(...(side > 0 ? [a, a + 1, b, a + 1, b + 1, b] : [a, b, a + 1, a + 1, b, b + 1])); }
+  }
+  const bg = new THREE.BufferGeometry(); bg.setAttribute('position', new THREE.Float32BufferAttribute(bp, 3)); bg.setIndex(bi); bg.computeVertexNormals(); const bank = new THREE.Mesh(bg, atmo(new THREE.MeshLambertMaterial({ color: '#f3f6fa' }))); bank.receiveShadow = true; group.add(bank);
+  // A stake every 30 feet or so, on both sides, unless something already stands there
+  for (let i = 0; i < 14; i++) for (const side of [-1, 1]) { const z = 6 - i * 9, p = at(roadX(z) + side * EDGE, z); if ([...people, ...solid].every(o => Math.hypot(o.x - p.x, o.z - p.z) > 1) && lived.every(h => Math.hypot(h.at[0] - p.x, h.at[1] - p.z) > 2.6)) stakes.push({ x: p.x, z: p.z, r: 0.35 }); }
+  const { stake, tape: wrap } = stakeGeometry(), posts = new THREE.InstancedMesh(stake, atmo(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.9 })), stakes.length); tape = new THREE.InstancedMesh(wrap, atmo(new THREE.MeshBasicMaterial()), stakes.length);
+  stakes.forEach(({ x, z }, i) => { const lean = 0.07 * Math.sin(i * 3.1), wide = Math.max(1, Math.hypot(x, z) / 30); M.compose(V(x, snowHeight(x, z) + 0.02, z), Q.setFromEuler(E.set(lean, i * 0.7, 0.05 * Math.sin(i * 5.3))), V(wide, 1 + 0.08 * Math.sin(i * 5), wide)); posts.setMatrixAt(i, M); tape.setMatrixAt(i, M); });          // far ones are wider: thinner than a pixel, they blink
+  group.add(posts, tape);
   }
   // Landmarks: those on the chart, where they really are, and those that stand on the ice close by.
   const marks = [...(look.marks ?? []).map(([name, az, dist]) => [name, rad(az), dist, 1]), ...(look.shore === 'duluth' ? [] : sights(look.lake, look.spot, look.sights, rim).map(([name, a, ...o]) => [name, a - view, ...o]))];
   if (marks.length) { const k = kit(); for (const [name, a, dist, s] of marks) { k.far = dist > 100; k.at.makeRotationY(-a).setPosition(Math.sin(a) * dist, 0, -Math.cos(a) * dist).scale(V(s, s, s)); MARKS[name](k, box, rng); } k.build(group, winMat); }
-  for (const t of trees) shade.add(t.x, t.z, 0, 0.7, 0.7, 0.1, 1.8);
+  for (const t of stakes) { const w = 0.09 * Math.max(1, Math.hypot(t.x, t.z) / 20); shade.add(t.x, t.z, 0, w, w, 1.4); }
   for (const p of people) shade.add(p.x, p.z, 0, 0.45, 0.55, 1.2);
-  trees.push(...people, ...solid);
+  const trees = [...stakes, ...people, ...solid];          // all that a runner or a sled has to go around
   const homes = group.children.filter(o => o.userData.house), door = homes[0] ?? new THREE.Object3D(), houseLamp = new THREE.PointLight('#ff9b45', 0, 16, 1.6);
-  trim.build(group, winMat); const trail = makeTrail([...homes.map(h => ({ x: h.position.x, z: h.position.z, r: 4.4 })), ...trees.map(t => ({ x: t.x, z: t.z, r: 1.7 }))], look.reeds || look.rice || look.houses === 'none'); if (trail) group.add(trail); group.add(shade.build());
+  trim.build(group, winMat); const trail = makeTrail([...homes.map(h => ({ x: h.position.x, z: h.position.z, r: 4.4 })), ...trees.map(t => ({ x: t.x, z: t.z, r: t.r ? 1 : 1.7 }))], look.reeds || look.rice || look.houses === 'none'); if (trail) group.add(trail); group.add(shade.build());
   houseLamp.position.set(door.position.x * 0.71, 1.5, door.position.z * 0.83); group.add(houseLamp);
   let lean = 0.8; const smokeCol = new THREE.Color(), festive = [strings.build(0.33, { first: 0.7 }), blocksLit.build(0.12)]; group.add(...festive);
   return {
     group, festive, homes, lived, trees, houseLamp,
     apply(T) {
-      light(lit, T); shade.aim(T);
+      light(lit, T); shade.aim(T); tape?.material.color.copy(tapeColor(T.lantern));
       winMat.color.set(T.windows > 1 ? '#ff8f2e' : T.windows > 0.3 ? '#e79a55' : '#3d5266').multiplyScalar(T.windows > 1 ? 1.25 : 1);
       for (const { pool, halo } of glows) { pool.material.opacity = T.lantern * 0.32; halo.material.opacity = T.lantern * 0.34; pool.visible = halo.visible = !!T.lantern; }
       houseLamp.intensity = homes.length ? T.lantern * 9 : 0; for (const c of cloths) c.emissiveIntensity = T.lantern * 0.55;
