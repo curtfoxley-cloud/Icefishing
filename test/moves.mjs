@@ -8,6 +8,7 @@ import { LURES, favorite } from '../src/data/lures.js';
 import { MOVES } from '../src/data/moves.js';
 import { SPECIES } from '../src/data/species.js';
 import { FishSim, SOLO } from '../src/sim/fishSim.js';
+import { LOW, REST } from '../src/input.js';
 import { Lure } from '../src/sim/lure.js';
 import { FITS, fitOf } from '../src/sim/moves.js';
 import { makeRng, clamp } from '../src/sim/rng.js';
@@ -53,6 +54,13 @@ for (const [id, wrong] of [['perch', 'bump'], ['walleye', 'quiver'], ['pike', 'q
   for (let k = 0; k < 8; k++) { const sim = new FishSim({ zone, time: 'day', rng: makeRng(7 + k), difficulty: 'old', air: 'overcast' }), lure = new Lure(zone.depth, LURES.spoon); let fix = -1; sim.pace = SOLO;
     for (let t = 0; t < 600; t += dt) { const on = t < fix, h = HANDS[on ? SPECIES[id].move : wrong](on ? t - fix + 9 : t, on), up = h.up ?? 1.2; lure.update(dt, h.lift, 0, lure.line < zone.depth + (up ? 0 : 0.2) - up - 0.1 ? 1 : 0); sim.update(dt, lure); for (const e of sim.drain()) { if (e.type === 'balk') { off++; fix = t + 9; } if (e.type === 'back') back++; } } }
   console.log(`${id}: ${off} backed off, ${back} came back after a change`); assert(back > off * 0.4, id);
+}
+
+// Bumping the bottom takes only the rod. With all the line out, letting go is enough. Two feet up, lower the rod.
+// Lowering it and coming back to rest is never a hard pop.
+for (const [up, low] of [[0, REST], [1, LOW], [2, LOW]]) {
+  const l = new Lure(20, LURES.spoon); for (let t = 0; t < 8; t += dt) l.update(dt, REST, 0, 1); l.line -= up; let hits = 0, pops = 0;
+  for (let t = 0; t < 9; t += dt) { const c = t % 3; l.update(dt, c < 0.5 ? 0.5 : c < 1.8 ? low : REST, 0, 0); hits += l.touched; pops += l.pop; } assert(hits >= 3, `${up} feet up, the rod can't reach the bottom`); assert.equal(pops, 0);
 }
 
 const ids = process.argv[2] ? process.argv.slice(2) : ['walleye', 'perch', 'bluegill', 'crappie', 'laketrout', 'pike', 'eelpout', 'sauger', 'sturgeon'];

@@ -2,9 +2,10 @@ import { clamp } from './rng.js';
 import { Strokes } from './moves.js';
 
 export const LIFT_FT = 2.6;      // how far a full rod lift moves the lure
+export const SPARE = 0.45;       // ft of line past the bottom, so that a rod at rest lets the lure lie on it
 const SINK = 3.1;                // ft/s, flutter fall on a slack line
 const DROP = 7.5;                // ft/s, open bail
-const POP = { lift: 0.55, creep: 0.5, count: 4, secs: 10 };   // a hard pop: more than half a rod lift, done fast. Four of them carry
+const POP = { lift: 0.55, over: 0.3, creep: 0.5, count: 4, secs: 10 };   // a hard pop: more than half a rod lift, done fast, and over its rest. Coming up from low to rest is not one. Four of them carry
 const POUND = { fall: 0.7, count: 4, secs: 12 };              // the same for hitting the bottom, after a fall of this many feet
 const REEL = 3.4;                // ft/s
 // Deep water gets a heavier lure and a faster reel, so the trip down stays short.
@@ -36,7 +37,7 @@ export class Lure {
   }
   update(dt, lift, reel, out) {
     if (reel) this.line = Math.max(0, this.line - REEL * this.gear * reel * dt);
-    if (out) this.line = Math.min(this.bottom + 0.25, this.line + DROP * this.gear * out * dt);
+    if (out) this.line = Math.min(this.bottom + SPARE, this.line + DROP * this.gear * out * dt);
     const want = this.line - lift * LIFT_FT;
     const prev = this.depth;
     if (want < this.depth) this.depth += (want - this.depth) * Math.min(1, dt * 22);
@@ -65,8 +66,8 @@ export class Lure {
     if (busy || this.line < 2) { this.low = lift; this.raised = false; return; }
     this.low = Math.min(lift, this.low + POP.creep * dt);
     if (this.raised) { this.high = Math.max(this.high, lift); if (lift < this.high - 0.3) { this.raised = false; this.low = lift; } }
-    else if (lift - this.low > POP.lift) { this.pop = this.raised = true; this.high = lift; }
-    if (this.touched && this.pops.length && this.clock - this.pops.at(-1) < 2.5) this.pop = true;
+    else if (lift - this.low > POP.lift && lift > POP.over) { this.pop = this.raised = true; this.high = lift; }
+    if (this.touched && lift < 0.1 && this.pops.length && this.clock - this.pops.at(-1) < 2.5) this.pop = true;
     if (!this.pop) return;
     this.pops = this.pops.filter(t => this.clock - t < POP.secs); this.pops.push(this.clock);
     if (this.pops.length >= POP.count) { this.called = true; this.pops = []; }
