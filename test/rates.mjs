@@ -5,7 +5,7 @@
 // Run: npm run rates [lake] [normal, old or uffda]
 import { LAKES } from '../src/data/lakes.js';
 import { WEATHER_IDS } from '../src/data/weather.js';
-import { LURES } from '../src/data/lures.js';
+import { START as LURES } from '../src/data/lures.js';
 import { FishSim, SOLO } from '../src/sim/fishSim.js';
 import { Deadstick } from '../src/sim/deadstick.js';
 import { Lure } from '../src/sim/lure.js';

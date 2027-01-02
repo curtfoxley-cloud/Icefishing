@@ -1,4 +1,5 @@
-import { COLORS, SHOP } from './data/shop.js';
+import { COLORS, ON_HOOK, SHOP, TACKLE } from './data/shop.js';
+import { goalFor, hasItem, ITEMS, kindOf } from './box.js';
 import { DECOR } from './data/decor.js';
 import { cheapest, DESIGNS, onRack, sold, TAKE } from './data/tabs.js';
 import { SIGN } from './data/sign.js';
@@ -70,11 +71,17 @@ export const Town = {
       const got = has(s, id), cost = price(id), short = cost - bank; return h('button', { disabled: got || short > 0, 'data-item': id, on: () => { if (!buy(s, id)) return; save(s); this.audio.thump(0.2); if (color) { putOn(s.event, id, this.lake.id); save(s); this.dressUp(); } this.purse(); this.townOpen('shop', color ? `${name}. ${GEAR[id].lake && GEAR[id].lake !== this.lake.id ? `It waits for you on ${LAKES[GEAR[id].lake].name}` : GEAR[id].slot === 'mitts' ? 'You have them on' : 'You are using it'}` : SHOP[id].trip ? 'It is in the pail for your next trip' : `${name}. It is on your gear for good`, id); } },
         h('span', null, h('b', null, name), h('small', null, does)), color && h('u', { style: `background:${color}` }), h('i', null, got ? SHOP[id]?.trip ? 'Ready' : 'Yours' : usd(cost)));
     };
+    // A lure or a bait. It is yours for good, and it shows up where you pick lures and bait.
+    const tackle = id => {
+      const g = ITEMS[id], got = has(s, id), cost = price(id); return h('button', { disabled: got || cost > bank, 'data-item': id, on: () => { if (!buy(s, id)) return; save(s); this.audio.thump(0.2); this.purse(); this.drawTackle(); this.townOpen('shop', `${g.name}. ${kindOf(id) === 'lure' ? 'Pick it on the ice, before you drop your line' : 'It is in your bait box'}`, id); } },
+        svg(g.icon), h('span', null, h('b', null, g.name), h('small', null, g.hint)), h('i', null, got ? 'Yours' : usd(cost)));
+    };
+    const gear = on => Object.entries(SHOP).filter(([id]) => ON_HOOK.includes(id) === on).map(([id, g]) => item(id, g.name, g.does));
     // What hangs in the fish house: buy it once, then put it up or take it down here
     const nice = ([id, d]) => {
       const got = has(s, id), up = s.fry.up[d.place] === id, short = d.cost > bank; return h('button', { disabled: !got && short, 'data-item': id, ...(got && { 'aria-pressed': up }), on: () => { const old = DECOR[s.fry.up[d.place]]; let on = true; if (got) on = hang(s, id); else if (!buy(s, id)) return; save(s); this.audio.thump(0.2); this.purse(); this.townOpen('shop', on ? `${d.name}. It is up${old && old !== d ? `, and the ${old.name[0].toLowerCase() + old.name.slice(1)} is put away` : ' in every fish house'}` : `${d.name}. Put away`, id); } },
         h('span', null, h('b', null, d.name), h('small', null, d.does)), h('u', { style: `background:linear-gradient(135deg,${d.show[0]} 50%,${d.show[1]} 50%)` }), h('i', null, got ? up ? 'Up' : 'Put up' : usd(d.cost)));
     };
-    return [this.doors('shop'), h('p.now', null, h('span.say', { role: 'status' }, note ?? 'The nine baits in your box are always free'), h('b', null, `${usd(bank)} in the bank`)), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, GEAR[id].does ?? 'Change it any time under Gear', GEAR[id].color)))];
+    return [this.doors('shop'), h('p.now', null, h('span.say', { role: 'status' }, note ?? 'The lures and baits you start with are always free'), h('b', null, `${usd(bank)} in the bank`)), h('h3', null, 'Lures and bait'), h('.shop', null, Object.keys(TACKLE).map(tackle), gear(true)), Object.keys(ITEMS).some(id => goalFor(id) && !hasItem(s, id)) && h('p.dim', null, 'Some lures and baits are not for sale. You earn those. The Gear page says how.'), h('h3', null, 'Rod, line and flasher'), h('.shop', null, gear(false)), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, GEAR[id].does ?? 'Change it any time under Gear', GEAR[id].color)))];
   }
 };
