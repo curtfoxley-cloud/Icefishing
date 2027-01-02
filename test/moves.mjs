@@ -60,7 +60,7 @@ for (const [id, wrong] of [['perch', 'bump'], ['walleye', 'quiver'], ['pike', 'q
 // Lowering it and coming back to rest is never a hard pop.
 for (const [up, low] of [[0, REST], [1, LOW], [2, LOW]]) {
   const l = new Lure(20, LURES.spoon); for (let t = 0; t < 8; t += dt) l.update(dt, REST, 0, 1); l.line -= up; let hits = 0, pops = 0;
-  for (let t = 0; t < 9; t += dt) { const c = t % 3; l.update(dt, c < 0.5 ? 0.5 : c < 1.8 ? low : REST, 0, 0); hits += l.touched; pops += l.pop; } assert(hits >= 3, `${up} feet up, the rod can't reach the bottom`); assert.equal(pops, 0);
+  for (let t = 0; t < 9; t += dt) { const c = t % 3; l.update(dt, c < 0.5 ? 0.5 : c < 1.8 ? low : REST, 0, 0); hits += l.touched; pops += l.pop; } assert(hits >= 3, `${hits} hits. ${up} feet up, the rod can't reach the bottom`); assert.equal(pops, 0);
 }
 
 const ids = process.argv[2] ? process.argv.slice(2) : ['walleye', 'perch', 'bluegill', 'crappie', 'laketrout', 'pike', 'eelpout', 'sauger', 'sturgeon'];

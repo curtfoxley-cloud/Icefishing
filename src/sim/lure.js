@@ -5,7 +5,7 @@ export const LIFT_FT = 2.6;      // how far a full rod lift moves the lure
 export const SPARE = 0.45;       // ft of line past the bottom, so that a rod at rest lets the lure lie on it
 const SINK = 3.1;                // ft/s, flutter fall on a slack line
 const DROP = 7.5;                // ft/s, open bail
-const POP = { lift: 0.55, over: 0.3, creep: 0.5, count: 4, secs: 10 };   // a hard pop: more than half a rod lift, done fast, and over its rest. Coming up from low to rest is not one. Four of them carry
+const POP = { lift: 0.55, over: 0.3, floor: -0.35, creep: 0.5, count: 4, secs: 10 };   // a hard pop: more than half a rod lift, done fast, and over its rest. Coming up from low to rest is not one. Four of them carry
 const POUND = { fall: 0.7, count: 4, secs: 12 };              // the same for hitting the bottom, after a fall of this many feet
 const REEL = 3.4;                // ft/s
 // Deep water gets a heavier lure and a faster reel, so the trip down stays short.
@@ -48,7 +48,7 @@ export class Lure {
     this.touched = hit && !this.onBottom && this.line > 1;
     this.onBottom = hit;
     this.vel = (this.depth - prev) / Math.max(dt, 1e-4);
-    this.listen(dt, lift, reel || out);
+    this.listen(dt, Math.max(POP.floor, lift), reel || out);
     const speed = Math.abs(this.vel);
     this.energy += (Math.min(speed, 9) - this.energy) * (1 - Math.exp(-dt / 1.6));
     this.flash += (Math.min(speed, 6) - this.flash) * (1 - Math.exp(-dt / 6));
