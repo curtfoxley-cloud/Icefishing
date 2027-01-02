@@ -19,7 +19,7 @@ function play(fish, depth, rng, mode, bot) {
   const at = rng.range(...bot.set); fish.strikeT = at; fish.window = 1 - at; fish.hold = FishSim.hold(fish);
   const F = new Fight({ fish, depth, rng, difficulty: DIFFICULTY[mode] }); let reel = 1, plan = null, due = 0, t = 0;
   while (!F.result && t < 600) {
-    t += dt; const danger = F.state === 'run' || F.warned && F.next === 'run' || F.strain > 0.15;
+    t += dt; const danger = F.state === 'run' || F.warned && F.next !== 'charge' || F.strain > 0.15;
     const want = bot.see[0] > 90 ? 1 : danger ? 0 : 1;
     if (want !== reel && want !== plan) { plan = want; due = t + rng.range(...bot.see) + (want === 0 && rng.chance(bot.slip) ? 1.2 : 0); } if (want === reel) plan = null;
     if (plan !== null && t >= due) { reel = plan; plan = null; }

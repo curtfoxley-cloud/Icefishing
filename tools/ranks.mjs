@@ -41,7 +41,7 @@ function wins(zone, time, id, mode) {
     for (let i = 0; i < FIGHTS; i++) {
       const at = rng.range(0.2, 0.6), fish = sim.makeFish(id); fish.strikeT = at; fish.window = 1 - at; fish.hold = FishSim.hold(fish);
       const F = new Fight({ fish, depth: zone.depth, rng, difficulty: DIFFICULTY[mode] }); let reel = 1, want = 1, due = 0, t = 0;
-      while (!F.result && t < 300) { t += step; const w = F.state === 'run' || F.warned && F.next === 'run' || F.strain > 0.15 ? 0 : 1; if (w !== want) { want = w; due = t + rng.range(0.3, 0.75); } if (t >= due) reel = want; F.update(step, { reel, lift: 0.3, drag, thumb: F.state === 'run' && !reel && F.strain < 0.1 ? 1 : 0 }); F.drain(); if (F.atHole && F.state !== 'run') F.land(); }
+      while (!F.result && t < 300) { t += step; const w = F.state === 'run' || F.warned && F.next !== 'charge' || F.strain > 0.15 ? 0 : 1; if (w !== want) { want = w; due = t + rng.range(0.3, 0.75); } if (t >= due) reel = want; F.update(step, { reel, lift: 0.3, drag, thumb: F.state === 'run' && !reel && F.strain < 0.1 ? 1 : 0 }); F.drain(); if (F.atHole && F.state !== 'run') F.land(); }
       won += F.result === 'landed';
     }
     top = Math.max(top, won / FIGHTS);

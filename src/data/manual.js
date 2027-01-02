@@ -20,6 +20,7 @@ export const MANUAL = {
     ['Read the bar', 'The blue is the pull on your line. The white mark is your drag. The red end is where the line starts to give. Keep the white mark out of the red.', { line: 40, drag: 45 }],
     ['Too loose', 'The fish takes a lot of line and hardly tires. When the bar says the drag is slipping, tighten it.', { line: 15, drag: 15 }],
     ['Too tight', 'A big fish runs, the drag can’t slip, and the line breaks. Loosen it.', { line: 88, drag: 93, hot: true }],
+    ['No two fights alike', 'Every fish has its own way to fight, and you can’t tell which until it is on. Some make one long run. Some make short runs, one after another. Some stay down and pull. Some come up easy and then wake up. A run can also start hard and fade, or start soft and build.'],
     ['Let it run', 'Stop reeling when a fish runs. Reeling locks the spool, and then the drag can’t help you. A run is good for you. Every foot of line it pulls against the drag tires it.'],
     ['Thumb the spool', 'When a fish runs, the button lights up. Stop reeling and hold {thumb}. The pull goes up and the ring fills. When the ring is full, the fish turns and comes your way. Reel fast, because for two seconds it comes in much quicker. If the pull reaches the red, let up, then press again. The ring drains slowly.'],
     ['When not to thumb', 'Your thumb holds the spool, so let up before you reel. A lower drag leaves more room for your thumb. At 3 pounds you can lean on most fish. At 6 pounds a big one can break you off.'],
@@ -51,7 +52,7 @@ export const MANUAL = {
     ['Limits', 'The card tells you if you may keep a fish. Some limits count every lake you fished that day. Tap Rules to see them all.'],
     ['Look up the rules', 'Out on the ice, tap Menu, then Rules. The page shows your lake first, and you can pick any other.'],
     ['Start a new day', 'Your limits start over when you sleep. Tap See your day on the main menu.'],
-    ['Easygoing or Old Timer', 'In Easygoing, a hooked fish rarely gets off. Old Timer fish run twice, swim at you, and dive at the hole. The hook can tear out, so the red comes sooner. Pike chew the line, so watch the white mark creep toward the red.'],
+    ['Easygoing or Old Timer', 'In Easygoing, a hooked fish rarely gets off, and it has few tricks. An Old Timer fish has more of them. It may run once, or run three times in a row. It may swim at you. It may dive at the hole once, twice or not at all. The rod tip nods just before most runs, and now and then the nod is a bluff. The hook can tear out, so the red comes sooner. Pike chew the line, so watch the white mark creep toward the red.'],
     ...(DIFFICULTY.uffda ? [['Uff Da', 'The hardest way to fish. You get fewer bites, the fish spook easily, and they fight a little harder than Old Timer fish. Nobody calls the flags on your tip-ups, so you have to look for them.']] : [])
   ] },
   survival: { name: 'Survival', items: [
