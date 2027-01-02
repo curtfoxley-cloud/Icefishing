@@ -7,13 +7,13 @@ import { WEATHER, WEATHER_IDS, conditions, between, feel, rollWeather, nextWeath
 import { makeRng, clamp } from './sim/rng.js';
 import { FishSim, SOLO, DIFFICULTY } from './sim/fishSim.js';
 import { HARDNESS, QUIET, nextHardness, toldBite } from './data/hardness.js';
-import { Lure } from './sim/lure.js';
+import { Lure, SPARE } from './sim/lure.js';
 import { Fight, DRAG } from './sim/fight.js';
 import { PerchDay } from './event/perch.js';
 import { lawPerch } from './event/perchbook.js';
 import { ready as perchReady } from './data/perch.js';
 import { World } from './world/scene.js';
-import { Input, REST } from './input.js';
+import { Input, LOW, REST } from './input.js';
 import { Audio } from './audio.js';
 import { UI } from './ui.js';
 import { load, plainTrip, save } from './save.js';
@@ -66,7 +66,7 @@ class Game {
     book(this.store); if (cashIn(this.store)) save(this.store); this.trip = newTrip(); if (settle(this.store).length) save(this.store); if (reward(this.store)) save(this.store); this.world = new World($('view'), lakeIn(store.lake, monthOf(store))); this.quietSky = true; this.audio = new Audio(); this.ui = new UI(); this.ui.when = () => MONTHS[monthOf(this.store)].when; this.ui.lakeOf = id => lakeIn(id, monthOf(this.store)); this.ui.water = { tired: (l, s) => isTired(this.store, l, s), kept: l => wellKept(this.store, l), thief: (l, s) => { const A = thiefAt(this.store, l, s); return A ? ` The jig thief lives here. It has ${count(A.jigs.length)} of yours.` : ''; } }; this.input = new Input($('view'), document.body);
     this.lake = lakeIn(this.store.lake, monthOf(this.store)); this.spot = this.lake.spots.find(s => s.id === this.store.spots[this.lake.id]) ?? this.lake.spots[2] ?? this.lake.spots[0]; this.lure = new Lure(this.spot.depth); this.state = 'menu'; this.t = 0; this.paused = false; this.count = 0; this.drag = DRAG.start; this.depthMemo = null;
     this.side = 0; this.pull = 0; this.two = null; this.atTwo = false; this.click = 0; this.quiet = 0; this.time = this.store.time; this.mild = this.rng.range(-MILD, MILD); this.air = this.store.landed ? rollWeather(this.rng, this.lake, this.time) : 'snow'; this.aurora = this.rng.chance(AURORA);
-    this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden || !!this.sheet; this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => ['run', 'ride', 'sit', 'stroll'].includes(this.state); this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
+    this.input.menuOpen = () => this.state === 'menu' || this.paused || !$('card').hidden || !!this.sheet; this.input.low = () => (this.state === 'fish' ? LOW : 0); this.input.rodInHand = () => this.state === 'fish' || this.state === 'fight' || this.state === 'kneel'; this.input.running = () => ['run', 'ride', 'sit', 'stroll'].includes(this.state); this.input.lookScale = () => this.world.lookScale(this.set.look); this.input.onHit = () => this.audio.start(); this.input.onDevice = d => { document.body.dataset.dev = d; this.prompt(); };
     document.body.dataset.dev = this.input.device; this.wire(); this.setTime(this.time); this.applySettings(); this.setMode(this.store.mode); this.setHard(this.set.difficulty); this.setCoffee(this.store.coffee); this.drawMonth(); this.setLake(this.lake.id); this.ui.score(this.store); this.dressUp(); this.quietSky = false; this.setAir(this.air); this.comeHome();
   }
   wire() {
@@ -376,7 +376,7 @@ class Game {
     const { sim, lure, audio: A } = this, S = this.set; let out = inp.out;
     if (this.show || this.perch) this.pills(this.dropping ? {} : { 2: ['Get up', () => (this.perch ? this.getUpPerch() : this.getUp())] });
     if (this.dropping) {
-      const goal = this.depthMemo ?? this.spot.depth; out = 1;
+      const goal = this.depthMemo ?? this.spot.depth + SPARE; out = 1;
       if (inp.reel || lure.line >= goal - 0.05) { this.dropping = false; this.prompt(); } else if (act) { this.dropping = false; act = false; this.prompt(); }
     }
     if (this.watchTwo(dt, inp, g)) return; if (inp.reel && !this.dropping && lure.line <= 0) { sim.fish.forEach(f => f.state === 'strike' && sim.leave(f, 6)); this.go('ready'); g.rod = true; return; }
@@ -412,7 +412,7 @@ class Game {
     if (lure.line > 3 && !lure.onBottom && !this.dropping) {
       if (this.tip('jig', `${this.ui.name(this.input.device, 'rod')} to lift the jig, then let it fall`, 7)) this.tipAt = this.t; else if (this.knows('jig') && this.t - (this.tipAt ?? 0) > 16) this.tip('pause', 'Jig a few times, then hold still. Most fish hit on the pause', 7);
     }
-    g.rod = true; g.lift = this.jerk > 0 ? 1.15 : inp.lift; g.reelSpin = inp.reel ? -13 : out ? 17 : 0; g.lureDepth = lure.depth;
+    g.rod = true; g.lift = this.jerk > 0 ? 1.15 : inp.lift < REST ? REST * (inp.lift - LOW) / (REST - LOW) : inp.lift; g.reelSpin = inp.reel ? -13 : out ? 17 : 0; g.lureDepth = lure.depth;
     const acc = clamp(-lure.vel * 0.075, -0.3, 0.5); g.spring = { still: lure.slack > 0.12 || lure.onBottom ? -0.1 : 0.27 + acc, tug: sim.tug }; g.load = Math.max(0, sim.tug - 0.55) * 1.6 + Math.max(0, acc) * 0.5; g.slack = lure.slack + (lure.onBottom ? 0.25 : 0) + Math.max(0, -sim.tug); this.pull *= Math.exp(-dt * 3); g.pull = this.pull;
   }
   spinSound(dt, rate, vol) { if (!rate) return; this.click += dt * rate; if (this.click > 1) { this.click %= 1; this.audio.clickReel(vol); } }

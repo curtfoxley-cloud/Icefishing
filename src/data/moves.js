@@ -25,7 +25,7 @@ export const MOVES = {
   // Eelpout: Outdoor Canada, "This simple jigging tactic calls burbot", bang the bottom, then hold it there.
   // Sauger: In-Fisherman 376466, lift 8 to 10 inches, hold, tap the bottom again. Whitefish: In-Fisherman
   // 153538, let it fall on the mud and stir up silt, then pause.
-  bump: { name: 'Bump the bottom', how: 'Lift it, then lower the rod all the way so it hits the bottom. Do that two or three times, and hold still a moment.' },
+  bump: { name: 'Bump the bottom', how: 'Lift it, then lower the rod all the way so it hits the bottom. Do that two or three times. Then raise it about a foot and hold still there. No bite in ten seconds? Bump it again.' },
   // Sturgeon: St. Croix 360, let the bait sit on the bottom. Carp: In-Fisherman 154003, lift it a little, let it
   // settle, and they bite once it stops.
   rest: { name: 'Leave it lie', how: 'Move it a little so they find it, then leave it dead still, on the bottom or just above it.' }

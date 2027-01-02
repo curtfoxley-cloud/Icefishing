@@ -4,13 +4,13 @@ import { DIFFICULTY } from '../sim/fishSim.js';
 // sentences, and sometimes a tension bar drawn as { line, drag, hot } in percent of what the line holds.
 // Words in braces, such as {reel}, turn into the player's own buttons from BUTTONS.
 export const BUTTONS = {
-  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', pop: 'Drag up fast on the right side, then back down', pound: 'Drag up on the right side, then down past where you started', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
+  touch: { reel: 'Reel', out: 'Let out', thumb: 'Thumb', act: 'the orange button', set: 'Swipe up fast, or tap Set hook', rod: 'Drag up and down on the right side', pop: 'Drag up fast on the right side, then back down', pound: 'Drag up on the right side, then back down until it thumps', drag: '− and +', two: 'Tap Second rod', view: 'the button by the flasher', lure: 'Tap a lure' },
   pad: { reel: 'X', out: 'LB', thumb: 'LB', act: 'A', set: 'Press A', rod: 'Use the right stick', pop: 'Push the right stick up fast, then let go', pound: 'Push the right stick up, then all the way down', drag: 'LT and RT', two: 'Press Y', view: 'the View button', lure: 'Press LT or RT' },
   keys: { reel: 'R', out: 'F', thumb: 'F', act: 'Space', set: 'Press Space', rod: 'Drag the mouse, or hold W', pop: 'Press W, then let go', pound: 'Hold W, then hold S', drag: 'Q and E', two: 'Press G', view: 'T', lure: 'Press Q or E' }
 };
 export const MANUAL = {
   basics: { name: 'Basics', items: [
-    ['Get a line down', 'Hold {act} to drill. Skim the slush, then drop your jig. It stops on the bottom. Reel up a foot or two, because most fish swim just above it.'],
+    ['Get a line down', 'Hold {act} to drill. Skim the slush, then drop your jig. It stops on the bottom. Reel up a foot or two, because most fish swim just above it. From there, lower the rod all the way and the jig still touches bottom.'],
     ['Jig, then wait', '{rod} to lift the jig, and let it fall. Do that a few times. Then hold still. Most fish hit on the pause.'],
     ['Set the hook', 'A nibble is a light tap. Hold still for it. A strike is a hard pull. {set}. Too soon or too late, and you miss. The game calls out your first few bites. After that it calls out about one in three. For the rest, watch the rod tip bend, listen for the thump, and feel for the buzz.'],
     ['Bring it up', 'Hold {reel} to reel. Stop when the fish runs. At the hole, use {act} to land it. A big fish that is still fresh will bolt, so tire it first.']
