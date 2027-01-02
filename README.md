@@ -131,7 +131,7 @@ A dark house on Mille Lacs. It opens once you win Survival on both lakes. The ga
 Pick one on the main menu or the pause screen. You can switch at any time.
 
 - **Easygoing** is where you start. A fish almost never gets off once it is hooked.
-- **Old Timer** fish bite just as often, but they fight dirty. They run again, swim at you to make slack, and dive when they see the light. Reel against a run and the hook tears out or the line parts. A late hook set barely holds. Pike and muskie chew the line. The rod nods and the phone buzzes just before a run.
+- **Old Timer** fish bite just as often, but they fight dirty. They may run several times in a row, swim at you to make slack, and dive when they see the light. No fish has to do any of it. Reel against a run and the hook tears out or the line parts. A late hook set barely holds. Pike and muskie chew the line. The rod nods and the phone buzzes just before a run, and now and then the nod is a bluff.
 - **Uff Da** is Old Timer on a slow day. You catch a bit over half as many fish. A bite is over sooner, fish spook more easily, and they pull a bit harder. The water still wakes up after a long dry spell.
 
 On Uff Da nobody calls a flag in Flag up. There are no words, sound, buzz, arrow or flag count, and the button says Run only while you look at a raised flag. Nothing blocks the view from the bucket to a tip-up, and the flat of each flag faces you. This is `hunt` in `src/data/hardness.js`.
@@ -147,6 +147,7 @@ The drag is how many pounds a fish must pull before the reel gives line. It star
 - Every foot a fish pulls against the drag tires it.
 - **Thumb** (Let out, during a fight) turns a run. The pull goes up and the drag holds 2.5 lb more. After about a second, longer for a big fresh fish, the fish turns: the run ends, the fish loses 9% of its strength, and for 2.2 seconds it reels in 1.7 times as fast. Letting up early keeps most of the progress. A thumb also holds the spool, so reeling with it on is slow. Fish of 1 lb or less don't need it.
 - A run lasts up to 1.8 times as long when the reel lets it go. Cranking against it does not lengthen it.
+- `src/sim/moods.js` makes each fight its own. A fish draws a mood when it is hooked: steady, sprinter, scrapper, sulker or sleeper. Each run then rolls its own length, strength and shape. `TRICKS` in `src/sim/fight.js` sets how often a fish runs again, swims at you, bluffs or dives, in Easygoing and above it. `npm run fightmix` checks that two fish of one size rarely fight the same way.
 - Under 9 feet of line, a run pulls up to 30% harder, because a short line does not stretch.
 
 The numbers are `DRAG` and `FEEL` in `src/sim/fight.js`. `Fight.call` picks the words under the tension bar, and `Fight.fit` picks the word in the drag box. `npm run drag` checks that a loose drag never tires a big fish, a tight one breaks off, a good one lands it, and small fish stay easy. In Flag up the same rules are called Grip and Squeeze.

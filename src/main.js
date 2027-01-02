@@ -444,9 +444,10 @@ class Game {
       }
       if (e.type === 'turned') { A.thump(0.45); this.input.buzz([90, 40, 90], 1, H); this.learn('turned'); this.ui.say(`Turned! ${this.flags ? 'Pull' : 'Reel'}!`, 1.6, 'big'); if (F.line < 9) this.world.ground.ripple(0.8); }
       if (e.type === 'nod') { A.thump(0.3); this.input.buzz([40, 40, 40], 0.8, H); this.nod = 0.45; if (!this.knows('nod')) { this.learn('nod'); this.ui.say('It is about to run. Let go of the reel', 1.6); } }
-      if (e.type === 'again') { this.input.buzz(120, 1, H); this.ui.say('It is going again!', 1.6); }
-      if (e.type === 'charge') { this.input.buzz([25, 60, 25], 0.5, H); this.ui.say('It is coming at you. Reel!', 1.9, 'big'); }
-      if (e.type === 'dive') { this.ui.say('It saw the light. Let it go!', 2, 'big'); A.splash(0.9); this.world.ground.ripple(1); this.world.bits.burst(0, 0, -1.62, 26, 0.6, 1.4, 0.014, 0.1); this.input.buzz(200, 1, H); }
+      if (e.type === 'again') { this.input.buzz(120, 1, H); this.ui.say(F.chain > 1 ? 'And again!' : 'It is going again!', 1.6); }
+      if (e.type === 'wake') { A.thump(0.5); this.input.buzz([60, 30, 120], 1, H); this.ui.say('It just woke up!', 1.8, 'big'); }
+      if (e.type === 'charge') { this.input.buzz([25, 60, 25], 0.5, H); this.ui.say(`It is coming at you. ${this.flags ? 'Pull' : 'Reel'}!`, 1.9, 'big'); }
+      if (e.type === 'dive') { this.ui.say(F.dived > 1 ? 'Back down it goes. Let it go!' : 'It saw the light. Let it go!', 2, 'big'); A.splash(0.9); this.world.ground.ripple(1); this.world.bits.burst(0, 0, -1.62, 26, 0.6, 1.4, 0.014, 0.1); this.input.buzz(200, 1, H); }
       if (e.type === 'barely') this.barely = 1.7;
       if (e.type === 'teeth') { this.ui.say('Teeth on the line. Ease off', 2.4); this.input.buzz([20, 30, 20, 30, 20], 0.7, H); }
       if (e.type === 'surface') { A.splash(0.45); this.world.ground.ripple(1); }

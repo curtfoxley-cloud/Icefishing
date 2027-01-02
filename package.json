@@ -13,6 +13,7 @@
     "ranks": "node test/ranks.mjs",
     "hardness": "node test/hardness.mjs",
     "fights": "node test/oldtimer.mjs",
+    "fightmix": "node test/fightmix.mjs",
     "drag": "node test/drag.mjs",
     "roam": "node test/roam.mjs",
     "baits": "node test/baits.mjs",
