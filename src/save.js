@@ -17,7 +17,7 @@ import { monthOf } from './data/months.js';
 const KEY = 'icebound.v1', app = window.IceApp;
 // The Android app keeps the save itself. Everywhere else it is in the browser's storage.
 const box = app ? { getItem: k => app.get(k), setItem: (k, v) => app.set(k, v) } : { getItem: k => localStorage.getItem(k), setItem: (k, v) => localStorage.setItem(k, v) };
-const base = { settings: { assist: true, difficulty: 'normal', text: 1, look: 1, fps: 'auto', haptics: 1, master: 0.8, ambient: 0.8, motion: true, view: 'flasher' }, journal: {}, points: 0, landed: 0, time: 'morning', mode: 'jig', lake: 'lotw', spots: {}, coffee: 'dark', lure: 'spoon', tips: {}, bait: 'shiner', under: 'shiner' };
+const base = { settings: { assist: true, tips: true, difficulty: 'normal', text: 1, look: 1, fps: 'auto', haptics: 1, master: 0.8, ambient: 0.8, motion: true, view: 'flasher' }, journal: {}, points: 0, landed: 0, time: 'morning', mode: 'jig', lake: 'lotw', spots: {}, coffee: 'dark', lure: 'spoon', tips: {}, bait: 'shiner', under: 'shiner' };
 export function load() {
   let s = {}; try { s = JSON.parse(box.getItem(KEY)) ?? {}; } catch { /* first visit, or storage is off */ }
   const out = { ...structuredClone(base), ...s, settings: { ...base.settings, ...s.settings }, journal: { ...s.journal }, spots: { ...(s.spot && { lotw: s.spot }), ...s.spots } };

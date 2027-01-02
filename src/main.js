@@ -47,7 +47,7 @@ import { Manual } from './manual.js';
 import { GearPage } from './gear.js';
 import { CARRY, mend, sold as toFry } from './log.js';
 import { LURES, LURE_IDS, rig } from './data/lures.js';
-import { credit, knows } from './tips.js';
+import { ALL, credit, known, knows } from './tips.js';
 import { count, nab, sizeOf, steal, strikes, thiefAt } from './thief.js';
 import { BAITS, FLAG, LONG, MINNOWS, TWO } from './data/bait.js';
 import { Deadstick } from './sim/deadstick.js';
@@ -90,7 +90,7 @@ class Game {
     $('b-ev').addEventListener('click', () => { this.audio.start(); this.evOpen(this.lake.id in TRIPS ? 'surv' : this.lake.id === HOUSE ? 'spear' : this.perchHere() ? 'perch' : 'lobby'); }); document.querySelectorAll('[data-ev-open]').forEach(b => b.addEventListener('click', () => this.evOpen(b.dataset.evOpen)));
     $('b-pause').addEventListener('click', () => this.pause(true)); for (const id of ['sv-goal', 'p-goal']) $(id).addEventListener('click', () => { if (this.surv && !this.entering) this.evOpen('survgoal'); }); $('resume').addEventListener('click', () => this.pause(false)); $('leave').addEventListener('click', () => { if (this.show && this.show.kind !== 'practice' && !this.leaving) { this.leaving = true; $('leave').textContent = 'Leave the event?'; return; } this.toMenu(); this.showFry(); });
     $('c-go').addEventListener('click', () => this.release()); $('c-keep').addEventListener('click', () => this.keep()); this.pail = []; document.querySelectorAll('[data-open]').forEach(b => b.addEventListener('click', () => this.open(b.dataset.open, b))); document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => this.close()));
-    $('b-tips').addEventListener('click', () => this.tipsAgain()); $('m-go').addEventListener('click', () => { const id = this.next ?? this.spot.id; this.close(); this.pause(false); this.arrive(id); }); $('m-ride').addEventListener('click', () => { const id = this.next ?? this.spot.id; this.close(); this.pause(false); this.startRide(id); });
+    $('s-tips').addEventListener('input', e => this.setTips(e.target.checked)); $('m-go').addEventListener('click', () => { const id = this.next ?? this.spot.id; this.close(); this.pause(false); this.arrive(id); }); $('m-ride').addEventListener('click', () => { const id = this.next ?? this.spot.id; this.close(); this.pause(false); this.startRide(id); });
     for (const e of document.querySelectorAll('[data-set]')) { const k = e.dataset.set, S = this.set; if (e.type === 'checkbox') e.checked = S[k]; else e.value = S[k]; const put = () => { S[k] = e.type === 'checkbox' ? e.checked : e.type === 'range' ? +e.value : e.value; this.applySettings(); save(this.store); }; e.addEventListener('input', put);
       // A swipe that scrolls the page can start on a slider. The browser moves the slider first and then cancels the touch, so put it back
       if (e.type === 'range') { let was = null; e.addEventListener('pointerdown', () => { was = e.value; }); e.addEventListener('pointerup', () => { was = null; }); e.addEventListener('pointercancel', () => { if (was === null) return; e.value = was; was = null; put(); }); } }
@@ -202,7 +202,7 @@ class Game {
   // The Android app knows when Android closed it on the player, and why.
   showStops() { const s = window.IceApp?.stops?.() ?? '', e = $('s-stops'); e.hidden = !s; e.textContent = `The app closed by itself. If it keeps happening, send a picture of this.\nVersion ${VERSION}\n${s}`; }
   // Each page of the journal opens by its own name too. That does not change the page the Journal button goes back to.
-  open(id, from) { const page = BOOK.includes(id) ? id : null; if (page) id = 'journal'; this.rulesMap = null; if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'settings') { this.showStops(); $('b-tips').textContent = 'Show tips again'; } if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); const was = this.pageNow; this.page(page ?? was ?? (this.store.landed ? 'fish' : 'manual')); if (page) this.pageNow = was; } if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
+  open(id, from) { const page = BOOK.includes(id) ? id : null; if (page) id = 'journal'; this.rulesMap = null; if (this.sheet) $(this.sheet).hidden = true; if (this.sheet === 'ev') this.evView = null; if (this.sheet === 'town') this.townShut(); this.sheet = id; if (id === 'settings') { this.showStops(); this.drawTips(); } if (id === 'carry') { $('y-code').value = pack(this.store); $('y-say').textContent = ''; $('y-log').hidden = this.store.log.pages.reduce((a, p) => a + p.fish.length, 0) <= CARRY.fish; $('y-log').textContent = `The code holds your last ${CARRY.fish} fish in full. For the rest of your last ${CARRY.pages} days it holds a count, and nothing from before that. That keeps it short enough to paste. This copy keeps its whole log.`; } this.from = from; if (id === 'journal') { this.ui.journal(this.store); const was = this.pageNow; this.page(page ?? was ?? (this.store.landed ? 'fish' : 'manual')); if (page) this.pageNow = was; } if (id === 'map') { this.mapFrom = from; this.showPin(this.lake.id); } if (id === 'move') { this.next = this.spot.id; this.drawSpots(); } $(id).hidden = false; ($(id).querySelector('[aria-pressed=true]') ?? $(id).querySelector('input,button')).focus(); $(id).firstElementChild.scrollTop = 0; }
   async copyJournal() {
     const t = $('y-code'); t.value = pack(this.store); let ok = false; try { await navigator.clipboard.writeText(t.value); ok = true; } catch { t.focus(); t.select(); try { ok = document.execCommand('copy'); } catch { /* leave it selected */ } }
     $('y-say').textContent = ok ? 'Copied. Paste it into the other copy of the game' : 'Hold your finger on the code, then choose Copy';
@@ -281,10 +281,13 @@ class Game {
   // A tip, said once and then saved as said. It counts when it has been up for half its time, so one that a
   // fish cuts short comes back later. Give a tip a new id when its words teach something new.
   tip(id, msg, secs = 6) { if (this.knows(id) || this.ui.sayT > 0.4) return false; this.telling = { id, msg, left: secs / 2 }; this.ui.say(msg, secs); return true; }
-  knows(id) { return knows(this.store.taught, id); }
+  // With tips off, the game acts as if you know them all
+  knows(id) { return !this.set.tips || knows(this.store.taught, id); }
   learn(id) { if (this.knows(id)) return; const T = this.store.taught; T[id] = (T[id] ?? 0) + 1; save(this.store); }
   hearTip(dt) { const T = this.telling; if (!T) return; if (this.ui.sayT <= 0 || this.ui.cache['say-t'] !== T.msg) this.telling = null; else if ((T.left -= dt) <= 0) { this.telling = null; this.learn(T.id); } }
-  tipsAgain() { this.store.taught = {}; this.store.spear.knows = false; this.telling = this.tipAt = null; save(this.store); $('b-tips').textContent = 'The tips are back on'; }
+  // Turning tips on starts them over, or it would do nothing for someone who has had them all
+  setTips(on) { this.set.tips = on; this.telling = this.tipAt = null; if (on) { this.store.taught = {}; this.store.spear.knows = false; } save(this.store); this.drawTips(); }
+  drawTips() { const on = this.set.tips; $('s-tips').checked = on; $('s-tipsay').textContent = on ? `Each tip stops once you know it. You know ${known(this.store.taught)} of ${ALL.length}.` : 'Turn this on to get every tip again, from the start.'; }
 
   update(dt) {
     const inp = this.input.poll(dt), h = inp.hits, W = this.world, A = this.audio; this.t += dt;
