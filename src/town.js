@@ -1,4 +1,5 @@
-import { COLORS, SHOP } from './data/shop.js';
+import { COLORS, ON_HOOK, SHOP, TACKLE } from './data/shop.js';
+import { goalFor, hasItem, ITEMS, kindOf } from './box.js';
 import { DECOR } from './data/decor.js';
 import { cheapest, DESIGNS, onRack, sold, TAKE } from './data/tabs.js';
 import { SIGN } from './data/sign.js';
@@ -19,7 +20,7 @@ export const Town = {
   // Every screen is one sheet. Leaving the bar by any door puts your money back in the bank.
   townOpen(view = 'shop', note, item) {
     const s = this.store; if (!note && (view === 'fry' || (view === 'bar' && !this.atBar))) this.overhear(); this.atBar = view === 'bar' || view === 'tab'; if (view !== 'bar' && view !== 'tab' && cashIn(s)) save(s); if (view === 'bar' && s.fry.ticket) view = 'tab'; this.pullTab = null; const box = $('town').firstElementChild, top = note ? box.scrollTop : 0; box.className = `t-${view}`; box.replaceChildren(...this[`town_${view}`](note).flat().filter(Boolean));
-    if (this.sheet !== 'town') this.open('town', $('b-town')); const on = [`[data-item=${item}]:not(:disabled)`, `[data-item=${item}] ~ button:not(:disabled)`, '[data-first]', view === 'shop' ? 'button:not(:disabled)' : '.main', 'button:not(:disabled)'].map(q => box.querySelector(q)).find(Boolean); on?.focus({ preventScroll: true }); box.scrollTop = top;
+    if (this.sheet !== 'town') this.open('town', $('b-town')); const on = [`[data-item=${item}]:not(:disabled)`, `[data-item=${item}] ~ button:not(:disabled)`, '[data-first]', view === 'shop' ? '.shop button:not(:disabled)' : '.main', 'button:not(:disabled)'].map(q => box.querySelector(q)).find(Boolean); on?.focus({ preventScroll: true }); box.scrollTop = top;
   },
   // What the bar in this town has at this time of the season
   tabsHere() { return onRack(this.store.lake, MONTHS[monthOf(this.store)].when); },
@@ -30,7 +31,9 @@ export const Town = {
   },
   talk() { return h('p.talk', null, `“${this.heard}.”`); },
   townShut() { this.pullTab = null; this.atBar = false; if (cashIn(this.store)) save(this.store); this.purse(); if (this.state === 'menu' && this.mode === 'house') this.goInside(true); },      // what you just bought is up when you look
-  purse() { $('b-town').lastElementChild.textContent = usd(banked(this.store)); },
+  purse() { $('b-town').setAttribute('aria-label', `Town: the bait shop and the bar. ${usd(banked(this.store))} in the bank`); },
+  // The two doors in town, at the top of both pages
+  doors(at, leave = 'Done') { return h('header.doors', null, h('.seg', { role: 'group', 'aria-label': 'Where in town' }, [['shop', 'Bait shop'], ['bar', 'Pull tabs']].map(([id, name]) => h('button', { 'aria-pressed': String(id === at), on: () => id !== at && this.townOpen(id) }, name))), btn(leave, () => this.close(), at === 'shop' ? 'main' : '')); },
   town_fry() {
     const F = this.fry, s = this.store, done = btn('Bank it', () => this.close(), 'main');
     return [h('.sign', { innerHTML: SIGN }), head('Fish fry', F.say), h('p.sum', null, h('b', null, usd(F.cash)), ` for ${F.plates} plate${F.plates === 1 ? '' : 's'}`), h('p', null, `The bank holds ${usd(banked(s))}, and it keeps.`), F.news && h('p.dim', null, F.news), this.talk(), done, row(btn('Try some pull tabs', () => this.townOpen('bar')), btn('Bait shop', () => this.townOpen('shop')))];
@@ -38,13 +41,13 @@ export const Town = {
   // Pick a game, read its odds, then buy.
   town_bar() {
     const s = this.store, F = s.fry, bank = banked(s), some = n => btn(usd(n), () => { take(s, n); save(s); this.audio.thump(0.18); this.townOpen('bar'); }), sums = [...new Set([...TAKE, this.fry?.cash, bank < TAKE[0] ? bank : 0])].filter(n => n >= cheapest && n <= bank).sort((a, b) => a - b);
-    const here = this.tabsHere(), box = h('.flare'), end = h('.row'), leave = btn(F.hand ? `Leave with ${usd(F.hand)}` : 'Leave', () => this.close()), rack = h('.rack', { role: 'group', 'aria-label': 'Pull tabs' }, here.map(id => [id, DESIGNS[id]]).map(([id, d]) => h('button', { 'data-design': id, style: `background:${d.paper};color:${d.ink}`, on: () => show(id) }, svg(d.hero), h('b', null, d.name), h('small', null, d.say), h('i', null, usd(d.price)))));
+    const here = this.tabsHere(), box = h('.flare'), end = h('.row'), rack = h('.rack', { role: 'group', 'aria-label': 'Pull tabs' }, here.map(id => [id, DESIGNS[id]]).map(([id, d]) => h('button', { 'data-design': id, style: `background:${d.paper};color:${d.ink}`, on: () => show(id) }, svg(d.hero), h('b', null, d.name), h('small', null, d.say), h('i', null, usd(d.price)))));
     const show = id => {
       const d = DESIGNS[this.lastTab = id], b = btn(F.hand < d.price ? `Costs ${usd(d.price)}` : `Buy one for ${usd(d.price)}`, () => this.buyTab(id), 'main'); b.disabled = F.hand < d.price;
-      box.replaceChildren(h('p.how', null, `${d.how}. Top prize ${usd(d.top)}`), d.season && h('p.dim', null, sold(d)), this.odds(d)); end.replaceChildren(b, leave); for (const e of rack.children) e.setAttribute('aria-pressed', e.dataset.design === id);
+      box.replaceChildren(h('p.how', null, `${d.how}. Top prize ${usd(d.top)}`), ...(d.season ? [h('p.dim', null, sold(d))] : []), this.odds(d)); end.replaceChildren(b); for (const e of rack.children) e.setAttribute('aria-pressed', e.dataset.design === id);
     };
     show(here.includes(this.lastTab) ? this.lastTab : DESIGNS[here[0]].season ? here[0] : 'loon'); if (F.hand >= cheapest) rack.querySelector('[aria-pressed=true]').dataset.first = '';
-    return [head('Pull tabs', 'What you do not spend goes back in the bank'), this.talk(), h('p.now', null, h('b', null, `On the bar: ${usd(F.hand)}`), h('span.dim', null, `In the bank: ${usd(bank)}`)),
+    return [this.doors('bar', 'Leave'), h('p.dim', null, 'What you do not spend goes back in the bank'), this.talk(), h('p.now', null, h('b', null, `On the bar: ${usd(F.hand)}`), h('span.dim', null, `In the bank: ${usd(bank)}`)),
       sums.length ? h('.stake', null, h('span', null, F.hand ? 'Take out more' : 'Take some out'), row(...sums.map(some))) : F.hand < cheapest && h('p.dim', null, 'The bank is empty. Sell a pail at the fry first.'), h('.rackrow', null, rack, box), end];
   },
   odds(d) {
@@ -68,11 +71,17 @@ export const Town = {
       const got = has(s, id), cost = price(id), short = cost - bank; return h('button', { disabled: got || short > 0, 'data-item': id, on: () => { if (!buy(s, id)) return; save(s); this.audio.thump(0.2); if (color) { putOn(s.event, id, this.lake.id); save(s); this.dressUp(); } this.purse(); this.townOpen('shop', color ? `${name}. ${GEAR[id].lake && GEAR[id].lake !== this.lake.id ? `It waits for you on ${LAKES[GEAR[id].lake].name}` : GEAR[id].slot === 'mitts' ? 'You have them on' : 'You are using it'}` : SHOP[id].trip ? 'It is in the pail for your next trip' : `${name}. It is on your gear for good`, id); } },
         h('span', null, h('b', null, name), h('small', null, does)), color && h('u', { style: `background:${color}` }), h('i', null, got ? SHOP[id]?.trip ? 'Ready' : 'Yours' : usd(cost)));
     };
+    // A lure or a bait. It is yours for good, and it shows up where you pick lures and bait.
+    const tackle = id => {
+      const g = ITEMS[id], got = has(s, id), cost = price(id); return h('button', { disabled: got || cost > bank, 'data-item': id, on: () => { if (!buy(s, id)) return; save(s); this.audio.thump(0.2); this.purse(); this.drawTackle(); this.townOpen('shop', `${g.name}. ${kindOf(id) === 'lure' ? 'Pick it on the ice, before you drop your line' : 'It is in your bait box'}`, id); } },
+        svg(g.icon), h('span', null, h('b', null, g.name), h('small', null, g.hint)), h('i', null, got ? 'Yours' : usd(cost)));
+    };
+    const gear = on => Object.entries(SHOP).filter(([id]) => ON_HOOK.includes(id) === on).map(([id, g]) => item(id, g.name, g.does));
     // What hangs in the fish house: buy it once, then put it up or take it down here
     const nice = ([id, d]) => {
       const got = has(s, id), up = s.fry.up[d.place] === id, short = d.cost > bank; return h('button', { disabled: !got && short, 'data-item': id, ...(got && { 'aria-pressed': up }), on: () => { const old = DECOR[s.fry.up[d.place]]; let on = true; if (got) on = hang(s, id); else if (!buy(s, id)) return; save(s); this.audio.thump(0.2); this.purse(); this.townOpen('shop', on ? `${d.name}. It is up${old && old !== d ? `, and the ${old.name[0].toLowerCase() + old.name.slice(1)} is put away` : ' in every fish house'}` : `${d.name}. Put away`, id); } },
         h('span', null, h('b', null, d.name), h('small', null, d.does)), h('u', { style: `background:linear-gradient(135deg,${d.show[0]} 50%,${d.show[1]} 50%)` }), h('i', null, got ? up ? 'Up' : 'Put up' : usd(d.cost)));
     };
-    return [h('header.now', null, h('h2', null, 'Bait shop'), h('b', null, `${usd(bank)} in the bank`)), h('p.say', { role: 'status' }, note ?? 'The nine baits in your box are always free'), h('.shop', null, Object.entries(SHOP).map(([id, g]) => item(id, g.name, g.does))), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, GEAR[id].does ?? 'Change it any time under Gear', GEAR[id].color))), row(btn('Pull tabs at the bar', () => this.townOpen('bar')), btn('Done', () => this.close(), 'main'))];
+    return [this.doors('shop'), h('p.now', null, h('span.say', { role: 'status' }, note ?? 'The lures and baits you start with are always free'), h('b', null, `${usd(bank)} in the bank`)), h('h3', null, 'Lures and bait'), h('.shop', null, Object.keys(TACKLE).map(tackle), gear(true)), Object.keys(ITEMS).some(id => goalFor(id) && !hasItem(s, id)) && h('p.dim', null, 'Some lures and baits are not for sale. You earn those. The Gear page says how.'), h('h3', null, 'Rod, line and flasher'), h('.shop', null, gear(false)), h('h3', null, 'For the fish house'), h('.shop', null, Object.entries(DECOR).filter(([id, d]) => !d.prize || has(s, id)).map(nice)), h('h3', null, 'Something nice to wear out'), h('.shop', null, Object.keys(COLORS).map(id => item(id, GEAR[id].name, GEAR[id].does ?? 'Change it any time under Gear', GEAR[id].color)))];
   }
 };

@@ -14,7 +14,7 @@ function fight(id, weight, drag, { mode = 'normal', thumb = false, mash = false,
   for (let i = 0; i < N; i++) {
     const F = new Fight({ fish: { sp: SPECIES[id], species: id, weight, hold: 0.4 + 0.5 * rng.next() }, depth, rng, difficulty: DIFFICULTY[mode] }); let t = 0, reel = 1, want = 1, due = 0;
     while (!F.result && t < 180) {
-      t += dt; const w = mash || !(F.state === 'run' || F.warned && F.next === 'run' || F.strain > 0.15) ? 1 : 0; if (w !== want) { want = w; due = t + rng.range(0.3, 0.75); } if (t >= due) reel = want;
+      t += dt; const w = mash || !(F.state === 'run' || F.warned && F.next !== 'charge' || F.strain > 0.15) ? 1 : 0; if (w !== want) { want = w; due = t + rng.range(0.3, 0.75); } if (t >= due) reel = want;
       F.update(dt, { reel, lift: 0.3, drag, thumb: thumb && F.state === 'run' && !reel && F.strain < 0.1 ? 1 : 0 }); F.drain(); sum.feet += F.slip * dt; if (F.atHole && F.state !== 'run') F.land();
     }
     sum.secs += t; sum.lost += F.result !== 'landed';

@@ -2,11 +2,14 @@ import { headline } from './data/limits.js';
 import { SPECIES, population, shortName } from './data/species.js';
 import { TIMES } from './data/times.js';
 import { WEATHER } from './data/weather.js';
+import { bestOf, title } from './ranks.js';
 import { CLASSES, classMarks, biggerThan, rank, collected, TOTAL } from './progress.js';
 import { fishCanvas, fishOutline, painted } from './world/fish.js';
 import { LAKES, spotOf } from './data/lakes.js';
 import { LURES, favorite, rigName } from './data/lures.js';
+import { ownLures } from './box.js';
 import { BAITS } from './data/bait.js';
+import { MOVES } from './data/moves.js';
 import { MAP_SVG, chartOf, spotOnMap } from './map.js';
 import { clamp } from './sim/rng.js';
 import { inches, pounds } from './size.js';
@@ -57,8 +60,8 @@ export class UI {
     g.textAlign = 'center'; g.fillStyle = '#f2f7fb'; g.font = `750 ${R * 0.46}px "National Park",sans-serif`; g.fillText(lure.depth.toFixed(lure.depth < 9.95 ? 1 : 0), R, R * 1.06); g.fillStyle = '#c3d3e0'; g.font = `600 ${R * 0.2}px "National Park",sans-serif`; g.fillText(`of ${lure.bottom} ft`, R, R * 1.32);
   }
   // Lures and the second rod, picked while the line is up.
-  tackle(lure, tip, bait, pick) {
-    const box = $('lures'); if (!box.children.length) for (const [id, L] of Object.entries(LURES)) { const b = document.createElement('button'); b.dataset.lure = id; b.setAttribute('aria-label', L.name); b.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${L.icon}</svg>`; b.addEventListener('click', () => { b.blur(); pick(id); }); box.append(b); }
+  tackle(ids, lure, tip, bait, pick) {
+    const box = $('lures'); if (box.dataset.ids !== ids.join()) { box.dataset.ids = ids.join(); box.replaceChildren(); box.classList.toggle('many', ids.length > 6); for (const id of ids) { const L = LURES[id]; const b = document.createElement('button'); b.dataset.lure = id; b.setAttribute('aria-label', L.name); b.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${L.icon}</svg>`; b.addEventListener('click', () => { b.blur(); pick(id); }); box.append(b); } }
     const L = LURES[lure], own = !L.takes.includes(tip) || tip === L.own; for (const b of box.children) b.setAttribute('aria-pressed', b.dataset.lure === lure);
     $('t-name').textContent = rigName(lure, tip); $('t-hint').textContent = own ? L.hint : BAITS[tip].hint; $('t-bait').textContent = `Second rod: ${bait === 'off' ? 'put away' : BAITS[bait].word}`;
   }
@@ -90,7 +93,7 @@ export class UI {
   }
   catch(f, R) {
     $('c-name').textContent = SPECIES[f.species].name; $('c-len').textContent = inches(f.length); $('c-wt').textContent = pounds(f.weight);
-    $('c-tag').textContent = R.up ? `New rank: ${R.after.name}` : R.first ? 'Your first one' : R.stars === 5 ? 'Trophy fish' : R.best ? 'Personal best' : R.fresh ? 'New size' : ''; $('c-tag').hidden = !$('c-tag').textContent;
+    $('c-tag').textContent = R.ranks?.length ? title(R.ranks[0].lake, R.ranks[0].step, R.ranks[0].id) : R.up ? `New rank: ${R.after.name}` : R.first ? 'Your first one' : R.stars === 5 ? 'Trophy fish' : R.best ? 'Personal best' : R.fresh ? 'New size' : ''; $('c-tag').hidden = !$('c-tag').textContent;
     $('c-stars').firstChild.textContent = '★'.repeat(R.stars) + '☆'.repeat(5 - R.stars); $('c-stars').lastChild.textContent = CLASSES[R.stars - 1]; $('c-than').textContent = R.streak || `Bigger than ${Math.round(biggerThan(f.usual, f.length) * 100)}% of ${SPECIES[f.species].name.toLowerCase()} here`;
     $('c-pts').replaceChildren(...[...R.rows, ['Points', R.total]].flatMap(([a, b]) => { const t = document.createElement('dt'), d = document.createElement('dd'); t.textContent = a; d.textContent = `+${b}`; return [t, d]; }));
     this.rank('c', R.after);
@@ -116,16 +119,21 @@ export class UI {
   }
   paintSoon(id) { if (this.soon[0] !== id) this.soon = [id, ...this.soon.filter(s => s !== id)]; this.paintNext(); }
   wake() { this.awake = true; this.paintNext(); }
-  score(store) { document.querySelectorAll('.got').forEach(e => (e.textContent = `${collected(store.journal)} of ${TOTAL}`)); this.rank('j', rank(store.points), store.points); }
+  score(store) { document.querySelectorAll('.got').forEach(e => (e.textContent = `${collected(store.journal)} of ${TOTAL}`)); this.rank('j', rank(store.points), store.points); $('j-rank').textContent = `You are a ${rank(store.points).name}`; }
+  // The best lure you have for a fish, and a better one if there is one to get
+  lureFor(store, id) { const mine = favorite(id, ownLures(store)), top = favorite(id, Object.keys(LURES)), name = k => LURES[k].name.toLowerCase(); return `Best lure${mine === top ? '' : ' you have'}: ${name(mine)}${mine === top ? '' : `. It likes the ${name(top)} more. See Gear`}`; }
   journal(store) {
     const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
+    // How to work the lure for it. This shows before you catch one too, because that is when it helps.
+    const how = sp => { const p = el('p', 'how'), M = MOVES[sp.move]; p.append(el('b', '', `Jigging: ${M.name.toLowerCase()}. `), M.how); return p; };
     this.score(store);
     $('pages').replaceChildren(...Object.entries(SPECIES).map(([id, sp]) => {
       const e = store.journal[id], li = el('li'); li.tabIndex = 0; li.append(this.thumb(id, !!e), el('h3', '', e ? sp.name : 'Not caught yet'));
       const row = el('div', 'sizes'), marks = classMarks(id); CLASSES.forEach((c, i) => { const s = el('span', e?.sizes[i] ? 'on' : ''); s.append(el('b', '', e?.sizes[i] ? '★' : '☆'), el('i', '', e ? (i ? `${Math.ceil(marks[i])}″` : c) : '')); s.title = c; row.append(s); }); li.append(row);
       if (e) {
-        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), WEATHER[b.air]?.label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? (LURES[b.lure] && rigName(b.lure, b.tip).toLowerCase())].filter(Boolean).join(', ')), ...(b.on ? [el('p', 'dim', `Caught ${new Date(b.on).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`)] : []), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', `Best lure: ${LURES[favorite(id)].name.toLowerCase()}`));
-      } else li.append(el('p', 'dim', sp.clue));
+        const r = bestOf(store, id); if (r) li.append(el('p', 'ranked', `${title(r.lake, r.step)}${r.lakes > 1 ? `, and ranked on ${r.lakes - 1} more ${r.lakes > 2 ? 'lakes' : 'lake'}` : ''}`));
+        const b = e.best, sp0 = spotOf(b.lake, b.spot); li.append(el('p', '', `Best: ${inches(b.length)}, ${pounds(b.weight)}`), el('p', 'dim', [sp0 && `${LAKES[b.lake ?? 'lotw'].name}, ${sp0.name}, ${b.down} ft down`, b.time && TIMES[b.time].label.toLowerCase(), WEATHER[b.air]?.label.toLowerCase(), b.ice && `${b.ice}″ ice`, b.on2 ?? (LURES[b.lure] && rigName(b.lure, b.tip).toLowerCase())].filter(Boolean).join(', ')), ...(b.on ? [el('p', 'dim', `Caught ${new Date(b.on).toLocaleString('en-US', { month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit' })}`)] : []), el('p', 'dim', `${e.count} caught${e.shallow != null ? ` in ${e.shallow === e.deep ? e.deep : `${e.shallow} to ${e.deep}`} ft of water` : ''}. ${sp.note}`), el('p', 'dim', this.lureFor(store, id)), how(sp));
+      } else li.append(el('p', 'dim', sp.clue), how(sp));
       return li;
     }));
   }
@@ -140,7 +148,7 @@ export class UI {
     for (const b of pins.children) b.setAttribute('aria-pressed', b.dataset.lake === cur);
     // Every lake has a true chart, in the same frame as the state.
     const chart = chartOf(lake), see = $('l-see'), show = on => { $('chart').hidden = !on; $('mn').hidden = pins.hidden = on; see.textContent = on ? 'See the state' : 'See the lake'; }; $('chart').innerHTML = chart; show(false); see.onclick = () => show($('chart').hidden);
-    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur, this.when?.()); $('l-facts').textContent = `${S.length > 1 ? `${S[0].depth} to ` : ''}${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
+    const S = lake.spots; $('l-name').textContent = lake.name; $('l-about').textContent = lake.about; $('l-law').textContent = headline(cur, this.when?.(), S); $('l-facts').textContent = `${S.length > 1 ? `${S[0].depth} to ` : ''}${S.at(-1).depth} feet deep. Ice runs ${Math.min(...S.map(s => s.ice[0]))} to ${Math.max(...S.map(s => s.ice[1]))} inches. The fish house is ${lake.house.is}.${this.water?.kept(cur) ? ' You let big fish go here, and it shows.' : ''}`;
     const kinds = Object.keys(lake.fish), more = kinds.length - 9; this.who($('l-who'), kinds.slice(0, more > 1 ? 9 : 10), journal); if (more > 1) { const m = document.createElement('figure'); m.className = 'more'; m.textContent = `${more} more`; $('l-who').append(m); }
   }
   // The lake in cross-section. Tap a spot to see its depth, ice and fish.

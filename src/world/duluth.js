@@ -188,10 +188,12 @@ export function buildDuluth(id, { group, tex, backdropMat, lights, atmo, addGlow
   const pier = Math.hypot(S.sx - PIER * AX[0], S.sy - PIER * AX[1]), close = pier < 1200;
   // The bridge stands across the canal. It is square on from out in the lake, and thin from along the shore.
   { const D = Math.min(S.far, 860), k = D / S.far * S.span, face = Math.abs(Math.cos(S.bridge - AXIS)), x = Math.sin(S.bridge) * D, z = -Math.cos(S.bridge) * D, [cv, lc] = paintBridge(S.far > 1000 ? lerp(1.7, 2.8, clamp(S.far / 8000)) : 1), geo = new THREE.PlaneGeometry(SPAN_W * k, SPAN_H * k), m = new THREE.Mesh(geo, backdropMat(tex(cv), 1, S.far > 1000 ? 0.12 : 0.3)); m.position.set(x, SPAN_H * k / 2 - 1.2 * k, z); m.rotation.y = -AXIS - (Math.cos(S.bridge - AXIS) < 0 ? Math.PI : 0); m.renderOrder = -8; group.add(m); lights(geo, lc, m);
-    // A reflection points at whoever sees it, so the glow narrows toward the angler and stops short of the hole.
+    // A reflection points at whoever sees it, so the glow narrows toward the angler and stops short of them.
+    // The angler walks about, so it turns and stretches to reach them each time it is drawn.
     if (S.far < 3000) {
       const p = [], uv = [], ix = [], n = 24, w = Math.max(0.3, face); for (let i = 0; i <= n; i++) { const t = i / n, d = 1 / ((1 - t) / (D - 3) + t / 11); for (const e of [-1, 1]) { p.push(e * 98 * k * w * d / D, 0.5 - 0.28 * t, D - d); uv.push((e + 1) / 2, 1 - t); } if (i < n) ix.push(i * 2, i * 2 + 2, i * 2 + 1, i * 2 + 1, i * 2 + 2, i * 2 + 3); }
-      const ice = new THREE.BufferGeometry(); ice.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); ice.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ice.setIndex(ix); lights(ice, paintIceGlow(), { position: new THREE.Vector3(x, 0, z), rotation: new THREE.Euler(0, -S.bridge, 0), renderOrder: -7.99 }).userData.night = true;
+      const ice = new THREE.BufferGeometry(); ice.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); ice.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); ice.setIndex(ix); const m = lights(ice, paintIceGlow(), { position: new THREE.Vector3(x, 0, z), rotation: new THREE.Euler(0, -S.bridge, 0), renderOrder: -7.99 }), eye = new THREE.Vector3(); m.userData.night = true; m.frustumCulled = false;
+      m.onBeforeRender = (r, s, cam) => { group.worldToLocal(eye.setFromMatrixPosition(cam.matrixWorld)); const ex = eye.x - x, ez = eye.z - z; m.rotation.y = Math.atan2(ex, ez); m.scale.z = Math.hypot(ex, ez) / D; m.updateMatrixWorld(); };
     }
     for (const e of close ? [-1, 0, 1] : [0]) addGlow(group, x * 1.005 + e * 56 * Math.cos(S.bridge), (e ? 26 : 48) * k, z * 1.005 + e * 56 * Math.sin(S.bridge), 190 * k, '#46280c').userData.night = true; }
   // From far off, the piers are only the lamps on their ends.

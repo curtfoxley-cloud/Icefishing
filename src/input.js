@@ -5,13 +5,15 @@ import { next } from './steer.js';
 const KEYS = { KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down', KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right', KeyR: 'reel', KeyX: 'reel', KeyF: 'out', Space: 'act', Enter: 'act', KeyQ: 'looser', KeyE: 'tighter', KeyG: 'two', KeyC: 'back', KeyT: 'skip' };
 const ARROWS = { ArrowUp: [0, -1], ArrowDown: [0, 1], ArrowLeft: [-1, 0], ArrowRight: [1, 0] };
 export const REST = 0.12;
+// With a jig down the hole you can lower the rod this far past flat, so a jig a foot or two up still reaches the bottom.
+export const LOW = -0.7;
 
 export class Input {
   constructor(surface, root) {
     this.root = root; this.device = matchMedia('(pointer: coarse)').matches ? 'touch' : 'keys';
     this.keys = {}; this.held = {}; this.hits = new Set(); this.prevPad = [];
     this.lift = REST; this.touchLift = null; this.look = { x: 0, y: 0 }; this.glide = { x: 0, y: 0 };
-    this.rodInHand = () => false; this.running = () => false; this.lookScale = () => ({ x: 0.0025, y: 0.0025 }); this.pads = 0; this.padLift = 0;
+    this.rodInHand = () => false; this.low = () => 0; this.running = () => false; this.lookScale = () => ({ x: 0.0025, y: 0.0025 }); this.pads = 0; this.padLift = 0;
     this.pointers = new Map(); this.navT = 0; this.trail = []; this.onDevice = () => {}; this.menuOpen = () => false; this.onHit = () => {};
     surface.addEventListener('pointerdown', e => this.down(e, surface)); surface.addEventListener('pointermove', e => this.move(e));
     for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) surface.addEventListener(n, e => this.up(e));
@@ -40,7 +42,7 @@ export class Input {
     const rod = this.rodInHand() && e.button !== 2 && e.clientX > innerWidth * (e.pointerType === 'mouse' ? 0 : 0.4) && ![...this.pointers.values()].some(p => p.rod);
     this.pointers.set(e.pointerId, { rod, x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, ys: e.clientY, l0: this.lift, vx: 0, vy: 0, t: e.timeStamp });
     this.glide.x = this.glide.y = 0;
-    if (rod) this.touchLift = this.lift;
+    this.rodLast = rod; if (rod) this.touchLift = this.lift;
   }
   move(e) {
     const p = this.pointers.get(e.pointerId); if (!p) return; this.movedAt = performance.now();
@@ -49,14 +51,14 @@ export class Input {
       const dx = Math.abs(e.clientX - p.x0), dy = Math.abs(e.clientY - p.ys);
       if (Math.hypot(dx, dy) > 12) { p.set = true; if (dx > dy * 1.4) { p.rod = false; this.touchLift = null; } }
     }
-    if (p.rod) this.touchLift = clamp(p.l0 + (p.y0 - e.clientY) / (Math.min(innerHeight, innerWidth) * 0.42), 0, 1);
+    this.rodLast = p.rod; if (p.rod) this.touchLift = clamp(p.l0 + (p.y0 - e.clientY) / (Math.min(innerHeight, innerWidth) * 0.42), this.low(), 1);
     else {
       const k = this.lookScale(), dx = (e.clientX - p.x) * k.x, dy = (e.clientY - p.y) * k.y, dt = Math.max(1, e.timeStamp - p.t) / 1000, a = Math.min(1, dt * 25);
       this.look.x += dx; this.look.y += dy; p.vx += (dx / dt - p.vx) * a; p.vy += (dy / dt - p.vy) * a; p.t = e.timeStamp;
     }
     p.x = e.clientX; p.y = e.clientY;
     // Moving past either end should not leave dead travel to undo.
-    if (p.rod && (this.touchLift === 0 || this.touchLift === 1)) { p.y0 = e.clientY; p.l0 = this.touchLift; }
+    if (p.rod && (this.touchLift === this.low() || this.touchLift === 1)) { p.y0 = e.clientY; p.l0 = this.touchLift; }
   }
   up(e) { const p = this.pointers.get(e.pointerId); if (!p) return; this.pointers.delete(e.pointerId); if (p.rod) this.touchLift = null; else if (e.type === 'pointerup' && e.timeStamp - p.t < 60) { this.glide.x = clamp(p.vx, -4, 4); this.glide.y = clamp(p.vy, -3, 3); } }
 
@@ -86,7 +88,7 @@ export class Input {
         if (edge(0)) (document.activeElement?.matches('button,input') ? document.activeElement : null)?.click(); if (edge(1)) this.hits.add('back');
       } else {
         this.look.x -= ax(0) * dt * 1.7; if (this.running()) out.fwd = Math.max(0, -ax(1)); else this.look.y -= ax(1) * dt * 1.2; if (this.running()) this.look.x -= ax(2) * dt * 1.2; this.look.x -= ax(2) * dt * 0.9;
-        if (this.device === 'pad') stick = clamp(REST - ax(3) * (ax(3) < 0 ? 0.88 : 0.12), 0, 1);
+        if (this.device === 'pad') stick = clamp(REST - ax(3) * (ax(3) < 0 ? 1 - REST : REST - this.low()), this.low(), 1);
         out.reel = Math.max(b(2), b(12)); out.out = Math.max(b(4), b(13)); out.act = b(0) > 0.5; out.looser = b(6); out.tighter = b(7);
         if (edge(0)) this.hits.add('act'); if (edge(1)) this.hits.add('back'); if (edge(2)) this.hits.add('reel'); if (edge(3)) this.hits.add('two'); if (edge(8)) this.hits.add('skip'); if (edge(6) || edge(14)) this.hits.add('looser'); if (edge(7) || edge(15)) this.hits.add('tighter');
       }
@@ -97,9 +99,11 @@ export class Input {
     out.reel = Math.max(out.reel, K.reel || H.reel ? 1 : 0); out.out = Math.max(out.out, K.out || H.out ? 1 : 0); out.act ||= !!(K.act || H.act);
     out.looser = Math.max(out.looser, K.looser || H.looser ? 1 : 0); out.tighter = Math.max(out.tighter, K.tighter || H.tighter ? 1 : 0);
     if (K.up) out.fwd = 1;
-    const want = this.touchLift ?? (K.up ? 1 : K.down ? 0 : stick ?? REST);
+    const low = this.low(), want = Math.max(low, this.touchLift ?? (K.up ? 1 : K.down ? low : stick ?? REST)); if (this.lift < low) this.lift = low;
     const rate = this.touchLift != null || stick != null ? 40 : K.up ? 8 : 9;
     const was = this.lift; this.lift += (want - this.lift) * Math.min(1, dt * rate); out.lift = this.lift; out.liftVel = (this.lift - was) / Math.max(dt, 1e-3);
+    // Coming back up to rest is letting go, not a hook set
+    if (want <= REST) out.liftVel = Math.min(out.liftVel, 1);
     // A flick keeps turning for a moment after the finger lifts.
     this.look.x += this.glide.x * dt; this.look.y += this.glide.y * dt; const q = Math.exp(-dt * 8); this.glide.x *= q; this.glide.y *= q;
     out.looking = [...this.pointers.values()].some(p => !p.rod);
@@ -111,6 +115,10 @@ export class Input {
     const K = this.keys, a = this.gp?.axes, now = performance.now();
     if (K.up || K.down || K.left || K.right || K.reel || K.out || this.held.reel || this.held.out || Math.abs(this.glide.x) + Math.abs(this.glide.y) > 0.02 || (a && a.slice(0, 4).some(v => Math.abs(v) > 0.14)) || (this.gp?.buttons.some(b => b.value > 0.3))) return true;
     return now - (this.movedAt ?? -1e4) < 200;
+  }
+  // Only the rod is moving: no looking around and no reeling.
+  jigging() {
+    const H = this.held, K = this.keys; return !!this.rodLast && !(H.reel || H.out || K.reel || K.out || K.left || K.right) && Math.abs(this.glide.x) + Math.abs(this.glide.y) < 0.02;
   }
   buzz(ms, strong = 0.5, scale = 1) {
     if (scale <= 0) return;

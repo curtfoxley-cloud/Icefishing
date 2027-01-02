@@ -1,4 +1,5 @@
 import { Spearing, charge, isOpen, NEED, settleUp, wonOn } from './sim/spear.js';
+import { hasPainted } from './sim/reward.js';
 import { DarkHouse } from './world/darkhouse.js';
 import { fishCanvas } from './world/fish.js';
 import { DAY, DECOYS, FINE, HOUSE, PTS, SPEAR, SPOT, TUG } from './data/spear.js';
@@ -9,6 +10,7 @@ import { LAKES } from './data/lakes.js';
 import { reading } from './data/weather.js';
 import { MONTHS, monthOf } from './data/months.js';
 import { SPECIES } from './data/species.js';
+import { climb, title } from './ranks.js';
 import { CLASSES, rank, record } from './progress.js';
 import { settle } from './goals.js';
 import { keepFish, keptToday, setOut } from './keep.js';
@@ -26,16 +28,19 @@ const clockAt = S => { const m = DAY.from * 60 + (1 - S.left / S.length) * (DAY.
 
 export const Dark = {
   spearOpen() { return OPEN_SPEAR || isOpen(this.store); },
+  // The painted decoy is a prize, so it is not in the box until you win it
+  decoys() { return Object.fromEntries(Object.entries(DECOYS).filter(([, d]) => !d.prize || OPEN_SPEAR || hasPainted(this.store))); },
+  decoyNow() { const d = this.store.spear.decoy; return d in this.decoys() ? d : 'perch'; },
   // The page you start from. Until it is won, it says how to win it
   ev_spear() {
     const s = this.store, V = s.spear, won = wonOn(s), when = MONTHS[monthOf(s)].when, close = btn('Close', () => this.close());
     if (!this.spearOpen()) return [head('Pike spearing', 'A dark house on Wahkon Bay'), h('p', null, `Sit in the dark over a big hole. Call a pike in with a carved decoy, judge its size, and throw. Win a Survival day on ${NEED === 2 ? 'two' : NEED} lakes, and the dark house is yours.`),
       h('ul.wins', null, Object.keys(TRIPS).map(id => h('li', null, h('b', null, `${won.includes(id) ? '★' : '☆'} ${LAKES[id].name}`), won.includes(id) ? h('span', null, 'Won') : btn('Go there', () => { this.setLake(id); this.evOpen('surv'); })))), row(close)];
     const S = new Spearing({ kept: keptToday(s), when }), shut = isShut(HOUSE, 'pike', when) || when[0] === 3, cash = book(s).cash;
-    const about = h('p.dim', { role: 'status' }, DECOYS[V.decoy].about), hard = h('p.dim', { role: 'status' }, LESSON[this.set.difficulty]), pick = (label, list, cur, on) => h('.seg', { role: 'group', 'aria-label': label }, Object.entries(list).map(([id, d]) => h('button', { 'aria-pressed': id === cur, on: e => { for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget); on(id); this.audio.tick(0.1); } }, d.name)));
+    const about = h('p.dim', { role: 'status' }, DECOYS[this.decoyNow()].about), hard = h('p.dim', { role: 'status' }, LESSON[this.set.difficulty]), pick = (label, list, cur, on) => h('.seg', { role: 'group', 'aria-label': label }, Object.entries(list).map(([id, d]) => h('button', { 'aria-pressed': id === cur, on: e => { for (const b of e.currentTarget.parentNode.children) b.setAttribute('aria-pressed', b === e.currentTarget); on(id); this.audio.tick(0.1); } }, d.name)));
     const no = V.owe ? `You owe the warden ${usd(V.owe)}, and the warden has your spear. You have ${usd(cash)} in the bank.` : shut ? 'The spearing season ended on the last day of February. Pick another month on the main menu.' : !S.room ? 'You have your limit of pike for today. Start a new day on the main menu.' : '';
     return [head('Pike spearing', 'Wahkon Bay, Mille Lacs. The water is 10 feet deep'), no && h('p.warn', null, no),
-      h('.picks', null, h('div', null, h('h3', null, 'How hard'), pick('How hard', HARDNESS, this.set.difficulty, id => { this.setHard(id); hard.textContent = LESSON[id]; }), hard), h('div', null, h('h3', null, 'Decoy'), pick('Decoy', DECOYS, V.decoy, id => { V.decoy = id; about.textContent = DECOYS[id].about; save(s); }), about)),
+      h('.picks', null, h('div', null, h('h3', null, 'How hard'), pick('How hard', HARDNESS, this.set.difficulty, id => { this.setHard(id); hard.textContent = LESSON[id]; }), hard), h('div', null, h('h3', null, 'Decoy'), pick('Decoy', this.decoys(), this.decoyNow(), id => { V.decoy = id; about.textContent = DECOYS[id].about; save(s); }), about)),
       h('ol', null, h('li', null, h('b', null, 'Work the decoy. '), this.input.device === 'touch' ? 'Slide your thumb on it and it swims that way. Tap to tug.' : this.input.device === 'pad' ? 'The right stick swims it. X tugs it.' : 'W, A, S and D swim it. Space tugs it.'), h('li', null, h('b', null, 'Then go easy. '), 'Hard work calls pike from far off. Small tugs hold one that is close.'), h('li', null, h('b', null, 'Judge its size. '), `The decoy is 10 inches. A pike longer than three decoys is over the limit.`), h('li', null, h('b', null, 'Ease the spear over. '), 'Fast hands scare fish. Aim just behind the head, then throw.')),
       h('p', null, `You can’t put a speared pike back. One over ${SPEAR.max} inches costs you ${usd(FINE.steps[0])} out of the bank. The next costs ${usd(FINE.steps[1])}, then ${usd(FINE.steps[2])}, and a muskie costs double. You have ${usd(cash)}.`),
       
@@ -46,7 +51,7 @@ export const Dark = {
     if (this.entering || !this.spearOpen()) return; this.close(); payBack(book(this.store)); $('menu').hidden = true; const f = $('fade'), tick = () => new Promise(r => setTimeout(r, 40)); f.classList.add('on'); this.ui.say('Letting your eyes get used to the dark', 30); this.entering = true; await new Promise(r => setTimeout(r, 340));
     for (const id of ['pike', 'perch', 'walleye', 'muskie']) { fishCanvas(id); await tick(); }
     const W = this.world, H = this.darkroom ??= new DarkHouse(W.r, BASE.depth, W.plain); H.fit(); await tick(); await H.prime(['pike', 'perch', 'walleye', 'muskie']);
-    const s = this.store, D = this.dark = new Spearing({ decoy: s.spear.decoy, depth: BASE.depth, hole: H.hole, eye: H.eye, hard: this.set.difficulty, kept: keptToday(s), when: MONTHS[monthOf(s)].when }); s.spear.n++; this.darkAt = { aim: { ...D.aim }, taps: new Set(), drag: null, pad: null, taught: s.spear.knows ? { near: 1, size: 1 } : {}, weight: 0, earned: 0, lost: 0 };
+    const s = this.store, D = this.dark = new Spearing({ decoy: this.decoyNow(), depth: BASE.depth, hole: H.hole, eye: H.eye, hard: this.set.difficulty, kept: keptToday(s), when: MONTHS[monthOf(s)].when }); s.spear.n++; this.darkAt = { aim: { ...D.aim }, taps: new Set(), drag: null, pad: null, taught: s.spear.knows || !this.set.tips ? { near: 1, size: 1 } : {}, weight: 0, earned: 0, lost: 0 };
     document.body.dataset.ev = 'spear'; this.wireSpear(); this.audio.setInside({ air: { walls: 0.25, fire: 'wood', creaks: true } }); this.pail = []; this.count = 0; W.room = H; H.update(0.01, D); W.render(); save(s); this.ui.show('hud', true); this.go('spear'); this.drawSpear(); this.entering = false; this.ui.hush(); f.classList.remove('on'); this.spearSay(this.input.device === 'touch' ? 'Slide your thumb on the decoy pad to call a pike' : this.input.device === 'pad' ? 'Right stick swims the decoy. Call a pike in' : 'W, A, S and D swim the decoy. Call a pike in', 7);
   },
   // Back to the lake. The time, the spot and the view were never changed, so only the room and the sound go back
@@ -72,6 +77,9 @@ export const Dark = {
     let x = A.pad?.sx ?? 0, z = A.pad?.sz ?? 0; if (Math.hypot(x, z) < 0.18) x = z = 0; if (g) { x += ax(2); z += ax(3); } if (keys) { x += (K.right ? 1 : 0) - (K.left ? 1 : 0); z += (K.down ? 1 : 0) - (K.up ? 1 : 0); } const n = Math.hypot(x, z); if (n > 1) { x /= n; z /= n; }
     const T = A.taps, inp = { aim: A.aim, swim: n ? { x, z } : null, work: T.has('tug') || hits.has('reel') || (keys && hits.has('act')), throw: T.has('throw') || hits.has('spAct') || hits.has('out') && keys || rt || !keys && hits.has('act'), pull: !!(A.press || I.held.spAct || K.out || b(0) || b(7)), depth: (I.held.spUp || K.looser || b(4) || b(12) ? 1 : 0) - (I.held.spDown || K.tighter || b(5) || b(13) ? 1 : 0) }; T.clear(); return inp;
   },
+
+  // Smooth while you aim, work the decoy or haul, or a fish is close. Calm while you watch an empty hole.
+  spearBusy() { const S = this.dark, A = this.darkAt; return !this.world.phone || !S || S.mode !== 'watch' || !!(A?.drag || A?.pad || A?.press) || S.fish.some(f => !['pass', 'leave'].includes(f.state)); },
 
   // ---- the morning ----
   // A line on the screen. A more important one is not talked over
@@ -105,7 +113,7 @@ export const Dark = {
     const s = this.store, E = book(s), a = this.dark.aim, f = { species: c.species, length: c.length, weight: c.weight, usual: { median: 27, spread: 0.2 } }, now = { day: s.keep.day.n, month: monthOf(s) }; this.darkroom.splash(a.x, a.z, 1); this.audio.landed(c.ok); this.input.buzz(60, 0.8, this.set.haptics); this.dropPad(); this.ui.hush();
     const line = write(s, now, f, { lake: HOUSE, spot: SPOT, time: 'morning', says: reading('morning', this.airNow, this.warmth), down: Math.round(c.down), act: c.ok ? 'keep' : 'turnin', why: c.why.split('. ')[0] });
     if (c.ok) {
-      const R = c.R = record(s, f, { time: 'morning', air: this.airNow, lake: HOUSE, spot: SPOT, depth: BASE.depth, down: Math.round(c.down), on: Date.now(), on2: 'the spear' }, false, c.clean && ['Hit behind the head', PTS.clean]); setOut(s, HOUSE); this.pail.push(keepFish(s, HOUSE, SPOT, f)); line.fate = 'kept';
+      const R = c.R = record(s, f, { time: 'morning', air: this.airNow, lake: HOUSE, spot: SPOT, depth: BASE.depth, down: Math.round(c.down), on: Date.now(), on2: 'the spear' }, false, c.clean && ['Hit behind the head', PTS.clean]); R.ranks = climb(s, HOUSE, f.species, this.set.difficulty); setOut(s, HOUSE); this.pail.push(keepFish(s, HOUSE, SPOT, f)); line.fate = 'kept';
       const won = settle(s, this.trip); for (const g of won) { R.total += g.pts; R.rows.push([`Challenge: ${g.name}`, g.pts]); } const up = rank(s.points); R.up ||= up.n > R.after.n; R.after = up; this.darkAt.earned += R.total; s.spear.kept++; if (c.length > (s.spear.best?.[0] ?? 0)) s.spear.best = [c.length, c.weight];
     } else { c.paid = charge(s, E, c.fine).paid; c.bank = E.cash; this.darkAt.lost += c.fine; this.purse(); }
     s.spear.knows = true; save(s); this.drawSpear(); this.evOpen('spearcatch');
@@ -115,7 +123,7 @@ export const Dark = {
   ev_spearcatch() {
     const S = this.dark, c = S.card, cv = h('canvas.fish', { width: 1024, height: 300 }), R = c.R, line = (a, b) => h('tr', null, h('th', null, a), h('td', null, b)); cv.getContext('2d').drawImage(fishCanvas(c.species), 0, 106, 1024, 300, 0, 0, 1024, 300);
     return [head(SPECIES[c.species].name, c.ok ? `Pike ${S.kept.length} of the morning. You may keep ${S.room} more today` : `Fine ${S.fines.length} of ${SPEAR.strikes}`), cv, h('p.rank1', null, h('b', null, inches(c.length)), ` ${pounds(c.weight)}`, R && h('span', null, ` ${'★'.repeat(R.stars)}${'☆'.repeat(5 - R.stars)} ${CLASSES[R.stars - 1]}`)), c.ok ? null : h('p.warn', null, `${c.why}.`),
-      h('table', null, R ? [...R.rows.map(([a, b]) => line(a, `+${b}`)), line('Points', `+${R.total}`), R.up && line('New rank', R.after.name)].filter(Boolean) : [line('The fine', usd(c.fine)), line('Paid from the bank', usd(c.paid)), line('Left in the bank', usd(c.bank)), this.store.spear.owe > 0 && line('Still owed', usd(this.store.spear.owe))].filter(Boolean)),
+      h('table', null, R ? [...R.rows.map(([a, b]) => line(a, `+${b}`)), line('Points', `+${R.total}`), ...R.ranks.map(q => line('New rank', title(q.lake, q.step, q.id))), R.up && line('New rank', R.after.name)].filter(Boolean) : [line('The fine', usd(c.fine)), line('Paid from the bank', usd(c.paid)), line('Left in the bank', usd(c.bank)), this.store.spear.owe > 0 && line('Still owed', usd(this.store.spear.owe))].filter(Boolean)),
       this.store.spear.owe > 0 ? h('p', null, 'The warden keeps your spear until you pay the rest.') : null, row(btn(this.spearShut ? 'Finish the morning' : 'Back to the hole', () => this.close(), 'main'))];
   },
   spearNext() { const S = this.dark; if (!S) return; const why = this.spearShut; S.carryOn(); if (why) return this.spearDone(why); this.darkAt.aim = { ...S.aim }; this.darkAt.taps.clear(); this.darkAt.press = false; this.drawSpear(); },

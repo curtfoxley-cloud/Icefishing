@@ -93,7 +93,9 @@ function bottom(depth) {
 const PAINT = {
   perch: { body: (x, y) => (y < -0.028 ? C('#f0d9a0') : Math.sin(x * 46) > 0.35 && x < 0.3 && x > -0.36 ? C('#2f4a1c') : y > 0.05 ? C('#5f7a2a') : C('#d2ae34')), fin: '#f0772a' },
   redwhite: { body: x => (x > 0.2 ? C('#e02a1c') : C('#f8f4e8')), fin: '#e02a1c' },
-  sucker: { body: (x, y) => (y < -0.02 ? C('#f2e6cc') : Math.sin(x * 15 + 1) > 0.55 ? C('#5b4427') : C('#b48a55')), fin: '#d9a066' }
+  sucker: { body: (x, y) => (y < -0.02 ? C('#f2e6cc') : Math.sin(x * 15 + 1) > 0.55 ? C('#5b4427') : C('#b48a55')), fin: '#d9a066' },
+  // The rare one: a night blue back, gold spots, a white belly and a red throat
+  painted: { body: (x, y, z = 0) => (x > 0.15 && x < 0.27 && y < 0.03 ? C('#d8281f') : x > 0.36 ? C('#f3c340') : y < -0.035 ? C('#f6efdc') : Math.sin(x * 40) * Math.cos(z * 46) > 0.45 ? C('#f7cf4e') : C('#1f3f9c')), fin: '#f0b52c' }
 };
 function carve(kind) {
   const P = PAINT[kind], H = heap(), pts = [[0, 0.5], [0.05, 0.47], [0.085, 0.4], [0.11, 0.28], [0.12, 0.12], [0.11, -0.06], [0.085, -0.24], [0.05, -0.38], [0.03, -0.44]].map(([r, y]) => new THREE.Vector2(Math.max(0.001, r), y));

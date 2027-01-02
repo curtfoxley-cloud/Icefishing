@@ -1,36 +1,47 @@
-import { CHECKED, placeOf, sheet } from './data/limits.js';
+import { CHECKED, headline, sheet } from './data/limits.js';
 import { LAKES } from './data/lakes.js';
 import { keptToday, newDay } from './keep.js';
 import { closeDay, lakesOn, pageOf } from './log.js';
 import { save } from './save.js';
 import { btn, h, head, row } from './event/screens.js';
 import { MONTHS, monthOf } from './data/months.js';
-import { OPEN, SEASON, midline } from './data/season.js';
+import { OPEN, SEASON, lakeIn, midline } from './data/season.js';
 
 const $ = id => document.getElementById(id), fish = n => `${n} fish`;
 
-// The rules page for a lake, and the end of the day. Every line on the page comes from the table
+// The rules page of the journal, and the end of the day. Every line on the page comes from the table
 // that decides about your fish, so the two can't disagree. Mixed into Game.
 export const Rulebook = {
-  // From the lake map it shows the lake you are looking at, and closes back to the map.
+  // The button opens the journal to this lake. From the lake map it shows the lake you are looking at, and closes back to the map.
   openRules(from) {
-    const onMap = this.sheet === 'map' && this.pin, id = onMap || this.lake.id; this.drawRules(id); this.open('rules', from); $('rules').querySelector('.main').focus({ preventScroll: true }); this.rulesMap = onMap ? { id, from: this.mapFrom } : null;
+    const pin = this.sheet === 'map' && this.pin, back = this.mapFrom; this.open('law', from); if (pin) { this.drawRules(pin); this.rulesMap = { id: pin, from: back }; }
   },
+  // The rules page of the journal: one lake, or a few words on all of them
   drawRules(id) {
-    const kept = keptToday(this.store), { when } = MONTHS[monthOf(this.store)], harbor = LAKES[id].spots.some(s => placeOf(id, s.id) === 'harbor'), main = sheet(id, kept, when), same = r => main.some(m => m.name === r.name && m.lines.join() === r.lines.join());
+    const m = monthOf(this.store), kept = keptToday(this.store), pick = h('select', { 'aria-label': 'Lake' }, h('option', { value: '' }, 'Every lake'), Object.values(LAKES).map(l => h('option', { value: l.id }, l.id === this.lake.id ? `${l.name}, where you are` : l.name))); pick.value = id;
+    const page = h('.lawpage'), draw = at => page.replaceChildren(...(at ? this.lawPage(at, m, kept) : this.lawAll(m)).filter(Boolean)); draw(id);
+    // The controller and the arrow keys send `input`, and so does a finger
+    pick.addEventListener('input', () => { draw(pick.value); $('journal').firstElementChild.scrollTop = 0; });
+    $('law').replaceChildren(h('label', null, 'Lake', pick), page,
+      h('p.dim', null, `Based on Minnesota’s winter rules, checked in ${CHECKED}. This is a game and not the whole law. Before you fish for real, read the DNR’s own rules.`));
+  },
+  lawAll(m) {
+    return [h('p', null, `The short version for ${midline(m)}. Pick a lake above for all of its rules.`), h('table', null, Object.values(LAKES).map(l => h('tr', null, h('th', null, l.name), h('td', null, headline(l.id, MONTHS[m].when, lakeIn(l.id, m).spots)))))];
+  },
+  lawPage(id, m, kept) {
+    const { when } = MONTHS[m], spots = lakeIn(id, m).spots, harbor = spots.some(s => s.inside), lake = spots.some(s => !s.inside);
     const table = rows => h('table', null, rows.map(r => h('tr', null, h('th', null, r.name, h('small', null, !r.had ? '' : r.had < r.n ? `${r.had} of ${r.n} kept` : 'Limit reached')), h('td', null, r.lines.join('. ')))));
-    $('rules').firstElementChild.replaceChildren(...[head(`Rules on ${LAKES[id].name}`, `What you may keep in ${midline(monthOf(this.store))}`), h('p', null, kept.length ? `You kept ${fish(kept.length)} today. Statewide limits count all of them, even after you sell or eat them.` : 'Statewide limits count the fish you keep on every lake, even after you sell or eat them.', ' You can always catch and release.'),
-      table(main), ...(harbor ? [h('h3', null, 'In the harbor'), table(sheet('harbor', kept, when).filter(r => !same(r)))] : []),
+    return [h('h3', null, `What you may keep on ${LAKES[id].name} in ${midline(m)}`), h('p', null, kept.length ? `You kept ${fish(kept.length)} today. Statewide limits count all of them, even after you sell or eat them.` : 'Statewide limits count the fish you keep on every lake, even after you sell or eat them.', ' You can always catch and release.'),
+      ...(harbor && lake ? [h('h3', null, 'On the big lake')] : []), ...(lake ? [table(sheet(id, kept, when))] : [h('p', null, 'Only the harbor is open. The big lake past the ship canal has no safe ice yet.')]),
+      ...(harbor ? [h('h3', null, 'In the harbor'), table(sheet('harbor', kept, when))] : []),
       ...(LAKES[id].note ?? []).map(t => h('p.dim', null, t)),
-      h('p.dim', null, `Limits start over when you sleep. ${this.state === 'menu' ? '' : 'You can do that from the main menu.'}`),
-      h('p.dim', null, `Based on Minnesota’s winter rules, checked in ${CHECKED}. This is a game and not the whole law. Before you fish for real, read the DNR’s own rules.`),
-      row(...(this.state === 'menu' && kept.length ? [btn('Sleep until morning', () => { this.close(); if (this.sheet) this.close(); this.sleep(); })] : []), btn('Done', () => this.close(), 'main'))].filter(Boolean));
+      h('p.dim', null, 'Limits start over on a new day. To start one, tap the day at the top of the main menu.')];
   },
   // The day on the main menu: every lake you fished, and how your limits stand. A new day starts here,
   // so that one stray tap can't end this one.
   openDay() {
     this.rulesMap = null; const p = this.dayPage(); $('rules').firstElementChild.replaceChildren(head(`Day ${this.store.keep.day.n} so far`), ...this.dayTop(p, true), h('p.dim', null, 'A new day gives you whole limits again. This day stays in your log.'),
-      row(btn('Start a new day', () => { this.close(); this.sleep(); }), btn('Open the log', () => { this.close(); this.pageNow = 'log'; this.open('journal', $('b-day')); }), btn('Done', () => this.close(), 'main'))); this.open('rules', $('b-day')); $('rules').querySelector('.main').focus({ preventScroll: true });
+      row(btn('Start a new day', () => { this.close(); this.sleep(); }), btn('Open the log', () => { this.close(); this.open('log', $('b-day')); }), btn('Done', () => this.close(), 'main'))); this.open('rules', $('b-day')); $('rules').querySelector('.main').focus({ preventScroll: true });
   },
   dayPage() { const now = { day: this.store.keep.day.n }; return pageOf(this.store.log, now) ?? { ...now, sky: [], fish: [] }; },
   // It only shows once you have landed a fish today.

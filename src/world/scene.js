@@ -51,12 +51,16 @@ export class World {
     const w = innerWidth, h = innerHeight; this.r.setPixelRatio(this.scale); this.r.setSize(w, h, false); this.cam.aspect = w / h; this.portrait = h > w; this.cam.updateProjectionMatrix();
     const px = this.r.domElement.height / 800; this.snow.userData.uPx.value = px * 1.0; this.bits.uPx.value = px; if (this.brown) this.brown.uPx.value = px;
   }
+  // How sharp the 3D picture is on a phone, from the Frame rate setting. Words and buttons are always sharp.
+  sharpen(mode) {
+    if (!this.phone || this.plain) return; const s = Math.min(devicePixelRatio || 1, { cool: 1, smooth: 1.3 }[mode] ?? 1.2, this.worn ?? 9); if (s !== this.scale) { this.scale = s; this.resize(); this.dirty = true; }
+  }
   // Trade sharpness for frame rate, then frame rate for heat. `late` says the last
   // frame missed its slot. Steps only go down, so the picture does not pump.
   tune(late) {
     this.frames.push(late); if (this.frames.length < 40) return;
     const bad = this.frames.filter(Boolean).length; this.frames = [];
-    if (bad > 16) { if (this.scale > 0.75) { this.scale = Math.max(0.75, this.scale * 0.85); this.resize(); } else { this.tired = true; this.thinSnow(); } }
+    if (bad > 16) { if (this.scale > 0.75) { this.scale = this.worn = Math.max(0.75, this.scale * 0.85); this.resize(); } else { this.tired = true; this.thinSnow(); } }
   }
   // A slow device draws fewer flakes.
   thinSnow() { this.snow.show((this.T?.snow ?? 0) * (this.tired || this.plain ? 0.45 : 1)); }
@@ -165,6 +169,8 @@ export class World {
     if (!g.tote && !this.tote?.root.visible) return; const T = this.tote ??= makeTote(this.cam); T.root.visible = !!g.tote; if (g.tote) T.update(dt, this.clock, g.tote, this.portrait, g.motion ? clamp((g.speed ?? 0) / 5) : 0, (g.stride ?? 0) * Math.PI);
   }
   dress(gear, trim) { for (const [slot, color] of Object.entries(gear)) { dress(slot, color); this.scenery.near.userData[slot]?.color.set(color); if (slot === 'pail') this.pailColor = color; } this.tote?.paint(this.pailColor); this.mineRod = { ...trim, color: gear.rod ?? '#1c2b33' }; this.holdRod(); }
+  // The patches on your coat, one for each lake you have won in Survival
+  sew(ids) { this.arms[1].sew(ids); }
   faceHole() { this.look.x = this.look.y = this.aim.x = this.aim.y = 0; }
   // Radians per pixel. At speed 1 the scene moves a little faster than the finger.
   lookScale(speed) { const v = this.cam.fov * Math.PI / 180, h = 2 * Math.atan(Math.tan(v / 2) * this.cam.aspect); return { x: h / innerWidth * 1.25 * speed, y: v / innerHeight * 1.25 * speed }; }
@@ -249,7 +255,7 @@ export class World {
   houseSpots() { this.scenery.far.updateMatrixWorld(); const o = this.yard.origin; return this.scenery.homes.map(h => { const p = h.getWorldPosition(V(0, 0, 0)); return { x: p.x + o.x, z: p.z + o.z }; }); }
   // Things a runner has to go around, in lake coordinates. They only move when the spot changes.
   obstacles() {
-    this.blocks ??= [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ ...t, r: 0.95 }))];
+    this.blocks ??= [...this.houseSpots().map(h => ({ ...h, r: 2.9 })), ...this.scenery.trees.map(t => ({ r: 0.95, ...t }))];
     return this.blocks;
   }
   turning() { return Math.abs(this.aim.x - this.look.x) + Math.abs(this.aim.y - this.look.y) > 0.0015; }
@@ -294,6 +300,7 @@ export class World {
     const was = [], T = this.tote ??= makeTote(this.cam); for (const r of [this.site.root, T.root]) r.traverse(o => { was.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
     this.render(); for (const [o, v, f] of was) { o.visible = v; o.frustumCulled = f; }
   }
+  // Nothing near you moves on the main menu, so its shadows can wait.
   // `room` is the dark house, which takes the whole screen while you spear
-  render() { if (this.room) return this.room.render(); this.r.shadowMap.needsUpdate = this.odd++ % 3 === 0; this.r.render(this.scene, this.cam); if (this.peek && this.below) this.below.render(this.r, this.peek); }
+  render() { if (this.room) return this.room.render(); this.r.shadowMap.needsUpdate = this.odd++ % (this.calm ? 12 : 3) === 0; this.r.render(this.scene, this.cam); if (this.peek && this.below) this.below.render(this.r, this.peek); }
 }

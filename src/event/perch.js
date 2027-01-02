@@ -18,11 +18,13 @@ import { btn, h, head, row } from './screens.js';
 const $ = id => document.getElementById(id), span = s => `${s / 60 | 0}:${String(Math.floor(s % 60)).padStart(2, '0')}`, plural = (n, s) => `${n} ${s}${n === 1 ? '' : 's'}`, PACE = 0.78, limit = () => ruleFor(lake().id, 'perch').n;
 
 export const PerchDay = {
+  // The years you went, newest first
+  perchYears(past) { return h('table', null, [...past].reverse().slice(0, 8).map(y => h('tr', null, h('th', null, String(y.year)), h('td', null, `${y.kept} perch, ${plural(y.jumbo, 'jumbo')}${y.patch ? '. Patch' : ''}`), h('td', null, `${y.lb.toFixed(1)} lb`)))); },
   ev_perch() {
     const E = book(this.store), y = nextYear(E), past = E.perch ?? [], best = [...past].sort((a, b) => b.lb - a.lb)[0], n = past.filter(p => p.patch).length;
     return [head('Perch Power Hour', 'Ravens Point, Lake Winnibigoshish'), h('p', null, h('b', null, `March ${perchDay(y)}, ${y}. `), `The ice goes out soon, and the jumbo perch are schooled up. Bring the kids. It is free.`),
       h('ol', null, h('li', null, `You have ${PERCH.minutes} minutes and ten holes. The holes are drilled.`), h('li', null, 'The schools move about once a minute. When your screen goes blank, get up and walk.'), h('li', null, 'Kids on their feet mean fish.'), h('li', null, `Keep up to ${limit()} perch. A jumbo is ${PERCH.jumbo} inches or more. ${PERCH.good} in the pail is a good day.`), h('li', null, `${Object.keys(lake().fish).filter(closed).map(id => SPECIES[id].name).join(', ').replace(/, (?=[^,]*$)/, ' and ')} are closed in late March. They go back.`)),
-      best ? h('p.dim', null, `Your best pail: ${best.lb.toFixed(1)} lb, with ${plural(best.jumbo, 'jumbo')}. ${plural(n, 'good day')} so far.`) : null,
+      best ? h('p.dim', null, `Your best pail: ${best.lb.toFixed(1)} lb, with ${plural(best.jumbo, 'jumbo')}. ${plural(n, 'good day')} so far.`) : null, past.length ? this.perchYears(past) : null,
       row(btn('Walk out', () => this.startPerch(), 'main'), btn('Close', () => this.close()))];
   },
   async startPerch() {
@@ -73,7 +75,7 @@ export const PerchDay = {
   ev_perchdone(E) {
     const P = this.perch, r = P.result, others = tidyPerch(E.perch).slice(0, -1).reverse().slice(0, 5), say = r.kept >= limit() ? 'A full limit. That is a fish fry' : r.good ? 'A good day' : r.kept ? 'Supper for two' : 'A nice walk, anyway';
     return [head(say, `March ${perchDay(P.year)}, ${P.year}, on Lake Winnie`), h('p.rank1', null, h('b', null, String(r.kept)), ` perch in the pail, ${r.lb.toFixed(1)} lb`), h('p', null, r.kept ? `${plural(r.jumbo, 'jumbo')}. The longest was ${r.best.toFixed(1)} inches.` : 'The kids shared their cocoa with you.'),
-      h('ul.news', null, r.record && h('li', null, h('b', null, 'Your best pail yet')), r.good && h('li', null, h('b', null, `${P.year} perch patch. `), 'It goes in your record book'), r.gear && h('li', null, h('b', null, 'Perch pail. '), 'Green and gold. Pick it in the record book')),
-      others.length ? h('table', null, others.map(y => h('tr', null, h('th', null, String(y.year)), h('td', null, `${y.kept} perch, ${plural(y.jumbo, 'jumbo')}`), h('td', null, `${y.lb.toFixed(1)} lb`)))) : null, btn('Head home', () => this.close(), 'main')].filter(Boolean);
+      h('ul.news', null, r.record && h('li', null, h('b', null, 'Your best pail yet')), r.good && h('li', null, h('b', null, `${P.year} perch patch. `), 'You find it on the Perch Power Hour page'), r.gear && h('li', null, h('b', null, 'Perch pail. '), 'Green and gold. Pick it under Gear')),
+      others.length ? this.perchYears(others.reverse()) : null, btn('Head home', () => this.close(), 'main')].filter(Boolean);
   }
 };

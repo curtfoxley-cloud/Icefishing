@@ -141,6 +141,20 @@ let wool; function woolMat() {
   return (wool = atmo(new THREE.MeshStandardMaterial({ map: t, roughness: 1 })));
 }
 
+// Sewn-on patches, one for each Survival lake you have won. Each is drawn the first time you wear it.
+const SEWN = {
+  lotw: g => { g.fillStyle = '#16324f'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#e9eef0'; g.fillRect(0, 78, 128, 50); g.fillStyle = '#f2c14e'; g.beginPath(); g.arc(88, 40, 10, 0, 7); g.fill(); for (const [x, k] of [[38, 0.8], [88, 0.72], [62, 1.1]]) for (let i = 0; i < 3; i++) { g.fillStyle = '#3f8a58'; g.beginPath(); g.moveTo(x, 84 - (60 - i * 17) * k); g.lineTo(x - (11 + i * 4) * k, 84 - (34 - i * 17) * k); g.lineTo(x + (11 + i * 4) * k, 84 - (34 - i * 17) * k); g.fill(); } },
+  red: g => { g.fillStyle = '#f0e6d0'; g.fillRect(0, 0, 128, 128); g.fillStyle = '#d2352a'; g.beginPath(); g.arc(64, 62, 30, 0, 7); g.fill(); g.fillStyle = '#2a5d86'; g.fillRect(0, 74, 128, 54); g.strokeStyle = '#f5f8fa'; g.lineWidth = 6; g.lineJoin = 'round'; g.beginPath(); g.moveTo(14, 98); g.lineTo(44, 90); g.lineTo(58, 104); g.lineTo(84, 88); g.lineTo(114, 98); g.stroke(); }
+};
+const sewn = {}; function patchMat(id) {
+  if (sewn[id]) return sewn[id]; const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+  g.beginPath(); g.arc(64, 64, 58, 0, 7); g.clip(); SEWN[id](g); g.lineWidth = 15; g.strokeStyle = '#e0a93a'; g.beginPath(); g.arc(64, 64, 56, 0, 7); g.stroke(); g.lineWidth = 1.5; g.strokeStyle = 'rgba(90,55,10,.55)'; for (let i = 0; i < 60; i++) { const a = i / 60 * 6.2832; g.beginPath(); g.moveTo(64 + Math.cos(a) * 49, 64 + Math.sin(a) * 49); g.lineTo(64 + Math.cos(a + 0.05) * 58, 64 + Math.sin(a + 0.05) * 58); g.stroke(); }
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return (sewn[id] = atmo(new THREE.MeshStandardMaterial({ map: t, roughness: 0.9, alphaTest: 0.5, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 })));
+}
+// Where each patch sits: the middle row of the sleeve, and how wide it is
+const PLACE = [[8, 0.088], [15, 0.088]], ACROSS = [1, 8], MID = 4.5;
+
 // One arm of the jacket. It bends at the elbow and always ends at the shoulder, out of sight.
 const N = 30, K = 18, TURN = Array.from({ length: K + 1 }, (_, j) => [Math.cos(j / K * 6.28319), Math.sin(j / K * 6.28319)]), UPPER = 0.31, FORE = 0.3;
 export class Arm {
@@ -157,6 +171,16 @@ export class Arm {
     });
     this.w = V(); this.d = V(); this.e = V(); this.a = V(); this.pole = V(); this.t = V(); this.u = V(); this.v = V(); this.q = V(); this.c = Array.from({ length: 6 }, () => V()); this.line = Array.from({ length: N + 1 }, () => V());
   }
+  // A patch is a piece of the sleeve's own surface with its own picture, so it bends with the cloth.
+  // It borrows the sleeve's points. Let go of them before you throw a patch away, or the sleeve freezes in place.
+  sew(ids) {
+    const key = ids.join(); if (key === (this.sewn ?? '')) return; this.sewn = key; for (const q of this.patches ?? []) { q.geo.deleteAttribute('position').deleteAttribute('normal').dispose(); q.mesh.removeFromParent(); }
+    this.patches = ids.filter(id => SEWN[id]).slice(0, PLACE.length).map((id, k) => {
+      const [row, wide] = PLACE[k], from = row - 5, to = row + 5, geo = new THREE.BufferGeometry(), idx = []; for (let i = Math.max(3, from); i < to; i++) for (let j = ACROSS[0]; j < ACROSS[1]; j++) { const d = i * (K + 1) + j, b = d + K + 1; idx.push(d, b + 1, d + 1, d, b, b + 1); }
+      geo.setAttribute('position', this.geo.attributes.position); geo.setAttribute('normal', this.geo.attributes.normal); const uv = new THREE.BufferAttribute(new Float32Array((N + 1) * (K + 1) * 2).fill(-1), 2); geo.setAttribute('uv', uv); geo.setIndex(idx);
+      const mesh = new THREE.Mesh(geo, patchMat(id)); mesh.frustumCulled = false; this.mesh.add(mesh); return { geo, mesh, uv, row, wide, from: Math.max(3, from), to };
+    });
+  }
   // hand: a mesh from this file. shoulder: world position. out: which way the elbow points.
   wear(hand, shoulder, out) {
     hand.userData.sculpt?.(); const { w, d, e, a, pole, t, u, v, q, c, line, p, n } = this, I = hand.geometry.userData; this.mesh.visible = true; hand.updateWorldMatrix(true, false);
@@ -169,10 +193,10 @@ export class Arm {
       const x = Math.min(3.9999, Math.pow(i / N, 1.12) * 4), k = Math.floor(x), s = x - k, A = k ? q.addVectors(c[k], c[k + 1]).multiplyScalar(0.5) : q.copy(c[0]), P = line[i];
       const end = k === 3 ? c[5] : v.addVectors(c[k + 1], c[k + 2]).multiplyScalar(0.5); P.copy(A).multiplyScalar((1 - s) * (1 - s)).addScaledVector(c[k + 1], 2 * s * (1 - s)).addScaledVector(end, s * s);
     }
-    let run = 0; const rad = this.rad, fat = Math.pow(grow, 0.5);
+    let run = 0; const ran = (this.ran ??= new Float32Array(N + 1)), rad = this.rad, fat = Math.pow(grow, 0.5);
     u.set(0, 1, 0);
     for (let i = 0; i <= N; i++) {
-      t.subVectors(line[Math.min(N, i + 1)], line[Math.max(0, i - 1)]).normalize(); if (i) run += line[i].distanceTo(line[i - 1]);
+      t.subVectors(line[Math.min(N, i + 1)], line[Math.max(0, i - 1)]).normalize(); if (i) run += line[i].distanceTo(line[i - 1]); ran[i] = run;
       v.crossVectors(t, u).normalize(); u.crossVectors(v, t).normalize(); const back = i === 0 ? 0.004 : i === 1 ? -0.004 : 0;       // a soft rolled hem
       const P = line[i], wide = 1 + (fat - 1) * i / N, gap = i ? Math.max(0.01, line[Math.min(N, i + 1)].distanceTo(line[i - 1])) : 1, tex = this.uv.array;
       for (let j = 0; j <= K; j++) {
@@ -180,6 +204,7 @@ export class Arm {
         p[o] = P.x + x * r + t.x * back; p[o + 1] = P.y + y * r + t.y * back; p[o + 2] = P.z + z * r + t.z * back; n[o] = (x - t.x * slope) * l; n[o + 1] = (y - t.y * slope) * l; n[o + 2] = (z - t.z * slope) * l; tex[at * 2 + 1] = run / 0.125;
       }
     }
+    for (const q of this.patches ?? []) { const a = q.uv.array; for (let i = q.from; i <= q.to; i++) for (let j = ACROSS[0]; j <= ACROSS[1]; j++) { const o = (i * (K + 1) + j) * 2, r = rad[i * (K + 1) + j] * fat; a[o] = 0.5 + (j - MID) / K * 6.28319 * r / q.wide; a[o + 1] = 0.5 - (ran[i] - ran[q.row]) / q.wide; } q.uv.needsUpdate = true; }
     this.geo.attributes.position.needsUpdate = this.geo.attributes.normal.needsUpdate = this.uv.needsUpdate = true;
   }
 }

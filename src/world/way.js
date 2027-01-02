@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { atmo } from './atmo.js';
+import { stakeGeometry, tapeColor } from './trace.js';
 
 // What you see on a Survival ride: the staked road, and a tall flag and a shack where you are going.
 // The lake is flat out here, and the snow follows the sled, so there is no end to ride off of.
@@ -13,12 +14,12 @@ export class Trail {
       R.forEach(([x, z], i) => {
         const a = R[Math.max(0, i - 1)], b = R[Math.min(R.length - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, nx = -(b[1] - a[1]) / l, nz = (b[0] - a[0]) / l;
         at.forEach((o, k) => { pos.push(x + nx * o, FLAT + 0.012, z + nz * o); col.push(0.46, 0.56, 0.66, k % 3 ? 0.62 : 0); if (i && k < 3) { const q = i * 4 + k; ix.push(q - 4, q, q - 3, q, q + 1, q - 3); } });
-        if (i % 5 === 2) for (const s of [-1, 1]) stakes.push([x + nx * s * 4.4, z + nz * s * 4.4, 0.9 + (i * 7 % 5) * 0.06, i]);
+        if (i % 5 === 2) for (const s of [-1, 1]) stakes.push([x + nx * s * 4.4, z + nz * s * 4.4, 1.3 + (i * 7 % 5) * 0.06, i]);
       });
       const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4)); g.setIndex(ix); g.computeVertexNormals();
       const m = new THREE.Mesh(g, atmo(new THREE.MeshLambertMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }))); m.frustumCulled = false; root.add(m);
-      // Old Christmas trees on both sides, each with an orange stake
-      put(new THREE.ConeGeometry(0.42, 1.5, 7).translate(0, 0.8, 0), mat('#24402f', { flatShading: true }), stakes); put(new THREE.CylinderGeometry(0.03, 0.03, 2.1, 5).translate(0.3, 1.05, 0), mat('#ff6a2b', { emissive: '#ff6a2b', emissiveIntensity: 0.35 }), stakes);
+      // Wooden stakes on both sides, taller than the ones by a fishing spot because you come up on them fast
+      const { stake, tape } = stakeGeometry(); put(stake, mat('#fff', { vertexColors: true }), stakes); put(tape, atmo(new THREE.MeshBasicMaterial({ color: tapeColor(night ? 1 : 0) })), stakes);
     }
     const spot = new THREE.Group(); spot.position.set(0, FLAT, -W.long - 7); root.add(spot); const add = (geo, m, x, y, z, ry = 0) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.rotation.y = ry; spot.add(o); return o; };
     add(new THREE.BoxGeometry(3.4, 2.2, 2.6), mat('#8f2b22'), 5, 1.1, -2); add(new THREE.BoxGeometry(3.8, 0.16, 3), mat('#eef3f8'), 5, 2.28, -2); add(new THREE.BoxGeometry(0.8, 0.6, 0.05), new THREE.MeshBasicMaterial({ color: night ? '#ffc46b' : '#d9a45a' }), 5, 1.35, -0.68);

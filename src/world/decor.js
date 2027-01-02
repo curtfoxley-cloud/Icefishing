@@ -76,7 +76,7 @@ const WALL = {
     return panel(0.98, 0.5, 900, (g, W, H) => {
       path(g, `M60 14H${W - 60}Q${W - 10} 14 ${W - 10} 64V${H - 64}Q${W - 10} ${H - 14} ${W - 60} ${H - 14}H60Q10 ${H - 14} 10 ${H - 64}V64Q10 14 60 14Z`, '#6b4526', '#2c1809', 14); path(g, `M44 42H${W - 44}V${H - 42}H44Z`, null, '#a0703f', 5);
       g.drawImage(fishCanvas('pike'), 30, -36, W - 60, (W - 60) / 2);
-      const jigs = won?.jigs ?? ['waxie'], tone = { spoon: '#e8b23c', rattle: '#ff6a2b', minnow: '#9be04a', waxie: '#ff5a9a', swimmer: '#58a9d8', hook: '#dfe7ee' };
+      const jigs = won?.jigs ?? ['waxie'], tone = { spoon: '#e8b23c', rattle: '#ff6a2b', minnow: '#9be04a', waxie: '#ff5a9a', swimmer: '#58a9d8', tungsten: '#c9b2f0', dropper: '#e0663a', tube: '#f2f4f2', blade: '#b9c6cf', lipless: '#f0b429', hook: '#dfe7ee' };
       jigs.forEach((k, i) => { const x = MOUTH.x + (i % 6) * MOUTH.step, y = MOUTH.y + (i % 3) * 24 + (i / 6 | 0) * 30; path(g, `M${x} ${MOUTH.y - 6}Q${x + 7} ${(MOUTH.y + y) / 2} ${x} ${y}`, null, '#f2f4f2', 3); path(g, `M${x} ${y}v24q0 14 13 10`, null, INK, 7); path(g, `M${x} ${y}v24q0 14 13 10`, null, '#dfe7ee', 4); g.beginPath(); g.arc(x, y, 12, 0, 7); g.fillStyle = tone[k]; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); });
       path(g, `M${W / 2 - 170} ${H - 92}h340v56h-340Z`, '#d8b44a', '#6b4a12', 5); word(g, `THE JIG THIEF${won ? `, ${Math.floor(won.length)} INCHES` : ''}`, W / 2, H - 63, 30, '#3a2508', 316);
     }, 0.3);
@@ -167,11 +167,22 @@ function loon(shelf) {
   return new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.42, emissive: '#1a1510' }));
 }
 
+// The decoy you win in Survival: a cedar fish with a burned-in pattern, copper fins and a bent copper tail, on a stand
+function carved(shelf) {
+  const [parts, put] = pieces(), COPPER = '#c9743a', body = new THREE.LatheGeometry([[0, 0.17], [0.018, 0.16], [0.03, 0.135], [0.039, 0.09], [0.042, 0.04], [0.038, -0.025], [0.029, -0.085], [0.017, -0.13], [0.011, -0.15], [0, -0.152]].reverse().map(p => new THREE.Vector2(...p)), 20).rotateZ(-PI / 2).scale(1, 1, 0.78).translate(0, 0.1, 0);
+  put(body, '#a8703c'); const fin = (p, m) => { const s = new THREE.Shape(p.map(q => new THREE.Vector2(...q))); put(m(new THREE.ExtrudeGeometry(s, { depth: 0.003, bevelEnabled: false })), COPPER); };
+  fin([[0, 0.006], [-0.065, 0.045], [-0.045, 0], [-0.065, -0.045], [0, -0.006]], g => g.rotateY(0.3).translate(-0.145, 0.1, 0)); fin([[0.05, 0], [0.01, 0.04], [-0.045, 0.028], [-0.04, 0]], g => g.translate(-0.005, 0.136, 0));
+  for (const s of [1, -1]) { fin([[0.02, 0], [-0.03, 0.065], [-0.055, 0.055], [-0.02, 0]], g => g.rotateX(s * 1.9).translate(0.06, 0.082, s * 0.022)); put(new THREE.SphereGeometry(0.0075, 10, 8).translate(0.128, 0.11, s * 0.0205), '#e9c46a'); put(new THREE.SphereGeometry(0.0042, 8, 6).translate(0.13, 0.111, s * 0.0265), '#14100b');
+    put(new THREE.TorusGeometry(0.026, 0.0022, 5, 16, 2.2).rotateZ(-1.1).translate(0.07, 0.1, s * 0.0285), '#4a2a12'); for (let i = 0; i < 5; i++) { const x = 0.065 - i * 0.034, r = [0.0405, 0.0405, 0.038, 0.032, 0.0255][i]; for (const a of [0.15, 0.62, 1.08]) put(new THREE.SphereGeometry(0.0055, 8, 6).scale(1.3, 0.8, 0.8).translate(x - a * 0.008, 0.1 + Math.sin(a) * r, s * Math.cos(a) * r * 0.78), '#4a2a12'); } }
+  put(new THREE.CylinderGeometry(0.004, 0.004, 0.06, 8).translate(0.01, 0.034, 0), '#8d6a33'); put(new THREE.CylinderGeometry(0.05, 0.056, 0.014, 20).translate(0.01, 0.007, 0), '#4b2e1a');
+  if (shelf) board(put); return new THREE.Mesh(mergeGeometries(parts), new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.5, emissive: '#1f1408' }));
+}
+
 // `up` says what hangs in each place. `at` is where this house has room.
 export function hangUp(up, at) {
   const root = new THREE.Group(), add = (m, [x, y, z, ry = 0, k = 1, rx = 0]) => { m.position.set(x, y, z); m.rotation.set(rx, ry, 0, 'YXZ'); m.scale.setScalar(k); m.renderOrder = -18; root.add(m); if (m.userData.tick) root.userData.tick = m.userData.tick; };
   if (FLAGS[up.flag]) add(flag(up.flag), at.flag); if (WALL[up.wall]) add(WALL[up.wall](up.won), at.wall); if (BULBS[up.lights]) add(lights(up.lights, at.lights), [0, 0, 0]);
-  const small = { loon, boots }[up.shelf]; if (small) { const m = small(at.shelf[1] > 0.4); m.castShadow = true; add(m, at.shelf); }
+  const small = { loon, boots, carved }[up.shelf]; if (small) { const m = small(at.shelf[1] > 0.4); m.castShadow = true; add(m, at.shelf); }
   if (up.window) { const [x, y, z, w, h, ry = 0, rx = 0] = at.window; add(curtains(w, h, up.window === 'velvet'), [x, y, z, ry, 1, rx]); } return root;
 }
 export function takeDown(root) { root.traverse(o => { if (!o.isMesh && !o.isPoints) return; o.geometry.dispose(); for (const m of [o.material].flat()) if (m !== edge) { m.map?.dispose(); m.dispose(); } }); root.removeFromParent(); }
