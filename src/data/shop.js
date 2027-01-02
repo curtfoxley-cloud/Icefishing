@@ -11,6 +11,10 @@ export const SHOP = {
   line: { name: 'Braided line and sharp hooks', cost: 60, does: 'Hold 15% more pull before anything gives' },
   finder: { name: 'Wide beam flasher', cost: 120, does: 'Sees farther out. Great fish and trophies show a white edge' }
 };
+// Lures and baits. You buy one once, and you never run out. What they do is in lures.js and bait.js.
+export const TACKLE = { tungsten: 30, dropper: 35, tube: 45, plastic: 12, crawler: 10, smelt: 15 };
+// How each page sorts the rest: what goes on the hook, and what goes on the rod
+export const ON_HOOK = ['fresh', 'glow'];
 // How much each one does
 export const DOES = { fresh: { taste: 1.15, call: 1.3 }, leader: 0.35, tip: 1.3, glow: 1.7, line: 1.15, finder: 1.45 };
 // Colors for your gear, from GEAR in event.js

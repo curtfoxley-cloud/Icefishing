@@ -6,7 +6,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { availableParallelism } from 'node:os';
 import { LAKES } from '../src/data/lakes.js';
-import { LURES } from '../src/data/lures.js';
+import { START as LURES } from '../src/data/lures.js';
 import { SPECIES, population } from '../src/data/species.js';
 import { DIFFICULTY, FishSim, SOLO } from '../src/sim/fishSim.js';
 import { Fight } from '../src/sim/fight.js';

@@ -4,7 +4,7 @@ import { GEAR } from '../src/data/event.js';
 import { LAKES } from '../src/data/lakes.js';
 import { SPECIES } from '../src/data/species.js';
 import { BAITS } from '../src/data/bait.js';
-import { LURES } from '../src/data/lures.js';
+import { LURES, START } from '../src/data/lures.js';
 import { TIMES } from '../src/data/times.js';
 import { WEATHER } from '../src/data/weather.js';
 import { FishSim, SOLO } from '../src/sim/fishSim.js';
@@ -60,7 +60,7 @@ function share(zone, time, kit, fish) {
   } return { p: k / n, pace: 60 / n };
 }
 for (const [, g] of runs) {
-  let top = { need: Infinity }; for (const zone of LAKES[g.run.lake].spots) for (const time of Object.keys(TIMES)) for (const lure of Object.keys(LURES)) { const { p, pace } = share(zone, time, LURES[lure], g.run.fish), need = p === 1 ? g.of : (1 - p ** g.of) / ((1 - p) * p ** g.of); if (need < top.need) top = { need, p, pace, at: `${zone.name}, ${time}, ${lure}` }; }
+  let top = { need: Infinity }; for (const zone of LAKES[g.run.lake].spots) for (const time of Object.keys(TIMES)) for (const lure of Object.keys(START)) { const { p, pace } = share(zone, time, LURES[lure], g.run.fish), need = p === 1 ? g.of : (1 - p ** g.of) / ((1 - p) * p ** g.of); if (need < top.need) top = { need, p, pace, at: `${zone.name}, ${time}, ${lure}` }; }
   console.log(`${g.text}: about ${Math.round(top.need)} fish, ${Math.round(top.need * top.pace)} minutes (${Math.round(top.p * 100)}% at ${top.at})`); assert(top.need * top.pace < 45, g.text);
 }
 console.log(`${Object.keys(GOALS).length} challenges check out`);

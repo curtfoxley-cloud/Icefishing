@@ -5,9 +5,10 @@
 // of    how many it takes. Left out, it takes one.
 // pts   points toward your rank
 // gear  something from GEAR in event.js. You keep it.
+// wins  a lure or a bait, by its id. See src/box.js
 // run   { lake, fish } for a streak: that many of one fish in a row on that lake. Made by `row` below.
 import { SPECIES, shortName } from './species.js';
-import { LURES } from './lures.js';
+import { START } from './lures.js';
 import { WEATHER } from './weather.js';
 import { LAKES } from './lakes.js';
 
@@ -26,10 +27,10 @@ export const GOALS = {
   blind: { name: 'Feel your way', text: 'Land four fish in one trip with no flasher and no camera', of: 4, pts: 100, gear: 'rod-birch', at: (s, t) => t.blind },
   pair: { name: 'Two rods, two fish', text: 'Land a fish on each rod in one trip', of: 2, pts: 75, at: (s, t) => t.jig + t.second },
   flags: { name: 'Three flags', text: 'Land three fish on tip-ups in one trip', of: 3, pts: 75, at: (s, t) => t.flags },
-  baits: { name: 'Bait shop regular', text: 'Land fish on five kinds of bait', of: 5, pts: 75, at: s => s.tally.baits.length },
+  baits: { name: 'Bait shop regular', text: 'Land fish on five kinds of bait', of: 5, pts: 75, wins: 'grub', at: s => s.tally.baits.length },
   clean: { name: 'Easy does it', text: 'Land a fish over 5 pounds and never strain the line', pts: 100, at: s => s.tally.clean },
   lawyer: { name: 'The lawyer', text: 'Land an eelpout on Lake of the Woods', pts: 75, at: s => s.tally.pout },
-  deep: { name: 'Way down there', text: 'Land a lake trout', pts: 100, at: s => +got(s, 'laketrout') },
+  deep: { name: 'Way down there', text: 'Land a lake trout', pts: 100, wins: 'spawn', at: s => +got(s, 'laketrout') },
   gator: { name: 'Gator', text: `Land a trophy pike, ${SPECIES.pike.size.trophy} inches or longer`, pts: 200, gear: 'rod-pike', at: s => +!!s.journal.pike?.sizes[4] },
   giant: { name: 'Fish of a lifetime', text: 'Land a muskie or a sturgeon', pts: 250, at: s => +got(s, 'muskie', 'sturgeon') },
   old: { name: 'Hold on tight', text: 'Land a fish over 5 pounds on Old Timer or Uff Da', pts: 150, gear: 'mitts-old', at: s => s.tally.old },
@@ -40,10 +41,10 @@ export const GOALS = {
   fry: { name: 'Fish on Friday', text: 'Bring home three good suppers', of: 3, pts: 100, gear: 'pail-enamel', at: s => s.keep?.suppers ?? 0 },
   grow: { name: 'Let them grow', text: 'Let ten great or trophy fish go that you could have kept', of: 10, pts: 150, gear: 'rod-cedar', at: s => s.keep?.freed ?? 0 },
   wall: { name: 'Wall hangers', text: 'Land a trophy of three kinds', of: 3, pts: 300, gear: 'rod-copper', at: trophies },
-  hat: { name: 'Hat trick', text: 'Land a walleye, a perch and a pike in one trip', of: 3, pts: 75, at: (s, t) => ['walleye', 'perch', 'pike'].filter(id => t.kind[id]).length },
+  hat: { name: 'Hat trick', text: 'Land a walleye, a perch and a pike in one trip', of: 3, pts: 75, wins: 'lipless', at: (s, t) => ['walleye', 'perch', 'pike'].filter(id => t.kind[id]).length },
   dawn: { name: 'Dawn to dark', text: 'Land a fish in the morning, by day and at night', of: 3, pts: 75, at: s => s.tally.times.length },
   jumbo: { name: 'Foot-long perch', text: 'Land a perch 12 inches or longer', pts: 100, at: s => s.tally.jumbo },
-  lures: { name: 'Every lure in the box', text: `Land a fish on all ${WORDS[Object.keys(LURES).length]} lures`, of: Object.keys(LURES).length, pts: 100, at: s => s.tally.lures.length },
+  lures: { name: 'Every lure in the box', text: `Land a fish on all ${WORDS[Object.keys(START).length]} lures you start with`, of: Object.keys(START).length, pts: 100, wins: 'blade', at: s => s.tally.lures.filter(id => START[id]).length },
   spots: { name: 'Know your water', text: 'Land a fish at five spots on one lake', of: 5, pts: 100, at: s => Math.max(0, ...Object.keys(LAKES).map(l => s.tally.spots.filter(k => k.startsWith(`${l}:`)).length)) },
   busy: { name: 'No time for coffee', text: 'Land 15 fish in one trip', of: 15, pts: 150, at: (s, t) => Object.values(t.kind).reduce((a, b) => a + b, 0) },
   sky: { name: 'Any kind of sky', text: `Land a fish in all ${WORDS[Object.keys(WEATHER).length]} kinds of weather`, of: Object.keys(WEATHER).length, pts: 150, gear: 'box-storm', at: s => s.tally.airs.length },

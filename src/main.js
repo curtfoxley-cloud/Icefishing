@@ -46,7 +46,8 @@ import { climb, title } from './ranks.js';
 import { Manual } from './manual.js';
 import { GearPage } from './gear.js';
 import { CARRY, mend, sold as toFry } from './log.js';
-import { LURES, LURE_IDS, rig } from './data/lures.js';
+import { LURES, rig } from './data/lures.js';
+import { hasItem, ownLures, prizes, tidyPicks, wonBy } from './box.js';
 import { ALL, credit, known, knows } from './tips.js';
 import { count, nab, sizeOf, steal, strikes, thiefAt } from './thief.js';
 import { BAITS, FLAG, LONG, MINNOWS, TWO } from './data/bait.js';
@@ -169,14 +170,15 @@ class Game {
   tune(kit, baited) { return tuned(this.store, kit, { baited, night: this.time === 'night', fair: !this.free }); }
   // The Run is the one day when everybody fishes the same gear
   bought(id) { return !this.show?.run && !!this.store.fry.own[id]; }
+  // Lures you have yet to get, and bait for another lake, stay out of sight here. The Gear page lists them.
   // What is on the jig: its bait, if you changed it, and the look of the two together. The
   // contest has rules about bait, so what you saved is not always what you get.
   get jigBait() { const L = LURES[this.store.lure], id = this.store.tips[this.store.lure]; if (this.surv && !this.surv.bait) return null; return id === undefined || !this.allowed(id) || id && !L.takes.includes(id) ? L.own : id; }
-  allowed(id) { return !this.show || !id || !LONG.includes(id) && (!MINNOWS.includes(id) || this.show.kit.has('shiners')); }
+  allowed(id) { if (id && (!hasItem(this.store, id) || (BAITS[id].lake ?? this.lake.id) !== this.lake.id)) return false; return !this.show || !id || !LONG.includes(id) && (!MINNOWS.includes(id) || this.show.kit.has('shiners')); }
   tieOn() { this.lure.kit = this.kit(); this.world.lure.userData.pick(this.store.lure, this.jigBait); }
   // The bait box: pick for the jig or the second rod, or for the tip-ups in flag up mode.
   get rods() {
-    if (this.mode === 'flag') return [{ id: 'flag', name: 'Tip-ups', list: FLAG, on: this.store.under, say: 'One bait for all four tip-ups' }];
+    if (this.mode === 'flag') return [{ id: 'flag', name: 'Tip-ups', list: FLAG.filter(i => this.allowed(i)), on: this.store.under, say: 'One bait for all four tip-ups' }];
     const L = LURES[this.store.lure], ok = l => l.filter(i => this.allowed(i)), one = !!this.perch || this.show && !this.show.two;
     return [{ id: 'jig', name: 'Your jig', list: ok(L.takes), none: L.own ? null : 'No bait', on: this.jigBait, say: L.small ? `${L.name}. Too small for a hot dog` : L.name }, ...(one ? [] : [{ id: 'two', name: 'Second rod', list: ok(TWO), none: 'Put it away', on: this.store.bait === 'off' ? null : this.store.bait, say: 'It hangs a foot off the bottom while you jig' }])];
   }
@@ -187,7 +189,7 @@ class Game {
     this.audio.tick(0.1); this.close();
   }
   setBait(id) { this.store.bait = id; save(this.store); this.layTwo(); this.drawTackle(); }
-  drawTackle() { this.ui.tackle(this.store.lure, this.jigBait, this.store.bait, id => this.setLure(id)); }
+  drawTackle() { this.ui.tackle(ownLures(this.store), this.store.lure, this.jigBait, this.store.bait, id => this.setLure(id)); }
   // Set the second rod over its own hole, with fresh bait.
   layTwo() { if (this.store.bait !== 'off' && !this.allowed(this.store.bait)) { this.store.bait = this.allowed('shiner') ? 'shiner' : 'waxworm'; this.drawTackle(); } const on = this.store.bait !== 'off' && (!this.show || this.show.two) && (!this.surv || this.surv.bait > 0), quick = this.surv ? SURVIVAL.bites : 1; if (this.sim) this.sim.pace = (on ? 1 : SOLO) * quick; this.two = on ? new Deadstick({ zone: this.spot, time: this.time, rng: this.rng, difficulty: this.hardness(), bait: this.store.bait, air: this.felt }) : null; if (this.two) this.two.sim.pace *= quick; this.stock(); if (this.two && this.roam && !this.show && !this.perch) this.two.sim.setCrowd(this.roam.crowd(this.spot.id)); if (this.two && this.show?.kit.has('tipup')) this.two.sim.patience = 7; this.world.setSecond(on); $('b-two').hidden = true; }
   clearTwo() { this.two = null; if (this.atTwo) { this.atTwo = false; this.world.lure.userData.pick(this.store.lure, this.jigBait); } this.world.setSecond(false); $('b-two').hidden = true; }
@@ -213,7 +215,7 @@ class Game {
     const n = collected(j.journal), was = collected(this.store.journal);
     if (was && !this.sure) { this.sure = true; $('y-load').textContent = 'Yes, replace mine'; return void ($('y-say').textContent = `This code has ${n} sizes and ${j.points} points. Yours has ${was} sizes and ${this.store.points} points. Replace yours?`); }
     try { localStorage.setItem('icebound.v1.old', JSON.stringify(this.store)); } catch { /* storage is off */ }
-    Object.assign(this.store, j); if (this.surv) this.store.survival.open = this.surv; mend(this.store); if (this.state === 'menu') this.showMonth(); this.setThief(); settle(this.store); reward(this.store); this.purse(); this.drawDay(); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
+    Object.assign(this.store, j); if (this.surv) this.store.survival.open = this.surv; mend(this.store); if (this.state === 'menu') this.showMonth(); this.setThief(); settle(this.store); tidyPicks(this.store); reward(this.store); this.purse(); this.drawDay(); this.dressUp(); save(this.store); this.calm(); this.ui.journal(this.store); this.drawSpots(); $('y-say').textContent = `Journal loaded. ${n} sizes and ${j.points} points`;
   }
   calm() { this.sure = false; $('y-load').textContent = 'Load this code'; }
   // The Back button on a phone. False means there is nothing to back out of.
@@ -257,8 +259,8 @@ class Game {
   // Cook and sell what is in the pail. The fry opens when you walk in, or, if the app was
   // closed out on the ice, the main menu says it for a while.
   comeHome() {
-    const s = this.store, had = !!s.keep.open, r = headHome(s), sold = sellPail(s, r?.lb ?? 0), won = settle(s), gear = won.filter(g => g.gear).map(g => GEAR[g.gear].name).join(', '); if (sold.cash) toFry(s); if (had) s.fry.fresh = false; cashIn(s); payBack(book(s)); if (had || won.length) save(s); if (won.length) this.ui.score(s); this.purse();
-    const news = [won.length && `Challenge: ${won.map(g => g.name).join(', ')}.`, gear && `New gear: ${gear}.`].filter(Boolean).join(' '), away = this.state !== 'menu' && sold.cash; this.fry = sold.cash ? { ...sold, say: r.say, news } : null; this.fryUp = !!away;
+    const s = this.store, had = !!s.keep.open, r = headHome(s), sold = sellPail(s, r?.lb ?? 0), won = settle(s), gear = prizes(won); if (sold.cash) toFry(s); if (had) s.fry.fresh = false; cashIn(s); payBack(book(s)); if (had || won.length) save(s); if (won.length) this.ui.score(s); this.purse();
+    const news = [won.length && `Challenge: ${won.map(g => g.name).join(', ')}.`, gear && `${gear.title}: ${gear.text}.`].filter(Boolean).join(' '), away = this.state !== 'menu' && sold.cash; this.fry = sold.cash ? { ...sold, say: r.say, news } : null; this.fryUp = !!away;
     this.sayNews(away ? '' : [r?.say, sold.cash && `The fry paid $${sold.cash}.`, news].filter(Boolean).join(' ')); this.drawDay();
   }
   showFry() { if (this.fryUp) { this.fryUp = false; this.townOpen('fry'); } }
@@ -371,7 +373,7 @@ class Game {
   on_ready(dt, inp, act, g) {
     if (this.show && this.readyShow(dt, inp, act, g)) return;
     if (this.perch) this.pills({ 2: ['Get up', () => this.getUpPerch()] });
-    const step = inp.hits.has('tighter') - inp.hits.has('looser'); if (step) { this.setLure(LURE_IDS[(LURE_IDS.indexOf(this.store.lure) + step + LURE_IDS.length) % LURE_IDS.length]); this.audio.tick(0.08); }
+    const step = inp.hits.has('tighter') - inp.hits.has('looser'); if (step) { const l = ownLures(this.store); this.setLure(l[(l.indexOf(this.store.lure) + step + l.length) % l.length]); this.audio.tick(0.08); }
     if (inp.hits.has('two') && !this.two?.striker) this.openBait(); if (this.watchTwo(dt, inp, g)) return; this.sim.update(dt, this.lure); this.sim.drain(); if (this.sim.striker) this.sim.leave(this.sim.striker, 6);
     g.rod = true; if (this.surv) this.tellBait(); if ((act || inp.out) && this.surv && this.noLure()) return; if (act || inp.out) { this.dropping = !inp.out || act; this.go('fish'); this.ui.hush(); this.world.ground.ripple(0.7); this.audio.splash(0.25); } }
 
@@ -482,16 +484,16 @@ class Game {
     const s = this.store, rod = this.flags ? 'flag' : this.atTwo ? 'second' : 'jig'; R.streak = note(s, this.trip, f, { lake: this.lake.id, month: this.free ? monthOf(this.store) : null, time: this.clockTime, air: this.airNow, screen: this.flags ? null : this.eyes, rod, bait: this.flags ? s.under : this.atTwo ? s.bait : this.jigBait, clean: this.fight.worst < 0.15, old: !!DIFFICULTY[this.hardness()].old, lure: rod === 'jig' ? s.lure : null, spot: this.spot.id, event: !this.free });
     const won = settle(s, this.trip); const pay = won.reduce((a, g) => a + g.pts, 0); R.total += pay; if (won.length > 2) R.rows.push([`${won.length} challenges`, pay]); else for (const g of won) R.rows.push([`Challenge: ${g.name}`, g.pts]);
     $('c-than').hidden = won.length > 0 && innerHeight < 480;
-    if (won.length) { const now = rank(s.points); R.up ||= now.n > R.after.n; R.after = now; } this.prize = won.filter(g => g.gear).map(g => GEAR[g.gear].name).join(', ');
+    if (won.length) { const now = rank(s.points); R.up ||= now.n > R.after.n; R.after = now; } this.prize = prizes(won);
   }
   // Say what a challenge paid, or that you made a big rank, once the fish is off your hands
-  showPrize() { if (this.risen?.length) this.ui.say(title(this.risen[0].lake, this.risen[0].step, this.risen[0].id), 5, 'big', this.prize ? `New gear: ${this.prize}` : this.risen[1] ? `And ${title(this.risen[1].lake, this.risen[1].step, this.risen[1].id)}` : 'Tap Menu, then Ranks, to see them all'); else if (this.prize) this.ui.say('New gear', 4, '', `${this.prize}. Tap Menu, then Gear, to use it`); this.prize = ''; this.risen = null; }
+  showPrize() { if (this.risen?.length) this.ui.say(title(this.risen[0].lake, this.risen[0].step, this.risen[0].id), 5, 'big', this.prize ? `${this.prize.title}: ${this.prize.text}` : this.risen[1] ? `And ${title(this.risen[1].lake, this.risen[1].step, this.risen[1].id)}` : 'Tap Menu, then Ranks, to see them all'); else if (this.prize) this.ui.say(this.prize.title, 4, '', `${this.prize.text}. ${this.prize.where}`); this.prize = null; this.risen = null; }
   // The pages of the journal: the fish, the log of every day, the challenges, your gear, the rules and the manual
   page(id) {
     this.pageNow = id; document.querySelectorAll('[data-page]').forEach(b => b.setAttribute('aria-pressed', b.dataset.page === id)); for (const k of BOOK) $(k).hidden = k !== id; if (id === 'log') this.drawLog(); if (id === 'ranks') this.drawRanks(); if (id === 'gear') this.drawGear(); if (id === 'law') this.drawRules(this.lake.id); if (id === 'manual') this.drawManual(this.state === 'fight' ? 'drag' : this.chapter); if (id !== 'goals') return;
     const s = this.store, rows = Object.entries(GOALS).map(([k, g]) => ({ k, g, ...progress(k, s, this.trip), done: s.goals[k] })).sort((a, b) => !!a.done - !!b.done);
     const box = $('journal').firstElementChild, top = box.scrollTop;
-    const list = l => h('ul.goals', null, l.map(({ g, n, of, done }) => h(`li${done ? '.done' : ''}`, null, h('b', null, `${done ? '★' : '☆'} ${g.name}`), h('span', null, g.text), h('small', null, [done ? 'Done' : of > 1 && `${n} of ${of}`, `${g.pts} points`, g.gear && `wins ${GEAR[g.gear].name}`].filter(Boolean).join(', ')), !done && of > 1 && h('.meter', null, h('i', { style: `width:${n / of * 100}%` })))));
+    const list = l => h('ul.goals', null, l.map(({ g, n, of, done }) => h(`li${done ? '.done' : ''}`, null, h('b', null, `${done ? '★' : '☆'} ${g.name}`), h('span', null, g.text), h('small', null, [done ? 'Done' : of > 1 && `${n} of ${of}`, `${g.pts} points`, wonBy(g) && `wins ${wonBy(g)}`].filter(Boolean).join(', ')), !done && of > 1 && h('.meter', null, h('i', { style: `width:${n / of * 100}%` })))));
     $('goals').replaceChildren(h('p', null, `${rows.filter(q => q.done).length} of ${rows.length} done. Do them or don't. The fish won't mind.`),
       list(rows.filter(q => !q.g.run)), h('h3', null, 'In a row'), h('p', null, 'Another kind of fish from the same lake starts you over. A fish that gets away does not. Your streak waits for you when you leave.'), list(rows.filter(q => q.g.run))); box.scrollTop = top;
   }

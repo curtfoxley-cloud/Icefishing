@@ -76,7 +76,7 @@ const WALL = {
     return panel(0.98, 0.5, 900, (g, W, H) => {
       path(g, `M60 14H${W - 60}Q${W - 10} 14 ${W - 10} 64V${H - 64}Q${W - 10} ${H - 14} ${W - 60} ${H - 14}H60Q10 ${H - 14} 10 ${H - 64}V64Q10 14 60 14Z`, '#6b4526', '#2c1809', 14); path(g, `M44 42H${W - 44}V${H - 42}H44Z`, null, '#a0703f', 5);
       g.drawImage(fishCanvas('pike'), 30, -36, W - 60, (W - 60) / 2);
-      const jigs = won?.jigs ?? ['waxie'], tone = { spoon: '#e8b23c', rattle: '#ff6a2b', minnow: '#9be04a', waxie: '#ff5a9a', swimmer: '#58a9d8', hook: '#dfe7ee' };
+      const jigs = won?.jigs ?? ['waxie'], tone = { spoon: '#e8b23c', rattle: '#ff6a2b', minnow: '#9be04a', waxie: '#ff5a9a', swimmer: '#58a9d8', tungsten: '#c9b2f0', dropper: '#e0663a', tube: '#f2f4f2', blade: '#b9c6cf', lipless: '#f0b429', hook: '#dfe7ee' };
       jigs.forEach((k, i) => { const x = MOUTH.x + (i % 6) * MOUTH.step, y = MOUTH.y + (i % 3) * 24 + (i / 6 | 0) * 30; path(g, `M${x} ${MOUTH.y - 6}Q${x + 7} ${(MOUTH.y + y) / 2} ${x} ${y}`, null, '#f2f4f2', 3); path(g, `M${x} ${y}v24q0 14 13 10`, null, INK, 7); path(g, `M${x} ${y}v24q0 14 13 10`, null, '#dfe7ee', 4); g.beginPath(); g.arc(x, y, 12, 0, 7); g.fillStyle = tone[k]; g.fill(); g.lineWidth = 4; g.strokeStyle = INK; g.stroke(); });
       path(g, `M${W / 2 - 170} ${H - 92}h340v56h-340Z`, '#d8b44a', '#6b4a12', 5); word(g, `THE JIG THIEF${won ? `, ${Math.floor(won.length)} INCHES` : ''}`, W / 2, H - 63, 30, '#3a2508', 316);
     }, 0.3);

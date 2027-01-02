@@ -2,7 +2,7 @@
 // Run: npm run gear
 import assert from 'node:assert/strict';
 import { GEAR, SLOTS } from '../src/data/event.js';
-import { COLORS, SHOP } from '../src/data/shop.js';
+import { COLORS, SHOP, TACKLE } from '../src/data/shop.js';
 import { GOALS } from '../src/data/goals.js';
 import { LAKES } from '../src/data/lakes.js';
 import { LONG } from '../src/data/bait.js';
@@ -10,13 +10,14 @@ import { LURES, rig, rigName } from '../src/data/lures.js';
 import { book, give, putOn, tidy, worn } from '../src/event/book.js';
 import { newTrip, tidyGoals } from '../src/goals.js';
 import { buy, tidyFry } from '../src/fry.js';
+import { goalFor, hasItem, ITEMS } from '../src/box.js';
 
 globalThis.window = {}; const { sortGear, wayTo } = await import('../src/gear.js');       // the save looks for the Android app
 
-const fresh = () => { const s = tidyFry(tidyGoals({ journal: {}, points: 0, landed: 0 })); book(s); return s; }, ids = l => l.map(g => g.id), kit = Object.keys(SHOP).filter(id => !SHOP[id].trip), all = [...Object.keys(GEAR), ...kit].sort();
+const fresh = () => { const s = tidyFry(tidyGoals({ journal: {}, points: 0, landed: 0 })); book(s); return s; }, ids = l => l.map(g => g.id), kit = Object.keys(SHOP).filter(id => !SHOP[id].trip), all = [...Object.keys(GEAR), ...kit, ...Object.keys(ITEMS)].sort();
 const s = fresh(), t = newTrip(), a = sortGear(s);
 assert.deepEqual([...ids(a.own), ...ids(a.need)].sort(), all, 'every thing is on one page and only one');
-assert.deepEqual(ids(a.own).sort(), Object.keys(GEAR).filter(id => GEAR[id].free).sort(), 'a new player owns the free things');
+assert.deepEqual(ids(a.own).sort(), [...Object.keys(GEAR).filter(id => GEAR[id].free), ...Object.keys(ITEMS).filter(id => !ITEMS[id].extra)].sort(), 'a new player owns the free things');
 for (const slot in SLOTS) assert.equal(a.own.filter(g => g.slot === slot && g.on).length, 1, `one ${slot} in use`);
 
 for (const { id } of a.need) { const w = wayTo(id, s, t); assert(w.where && w.text, id); assert(!/undefined|NaN/.test(w.where + w.text), id); }
@@ -26,7 +27,7 @@ for (const id in COLORS) assert.match(wayTo(id, s, t).where, /^Bait shop, \$/); 
 
 give(book(s), 'rod-gold'); s.event.wear.rod = 'rod-gold'; s.event.cash = 1000; assert(buy(s, 'leader')); const b = sortGear(s);
 assert(b.own.find(g => g.id === 'rod-gold').on && !b.own.find(g => g.id === 'rod-plain').on); assert(ids(b.own).includes('leader')); assert.equal(b.need.length, a.need.length - 2);
-for (const id of Object.keys(GEAR)) give(book(s), id); for (const id of kit) buy(s, id); assert.equal(sortGear(s).need.length, 0);
+for (const id of Object.keys(GEAR)) give(book(s), id); for (const id of [...kit, ...Object.keys(TACKLE)]) assert(buy(s, id) || id === 'leader', id); for (const id in ITEMS) if (goalFor(id)) s.goals[goalFor(id)] = 1; assert(Object.keys(ITEMS).every(id => hasItem(s, id))); assert.equal(sortGear(s).need.length, 0);
 
 // The purple rod only comes out on Lake Minnetonka. The rod you used before goes everywhere else.
 {
